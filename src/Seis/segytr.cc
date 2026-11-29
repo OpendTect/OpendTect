@@ -349,11 +349,15 @@ void SEGYSeisTrcTranslator::interpretBuf( SeisTrcInfo& ti )
 	ti.sampling_.step_ *= SI().zIsTime() ? 1000 : 0.001f;
     }
 
-    const UnitOfMeasure* dispunit =
-	SI().xyInFeet() ? UoMR().get( "Feet" ) : UoMR().get( "Meter" );
-    const UnitOfMeasure* fileunit =
-	binhead_.isInFeet() ? UoMR().get( "Feet" ) : UoMR().get( "Meter" );
-    convValue( ti.offset_, fileunit, dispunit );
+    const int unitflag = binhead_.entryVal( SEGY::BinHeader::EntryMFeet() );
+    if ( unitflag == 1 || unitflag == 2 )
+    {
+	const UnitOfMeasure* dispunit = SI().xyInFeet() ?
+			UnitOfMeasure::feetUnit() : UnitOfMeasure::meterUnit();
+	const UnitOfMeasure* fileunit = unitflag == 2 ?
+			UnitOfMeasure::feetUnit() : UnitOfMeasure::meterUnit();
+	convValue( ti.offset_, fileunit, dispunit );
+    }
 
     float scfac = trchead_.postScale( filepars_.fmt_ ? filepars_.fmt_ : 1 );
     if ( mIsEqual(scfac,1,mDefEps) )
