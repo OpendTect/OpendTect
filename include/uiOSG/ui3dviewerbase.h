@@ -71,19 +71,21 @@ public:
     virtual bool	usePar(const IOPar&)				= 0;
     virtual void	savePropertySettings() const			= 0;
 
-    enum Feature	{ Animation, BackgroundGradient, AxesStyle,
+    enum class Feature	{ Animation, BackgroundGradient, AxesStyle,
 			  WheelLook };
     virtual bool	supports(Feature) const		{ return false; }
 			/*!<Whether the functions below do something. */
 
     virtual void	setBackgroundGradient(bool)	{}
     virtual bool	isBackgroundGradient() const	{ return false; }
-    virtual void	setModernAxes(bool)		{}
-    virtual bool	isModernAxes() const		{ return false; }
+    virtual void	setAxesStyle(OD::AxesStyle)	{}
+    virtual OD::AxesStyle getAxesStyle() const
+			{ return OD::AxesStyle::Classic; }
     virtual void	setWheelsGrowOnHover(bool)	{}
     virtual bool	isWheelsGrowOnHover() const	{ return false; }
-    virtual void	setGlassWheels(bool)		{}
-    virtual bool	isGlassWheels() const		{ return false; }
+    virtual void	setWheelStyle(OD::WheelStyle)	{}
+    virtual OD::WheelStyle getWheelStyle() const
+			{ return OD::WheelStyle::Classic; }
 
     Notifier<ui3DViewerBase>		viewmodechanged;
     CNotifier<ui3DViewerBase,bool>	pageupdown;

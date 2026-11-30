@@ -109,7 +109,7 @@ public:
     bool		usePar(const IOPar&) override;
     void		savePropertySettings() const override;
     bool		supports( Feature f ) const override
-			{ return f==Animation; }
+			{ return f==Feature::Animation; }
 
     static StringView	sKeyBindingSettingsKey();
 

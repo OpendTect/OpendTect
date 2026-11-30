@@ -565,24 +565,12 @@ void uiODSceneMgr::setSceneProperties()
 {
     ObjectSet<ui3DViewerBase> vwrs;
     getViewers( vwrs );
-    if ( vwrs.isEmpty() )
+    const SceneBundle* bundle = getScene( getActiveSceneID() );
+    const int curvwridx = bundle ? vwrs.indexOf( bundle->vwr3d_ ) : -1;
+    if ( curvwridx < 0 )
     {
-	uiMSG().error( tr("No scenes available") );
+	uiMSG().error( tr("No active scene") );
 	return;
-    }
-
-    int curvwridx = 0;
-    if ( vwrs.size() > 1 )
-    {
-	uiStringSet scenenms;
-	for ( const auto* vwr : vwrs )
-	    scenenms.add( getSceneName(vwr->sceneID()) );
-
-	StringListInpSpec* inpspec = new StringListInpSpec( scenenms );
-	uiGenInputDlg dlg( &appl_, tr("Choose scene"), mNoDlgTitle, inpspec );
-	curvwridx = dlg.go() ? dlg.getIntValue() : -1;
-	if ( !vwrs.validIdx(curvwridx) )
-	    return;
     }
 
     uiScenePropertyDlg dlg( &appl_, vwrs, curvwridx );

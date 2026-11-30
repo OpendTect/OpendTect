@@ -22,6 +22,10 @@ namespace OD
 
     enum class WheelMode : std::int8_t { Never=0, Always=1, OnHover=2 };
 				mDeclareNameSpaceEnumUtils(uiOSG,WheelMode)
+    enum class WheelStyle : std::int8_t { Classic=0, Glass=1 };
+				mDeclareNameSpaceEnumUtils(uiOSG,WheelStyle)
+    enum class AxesStyle : std::int8_t { Classic=0, Modern=1 };
+				mDeclareNameSpaceEnumUtils(uiOSG,AxesStyle)
     enum class StereoType : std::int8_t { None, RedCyan, QuadBuffer };
 				mDeclareNameSpaceEnumUtils(uiOSG,StereoType)
 

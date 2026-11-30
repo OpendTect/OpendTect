@@ -59,9 +59,9 @@ private:
     bool			hadanimation_	= true;
     OD::WheelMode		wheeldisplaymode_;
     bool			hadgradient_	= false;
-    bool			hadmodernaxes_	= false;
+    OD::AxesStyle		hadaxesstyle_	= OD::AxesStyle::Classic;
     bool			hadwheelgrow_	= false;
-    bool			hadglasswheels_ = false;
+    OD::WheelStyle		hadwheelstyle_	= OD::WheelStyle::Classic;
     OD::Color			oldbgcolor_	= OD::Color::Anthracite();
     float			oldmarkersize_	= 5;
     OD::Color			oldmarkercolor_ = OD::Color::White();
@@ -86,5 +86,5 @@ private:
     uiCheckBox*			gradientfld_	= nullptr;
     uiGenInput*			axesstylefld_	= nullptr;
     uiCheckBox*			wheelgrowfld_	= nullptr;
-    uiGenInput*			wheellookfld_	= nullptr;
+    uiGenInput*			wheelstylefld_	= nullptr;
 };

@@ -47,6 +47,12 @@ mDefineNameSpaceEnumUtils(OD,StereoType,"StereoType")
 mDefineNameSpaceEnumUtils(OD,WheelMode,"WheelMode")
 { "Never", "Always", "On Hover", nullptr };
 
+mDefineNameSpaceEnumUtils(OD,WheelStyle,"WheelStyle")
+{ "Classic", "Glass roller", nullptr };
+
+mDefineNameSpaceEnumUtils(OD,AxesStyle,"AxesStyle")
+{ "Classic", "Modern", nullptr };
+
 
 // ui3DViewer
 

@@ -987,7 +987,7 @@ void uiVSGViewer::setupHUD()
     for ( ODVsg::ThumbWheel* wheel : wheels )
     {
 	wheel->setGrowOnHover( wheelsgrow_ );
-	wheel->setGlassLook( wheelsglass_ );
+	wheel->setGlassLook( wheelstyle_==OD::WheelStyle::Glass );
 	hudscene_->addObject( wheel );
 	wheellink_->watch( *wheel );
     }
@@ -1055,22 +1055,23 @@ bool uiVSGViewer::isWheelsGrowOnHover() const
 }
 
 
-void uiVSGViewer::setGlassWheels( bool yn )
+void uiVSGViewer::setWheelStyle( OD::WheelStyle style )
 {
-    wheelsglass_ = yn;
+    wheelstyle_ = style;
+    const bool glass = style==OD::WheelStyle::Glass;
     ODVsg::ThumbWheel* wheels[] = { horthumbwheel_.ptr(), verthumbwheel_.ptr(),
 				     distancethumbwheel_.ptr() };
     for ( ODVsg::ThumbWheel* wheel : wheels )
     {
 	if ( wheel )
-	    wheel->setGlassLook( yn );
+	    wheel->setGlassLook( glass );
     }
 }
 
 
-bool uiVSGViewer::isGlassWheels() const
+OD::WheelStyle uiVSGViewer::getWheelStyle() const
 {
-    return wheelsglass_;
+    return wheelstyle_;
 }
 
 
@@ -1126,16 +1127,18 @@ bool uiVSGViewer::rotAxisShown() const
 }
 
 
-void uiVSGViewer::setModernAxes( bool yn )
+void uiVSGViewer::setAxesStyle( OD::AxesStyle style )
 {
     if ( axes_ )
-	axes_->setStyle( yn ? ODVsg::Axes::Modern : ODVsg::Axes::Classic );
+	axes_->setStyle( style==OD::AxesStyle::Modern ? ODVsg::Axes::Modern
+						     : ODVsg::Axes::Classic );
 }
 
 
-bool uiVSGViewer::isModernAxes() const
+OD::AxesStyle uiVSGViewer::getAxesStyle() const
 {
-    return axes_ && axes_->getStyle()==ODVsg::Axes::Modern;
+    return axes_ && axes_->getStyle()==ODVsg::Axes::Modern
+	 ? OD::AxesStyle::Modern : OD::AxesStyle::Classic;
 }
 
 

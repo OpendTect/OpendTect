@@ -45,9 +45,9 @@ uiScenePropertyDlg::uiScenePropertyDlg( uiParent* p,
 	hadanimation_ = viewer->isAnimationEnabled();
 	wheeldisplaymode_ = viewer->getWheelDisplayMode();
 	hadgradient_ = viewer->isBackgroundGradient();
-	hadmodernaxes_ = viewer->isModernAxes();
+	hadaxesstyle_ = viewer->getAxesStyle();
 	hadwheelgrow_ = viewer->isWheelsGrowOnHover();
-	hadglasswheels_ = viewer->isGlassWheels();
+	hadwheelstyle_ = viewer->getWheelStyle();
 
 	auto* visscene = const_cast<visBase::Scene*>( viewer->getScene() );
 	RefMan<visSurvey::Scene> scene = dCast(visSurvey::Scene*,visscene);
@@ -127,7 +127,7 @@ uiScenePropertyDlg::uiScenePropertyDlg( uiParent* p,
     ltbutton->attach( alignedBelow, annotcolfld_ );
 
     uiObject* lastfld = ltbutton;
-    if ( viewer && viewer->supports(ui3DViewerBase::Animation) )
+    if ( viewer && viewer->supports(ui3DViewerBase::Feature::Animation) )
     {
 	animationfld_ = new uiCheckBox( this, tr("Allow spin animation") );
 	animationfld_->setChecked( hadanimation_ );
@@ -145,7 +145,7 @@ uiScenePropertyDlg::uiScenePropertyDlg( uiParent* p,
     wheelmodefld_->attach( alignedBelow, lastfld );
     lastfld = wheelmodefld_->attachObj();
 
-    if ( viewer && viewer->supports(ui3DViewerBase::WheelLook) )
+    if ( viewer && viewer->supports(ui3DViewerBase::Feature::WheelLook) )
     {
 	wheelgrowfld_ = new uiCheckBox( this,
 				tr("Enlarge wheels on mouse hover") );
@@ -153,29 +153,25 @@ uiScenePropertyDlg::uiScenePropertyDlg( uiParent* p,
 	mAttachCB( wheelgrowfld_->activated, uiScenePropertyDlg::updateCB );
 	wheelgrowfld_->attach( alignedBelow, lastfld );
 
-	BufferStringSet looks;
-	looks.add( "Classic" ).add( "Glass roller" );
-	wheellookfld_ = new uiGenInput( this, tr("Wheel look"),
-					StringListInpSpec(looks) );
-	wheellookfld_->setValue( hadglasswheels_ ? 1 : 0 );
-	mAttachCB( wheellookfld_->valueChanged, uiScenePropertyDlg::updateCB );
-	wheellookfld_->attach( alignedBelow, wheelgrowfld_ );
-	lastfld = wheellookfld_->attachObj();
+	wheelstylefld_ = new uiGenInput( this, tr("Wheel style"),
+				StringListInpSpec(OD::WheelStyleDef()) );
+	wheelstylefld_->setValue( sCast(int,hadwheelstyle_) );
+	mAttachCB( wheelstylefld_->valueChanged, uiScenePropertyDlg::updateCB );
+	wheelstylefld_->attach( alignedBelow, wheelgrowfld_ );
+	lastfld = wheelstylefld_->attachObj();
     }
 
-    if ( viewer && viewer->supports(ui3DViewerBase::AxesStyle) )
+    if ( viewer && viewer->supports(ui3DViewerBase::Feature::AxesStyle) )
     {
-	BufferStringSet styles;
-	styles.add( "Classic" ).add( "Modern" );
 	axesstylefld_ = new uiGenInput( this, tr("Axes style"),
-					StringListInpSpec(styles) );
-	axesstylefld_->setValue( hadmodernaxes_ ? 1 : 0 );
+				StringListInpSpec(OD::AxesStyleDef()) );
+	axesstylefld_->setValue( sCast(int,hadaxesstyle_) );
 	mAttachCB( axesstylefld_->valueChanged, uiScenePropertyDlg::updateCB );
 	axesstylefld_->attach( alignedBelow, lastfld );
 	lastfld = axesstylefld_->attachObj();
     }
 
-    if ( viewer && viewer->supports(ui3DViewerBase::BackgroundGradient) )
+    if ( viewer && viewer->supports(ui3DViewerBase::Feature::BackgroundGradient) )
     {
 	gradientfld_ = new uiCheckBox( this, tr("Gradient background") );
 	gradientfld_->setChecked( hadgradient_ );
@@ -290,6 +286,7 @@ void uiScenePropertyDlg::updateCB( CallBacker* )
 	vwr->setAnnotationColor( annotcolfld_->color() );
 	if ( animationfld_ )
 	    vwr->enableAnimation( animationfld_->isChecked() );
+
 	vwr->setWheelDisplayMode(
 		(OD::WheelMode)wheelmodefld_->getIntValue() );
 	updateExtras( *vwr );
@@ -303,12 +300,15 @@ void uiScenePropertyDlg::updateExtras( ui3DViewerBase& vwr )
 {
     if ( gradientfld_ )
 	vwr.setBackgroundGradient( gradientfld_->isChecked() );
+
     if ( axesstylefld_ )
-	vwr.setModernAxes( axesstylefld_->getIntValue() == 1 );
+	vwr.setAxesStyle( OD::AxesStyle(axesstylefld_->getIntValue()) );
+
     if ( wheelgrowfld_ )
 	vwr.setWheelsGrowOnHover( wheelgrowfld_->isChecked() );
-    if ( wheellookfld_ )
-	vwr.setGlassWheels( wheellookfld_->getIntValue() == 1 );
+
+    if ( wheelstylefld_ )
+	vwr.setWheelStyle( OD::WheelStyle(wheelstylefld_->getIntValue()) );
 }
 
 
@@ -322,8 +322,9 @@ void uiScenePropertyDlg::updateSensitivity()
 			    int(OD::WheelMode::Never);
     if ( wheelgrowfld_ )
 	wheelgrowfld_->setSensitive( showwheels );
-    if ( wheellookfld_ )
-	wheellookfld_->setSensitive( showwheels );
+
+    if ( wheelstylefld_ )
+	wheelstylefld_->setSensitive( showwheels );
 }
 
 
@@ -342,6 +343,7 @@ void uiScenePropertyDlg::updateScene( visSurvey::Scene* scene )
     scene->setAnnotColor( annotcolfld_->color() );
     if ( scene->getSceneColTab() )
 	scene->getSceneColTab()->setLegendColor( annotcolfld_->color() );
+
     if ( separationdlg_ )
     {
 	scene->getPolygonOffset()->setFactor( separationdlg_->getFValue(0) );
@@ -366,6 +368,7 @@ bool uiScenePropertyDlg::rejectOK( CallBacker* )
 	scene->setAnnotColor( annotcolor_ );
 	if ( scene->getSceneColTab() )
 	    scene->getSceneColTab()->setLegendColor( annotcolor_ );
+
 	scene->getPolygonOffset()->setUnits( oldunits_ );
 	scene->getPolygonOffset()->setFactor( oldfactor_ );
     }
@@ -379,9 +382,9 @@ bool uiScenePropertyDlg::rejectOK( CallBacker* )
 	vwr->enableAnimation( hadanimation_ );
 	vwr->setWheelDisplayMode( wheeldisplaymode_ );
 	vwr->setBackgroundGradient( hadgradient_ );
-	vwr->setModernAxes( hadmodernaxes_ );
+	vwr->setAxesStyle( hadaxesstyle_ );
 	vwr->setWheelsGrowOnHover( hadwheelgrow_ );
-	vwr->setGlassWheels( hadglasswheels_ );
+	vwr->setWheelStyle( hadwheelstyle_ );
     }
 
     return true;
@@ -462,6 +465,7 @@ bool uiScenePropertyDlg::acceptOK( CallBacker* )
 	vwr->setAnnotationColor( annotcolfld_->color() );
 	if ( animationfld_ )
 	    vwr->enableAnimation( animationfld_->isChecked() );
+
 	if ( scene )
 	    vwr->setAnnotationFont( scene->getAnnotFont() );
 

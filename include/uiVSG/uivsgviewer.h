@@ -24,12 +24,24 @@ class dGBVSGViewer;
 class dGBVSGWindow;
 class uiVSGWindowHandler;
 struct VSGMouseStatus;
+
 namespace ODVsg
-{ class Axes; class Camera; class DataObjectGroup; class TextureChannels;
-  class ThumbWheel; }
+{
+    class Axes;
+    class Camera;
+    class DataObjectGroup;
+    class TextureChannels;
+    class ThumbWheel;
+}
+
 namespace vsgGeo
-{ class AxesHandler; class GradientBackground; class NearFar;
-  class ThumbWheelHandler; class Trackball; }
+{
+    class AxesHandler;
+    class GradientBackground;
+    class NearFar;
+    class ThumbWheelHandler;
+    class Trackball;
+}
 
 mExpClass(uiVSG) uiVSGViewer : public ui3DViewerBase
 {
@@ -42,8 +54,8 @@ public:
 
     void		showRotAxis(bool) override;
     bool		rotAxisShown() const override;
-    void		setModernAxes(bool) override;
-    bool		isModernAxes() const override;
+    void		setAxesStyle(OD::AxesStyle) override;
+    OD::AxesStyle	getAxesStyle() const override;
 
     void		showColorBar(bool);
     bool		isColorBarShown() const;
@@ -64,11 +76,11 @@ public:
     static OD::WheelMode startWheelMode();
     void		setWheelsGrowOnHover(bool) override;
     bool		isWheelsGrowOnHover() const override;
-    void		setGlassWheels(bool) override;
-    bool		isGlassWheels() const override;
+    void		setWheelStyle(OD::WheelStyle) override;
+    OD::WheelStyle	getWheelStyle() const override;
 
     bool		supports( Feature f ) const override
-			{ return f!=Animation; }
+			{ return f!=Feature::Animation; }
 
     uiRetVal		takeScreenshot(int width,int height,
 				       const char* destpath,float dpi=0.f);
@@ -173,7 +185,7 @@ private:
     PtrMan<ColTabLink>			coltablink_;
     OD::WheelMode			wheelmode_ = OD::WheelMode::OnHover;
     bool				wheelsgrow_ = true;
-    bool				wheelsglass_ = true;
+    OD::WheelStyle			wheelstyle_ = OD::WheelStyle::Glass;
     vsg::ref_ptr<vsg::Orthographic>	hudprojection_;
     vsg::ref_ptr<vsg::View>		hudview_;
     vsg::ref_ptr<vsg::ClearAttachments>	hudclear_;
