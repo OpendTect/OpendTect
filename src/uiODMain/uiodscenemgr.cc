@@ -563,43 +563,27 @@ void uiODSceneMgr::useScenePars( const IOPar& sessionpar )
 
 void uiODSceneMgr::setSceneProperties()
 {
-    uiStringSet scenenms;
-    TypeSet<SceneBundle*> bundles;
-    for ( auto* bundle : scenes_ )
-    {
-	bundles += bundle;
-	scenenms.add( getSceneName(bundle->sceneID()) );
-    }
-
-    if ( bundles.isEmpty() )
+    ObjectSet<ui3DViewerBase> vwrs;
+    getViewers( vwrs );
+    if ( vwrs.isEmpty() )
     {
 	uiMSG().error( tr("No scenes available") );
 	return;
     }
 
-    int selidx = 0;
-    if ( bundles.size() > 1 )
+    int curvwridx = 0;
+    if ( vwrs.size() > 1 )
     {
+	uiStringSet scenenms;
+	for ( const auto* vwr : vwrs )
+	    scenenms.add( getSceneName(vwr->sceneID()) );
+
 	StringListInpSpec* inpspec = new StringListInpSpec( scenenms );
 	uiGenInputDlg dlg( &appl_, tr("Choose scene"), mNoDlgTitle, inpspec );
-	selidx = dlg.go() ? dlg.getIntValue() : -1;
-	if ( !bundles.validIdx(selidx) )
+	curvwridx = dlg.go() ? dlg.getIntValue() : -1;
+	if ( !vwrs.validIdx(curvwridx) )
 	    return;
     }
-
-    SceneBundle* bundle = bundles[selidx];
-    if ( bundle->isVSG() )
-    {
-	visServ().showVSGSceneProperties( &appl_, bundle->vwr3d_ );
-	return;
-    }
-
-    ObjectSet<ui3DViewer> vwrs;
-    get3DViewers( vwrs );
-    const int curvwridx =
-	    vwrs.indexOf( dCast(ui3DViewer*,bundle->vwr3d_) );
-    if ( curvwridx < 0 )
-	return;
 
     uiScenePropertyDlg dlg( &appl_, vwrs, curvwridx );
     dlg.go();
@@ -1032,6 +1016,17 @@ void uiODSceneMgr::get3DViewers( ObjectSet<ui3DViewer>& vwrs )
 }
 
 
+void uiODSceneMgr::getViewers( ObjectSet<ui3DViewerBase>& vwrs )
+{
+    vwrs.erase();
+    for ( auto* bundle : scenes_ )
+    {
+	if ( bundle->vwr3d_ )
+	    vwrs += bundle->vwr3d_;
+    }
+}
+
+
 const ui3DViewer* uiODSceneMgr::get3DViewer( const SceneID& sceneid ) const
 {
     const SceneBundle* scene = getScene( sceneid );
@@ -1227,13 +1222,6 @@ void uiODSceneMgr::initTree( SceneBundle& scn, int vwridx )
 		tifs_->getFactory(fidx)->create(), true );
     }
 
-    if ( scn.isVSG() )
-    {
-	// The OSG items are only shown: they would add OSG objects
-	scn.itemmanager_->disabRightClick( true );
-	scn.itemmanager_->disabAnyClick( true );
-    }
-
     scn.lv_->display( true );
     appl_.addDockWindow( *scn.dw_, uiMainWin::Left );
     tabifyTree( scn );
@@ -1385,10 +1373,7 @@ VisID uiODSceneMgr::getIDFromName( const char* str ) const
 void uiODSceneMgr::disabRightClick( bool yn )
 {
     for ( auto* bundle : scenes_ )
-    {
-	if ( !bundle->isVSG() ) // VSG trees keep their right-click off
-	    bundle->itemmanager_->disabRightClick( yn );
-    }
+	bundle->itemmanager_->disabRightClick( yn );
 }
 
 

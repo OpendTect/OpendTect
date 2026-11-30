@@ -26,6 +26,8 @@ public:
 
     virtual SceneID	sceneID() const					= 0;
     virtual void	setScene(visBase::Scene*)			= 0;
+    virtual visBase::Scene*	  getScene()				= 0;
+    virtual const visBase::Scene* getScene() const			= 0;
 
     virtual void	setViewMode(bool)				= 0;
     virtual bool	isViewMode() const				= 0;
@@ -60,8 +62,28 @@ public:
     virtual void	setStereoOffset(float)				= 0;
     virtual float	getStereoOffset() const				= 0;
 
+    virtual void	setWheelDisplayMode(OD::WheelMode)		= 0;
+    virtual OD::WheelMode getWheelDisplayMode() const			= 0;
+    virtual void	enableAnimation(bool)				= 0;
+    virtual bool	isAnimationEnabled() const			= 0;
+
     virtual void	fillPar(IOPar&) const				= 0;
     virtual bool	usePar(const IOPar&)				= 0;
+    virtual void	savePropertySettings() const			= 0;
+
+    enum Feature	{ Animation, BackgroundGradient, AxesStyle,
+			  WheelLook };
+    virtual bool	supports(Feature) const		{ return false; }
+			/*!<Whether the functions below do something. */
+
+    virtual void	setBackgroundGradient(bool)	{}
+    virtual bool	isBackgroundGradient() const	{ return false; }
+    virtual void	setModernAxes(bool)		{}
+    virtual bool	isModernAxes() const		{ return false; }
+    virtual void	setWheelsGrowOnHover(bool)	{}
+    virtual bool	isWheelsGrowOnHover() const	{ return false; }
+    virtual void	setGlassWheels(bool)		{}
+    virtual bool	isGlassWheels() const		{ return false; }
 
     Notifier<ui3DViewerBase>		viewmodechanged;
     CNotifier<ui3DViewerBase,bool>	pageupdown;

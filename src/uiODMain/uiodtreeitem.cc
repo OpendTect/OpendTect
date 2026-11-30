@@ -451,22 +451,17 @@ void uiODSceneTreeItem::handleMenuCB( CallBacker* cb )
     uiVisPartServer* visserv = applMgr()->visServer();
     if ( mnuid==propitem_.id )
     {
-	visSurvey::Scene* scene = visserv->getScene( displayid_ );
-	if ( scene && scene->isVSGScene() )
-	{
-	    void* res = nullptr;
-	    getPropertyPtr( uiODTreeTop::viewerptr(), res );
-	    visserv->showVSGSceneProperties( getUiParent(),
-					     sCast(ui3DViewerBase*,res) );
-	}
-	else
-	{
-	    ObjectSet<ui3DViewer> viewers;
-	    ODMainWin()->sceneMgr().get3DViewers( viewers );
-	    uiScenePropertyDlg dlg( getUiParent(), viewers,
-				    viewers.indexOf(viewer()) );
-	    dlg.go();
-	}
+	void* res = nullptr;
+	getPropertyPtr( uiODTreeTop::viewerptr(), res );
+	ObjectSet<ui3DViewerBase> viewers;
+	ODMainWin()->sceneMgr().getViewers( viewers );
+	const int curvwridx =
+		viewers.indexOf( sCast(ui3DViewerBase*,res) );
+	if ( !viewers.validIdx(curvwridx) )
+	    return;
+
+	uiScenePropertyDlg dlg( getUiParent(), viewers, curvwridx );
+	dlg.go();
     }
     else if ( mnuid==imageitem_.id )
 	visserv->setTopBotImg( displayid_ );

@@ -206,21 +206,6 @@ const char* sKeyWheelDisplayMode()
     return "dTect.Scene.Wheel Display Mode";
 }
 
-
-bool parseWheelMode( const char* str, uiVSGViewer::WheelMode& mode )
-{
-    if ( StringView(str) == "Never" )
-	mode = uiVSGViewer::WheelMode::Never;
-    else if ( StringView(str) == "Always" )
-	mode = uiVSGViewer::WheelMode::Always;
-    else if ( StringView(str) == "On Hover" )
-	mode = uiVSGViewer::WheelMode::OnHover;
-    else
-	return false;
-
-    return true;
-}
-
 } // namespace
 
 
@@ -832,6 +817,20 @@ bool uiVSGViewer::isCameraPerspective() const
 }
 
 
+void uiVSGViewer::enableAnimation( bool )
+{}
+
+
+bool uiVSGViewer::isAnimationEnabled() const
+{
+    return false;
+}
+
+
+void uiVSGViewer::savePropertySettings() const
+{}
+
+
 void uiVSGViewer::updateCursor()
 {
     if ( windowhandler_ )
@@ -998,7 +997,7 @@ void uiVSGViewer::setupHUD()
 }
 
 
-void uiVSGViewer::setWheelDisplayMode( WheelMode mode )
+void uiVSGViewer::setWheelDisplayMode( OD::WheelMode mode )
 {
     wheelmode_ = mode;
     ODVsg::ThumbWheel* wheels[] = { horthumbwheel_.ptr(), verthumbwheel_.ptr(),
@@ -1008,30 +1007,30 @@ void uiVSGViewer::setWheelDisplayMode( WheelMode mode )
 	if ( !wheel )
 	    continue;
 
-	wheel->turnOn( mode != WheelMode::Never );
-	wheel->enableFadeInOut( mode == WheelMode::OnHover );
+	wheel->turnOn( mode != OD::WheelMode::Never );
+	wheel->enableFadeInOut( mode == OD::WheelMode::OnHover );
 	if ( !wheelhandler_ )
 	    continue;
 
 	wheelhandler_->removeThumbWheel( wheel->vsgWheel() );
-	if ( mode != WheelMode::Never )
+	if ( mode != OD::WheelMode::Never )
 	    wheelhandler_->addThumbWheel( wheel->vsgWheel() );
     }
 }
 
 
-uiVSGViewer::WheelMode uiVSGViewer::getWheelDisplayMode() const
+OD::WheelMode uiVSGViewer::getWheelDisplayMode() const
 {
     return wheelmode_;
 }
 
 
-uiVSGViewer::WheelMode uiVSGViewer::startWheelMode()
+OD::WheelMode uiVSGViewer::startWheelMode()
 {
     BufferString modestr;
-    WheelMode mode = WheelMode::OnHover;
+    OD::WheelMode mode = OD::WheelMode::OnHover;
     if ( Settings::common().get(sKeyWheelDisplayMode(),modestr) )
-	parseWheelMode( modestr, mode );
+	OD::parseEnum( modestr, mode );
 
     return mode;
 }
@@ -1657,7 +1656,7 @@ uiRetVal uiVSGViewer::takeScreenshot( int width, int height,
     }
 
     offscreenswitch_->setAllChildren( false );
-    showWheels( wheelmode_ != WheelMode::Never );
+    showWheels( wheelmode_ != OD::WheelMode::Never );
     vsgGeo::Text::setHorizontalScale( 1.f );
     viewer_->request();
 

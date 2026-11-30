@@ -14,6 +14,7 @@ ________________________________________________________________________
 #include "uivsgmod.h"
 #include "ui3dviewerbase.h"
 #include "visvsgscenecoltab.h"
+#include "visvsgsurvscene.h"
 #include "ptrman.h"
 #include "uistringset.h"
 
@@ -24,8 +25,8 @@ class dGBVSGWindow;
 class uiVSGWindowHandler;
 struct VSGMouseStatus;
 namespace ODVsg
-{ class Axes; class Camera; class DataObjectGroup; class Scene;
-  class TextureChannels; class ThumbWheel; }
+{ class Axes; class Camera; class DataObjectGroup; class TextureChannels;
+  class ThumbWheel; }
 namespace vsgGeo
 { class AxesHandler; class GradientBackground; class NearFar;
   class ThumbWheelHandler; class Trackball; }
@@ -41,8 +42,8 @@ public:
 
     void		showRotAxis(bool) override;
     bool		rotAxisShown() const override;
-    void		setModernAxes(bool);
-    bool		isModernAxes() const;
+    void		setModernAxes(bool) override;
+    bool		isModernAxes() const override;
 
     void		showColorBar(bool);
     bool		isColorBarShown() const;
@@ -52,20 +53,22 @@ public:
     Geom::Size2D<int>	getColorBarSize() const;
 
     void		setBackgroundColor(const OD::Color&) override;
-    void		setBackgroundGradient(bool);
-    bool		isBackgroundGradient() const;
+    void		setBackgroundGradient(bool) override;
+    bool		isBackgroundGradient() const override;
     OD::Color		getBackgroundColor() const override;
     void		setAnnotationColor(const OD::Color&) override;
     OD::Color		getAnnotationColor() const override;
 
-    enum class WheelMode	{ Never, Always, OnHover };
-    void		setWheelDisplayMode(WheelMode);
-    WheelMode		getWheelDisplayMode() const;
-    static WheelMode	startWheelMode();
-    void		setWheelsGrowOnHover(bool);
-    bool		isWheelsGrowOnHover() const;
-    void		setGlassWheels(bool);
-    bool		isGlassWheels() const;
+    void		setWheelDisplayMode(OD::WheelMode) override;
+    OD::WheelMode	getWheelDisplayMode() const override;
+    static OD::WheelMode startWheelMode();
+    void		setWheelsGrowOnHover(bool) override;
+    bool		isWheelsGrowOnHover() const override;
+    void		setGlassWheels(bool) override;
+    bool		isGlassWheels() const override;
+
+    bool		supports( Feature f ) const override
+			{ return f!=Animation; }
 
     uiRetVal		takeScreenshot(int width,int height,
 				       const char* destpath,float dpi=0.f);
@@ -78,8 +81,8 @@ public:
     bool		maxCaptureSize(uint32_t& maxwidth,
 				       uint32_t& maxheight) const;
 
-    ODVsg::Scene*	getScene();
-    const ODVsg::Scene*	getScene() const;
+    ODVsg::Scene*	getScene() override;
+    const ODVsg::Scene*	getScene() const override;
     SceneID		sceneID() const override;
     void		setScene(visBase::Scene*) override;
 			//!<Needs an ODVsg::Scene. Only before the viewer is
@@ -112,6 +115,10 @@ public:
     void		toggleCameraType() override;
     bool		isCameraPerspective() const override;
 			//!<Always true: the VSG camera is perspective
+    void		enableAnimation(bool) override;
+    bool		isAnimationEnabled() const override;
+			//!<Always false: no spin animation
+    void		savePropertySettings() const override;
 
 private:
 
@@ -164,7 +171,7 @@ private:
     vsg::ref_ptr<vsgGeo::Trackball>	trackball_;
     PtrMan<WheelLink>			wheellink_;
     PtrMan<ColTabLink>			coltablink_;
-    WheelMode				wheelmode_ = WheelMode::OnHover;
+    OD::WheelMode			wheelmode_ = OD::WheelMode::OnHover;
     bool				wheelsgrow_ = true;
     bool				wheelsglass_ = true;
     vsg::ref_ptr<vsg::Orthographic>	hudprojection_;

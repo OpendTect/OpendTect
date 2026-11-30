@@ -118,6 +118,9 @@ public:
     const ui3DViewer*		get3DViewer(const SceneID&) const;
     ui3DViewer*			get3DViewer(const SceneID&);
     void			get3DViewers(ObjectSet<ui3DViewer>&);
+				//!<OSG viewers only
+    void			getViewers(ObjectSet<ui3DViewerBase>&);
+				//!<All viewers, OSG and VSG
     void			getSceneNames(uiStringSet&,int& act) const;
     void			setActiveScene(int idx);
     void			setActiveScene(const SceneID&);
