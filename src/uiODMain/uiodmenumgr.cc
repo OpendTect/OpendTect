@@ -1518,8 +1518,6 @@ void uiODMenuMgr::removeSelection( CallBacker* )
 
 void uiODMenuMgr::dispColorBar( CallBacker* cb )
 {
-    uiVisPartServer& visserv = *appl_.applMgr().visServer();
-
     mDynamicCastGet(uiAction*,itm,cb)
     if ( itm && itm->getID()==0 )
     {
@@ -1527,7 +1525,7 @@ void uiODMenuMgr::dispColorBar( CallBacker* cb )
 	return;
     }
 
-    visserv.displaySceneColorbar( viewtb_->isOn(coltabid_) );
+    sceneMgr().displaySceneColorbar( viewtb_->isOn(coltabid_) );
 }
 
 

@@ -353,8 +353,6 @@ public:
 				//!< attrib=-1 for all
 
     static int			evColorTableChange();
-    void			displaySceneColorbar(bool);
-    bool			sceneColorbarDisplayed();
 
 				//General stuff
     bool			deleteAllObjects();

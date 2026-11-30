@@ -67,6 +67,8 @@ public:
     virtual void	enableAnimation(bool)				= 0;
     virtual bool	isAnimationEnabled() const			= 0;
 
+    virtual void	showColorBar(bool)				= 0;
+    virtual bool	isColorBarShown() const				= 0;
     virtual void	setColorBarPos(OD::ColorBarPos)			= 0;
     virtual OD::ColorBarPos getColorBarPos() const			= 0;
     virtual void	setColorBarSize(int width,int height)		= 0;

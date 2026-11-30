@@ -86,6 +86,8 @@ public:
     void		setWheelDisplayMode(OD::WheelMode) override;
     OD::WheelMode	getWheelDisplayMode() const override;
 
+    void		showColorBar(bool) override;
+    bool		isColorBarShown() const override;
     void		setColorBarPos(OD::ColorBarPos) override;
     OD::ColorBarPos	getColorBarPos() const override;
     void		setColorBarSize(int width,int height) override;

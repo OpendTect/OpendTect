@@ -365,6 +365,22 @@ visBase::PolygonSelection* ui3DViewer::getPolygonSelector()
 visBase::SceneColTab* ui3DViewer::getSceneColTab()
 { return osgbody_->getSceneColTab(); }
 
+void ui3DViewer::showColorBar( bool yn )
+{
+    visBase::SceneColTab* coltab = osgbody_->getSceneColTab();
+    if ( !coltab )
+	return;
+
+    coltab->setLegendColor( getAnnotationColor() );
+    coltab->turnOn( yn );
+}
+
+bool ui3DViewer::isColorBarShown() const
+{
+    const visBase::SceneColTab* coltab = osgbody_->getSceneColTab();
+    return coltab && coltab->isOn();
+}
+
 void ui3DViewer::setColorBarPos( OD::ColorBarPos pos )
 {
     visBase::SceneColTab* coltab = osgbody_->getSceneColTab();

@@ -1145,6 +1145,7 @@ OD::AxesStyle uiVSGViewer::getAxesStyle() const
 
 void uiVSGViewer::showColorBar( bool yn )
 {
+    colorbarshown_ = yn;
     if ( scenecoltab_ )
 	scenecoltab_->turnOn( yn );
 }
@@ -1152,7 +1153,7 @@ void uiVSGViewer::showColorBar( bool yn )
 
 bool uiVSGViewer::isColorBarShown() const
 {
-    return scenecoltab_ && scenecoltab_->isOn();
+    return colorbarshown_;
 }
 
 
@@ -1482,7 +1483,7 @@ void uiVSGViewer::setupVSG()
     }
 
     setWheelDisplayMode( startWheelMode() );
-    scenecoltab_->turnOn( false );
+    scenecoltab_->turnOn( colorbarshown_ );
 }
 
 

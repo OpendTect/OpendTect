@@ -2661,32 +2661,6 @@ bool uiVisPartServer::isLocked( const VisID& id ) const
 }
 
 
-void uiVisPartServer::displaySceneColorbar( bool yn )
-{
-    for ( auto* scene : scenes_ )
-    {
-	visBase::SceneColTab* scenecoltab = scene->getSceneColTab();
-	if ( scenecoltab )
-	{
-	    scenecoltab->setLegendColor( scene->getAnnotColor() );
-	    scenecoltab->turnOn( yn );
-	}
-    }
-}
-
-
-bool uiVisPartServer::sceneColorbarDisplayed()
-{
-    if ( !scenes_.isEmpty() )
-    {
-	visBase::SceneColTab* scenecoltab = scenes_[0]->getSceneColTab();
-	return scenecoltab ? scenecoltab->isOn() : false;
-    }
-
-    return false;
-}
-
-
 void uiVisPartServer::mapperRangeEditChanged( CallBacker* cb )
 {
     mapperrgeditinact_ = true;

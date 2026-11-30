@@ -57,8 +57,8 @@ public:
     void		setAxesStyle(OD::AxesStyle) override;
     OD::AxesStyle	getAxesStyle() const override;
 
-    void		showColorBar(bool);
-    bool		isColorBarShown() const;
+    void		showColorBar(bool) override;
+    bool		isColorBarShown() const override;
     void		setColorBarPos(OD::ColorBarPos) override;
     OD::ColorBarPos	getColorBarPos() const override;
     void		setColorBarSize(int width,int height) override;
@@ -190,6 +190,7 @@ private:
     OD::WheelMode			wheelmode_ = OD::WheelMode::OnHover;
     bool				wheelsgrow_ = true;
     bool				allowthrow_ = true;
+    bool				colorbarshown_ = false;
     OD::WheelStyle			wheelstyle_ = OD::WheelStyle::Glass;
     vsg::ref_ptr<vsg::Orthographic>	hudprojection_;
     vsg::ref_ptr<vsg::View>		hudview_;
