@@ -16,12 +16,10 @@ ________________________________________________________________________
 #include "flatview.h"
 #include "ioman.h"
 #include "iopar.h"
-#include "moddepmgr.h"
 #include "mousecursor.h"
 #include "mouseevent.h"
 #include "od_helpids.h"
 #include "oddirs.h"
-#include "plugins.h"
 #include "seisdatapack.h"
 #include "separstr.h"
 #include "survinfo.h"
@@ -60,6 +58,11 @@ ________________________________________________________________________
 #include "vistexturechannels.h"
 #include "visvolumedisplay.h"
 
+#ifdef HAS_VSG
+# include "uivsgviewer.h"
+# include "visvsgsurvscene.h"
+#endif
+
 
 int uiVisPartServer::evUpdateTree()			{ return 0; }
 int uiVisPartServer::evSelection()			{ return 1; }
@@ -93,13 +96,6 @@ static const char* sceneprefix()		{ return "Scene"; }
 static const int cResetManipIdx = 800;
 static const int cPropertiesIdx = 600;
 static const int cResolutionIdx = 500;
-
-
-static const SharedLibAccess* vsgLibAccess()
-{
-    OD::ModDeps().ensureLoaded( "uiVSG" );
-    return OD::ModDeps().shLibAccess( "uiVSG" );
-}
 
 
 bool isVSGAvailable()
@@ -259,38 +255,17 @@ Pos::GeomID uiVisPartServer::getGeomID( const VisID& id ) const
 }
 
 
-typedef visSurvey::Scene* (*VSGSceneCreator)();
-typedef ui3DViewerBase* (*VSGViewerCreator)( uiParent*,const char* );
-
-void* uiVisPartServer::getVSGFunction( const char* fnnm ) const
-{
-    if ( !isVSGAvailable() )
-    {
-	uiMSG().error( tr("The VSG viewer module is not loaded") );
-	return nullptr;
-    }
-
-    const SharedLibAccess* sla = vsgLibAccess();
-    void* funcptr = sla ? sla->getFunction(fnnm) : nullptr;
-
-    if ( !funcptr )
-	uiMSG().error( tr("Cannot find %1 in the VSG module").arg(fnnm) );
-
-    return funcptr;
-}
-
-
 SceneID uiVisPartServer::addScene( bool isvsg, visSurvey::Scene* newscene )
 {
     RefMan<visSurvey::Scene> scene = newscene;
     if ( !newscene && isvsg )
     {
-	void* funcptr = getVSGFunction( "createVSGScene" );
-	if ( !funcptr )
-	    return SceneID::udf();
-
-	VSGSceneCreator creator = rCast( VSGSceneCreator, funcptr );
-	scene = creator();
+#ifdef HAS_VSG
+	scene = ODVsg::Scene::create().ptr();
+#else
+	pErrMsg( "VSG scene requested in a build without VSG" );
+	return SceneID::udf();
+#endif
     }
     else if ( !newscene )
 	scene = visSurvey::Scene::create();
@@ -316,16 +291,15 @@ SceneID uiVisPartServer::addScene( bool isvsg, visSurvey::Scene* newscene )
 ui3DViewerBase* uiVisPartServer::createVSGViewer( uiParent* parent,
 						  const uiString& nm )
 {
-    void* funcptr = getVSGFunction( "createVSGViewer" );
-    if ( !funcptr )
-	return nullptr;
-
-    BufferString title;
+#ifdef HAS_VSG
     if ( nm.isSet() )
-	title = nm.getFullString();
+	return new uiVSGViewer( parent, nm.getFullString().buf() );
 
-    VSGViewerCreator creator = rCast( VSGViewerCreator, funcptr );
-    return creator( parent, title.buf() );
+    return new uiVSGViewer( parent );
+#else
+    pErrMsg( "VSG viewer requested in a build without VSG" );
+    return nullptr;
+#endif
 }
 
 

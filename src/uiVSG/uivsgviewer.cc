@@ -1732,25 +1732,3 @@ uiRetVal uiVSGViewer::takeScreenshot( int width, int height,
 			     .arg(exc.message.c_str()) );
     }
 }
-
-
-mExternC(uiVSG) visSurvey::Scene* createVSGScene();
-
-
-mExternC(uiVSG) visSurvey::Scene* createVSGScene()
-{
-    RefMan<ODVsg::Scene> scene = ODVsg::Scene::create();
-    scene.setNoDelete( true );
-    return scene.ptr();
-}
-
-
-mExternC(uiVSG) ui3DViewerBase* createVSGViewer( uiParent* parent,
-						 const char* title );
-
-mExternC(uiVSG) ui3DViewerBase* createVSGViewer( uiParent* parent,
-						 const char* title )
-{
-    const char* nm = ( title && *title ) ? title : "VSG Viewer";
-    return new uiVSGViewer( parent, nm );
-}
