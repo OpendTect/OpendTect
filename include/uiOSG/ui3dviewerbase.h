@@ -93,4 +93,9 @@ public:
 protected:
 			ui3DViewerBase(uiParent*,const char* nm,
 				       uiObjectBody&);
+
+    static const char*	sKeydTectScene()	{ return "dTect.Scene."; }
+    static const char*	sKeyAnimate()		{ return "Animate"; }
+    static const char*	sKeyBGColor()		{ return "Background color"; }
+    static const char*	sKeyWheelDisplayMode()	{ return "Wheel Display Mode"; }
 };

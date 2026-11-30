@@ -32,9 +32,7 @@ ________________________________________________________________________
 #include "vissurvscene.h"
 
 
-static const char* sKeydTectScene()	{ return "dTect.Scene."; }
 static const char* sKeyHomePos()	{ return "Home position"; }
-static const char* sKeyWheelDisplayMode() { return "Wheel Display Mode"; }
 
 StringView ui3DViewer::sKeyBindingSettingsKey()
 {

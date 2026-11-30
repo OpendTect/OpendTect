@@ -200,12 +200,6 @@ void placeWheels( ODVsg::ThumbWheel& hor, ODVsg::ThumbWheel& ver,
 		      cWheelLength, cWheelWidth, cWheelDepth );
 }
 
-
-const char* sKeyWheelDisplayMode()
-{
-    return "dTect.Scene.Wheel Display Mode";
-}
-
 } // namespace
 
 
@@ -616,6 +610,8 @@ uiVSGViewer::uiVSGViewer( uiParent* parent, const char* nm )
     updateCursor();
     mAttachCB( window_->shown, uiVSGViewer::windowShownCB );
     mAttachCB( window_->resized, uiVSGViewer::windowResizedCB );
+    Settings::common().getYN( BufferString(sKeydTectScene(),sKeyAnimate()),
+			      allowthrow_ );
 }
 
 
@@ -817,13 +813,17 @@ bool uiVSGViewer::isCameraPerspective() const
 }
 
 
-void uiVSGViewer::enableAnimation( bool )
-{}
+void uiVSGViewer::enableAnimation( bool yn )
+{
+    allowthrow_ = yn;
+    if ( trackball_ )
+	trackball_->supportsThrow = yn;
+}
 
 
 bool uiVSGViewer::isAnimationEnabled() const
 {
-    return false;
+    return allowthrow_;
 }
 
 
@@ -1029,7 +1029,8 @@ OD::WheelMode uiVSGViewer::startWheelMode()
 {
     BufferString modestr;
     OD::WheelMode mode = OD::WheelMode::OnHover;
-    if ( Settings::common().get(sKeyWheelDisplayMode(),modestr) )
+    if ( Settings::common().get(
+	    BufferString(sKeydTectScene(),sKeyWheelDisplayMode()),modestr) )
 	OD::parseEnum( modestr, mode );
 
     return mode;
@@ -1346,6 +1347,7 @@ void uiVSGViewer::setupVSG()
     vsg::ref_ptr<vsgGeo::Trackball> trackball =
 					vsgGeo::Trackball::create( camera_ );
     trackball->addWindow( vsgwindow_ );
+    trackball->supportsThrow = allowthrow_;
     trackball_ = trackball;
     trackball_->setMovementCallback(
 	[this]( float hor, float vert, float dist, bool step )

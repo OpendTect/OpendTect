@@ -79,8 +79,8 @@ public:
     void		setWheelStyle(OD::WheelStyle) override;
     OD::WheelStyle	getWheelStyle() const override;
 
-    bool		supports( Feature f ) const override
-			{ return f!=Feature::Animation; }
+    bool		supports( Feature ) const override
+			{ return true; }
 
     uiRetVal		takeScreenshot(int width,int height,
 				       const char* destpath,float dpi=0.f);
@@ -128,8 +128,9 @@ public:
     bool		isCameraPerspective() const override;
 			//!<Always true: the VSG camera is perspective
     void		enableAnimation(bool) override;
+			/*!<True: the scene keeps turning when the mouse
+			    is released during a rotation. */
     bool		isAnimationEnabled() const override;
-			//!<Always false: no spin animation
     void		savePropertySettings() const override;
 
 private:
@@ -185,6 +186,7 @@ private:
     PtrMan<ColTabLink>			coltablink_;
     OD::WheelMode			wheelmode_ = OD::WheelMode::OnHover;
     bool				wheelsgrow_ = true;
+    bool				allowthrow_ = true;
     OD::WheelStyle			wheelstyle_ = OD::WheelStyle::Glass;
     vsg::ref_ptr<vsg::Orthographic>	hudprojection_;
     vsg::ref_ptr<vsg::View>		hudview_;
