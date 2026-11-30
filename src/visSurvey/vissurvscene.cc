@@ -1219,7 +1219,7 @@ void Scene::fillPar( IOPar& par ) const
     par.setYN( sKeyShowGrid(), isAnnotGridShown() );
     par.setYN( sKeyShowCube(), isAnnotShown() );
     par.set( sKeyZStretch(), curzstretch_ );
-    par.setYN( sKeyShowColTab(), scenecoltab_->isOn() );
+    par.setYN( sKeyShowColTab(), scenecoltab_ && scenecoltab_->isOn() );
     par.set( sKeyMarkerColor(), getMarkerColor() );
 
     par.set( sKeyAnnotColor(), getAnnotColor() );
