@@ -200,27 +200,6 @@ void placeWheels( ODVsg::ThumbWheel& hor, ODVsg::ThumbWheel& ver,
 		      cWheelLength, cWheelWidth, cWheelDepth );
 }
 
-
-const char* sKeyWheelDisplayMode()
-{
-    return "dTect.Scene.Wheel Display Mode";
-}
-
-
-bool parseWheelMode( const char* str, uiVSGViewer::WheelMode& mode )
-{
-    if ( StringView(str) == "Never" )
-	mode = uiVSGViewer::WheelMode::Never;
-    else if ( StringView(str) == "Always" )
-	mode = uiVSGViewer::WheelMode::Always;
-    else if ( StringView(str) == "On Hover" )
-	mode = uiVSGViewer::WheelMode::OnHover;
-    else
-	return false;
-
-    return true;
-}
-
 } // namespace
 
 
@@ -631,6 +610,8 @@ uiVSGViewer::uiVSGViewer( uiParent* parent, const char* nm )
     updateCursor();
     mAttachCB( window_->shown, uiVSGViewer::windowShownCB );
     mAttachCB( window_->resized, uiVSGViewer::windowResizedCB );
+    Settings::common().getYN( BufferString(sKeydTectScene(),sKeyAnimate()),
+			      allowthrow_ );
 }
 
 
@@ -832,6 +813,24 @@ bool uiVSGViewer::isCameraPerspective() const
 }
 
 
+void uiVSGViewer::enableAnimation( bool yn )
+{
+    allowthrow_ = yn;
+    if ( trackball_ )
+	trackball_->supportsThrow = yn;
+}
+
+
+bool uiVSGViewer::isAnimationEnabled() const
+{
+    return allowthrow_;
+}
+
+
+void uiVSGViewer::savePropertySettings() const
+{}
+
+
 void uiVSGViewer::updateCursor()
 {
     if ( windowhandler_ )
@@ -988,7 +987,7 @@ void uiVSGViewer::setupHUD()
     for ( ODVsg::ThumbWheel* wheel : wheels )
     {
 	wheel->setGrowOnHover( wheelsgrow_ );
-	wheel->setGlassLook( wheelsglass_ );
+	wheel->setGlassLook( wheelstyle_==OD::WheelStyle::Glass );
 	hudscene_->addObject( wheel );
 	wheellink_->watch( *wheel );
     }
@@ -998,7 +997,7 @@ void uiVSGViewer::setupHUD()
 }
 
 
-void uiVSGViewer::setWheelDisplayMode( WheelMode mode )
+void uiVSGViewer::setWheelDisplayMode( OD::WheelMode mode )
 {
     wheelmode_ = mode;
     ODVsg::ThumbWheel* wheels[] = { horthumbwheel_.ptr(), verthumbwheel_.ptr(),
@@ -1008,30 +1007,31 @@ void uiVSGViewer::setWheelDisplayMode( WheelMode mode )
 	if ( !wheel )
 	    continue;
 
-	wheel->turnOn( mode != WheelMode::Never );
-	wheel->enableFadeInOut( mode == WheelMode::OnHover );
+	wheel->turnOn( mode != OD::WheelMode::Never );
+	wheel->enableFadeInOut( mode == OD::WheelMode::OnHover );
 	if ( !wheelhandler_ )
 	    continue;
 
 	wheelhandler_->removeThumbWheel( wheel->vsgWheel() );
-	if ( mode != WheelMode::Never )
+	if ( mode != OD::WheelMode::Never )
 	    wheelhandler_->addThumbWheel( wheel->vsgWheel() );
     }
 }
 
 
-uiVSGViewer::WheelMode uiVSGViewer::getWheelDisplayMode() const
+OD::WheelMode uiVSGViewer::getWheelDisplayMode() const
 {
     return wheelmode_;
 }
 
 
-uiVSGViewer::WheelMode uiVSGViewer::startWheelMode()
+OD::WheelMode uiVSGViewer::startWheelMode()
 {
     BufferString modestr;
-    WheelMode mode = WheelMode::OnHover;
-    if ( Settings::common().get(sKeyWheelDisplayMode(),modestr) )
-	parseWheelMode( modestr, mode );
+    OD::WheelMode mode = OD::WheelMode::OnHover;
+    if ( Settings::common().get(
+	    BufferString(sKeydTectScene(),sKeyWheelDisplayMode()),modestr) )
+	OD::parseEnum( modestr, mode );
 
     return mode;
 }
@@ -1056,22 +1056,23 @@ bool uiVSGViewer::isWheelsGrowOnHover() const
 }
 
 
-void uiVSGViewer::setGlassWheels( bool yn )
+void uiVSGViewer::setWheelStyle( OD::WheelStyle style )
 {
-    wheelsglass_ = yn;
+    wheelstyle_ = style;
+    const bool glass = style==OD::WheelStyle::Glass;
     ODVsg::ThumbWheel* wheels[] = { horthumbwheel_.ptr(), verthumbwheel_.ptr(),
 				     distancethumbwheel_.ptr() };
     for ( ODVsg::ThumbWheel* wheel : wheels )
     {
 	if ( wheel )
-	    wheel->setGlassLook( yn );
+	    wheel->setGlassLook( glass );
     }
 }
 
 
-bool uiVSGViewer::isGlassWheels() const
+OD::WheelStyle uiVSGViewer::getWheelStyle() const
 {
-    return wheelsglass_;
+    return wheelstyle_;
 }
 
 
@@ -1127,16 +1128,18 @@ bool uiVSGViewer::rotAxisShown() const
 }
 
 
-void uiVSGViewer::setModernAxes( bool yn )
+void uiVSGViewer::setAxesStyle( OD::AxesStyle style )
 {
     if ( axes_ )
-	axes_->setStyle( yn ? ODVsg::Axes::Modern : ODVsg::Axes::Classic );
+	axes_->setStyle( style==OD::AxesStyle::Modern ? ODVsg::Axes::Modern
+						     : ODVsg::Axes::Classic );
 }
 
 
-bool uiVSGViewer::isModernAxes() const
+OD::AxesStyle uiVSGViewer::getAxesStyle() const
 {
-    return axes_ && axes_->getStyle()==ODVsg::Axes::Modern;
+    return axes_ && axes_->getStyle()==ODVsg::Axes::Modern
+	 ? OD::AxesStyle::Modern : OD::AxesStyle::Classic;
 }
 
 
@@ -1344,6 +1347,7 @@ void uiVSGViewer::setupVSG()
     vsg::ref_ptr<vsgGeo::Trackball> trackball =
 					vsgGeo::Trackball::create( camera_ );
     trackball->addWindow( vsgwindow_ );
+    trackball->supportsThrow = allowthrow_;
     trackball_ = trackball;
     trackball_->setMovementCallback(
 	[this]( float hor, float vert, float dist, bool step )
@@ -1657,7 +1661,7 @@ uiRetVal uiVSGViewer::takeScreenshot( int width, int height,
     }
 
     offscreenswitch_->setAllChildren( false );
-    showWheels( wheelmode_ != WheelMode::Never );
+    showWheels( wheelmode_ != OD::WheelMode::Never );
     vsgGeo::Text::setHorizontalScale( 1.f );
     viewer_->request();
 

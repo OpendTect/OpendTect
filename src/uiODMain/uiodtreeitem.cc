@@ -451,10 +451,16 @@ void uiODSceneTreeItem::handleMenuCB( CallBacker* cb )
     uiVisPartServer* visserv = applMgr()->visServer();
     if ( mnuid==propitem_.id )
     {
-	ObjectSet<ui3DViewer> viewers;
-	ODMainWin()->sceneMgr().get3DViewers( viewers );
-	uiScenePropertyDlg dlg( getUiParent(), viewers,
-				viewers.indexOf(viewer()) );
+	void* res = nullptr;
+	getPropertyPtr( uiODTreeTop::viewerptr(), res );
+	ObjectSet<ui3DViewerBase> viewers;
+	ODMainWin()->sceneMgr().getViewers( viewers );
+	const int curvwridx =
+		viewers.indexOf( sCast(ui3DViewerBase*,res) );
+	if ( !viewers.validIdx(curvwridx) )
+	    return;
+
+	uiScenePropertyDlg dlg( getUiParent(), viewers, curvwridx );
 	dlg.go();
     }
     else if ( mnuid==imageitem_.id )

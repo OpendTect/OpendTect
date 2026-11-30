@@ -203,18 +203,20 @@ uiODSceneMgr::SceneBundle& uiODSceneMgr::mkNewScene( bool isvsg )
     if ( isvsg )
     {
 	scn = new uiODSceneMgr::VSGSceneBundle( mdiarea_ );
-	scn->vwr3d_ = visServ().createVSGViewer( scn->mdiwin_ );
+	if ( scn->mdiwin_ )
+	    scn->vwr3d_ = visServ().createVSGViewer( scn->mdiwin_ );
     }
     else
 	scn = new uiODSceneMgr::OSGSceneBundle( mdiarea_ );
 
-    scenes_ += scn;
     if ( !scn->mdiwin_ )
     {
+	// Not added to scenes_: no viewer, so the caller removes it
 	pErrMsg( "Failed to create scene window" );
 	return *scn;
     }
 
+    scenes_ += scn;
     mAttachCB( scn->mdiwin_->closed(), uiODSceneMgr::removeSceneCB );
     mAttachCB( scn->mdiwin_->windowShown(), uiODSceneMgr::mdiAreaChanged );
     mAttachCB( scn->mdiwin_->windowHidden(), uiODSceneMgr::mdiAreaChanged );
@@ -329,10 +331,6 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
     return sceneid;
 }
 
-SceneID uiODSceneMgr::addScene( bool maximized, bool isvsg )
-{
-    return addScene( maximized, nullptr, uiString::empty(), isvsg );
-}
 
 uiODSceneMgr::SceneBundle* uiODSceneMgr::getScene( const SceneID& sceneid )
 {
@@ -368,10 +366,7 @@ SceneID uiODSceneMgr::addDefaultScene()
     if ( !canAddSceneAtStartup() )
 	return SceneID::udf();
 
-    if ( useVSGDefaultScene() )
-	return addScene( true, true );
-
-    return addScene( true );
+    return addScene( true, nullptr, uiString::empty(), useVSGDefaultScene() );
 }
 
 
@@ -436,7 +431,9 @@ void uiODSceneMgr::removeScene( uiODSceneMgr::SceneBundle& scene )
 	sceneClosed.trigger( scene.itemmanager_->sceneID() );
     }
 
-    scene.mdiwin_->closed().remove( mWSMCB(removeSceneCB) );
+    if ( scene.mdiwin_ )
+	scene.mdiwin_->closed().remove( mWSMCB(removeSceneCB) );
+
     scenes_ -= &scene;
     delete &scene;
 }
@@ -566,23 +563,14 @@ void uiODSceneMgr::useScenePars( const IOPar& sessionpar )
 
 void uiODSceneMgr::setSceneProperties()
 {
-    ObjectSet<ui3DViewer> vwrs;
-    get3DViewers( vwrs );
-    if ( vwrs.isEmpty() )
+    ObjectSet<ui3DViewerBase> vwrs;
+    getViewers( vwrs );
+    const SceneBundle* bundle = getScene( getActiveSceneID() );
+    const int curvwridx = bundle ? vwrs.indexOf( bundle->vwr3d_ ) : -1;
+    if ( curvwridx < 0 )
     {
-	uiMSG().error( tr("No scenes available") );
+	uiMSG().error( tr("No active scene") );
 	return;
-    }
-
-    int curvwridx = 0;
-    if ( vwrs.size() > 1 )
-    {
-	const SceneID sceneid = askSelectScene();
-	const ui3DViewer* vwr = get3DViewer( sceneid );
-	if ( !vwr )
-	    return;
-
-	curvwridx = vwrs.indexOf( vwr );
     }
 
     uiScenePropertyDlg dlg( &appl_, vwrs, curvwridx );
@@ -1016,6 +1004,17 @@ void uiODSceneMgr::get3DViewers( ObjectSet<ui3DViewer>& vwrs )
 }
 
 
+void uiODSceneMgr::getViewers( ObjectSet<ui3DViewerBase>& vwrs )
+{
+    vwrs.erase();
+    for ( auto* bundle : scenes_ )
+    {
+	if ( bundle->vwr3d_ )
+	    vwrs += bundle->vwr3d_;
+    }
+}
+
+
 const ui3DViewer* uiODSceneMgr::get3DViewer( const SceneID& sceneid ) const
 {
     const SceneBundle* scene = getScene( sceneid );
@@ -1362,10 +1361,7 @@ VisID uiODSceneMgr::getIDFromName( const char* str ) const
 void uiODSceneMgr::disabRightClick( bool yn )
 {
     for ( auto* bundle : scenes_ )
-    {
-	if ( !bundle->isVSG() ) // VSG trees keep their right-click off
-	    bundle->itemmanager_->disabRightClick( yn );
-    }
+	bundle->itemmanager_->disabRightClick( yn );
 }
 
 

@@ -34,15 +34,15 @@ public:
     bool		isMapView() const;
 
     void		setScene(visBase::Scene*) override;
-    visBase::Scene*	getScene();
-    const visBase::Scene* getScene() const;
+    visBase::Scene*	getScene() override;
+    const visBase::Scene* getScene() const override;
     SceneID		sceneID() const override;
 
     void		setViewMode(bool) override;
     bool		isViewMode() const override;
 
-    void		enableAnimation(bool);
-    bool		isAnimationEnabled() const;
+    void		enableAnimation(bool) override;
+    bool		isAnimationEnabled() const override;
 
     void		rotateH(float angle);
     void		rotateV(float angle);
@@ -83,8 +83,8 @@ public:
     bool		isCameraPerspective() const override;
     void		setCameraPerspective(bool yn);
 
-    void		setWheelDisplayMode(OD::WheelMode);
-    OD::WheelMode	getWheelDisplayMode() const;
+    void		setWheelDisplayMode(OD::WheelMode) override;
+    OD::WheelMode	getWheelDisplayMode() const override;
 
     void		setBackgroundColor(const OD::Color&) override;
     OD::Color		getBackgroundColor() const override;
@@ -107,15 +107,15 @@ public:
 
     void		fillPar(IOPar&) const override;
     bool		usePar(const IOPar&) override;
-    void		savePropertySettings() const;
+    void		savePropertySettings() const override;
+    bool		supports( Feature f ) const override
+			{ return f==Feature::Animation; }
 
     static StringView	sKeyBindingSettingsKey();
 
 private:
 
     static const char* sKeySceneID()	{ return "Scene ID"; }
-    static const char* sKeyAnimate()	{ return "Animate"; }
-    static const char* sKeyBGColor()	{ return "Background color"; }
     static const char* sKeyStereo()	{ return "Stereo viewing"; }
     static const char* sKeyQuadBuf()	{ return "Quad buffer"; }
     static const char* sKeyStereoOff()	{ return "Stereo offset"; }

@@ -32,9 +32,7 @@ ________________________________________________________________________
 #include "vissurvscene.h"
 
 
-static const char* sKeydTectScene()	{ return "dTect.Scene."; }
 static const char* sKeyHomePos()	{ return "Home position"; }
-static const char* sKeyWheelDisplayMode() { return "Wheel Display Mode"; }
 
 StringView ui3DViewer::sKeyBindingSettingsKey()
 {
@@ -46,6 +44,12 @@ mDefineNameSpaceEnumUtils(OD,StereoType,"StereoType")
 
 mDefineNameSpaceEnumUtils(OD,WheelMode,"WheelMode")
 { "Never", "Always", "On Hover", nullptr };
+
+mDefineNameSpaceEnumUtils(OD,WheelStyle,"WheelStyle")
+{ "Classic", "Glass roller", nullptr };
+
+mDefineNameSpaceEnumUtils(OD,AxesStyle,"AxesStyle")
+{ "Classic", "Modern", nullptr };
 
 
 // ui3DViewer

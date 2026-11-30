@@ -10,7 +10,7 @@ ________________________________________________________________________
 
 #include "uivismod.h"
 
-#include "ui3dviewer.h"
+#include "ui3dviewerbase.h"
 #include "uidialog.h"
 #include "uiosgutil.h"
 #include "uistring.h"
@@ -33,21 +33,23 @@ namespace visSurvey { class Scene; }
 mExpClass(uiVis) uiScenePropertyDlg : public uiDialog
 { mODTextTranslationClass(uiScenePropertyDlg);
 public:
-			uiScenePropertyDlg(uiParent*,const
-					   ObjectSet<ui3DViewer>&,int);
+			uiScenePropertyDlg(uiParent*,
+				const ObjectSet<ui3DViewerBase>&,int);
 			~uiScenePropertyDlg();
 
 private:
 
     void		updateScene(visSurvey::Scene*);
     void		updateCB(CallBacker*);
+    void		updateExtras(ui3DViewerBase&);
+    void		updateSensitivity();
     void		setOffsetCB(CallBacker*);
     void		selAnnotFontCB(CallBacker*);
     void		setAnnotScaleCB(CallBacker*);
     bool		rejectOK(CallBacker*) override;
     bool		acceptOK(CallBacker*) override;
 
-    const ObjectSet<ui3DViewer>&viewers_;
+    const ObjectSet<ui3DViewerBase>& viewers_;
     int				curvwridx_;
     WeakPtr<visSurvey::Scene>	scene_;
     bool			hadsurveybox_	= true;
@@ -56,6 +58,10 @@ private:
     bool			hadannotgrid_	= true;
     bool			hadanimation_	= true;
     OD::WheelMode		wheeldisplaymode_;
+    bool			hadgradient_	= false;
+    OD::AxesStyle		hadaxesstyle_	= OD::AxesStyle::Classic;
+    bool			hadwheelgrow_	= false;
+    OD::WheelStyle		hadwheelstyle_	= OD::WheelStyle::Classic;
     OD::Color			oldbgcolor_	= OD::Color::Anthracite();
     float			oldmarkersize_	= 5;
     OD::Color			oldmarkercolor_ = OD::Color::White();
@@ -75,6 +81,10 @@ private:
     uiColorInput*		markercolfld_;
     uiColorInput*		annotcolfld_;
     uiGenInputDlg*		separationdlg_	= nullptr;
-    uiCheckBox*			animationfld_;
+    uiCheckBox*			animationfld_	= nullptr;
     uiGenInput*			wheelmodefld_;
+    uiCheckBox*			gradientfld_	= nullptr;
+    uiGenInput*			axesstylefld_	= nullptr;
+    uiCheckBox*			wheelgrowfld_	= nullptr;
+    uiGenInput*			wheelstylefld_	= nullptr;
 };
