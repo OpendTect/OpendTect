@@ -74,6 +74,7 @@ uiStringTableViewGrp::uiStringTableViewGrp( uiParent* p, TableModel* mdl,
     filtergrp_ = new uiGroup( this, "Filter group" );
     filterfld_ = new uiGenInput( filtergrp_, uiStrings::sFilter() );
     filterfld_->setElemSzPol( uiObject::SmallVar );
+    filterfld_->setStretch( 0, 0 );
     mAttachCB( filterfld_->valueChanged, uiStringTableViewGrp::filterCB );
 
     const char* viewnm = nm && *nm ? nm : "String table";
@@ -130,7 +131,8 @@ uiStringTableViewGrp::uiStringTableViewGrp( uiParent* p, TableModel* mdl,
 	updateSelButtons();
     }
 
-    view_->attach( rightAlignedBelow, filterfld_->attachObj() );
+    view_->attach( ensureBelow, filterfld_->attachObj() );
+    filterfld_->attach( rightAlignedAbove, view_, -1, false );
     filtergrp_->setHAlignObj( view_ );
     setHAlignObj( view_ );
 }
