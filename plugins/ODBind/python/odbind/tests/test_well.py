@@ -333,3 +333,147 @@ def test_Well_d2t_model_by_name_index(survey):
         well.d2t_model(index=-1)
     with pytest.raises(ValueError):
         well.d2t_model(name=well.d2t_model_names[0], index=0)
+
+def _d2t_model(well):
+    # dah and twt (s) of the active time-depth model, with the TVDSS of each dah on the current track
+    model = well.d2t_model()
+    tvdss = np.array([well.tvdss(float(dah)) for dah in model['dah']])
+    return model['dah'], tvdss, model['twt']/1000.0
+
+def _twt_at(z, tvdss, twt):
+    # linear in TVDSS, extrapolated below the last point with the last interval velocity
+    if z <= tvdss[-1]:
+        return np.interp(z, tvdss, twt)
+    return twt[-1] + (z-tvdss[-1]) * (twt[-1]-twt[-2]) / (tvdss[-1]-tvdss[-2])
+
+def test_Well_put_track(survey):
+    name = 'pytest_well_track'
+    if name in Well.names(survey):
+        Well.delete(survey, [name])
+
+    x, y = survey.coords(survey.inlrange[0], survey.crlrange[0])
+    try:
+        with Well.create(survey, name, x, y, 25.0, 1000.0) as well:
+            well.put_markers(['pytest'], np.array([600.0], dtype=np.float32))
+
+            # vertical to 300 m MD, then 30 degrees from vertical towards +x
+            track = {
+                        'dah': np.array([0.0, 300.0, 600.0, 900.0, 1200.0], dtype=np.float32),
+                        'tvdss': np.array([-25.0, 275.0, 534.808, 794.615, 1054.423], dtype=np.float32),
+                        'x': np.array([x, x, x+150.0, x+300.0, x+450.0]),
+                        'y': np.array([y, y, y, y, y])
+                    }
+            _, oldtvdss, oldtwt = _d2t_model(well)
+            well.put_track(**track)
+        del well
+
+        # reloaded: the track as written, KB, TD and the surface coordinate follow it, the marker keeps its dah
+        well = Well(survey, name)
+        res = well.track()
+        for key in track:
+            np.testing.assert_allclose(res[key], track[key], rtol=1e-6)
+        info = well.info()
+        assert info['kb'] == pytest.approx(25.0)
+        assert info['td'] == pytest.approx(1200.0)
+        assert info['x'] == pytest.approx(x)
+        assert well.tvdss(750.0) == pytest.approx(664.7115, rel=1e-5)
+        assert well.marker_info(['pytest'])[0]['dah'] == pytest.approx(600.0)
+
+        # the time-depth model is projected onto the new track: it reaches the new TD and keeps the TWT at each
+        # TVDSS (times from SRD, as OpendTect reads the model)
+        dah, tvdss, twt = _d2t_model(well)
+        assert dah[-1] == pytest.approx(1200.0, rel=1e-5)
+        srdz = -survey.info()['srd']
+        for z in [100.0, 500.0, 975.0, 1054.423]:
+            expected = _twt_at(z, oldtvdss, oldtwt) - _twt_at(srdz, oldtvdss, oldtwt)
+            assert _twt_at(z, tvdss, twt) == pytest.approx(expected, abs=1e-5)
+
+        # refused, the track is not changed
+        with pytest.raises(ValueError):
+            well.put_track(track['dah'][:1], track['tvdss'][:1], track['x'][:1], track['y'][:1])
+        with pytest.raises(ValueError):
+            well.put_track(track['dah'][::-1].copy(), track['tvdss'], track['x'], track['y'])
+        with pytest.raises(ValueError):
+            well.put_track(track['dah'], track['tvdss'][:4], track['x'], track['y'])
+        for bad in [np.inf, np.nan]:
+            for key in track:
+                badtrack = {k: v.copy() for k, v in track.items()}
+                badtrack[key][2] = bad
+                with pytest.raises(ValueError):
+                    well.put_track(**badtrack)
+        np.testing.assert_allclose(well.track()['dah'], track['dah'], rtol=1e-6)
+        del well
+    finally:
+        if name in Well.names(survey):
+            Well.delete(survey, [name])
+
+    assert name not in Well.names(survey)
+
+def test_Well_put_d2t_model(survey):
+    name = 'pytest_well_d2t'
+    if name in Well.names(survey):
+        Well.delete(survey, [name])
+
+    x, y = survey.coords(survey.inlrange[0], survey.crlrange[0])
+    try:
+        with Well.create(survey, name, x, y, 25.0, 1000.0) as well:
+            names = well.d2t_model_names
+            # vertical well, the first point at the seismic reference datum (0 in F3), twt in milliseconds
+            assert survey.info()['srd'] == pytest.approx(0.0)
+            model = {
+                        'dah': np.array([25.0, 400.0, 700.0, 1000.0], dtype=np.float32),
+                        'twt': np.array([0.0, 350.0, 600.0, 860.0], dtype=np.float32)
+                    }
+            well.put_d2t_model(**model)
+        del well
+
+        # reloaded: the model as written, under the same name
+        well = Well(survey, name)
+        assert well.d2t_model_names == names
+        assert well.active_d2t_model_index == 0
+        res = well.d2t_model()
+        for key in model:
+            np.testing.assert_allclose(res[key], model[key], rtol=1e-6)
+        assert well.info()['replacement_velocity'] == pytest.approx(2000.0)
+        well.put_d2t_model(**res)
+        np.testing.assert_allclose(well.d2t_model()['twt'], model['twt'], rtol=1e-6)
+
+        # truncated at TD with the last interval velocity, as OpendTect does on import
+        well.put_d2t_model(np.array([25.0, 400.0, 700.0, 1200.0], dtype=np.float32),
+                           np.array([0.0, 350.0, 600.0, 1000.0], dtype=np.float32))
+        res = well.d2t_model()
+        assert res['dah'][-1] == pytest.approx(1000.0)
+        assert res['twt'][-1] == pytest.approx(840.0, abs=0.01)
+
+        # a point at the KB, 25 m above SRD at -20 ms, sets the default replacement velocity to 2500 m/s
+        well.put_d2t_model(np.array([0.0, 25.0, 400.0, 1000.0], dtype=np.float32),
+                           np.array([-20.0, 0.0, 350.0, 860.0], dtype=np.float32))
+        del well
+        well = Well(survey, name)
+        assert well.info()['replacement_velocity'] == pytest.approx(2500.0)
+        res = well.d2t_model()
+        np.testing.assert_allclose(res['dah'], [25.0, 400.0, 1000.0], rtol=1e-6)
+        np.testing.assert_allclose(res['twt'], [0.0, 350.0, 860.0], rtol=1e-6)
+
+        # refused, the model is not changed
+        with pytest.raises(ValueError):
+            well.put_d2t_model(model['dah'][:1], model['twt'][:1])
+        with pytest.raises(ValueError):
+            well.put_d2t_model(model['dah'], model['twt'][:3])
+        with pytest.raises(ValueError):
+            well.put_d2t_model(model['dah'][::-1].copy(), model['twt'])
+        with pytest.raises(ValueError):
+            well.put_d2t_model(model['dah'], model['twt'][::-1].copy())
+        for bad in [np.inf, np.nan]:
+            for key in model:
+                badmodel = {k: v.copy() for k, v in model.items()}
+                badmodel[key][2] = bad
+                with pytest.raises(ValueError):
+                    well.put_d2t_model(**badmodel)
+        np.testing.assert_allclose(well.d2t_model()['twt'], res['twt'], rtol=1e-6)
+        del well
+    finally:
+        if name in Well.names(survey):
+            Well.delete(survey, [name])
+
+    assert name not in Well.names(survey)

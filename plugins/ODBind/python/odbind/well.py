@@ -40,6 +40,20 @@ class Well(_SurveyObject):
                         ]
         clss._putmarkers = wrap_function(LIBODB, f'{bindnm}_putmarkers', None, putmarkersargs)
         clss._delmarkers = wrap_function(LIBODB, f'{bindnm}_deletemarkers', ct.c_bool, [ct.c_void_p, ct.c_void_p])
+        puttrackargs = [    ct.c_void_p,
+                            np.ctypeslib.ndpointer(dtype=np.float32, ndim=1, flags="C_CONTIGUOUS"),
+                            np.ctypeslib.ndpointer(dtype=np.float32, ndim=1, flags="C_CONTIGUOUS"),
+                            np.ctypeslib.ndpointer(dtype=np.float64, ndim=1, flags="C_CONTIGUOUS"),
+                            np.ctypeslib.ndpointer(dtype=np.float64, ndim=1, flags="C_CONTIGUOUS"),
+                            ct.c_int
+                        ]
+        clss._puttrack = wrap_function(LIBODB, f'{bindnm}_puttrack', None, puttrackargs)
+        putd2targs = [  ct.c_void_p,
+                        np.ctypeslib.ndpointer(dtype=np.float32, ndim=1, flags="C_CONTIGUOUS"),
+                        np.ctypeslib.ndpointer(dtype=np.float32, ndim=1, flags="C_CONTIGUOUS"),
+                        ct.c_int
+                    ]
+        clss._putd2tmodel = wrap_function(LIBODB, f'{bindnm}_putd2tmodel', None, putd2targs)
         clss._tvdss = wrap_function(LIBODB, f'{bindnm}_tvdss', None, [ct.c_void_p, ct.c_float, ct.POINTER(ct.c_float)])
         clss._tvd = wrap_function(LIBODB, f'{bindnm}_tvd', None, [ct.c_void_p, ct.c_float, ct.POINTER(ct.c_float)])
         clss._commonmarkernames = wrap_function(LIBODB, f'{bindnm}_commonmarkernames', ct.c_void_p, [ct.c_void_p, ct.c_void_p])
@@ -478,6 +492,60 @@ class Well(_SurveyObject):
         res = self._delmarkers(self._handle, markernmsptr)
         stringset_del(markernmsptr)
         return res
+
+    def put_track(self, dah: np.ndarray, tvdss: np.ndarray, x: np.ndarray, y: np.ndarray):
+        """Replace the track of this well
+
+        The arguments are the arrays track() returns, so well.put_track(**track) writes such a dict back.
+        The KB elevation (dah - tvdss at the first point), the TD (last dah) and the surface coordinate
+        (first x, y) in info() follow the new track. The active time-depth model is projected onto the new
+        track: it keeps the TWT at each TVDSS and is extended to the new TD. Logs, markers and the checkshot
+        model are stored by dah and are kept as they are, as OpendTect's own track editor does
+
+        Parameters
+        ----------
+        dah : np.ndarray
+            1D float32 numpy array with the depth-along-hole (MD) of each track point in the survey's default
+            depth unit, at least two points and increasing
+        tvdss : np.ndarray
+            1D float32 numpy array with the TVDSS of each track point in the survey's default depth unit
+        x : np.ndarray
+            1D float64 numpy array with the X coordinate of each track point
+        y : np.ndarray
+            1D float64 numpy array with the Y coordinate of each track point
+
+        """
+        if not dah.size==tvdss.size==x.size==y.size:
+            raise ValueError("dah, tvdss, x and y must be the same size")
+
+        self._puttrack(self._handle, dah, tvdss, x, y, dah.size)
+        if not self.isok:
+            raise ValueError(self.errmsg)
+
+    def put_d2t_model(self, dah: np.ndarray, twt: np.ndarray):
+        """Replace the active time-depth model of this well, or add one if the well has none
+
+        The arguments are the arrays d2t_model() returns, so well.put_d2t_model(**d2t) writes such a dict back.
+        The model keeps its name. It is checked against the well track as OpendTect does when it imports a model:
+        sorted by depth, starting at the seismic reference datum or the well head, truncated at the well's TD,
+        and without points that do not change the interval velocity, so d2t_model() can return fewer points.
+        If the replacement velocity is the default one it is set from the model, as on import
+
+        Parameters
+        ----------
+        dah : np.ndarray
+            1D float32 numpy array with the depth-along-hole (MD) of each point in the survey's default depth unit,
+            at least two points and increasing
+        twt : np.ndarray
+            1D float32 numpy array with the two-way time of each point in milliseconds, increasing
+
+        """
+        if not dah.size==twt.size:
+            raise ValueError("dah and twt must be the same size")
+
+        self._putd2tmodel(self._handle, dah, twt, dah.size)
+        if not self.isok:
+            raise ValueError(self.errmsg)
 
     def tvdss(self, dah: float):
         """Return TVDSS for a MD/dah depth, all in the survey's default depth unit"""
