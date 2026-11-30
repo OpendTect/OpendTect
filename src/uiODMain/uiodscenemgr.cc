@@ -1007,13 +1007,12 @@ SceneID uiODSceneMgr::askSelectScene() const
 {
     uiStringSet scenenms;
     TypeSet<SceneID> sceneids;
-    for ( auto* bundle : scenes_ )
+    for ( const auto* bundle : scenes_ )
     {
-	if ( bundle->isVSG() )
+	const SceneID sceneid = bundle->sceneID();
+	if ( !sceneid.isValid() )
 	    continue;
 
-	auto* scene = dCast(OSGSceneBundle*,bundle);
-	SceneID sceneid = scene->itemmanager_->sceneID();
 	sceneids += sceneid;
 	scenenms.add( getSceneName(sceneid) );
     }
@@ -1412,10 +1411,10 @@ void uiODSceneMgr::disabTrees( bool yn )
 
 
 #define mGetOrAskForScene \
-    auto* scene = dCast(OSGSceneBundle*,getScene(scnid)); \
+    SceneBundle* scene = getScene( scnid ); \
     const SceneID sceneid = scene ? scnid : askSelectScene(); \
     if ( !scene ) \
-	scene = dCast(OSGSceneBundle*,getScene(sceneid)); \
+	scene = getScene( sceneid ); \
     \
     if ( !scene ) \
 	return VisID::udf();
@@ -1442,10 +1441,10 @@ void uiODSceneMgr::addWellItems( const TypeSet<MultiID>& mids,
     if ( mids.isEmpty() )
 	return;
 
-    auto* scene = dCast(OSGSceneBundle*,getScene(scnid));
+    SceneBundle* scene = getScene( scnid );
     const SceneID sceneid = scene ? scnid : askSelectScene();
     if ( !scene )
-	scene = dCast(OSGSceneBundle*,getScene(sceneid));
+	scene = getScene( sceneid );
 
     if ( !scene )
 	return;
