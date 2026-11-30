@@ -363,3 +363,72 @@ def test_Well_put_track(survey):
             Well.delete(survey, [name])
 
     assert name not in Well.names(survey)
+
+def test_Well_put_d2t_model(survey):
+    name = 'pytest_well_d2t'
+    if name in Well.names(survey):
+        Well.delete(survey, [name])
+
+    x, y = survey.coords(survey.inlrange[0], survey.crlrange[0])
+    try:
+        with Well.create(survey, name, x, y, 25.0, 1000.0) as well:
+            names = well.d2t_model_names
+            # vertical well, the first point at the seismic reference datum (0 in F3), twt in milliseconds
+            assert survey.info()['srd'] == pytest.approx(0.0)
+            model = {
+                        'dah': np.array([25.0, 400.0, 700.0, 1000.0], dtype=np.float32),
+                        'twt': np.array([0.0, 350.0, 600.0, 860.0], dtype=np.float32)
+                    }
+            well.put_d2t_model(**model)
+        del well
+
+        # reloaded: the model as written, under the same name
+        well = Well(survey, name)
+        assert well.d2t_model_names == names
+        assert well.active_d2t_model_index == 0
+        res = well.d2t_model()
+        for key in model:
+            np.testing.assert_allclose(res[key], model[key], rtol=1e-6)
+        assert well.info()['replacement_velocity'] == pytest.approx(2000.0)
+        well.put_d2t_model(**res)
+        np.testing.assert_allclose(well.d2t_model()['twt'], model['twt'], rtol=1e-6)
+
+        # truncated at TD with the last interval velocity, as OpendTect does on import
+        well.put_d2t_model(np.array([25.0, 400.0, 700.0, 1200.0], dtype=np.float32),
+                           np.array([0.0, 350.0, 600.0, 1000.0], dtype=np.float32))
+        res = well.d2t_model()
+        assert res['dah'][-1] == pytest.approx(1000.0)
+        assert res['twt'][-1] == pytest.approx(840.0, abs=0.01)
+
+        # a point at the KB, 25 m above SRD at -20 ms, sets the default replacement velocity to 2500 m/s
+        well.put_d2t_model(np.array([0.0, 25.0, 400.0, 1000.0], dtype=np.float32),
+                           np.array([-20.0, 0.0, 350.0, 860.0], dtype=np.float32))
+        del well
+        well = Well(survey, name)
+        assert well.info()['replacement_velocity'] == pytest.approx(2500.0)
+        res = well.d2t_model()
+        np.testing.assert_allclose(res['dah'], [25.0, 400.0, 1000.0], rtol=1e-6)
+        np.testing.assert_allclose(res['twt'], [0.0, 350.0, 860.0], rtol=1e-6)
+
+        # refused, the model is not changed
+        with pytest.raises(ValueError):
+            well.put_d2t_model(model['dah'][:1], model['twt'][:1])
+        with pytest.raises(ValueError):
+            well.put_d2t_model(model['dah'], model['twt'][:3])
+        with pytest.raises(ValueError):
+            well.put_d2t_model(model['dah'][::-1].copy(), model['twt'])
+        with pytest.raises(ValueError):
+            well.put_d2t_model(model['dah'], model['twt'][::-1].copy())
+        for bad in [np.inf, np.nan]:
+            for key in model:
+                badmodel = {k: v.copy() for k, v in model.items()}
+                badmodel[key][2] = bad
+                with pytest.raises(ValueError):
+                    well.put_d2t_model(**badmodel)
+        np.testing.assert_allclose(well.d2t_model()['twt'], res['twt'], rtol=1e-6)
+        del well
+    finally:
+        if name in Well.names(survey):
+            Well.delete(survey, [name])
+
+    assert name not in Well.names(survey)
