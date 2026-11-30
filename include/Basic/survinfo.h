@@ -52,12 +52,10 @@ public:
     bool		has2D() const;
     bool		has3D() const;
 
-    StepInterval<int>	inlRange(bool work) const;
-    StepInterval<int>	crlRange(bool work) const;
-    const StepInterval<float>& zRange( bool work ) const;
-    StepInterval<int>	inlRange() const	{ return inlRange(false); }
-    StepInterval<int>	crlRange() const	{ return crlRange(false); }
-    const StepInterval<float>& zRange() const	{ return zRange(false); }
+    StepInterval<int>	inlRange(bool work=false) const;
+    StepInterval<int>	crlRange(bool work=false) const;
+    const StepInterval<float>&
+			zRange(bool work=false) const;
 
     int			inlStep() const;
     int			crlStep() const;
