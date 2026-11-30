@@ -94,6 +94,13 @@ uiStringTableViewGrp::uiStringTableViewGrp( uiParent* p, TableModel* mdl,
     if ( model_ )
 	view_->setModel( model_ );
 
+    if ( modelIsNameOnly() )
+    {
+	view_->setHeaderVisible( OD::Horizontal, false );
+	view_->setHeaderVisible( OD::Vertical, false );
+	view_->setShowGrid( false );
+    }
+
     mAttachCB( view_->selectionChanged,
 	       uiStringTableViewGrp::selectionChangedCB );
     if ( usechecks && model_ )
@@ -347,6 +354,22 @@ void uiStringTableViewGrp::finalizeCB( CallBacker* )
 
     view_->setPrefWidth( namew + others + linespace );
     view_->setColumnStretchable( 0, true );
+    if ( modelIsNameOnly() )
+    {
+	view_->setHeaderVisible( OD::Horizontal, false );
+	view_->setHeaderVisible( OD::Vertical, false );
+	view_->setShowGrid( false );
+    }
+}
+
+
+bool uiStringTableViewGrp::modelIsNameOnly() const
+{
+    if ( !model_ || model_->nrCols()!=1 )
+	return false;
+
+    return model_->headerText(0,OD::Horizontal).getString() ==
+	   uiStrings::sName().getString();
 }
 
 

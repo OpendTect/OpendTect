@@ -14,6 +14,7 @@ ________________________________________________________________________
 #include "stringview.h"
 #include "typeset.h"
 #include "uistring.h"
+#include "uistrings.h"
 
 static OD::Color sFirstColumnColor() { return OD::Color(235, 235, 235); }
 
@@ -89,6 +90,7 @@ public:
     const T*		baseData() const	{ return basedata_; }
 
     void		pullRows();
+    bool		nameOnly() const;
 
 protected:
     int			nrRows() const override;
@@ -305,8 +307,22 @@ TableModel::CellType StringTableModel<T>::getColumnCellType( int col ) const
 
 
 template <class T> inline
+bool StringTableModel<T>::nameOnly() const
+{
+    if ( nrCols()!=1 )
+	return false;
+
+    return headerText(0,OD::Horizontal).getString() ==
+	   uiStrings::sName().getString();
+}
+
+
+template <class T> inline
 OD::Color StringTableModel<T>::cellColor( int row, int col ) const
 {
+    if ( nameOnly() )
+	return OD::Color::NoColor();
+
     if ( rowcolors_.validIdx(row) &&
 	 rowcolors_[row] != OD::Color::NoColor() )
 	return rowcolors_[row];

@@ -534,6 +534,8 @@ public:
     void	setAlternatingColors(bool yn);
 		//!<Not setAlternatingRowColors: would shadow QTableView's
     void	setAlternatingRowColor(const OD::Color&);
+    void	setShowGrid(bool yn);
+    void	setHeaderVisible(Qt::Orientation,bool yn);
     bool	setSourceDataDirect(const TableModel::EditRequest&,
 					bool useoldval);
     bool	setSourceDataWithUndo(const TableModel::EditRequest& req);
@@ -922,6 +924,32 @@ void ODTableView::setAlternatingRowColor( const OD::Color& col )
 		   QColor(col.r(),col.g(),col.b()) );
     setPalette( qpal );
     frozenview_->setPalette( qpal );
+}
+
+
+void ODTableView::setShowGrid( bool yn )
+{
+    QTableView::setShowGrid( yn );
+    if ( frozenview_ )
+	frozenview_->setShowGrid( yn );
+}
+
+
+void ODTableView::setHeaderVisible( Qt::Orientation orient, bool yn )
+{
+    QHeaderView* header = orient==Qt::Horizontal ? horizontalHeader()
+						 : verticalHeader();
+    if ( header )
+	header->setVisible( yn );
+
+    if ( !frozenview_ )
+	return;
+
+    QHeaderView* frozenheader = orient==Qt::Horizontal
+				    ? frozenview_->horizontalHeader()
+				    : frozenview_->verticalHeader();
+    if ( frozenheader )
+	frozenheader->setVisible( yn );
 }
 
 
@@ -1742,10 +1770,19 @@ void uiTableView::setColumnsVisibility( const TypeSet<int>& colstoshow,
 
 void uiTableView::setHeaderVisible( OD::Orientation odor, bool yn )
 {
-    if ( odor==OD::Horizontal && odtableview_->horizontalHeader() )
-	odtableview_->horizontalHeader()->setVisible( yn );
-    else if ( odor==OD::Vertical && odtableview_->verticalHeader() )
-	odtableview_->verticalHeader()->setVisible( yn );
+    if ( !odtableview_ )
+	return;
+
+    const Qt::Orientation orient = odor==OD::Horizontal ? Qt::Horizontal
+							: Qt::Vertical;
+    odtableview_->setHeaderVisible( orient, yn );
+}
+
+
+void uiTableView::setShowGrid( bool yn )
+{
+    if ( odtableview_ )
+	odtableview_->setShowGrid( yn );
 }
 
 

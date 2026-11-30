@@ -235,6 +235,33 @@ static bool testRowColor()
     mRunStandardTest( mdl.cellColor(1,1)==OD::Color::NoColor(),
 		      "Other columns keep the stripe" );
 
+    StringTableStub onecol;
+    onecol.addRow( "Only" );
+    onecol.addRow( "Bad" );
+    onecol.collabels_.add( "Name" );
+    onecol.rowcolors_ += OD::Color::NoColor();
+    onecol.rowcolors_ += bad;
+    StringTableModel<StringTableStub> onemodel;
+    onemodel.setBaseData( &onecol );
+    TableModel& onemdl = onemodel;
+    mRunStandardTest( onemodel.nameOnly(),
+		      "A single Name column is name-only" );
+    mRunStandardTest( onemdl.cellColor(0,0)==OD::Color::NoColor(),
+		      "A name-only column has no name background" );
+    mRunStandardTest( onemdl.cellColor(1,0)==OD::Color::NoColor(),
+		      "A name-only column has no bad-row color" );
+
+    StringTableStub titlecol;
+    titlecol.addRow( "Only" );
+    titlecol.collabels_.add( "Title" );
+    StringTableModel<StringTableStub> titlemodel;
+    titlemodel.setBaseData( &titlecol );
+    TableModel& titlemdl = titlemodel;
+    mRunStandardTest( !titlemodel.nameOnly(),
+		      "A single other column is not name-only" );
+    mRunStandardTest( titlemdl.cellColor(0,0)==namecol,
+		      "A single other column keeps the name background" );
+
     stub.rowcolors_.setEmpty();
     stub.rowcolors_ += OD::Color::NoColor();
     stub.publish();

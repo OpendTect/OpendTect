@@ -39,6 +39,7 @@ ________________________________________________________________________
 
 
 static const char* NoIconNm = "empty";
+static const char* NotFoundIconNm = "abort.small";
 static OD::Color sNotOKColor( OD::Color::Red().lighter(0.9f) );
 
 static bool requireIcon()
@@ -408,9 +409,14 @@ void EntryDataSet::fillStringTable( StringTableContents& contents ) const
 	BufferString icnnm;
 	if ( requireIcon() )
 	{
-	    icnnm = ed->getIcnNm();
-	    if ( icnnm.isEmpty() )
-		icnnm = NoIconNm;
+	    if ( isBad(ed->getMID()) )
+		icnnm = NotFoundIconNm;
+	    else
+	    {
+		icnnm = ed->getIcnNm();
+		if ( icnnm.isEmpty() )
+		    icnnm = NoIconNm;
+	    }
 	}
 
 	contents.icons_.add( icnnm );

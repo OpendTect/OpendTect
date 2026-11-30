@@ -104,6 +104,7 @@ public:
 
 private:
 
+    bool		modelIsNameOnly() const;
     void		filterCB(CallBacker*);
     void		finalizeCB(CallBacker*);
     void		readSelCB(CallBacker*);
