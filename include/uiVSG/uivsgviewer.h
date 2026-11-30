@@ -59,10 +59,13 @@ public:
 
     void		showColorBar(bool);
     bool		isColorBarShown() const;
-    void		setColorBarPos(ODVsg::SceneColTab::Pos);
-    ODVsg::SceneColTab::Pos getColorBarPos() const;
-    void		setColorBarSize(int width,int height);
-    Geom::Size2D<int>	getColorBarSize() const;
+    void		setColorBarPos(OD::ColorBarPos) override;
+    OD::ColorBarPos	getColorBarPos() const override;
+    void		setColorBarSize(int width,int height) override;
+    Geom::Size2D<int>	getColorBarSize() const override;
+    void		getColorBarSizeLimits(bool horizontal,
+				Interval<int>& width,
+				Interval<int>& height) const override;
 
     void		setBackgroundColor(const OD::Color&) override;
     void		setBackgroundGradient(bool) override;

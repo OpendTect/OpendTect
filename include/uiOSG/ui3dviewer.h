@@ -86,6 +86,14 @@ public:
     void		setWheelDisplayMode(OD::WheelMode) override;
     OD::WheelMode	getWheelDisplayMode() const override;
 
+    void		setColorBarPos(OD::ColorBarPos) override;
+    OD::ColorBarPos	getColorBarPos() const override;
+    void		setColorBarSize(int width,int height) override;
+    Geom::Size2D<int>	getColorBarSize() const override;
+    void		getColorBarSizeLimits(bool horizontal,
+				Interval<int>& width,
+				Interval<int>& height) const override;
+
     void		setBackgroundColor(const OD::Color&) override;
     OD::Color		getBackgroundColor() const override;
 

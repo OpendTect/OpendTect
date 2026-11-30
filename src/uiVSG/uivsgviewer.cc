@@ -1156,16 +1156,17 @@ bool uiVSGViewer::isColorBarShown() const
 }
 
 
-void uiVSGViewer::setColorBarPos( ODVsg::SceneColTab::Pos pos )
+void uiVSGViewer::setColorBarPos( OD::ColorBarPos pos )
 {
     if ( scenecoltab_ )
-	scenecoltab_->setPos( pos );
+	scenecoltab_->setPos( sCast(ODVsg::SceneColTab::Pos,pos) );
 }
 
 
-ODVsg::SceneColTab::Pos uiVSGViewer::getColorBarPos() const
+OD::ColorBarPos uiVSGViewer::getColorBarPos() const
 {
-    return scenecoltab_ ? scenecoltab_->getPos() : ODVsg::SceneColTab::Bottom;
+    return scenecoltab_ ? sCast(OD::ColorBarPos,scenecoltab_->getPos())
+			: OD::ColorBarPos::Bottom;
 }
 
 
@@ -1179,6 +1180,23 @@ void uiVSGViewer::setColorBarSize( int width, int height )
 Geom::Size2D<int> uiVSGViewer::getColorBarSize() const
 {
     return scenecoltab_ ? scenecoltab_->getSize() : Geom::Size2D<int>();
+}
+
+
+void uiVSGViewer::getColorBarSizeLimits( bool horizontal, Interval<int>& width,
+					 Interval<int>& height ) const
+{
+    using Bounds = ODVsg::ColorBarBounds;
+    if ( horizontal )
+    {
+	width.set( Bounds::minHorWidth(), Bounds::maxHorWidth() );
+	height.set( Bounds::minHorHeight(), Bounds::maxHorHeight() );
+    }
+    else
+    {
+	width.set( Bounds::minVertWidth(), Bounds::maxVertWidth() );
+	height.set( Bounds::minVertHeight(), Bounds::maxVertHeight() );
+    }
 }
 
 

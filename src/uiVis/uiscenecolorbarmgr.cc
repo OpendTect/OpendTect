@@ -10,45 +10,32 @@ ________________________________________________________________________
 #include "uiscenecolorbarmgr.h"
 
 #include "notify.h"
+#include "ui3dviewerbase.h"
 #include "uigeninput.h"
 #include "uispinbox.h"
-#include "visscenecoltab.h"
 
 
-uiSceneColorbarMgr::uiSceneColorbarMgr( uiParent* p,
-					visBase::SceneColTab* coltab )
+uiSceneColorbarMgr::uiSceneColorbarMgr( uiParent* p, ui3DViewerBase& viewer )
     : uiDialog(p,Setup(tr("Color Bar Settings"),mNoHelpKey))
-    , scenecoltab_(coltab)
+    , viewer_(viewer)
 {
     setCtrlStyle( CloseOnly );
-    const bool horizontal = scenecoltab_->getOrientation();
 
     auto* wfld = new uiLabeledSpinBox( this, uiStrings::sWidth() );
     widthfld_ = wfld->box();
-    widthfld_->setMaxValue( horizontal ? ColorBarBounds::maxHorWidth()
-				       : ColorBarBounds::maxVertWidth() );
-    widthfld_->setMinValue( horizontal ? ColorBarBounds::minHorWidth()
-				       : ColorBarBounds::minVertWidth() );
-    widthfld_->setValue( scenecoltab_->getSize().width() );
-    mAttachCB( widthfld_->valueChanging, uiSceneColorbarMgr::sizeChangedCB );
 
     auto* hfld = new uiLabeledSpinBox( this, uiStrings::sHeight() );
     heightfld_ = hfld->box();
-    heightfld_->setMaxValue( horizontal ? ColorBarBounds::maxHorHeight()
-					: ColorBarBounds::maxVertHeight() );
-    heightfld_->setMinValue( horizontal ? ColorBarBounds::minHorHeight()
-					: ColorBarBounds::minVertHeight() );
-    heightfld_->setValue( scenecoltab_->getSize().height() );
-    mAttachCB( heightfld_->valueChanging, uiSceneColorbarMgr::sizeChangedCB );
     hfld->attach( rightOf, wfld );
 
-    BufferStringSet positms;
-    positms.add( "Left" ).add( "Top" )
-	   .add( "Right" ).add( "Bottom" );
     posfld_ = new uiGenInput( this, uiStrings::sPosition(),
-			      StringListInpSpec(positms) );
+			      StringListInpSpec(OD::ColorBarPosDef()) );
     posfld_->attach( alignedBelow, wfld );
-    posfld_->setValue( scenecoltab_->getPos() );
+    posfld_->setValue( int(viewer_.getColorBarPos()) );
+
+    updateLimits();
+    mAttachCB( widthfld_->valueChanging, uiSceneColorbarMgr::sizeChangedCB );
+    mAttachCB( heightfld_->valueChanging, uiSceneColorbarMgr::sizeChangedCB );
     mAttachCB( posfld_->valueChanged, uiSceneColorbarMgr::posChangedCB );
 }
 
@@ -59,35 +46,37 @@ uiSceneColorbarMgr::~uiSceneColorbarMgr()
 }
 
 
+bool uiSceneColorbarMgr::isHorizontal() const
+{
+    const OD::ColorBarPos pos = viewer_.getColorBarPos();
+    return pos==OD::ColorBarPos::Top || pos==OD::ColorBarPos::Bottom;
+}
+
+
+void uiSceneColorbarMgr::updateLimits()
+{
+    Interval<int> widthrg, heightrg;
+    viewer_.getColorBarSizeLimits( isHorizontal(), widthrg, heightrg );
+    const Geom::Size2D<int> sz = viewer_.getColorBarSize();
+    widthfld_->setInterval( widthrg );
+    heightfld_->setInterval( heightrg );
+    widthfld_->setValue( sz.width() );
+    heightfld_->setValue( sz.height() );
+}
+
+
 void uiSceneColorbarMgr::sizeChangedCB( CallBacker* )
 {
-    scenecoltab_->setSize( widthfld_->getIntValue(),
-			   heightfld_->getIntValue() );
+    viewer_.setColorBarSize( widthfld_->getIntValue(),
+			     heightfld_->getIntValue() );
 }
 
 
 void uiSceneColorbarMgr::posChangedCB( CallBacker* )
 {
-    scenecoltab_->setPos( (visBase::SceneColTab::Pos)posfld_->getIntValue() );
+    viewer_.setColorBarPos( sCast(OD::ColorBarPos,posfld_->getIntValue()) );
     NotifyStopper ns1( widthfld_->valueChanging );
     NotifyStopper ns2( heightfld_->valueChanging );
-
-    const bool horizontal = scenecoltab_->getOrientation();
-
-    const int width = scenecoltab_->getSize().width();
-    const int height = scenecoltab_->getSize().height();
-
-    widthfld_->setMaxValue( horizontal ? ColorBarBounds::maxHorWidth()
-				       : ColorBarBounds::maxVertWidth() );
-    widthfld_->setMinValue( horizontal ? ColorBarBounds::minHorWidth()
-				       : ColorBarBounds::minVertWidth() );
-    heightfld_->setMaxValue( horizontal ? ColorBarBounds::maxHorHeight()
-					: ColorBarBounds::maxVertHeight() );
-    heightfld_->setMinValue( horizontal ? ColorBarBounds::minHorHeight()
-					: ColorBarBounds::minVertHeight() );
-
-    widthfld_->setValue( width );
-    heightfld_->setValue( height );
-
+    updateLimits();
     sizeChangedCB( nullptr );
 }

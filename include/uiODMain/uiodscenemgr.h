@@ -69,6 +69,7 @@ public:
     void			getScenePars(IOPar&);
     void			useScenePars(const IOPar&);
     void			setSceneProperties();
+    void			manageSceneColorbar(const SceneID&);
 
     void			setToViewMode(bool yn=true);
     void			setToWorkMode(uiVisPartServer::WorkMode wm);

@@ -1523,7 +1523,7 @@ void uiODMenuMgr::dispColorBar( CallBacker* cb )
     mDynamicCastGet(uiAction*,itm,cb)
     if ( itm && itm->getID()==0 )
     {
-	visserv.manageSceneColorbar( sceneMgr().askSelectScene() );
+	sceneMgr().manageSceneColorbar( sceneMgr().askSelectScene() );
 	return;
     }
 

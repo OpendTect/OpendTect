@@ -35,7 +35,6 @@ ________________________________________________________________________
 #include "uimpeman.h"
 #include "uimsg.h"
 #include "uiposprovider.h"
-#include "uiscenecolorbarmgr.h"
 #include "uiselsurvranges.h"
 #include "uisurvtopbotimg.h"
 #include "uitaskrunner.h"
@@ -2685,17 +2684,6 @@ bool uiVisPartServer::sceneColorbarDisplayed()
     }
 
     return false;
-}
-
-
-void uiVisPartServer::manageSceneColorbar( const SceneID& sceneid )
-{
-    RefMan<visSurvey::Scene> scene = getScene( sceneid );
-    if ( !scene )
-	return;
-
-    uiSceneColorbarMgr dlg( appserv().parent(), scene->getSceneColTab() );
-    dlg.go();
 }
 
 

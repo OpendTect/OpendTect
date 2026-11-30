@@ -26,6 +26,8 @@ namespace OD
 				mDeclareNameSpaceEnumUtils(uiOSG,WheelStyle)
     enum class AxesStyle : std::int8_t { Classic=0, Modern=1 };
 				mDeclareNameSpaceEnumUtils(uiOSG,AxesStyle)
+    enum class ColorBarPos : std::int8_t { Left=0, Top=1, Right=2, Bottom=3 };
+				mDeclareNameSpaceEnumUtils(uiOSG,ColorBarPos)
     enum class StereoType : std::int8_t { None, RedCyan, QuadBuffer };
 				mDeclareNameSpaceEnumUtils(uiOSG,StereoType)
 

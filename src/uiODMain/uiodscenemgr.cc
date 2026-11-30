@@ -30,6 +30,7 @@ ________________________________________________________________________
 #include "uiosgutil.h"
 #include "uipickpartserv.h"
 #include "uiprintscenedlg.h"
+#include "uiscenecolorbarmgr.h"
 #include "uiscenepropdlg.h"
 #include "uisettings.h"
 #include "uistatusbar.h"
@@ -574,6 +575,17 @@ void uiODSceneMgr::setSceneProperties()
     }
 
     uiScenePropertyDlg dlg( &appl_, vwrs, curvwridx );
+    dlg.go();
+}
+
+
+void uiODSceneMgr::manageSceneColorbar( const SceneID& sceneid )
+{
+    SceneBundle* bundle = getScene( sceneid );
+    if ( !bundle || !bundle->vwr3d_ )
+	return;
+
+    uiSceneColorbarMgr dlg( &appl_, *bundle->vwr3d_ );
     dlg.go();
 }
 
