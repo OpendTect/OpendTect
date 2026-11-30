@@ -48,6 +48,12 @@ class Well(_SurveyObject):
                             ct.c_int
                         ]
         clss._puttrack = wrap_function(LIBODB, f'{bindnm}_puttrack', None, puttrackargs)
+        putd2targs = [  ct.c_void_p,
+                        np.ctypeslib.ndpointer(dtype=np.float32, ndim=1, flags="C_CONTIGUOUS"),
+                        np.ctypeslib.ndpointer(dtype=np.float32, ndim=1, flags="C_CONTIGUOUS"),
+                        ct.c_int
+                    ]
+        clss._putd2tmodel = wrap_function(LIBODB, f'{bindnm}_putd2tmodel', None, putd2targs)
         clss._tvdss = wrap_function(LIBODB, f'{bindnm}_tvdss', None, [ct.c_void_p, ct.c_float, ct.POINTER(ct.c_float)])
         clss._tvd = wrap_function(LIBODB, f'{bindnm}_tvd', None, [ct.c_void_p, ct.c_float, ct.POINTER(ct.c_float)])
         clss._commonmarkernames = wrap_function(LIBODB, f'{bindnm}_commonmarkernames', ct.c_void_p, [ct.c_void_p, ct.c_void_p])
@@ -510,6 +516,31 @@ class Well(_SurveyObject):
             raise ValueError("dah, tvdss, x and y must be the same size")
 
         self._puttrack(self._handle, dah, tvdss, x, y, dah.size)
+        if not self.isok:
+            raise ValueError(self.errmsg)
+
+    def put_d2t_model(self, dah: np.ndarray, twt: np.ndarray):
+        """Replace the active time-depth model of this well, or add one if the well has none
+
+        The arguments are the arrays d2t_model() returns, so well.put_d2t_model(**d2t) writes such a dict back.
+        The model keeps its name. It is checked against the well track as OpendTect does when it imports a model:
+        sorted by depth, starting at the seismic reference datum or the well head, truncated at the well's TD,
+        and without points that do not change the interval velocity, so d2t_model() can return fewer points.
+        If the replacement velocity is the default one it is set from the model, as on import
+
+        Parameters
+        ----------
+        dah : np.ndarray
+            1D float32 numpy array with the depth-along-hole (MD) of each point in the survey's default depth unit,
+            at least two points and increasing
+        twt : np.ndarray
+            1D float32 numpy array with the two-way time of each point in milliseconds, increasing
+
+        """
+        if not dah.size==twt.size:
+            raise ValueError("dah and twt must be the same size")
+
+        self._putd2tmodel(self._handle, dah, twt, dah.size)
         if not self.isok:
             raise ValueError(self.errmsg)
 
