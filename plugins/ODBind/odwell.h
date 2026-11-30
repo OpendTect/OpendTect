@@ -78,6 +78,10 @@ public:
 				 uint32_t size);
     void		putD2TModel(const float* dah, const float* twt,
 				    uint32_t size);
+    void		putInfo(const char* uwid, const char* oper,
+				const char* field, const char* county,
+				const char* state, const char* province,
+				const char* country, const float* groundelev);
 
     void		getInfo(OD::JSON::Object&) const override;
     void		getFeature(OD::JSON::Object&,
@@ -133,6 +137,14 @@ mExternC(ODBind) void		well_puttrack(hWell, const float* dah,
 					      uint32_t sz);
 mExternC(ODBind) void		well_putd2tmodel(hWell, const float* dah,
 						 const float* twt, uint32_t sz);
+mExternC(ODBind) void		well_putinfo(hWell, const char* uwid,
+					     const char* oper,
+					     const char* field,
+					     const char* county,
+					     const char* state,
+					     const char* province,
+					     const char* country,
+					     const float* groundelev);
 mExternC(ODBind) void		well_tvd(hWell, const float dah, float* tvd);
 mExternC(ODBind) void		well_tvdss(hWell, const float dah,
 					   float* tvdss);
