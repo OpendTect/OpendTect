@@ -14,9 +14,11 @@ ________________________________________________________________________
 
 class CtxtIOObj;
 class IOObj;
+class IOPar;
 class ODSession;
 class Timer;
 class uiMain;
+class uiODSessionController;
 class uiDockWin;
 class uiODApplMgr;
 class uiODMain;
@@ -31,6 +33,36 @@ class uiVisColTabEd;
 mGlobal(uiODMain) uiODMain* ODMainWin();
 //!< Top-level access for plugins
 class uiODRequestServerMgr;
+
+
+/*!\brief Optional session policy installed by a plugin.
+
+  uiODMain keeps manual save and restore. A plugin that installs a controller
+  owns auto-save, auto-load, the close-without-session prompt, and restart
+  save/restore. Without a controller those paths are inactive.
+*/
+
+mExpClass(uiODMain) uiODSessionController
+{ mODTextTranslationClass(uiODSessionController);
+public:
+    virtual		~uiODSessionController();
+
+    /*! \return true when the prompt was handled. accept is then whether
+		closing may continue. */
+    virtual bool	confirmClose(bool restarting,bool& accept);
+    virtual void	adjustRestart(bool withinteraction,
+				      bool& keepsession,bool& keeppreload);
+    virtual void	writeRestartState(bool keepsession,bool keeppreload,
+					  const IOPar& seispar,
+					  const IOPar& horpar);
+    virtual bool	restoreRestart();
+    virtual bool	willOfferStartupSession() const;
+    /*! \return true when the user declines the startup Session. */
+    virtual bool	offerStartupSession();
+    virtual void	afterStartupSession(bool autoloaddeclined);
+    /*! \return true when Session content differs from the last baseline. */
+    virtual bool	sessionContentChanged();
+};
 
 /*!
 \brief OpendTect application top level object
@@ -72,19 +104,37 @@ public:
 				 const uiString& actiontype);
 			/*!< Asks user if session, picksets or attributesets
 			     need to be stored. */
+    bool		askStore(bool& askedanything,
+				 const uiString& actiontype,bool asksession);
+			/*!< Asks user if session, picksets or attributesets
+			     need to be stored. Set asksession to false when
+			     the Session save question was already handled. */
     bool		askStoreAttribs(bool,bool& askedanything);
 			/*!< Asks user if attributesets (2D or 3D )
-			  need to be stored. */
+			     need to be stored. */
     bool		hasSessionChanged(); /*!< Compares current session with
 						  last saved. */
     void		saveSession();	//!< pops up the save session dialog
+    bool		saveSessionDlg();
     void		restoreSession(); //!< pops up the restore session dlg
-    void		autoSession(); //!< pops up the auto session dlg
+    bool		restoreSession(const MultiID&);
+    mDeprecatedObs
+    void		autoSession();
     bool		isRestoringSession()	{ return restoringsess_; }
+    bool		willOfferStartupSession() const;
+    const MultiID&	currentSessionID() const	{ return cursessid_; }
+    void		setCurrentSessionID(const MultiID&);
+    bool		canStoreSession();
+    bool		captureSession(ODSession&);
+    void		noteSessionStored(const ODSession&);
+    void		setSessionController(uiODSessionController*);
     uiStringSet&	restoreMsgs()		{ return restoremsgs_; }
     void		setProgramName(const char*);
 			//Default is "OpendTect"
     void		setProgInfo(const char*);
+    void		setTransientStatusMsg(const uiString&);
+			/*!< Left status-bar message, kept for a few seconds. */
+    bool		hasTransientStatusMsg() const;
 
     static uiString	sODDesc()
 				{ return tr("OpendTect Main Window"); }
@@ -127,6 +177,8 @@ private:
     CtxtIOObj*		getUserSessionIOData(bool);
     bool		updateSession();
     void		doRestoreSession();
+    void		baselineSceneState();
+    void		clearSessionBaseline();
 
     Timer&		sesstimer_;
     Timer&		memtimer_;
@@ -138,6 +190,7 @@ private:
     void		memTimerCB(CallBacker*);
     void		newSurvInitTimerCB(CallBacker*);
     void		autoloadSessionCB(CallBacker*);
+    void		transientStatusTimerCB(CallBacker*);
 
     void		updateCaptionCB(CallBacker*);
 

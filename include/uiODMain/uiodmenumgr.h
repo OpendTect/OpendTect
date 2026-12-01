@@ -56,6 +56,7 @@ public:
     uiMenu*		toolsMnu()		{ return toolsmnu_; }
     uiMenu*		installMnu()		{ return installmnu_; }
     uiMenu*		preLoadMenu()		{ return preloadmnu_; }
+    uiMenu*		sessionMnu();
     uiMenu*		createSeisOutputMenu()	{ return csoitm_; }
 
     uiMenu*		getBaseMnu(uiODApplMgr::ActType);

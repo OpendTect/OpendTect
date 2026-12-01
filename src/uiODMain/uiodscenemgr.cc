@@ -536,7 +536,8 @@ void uiODSceneMgr::pageUpDownPressed( CallBacker* cb )
 
 void uiODSceneMgr::resetStatusBar( const VisID& id )
 {
-    appl_.statusBar()->message( uiString::emptyString(), mPosField );
+    if ( !appl_.hasTransientStatusMsg() )
+	appl_.statusBar()->message( uiString::emptyString(), mPosField );
     appl_.statusBar()->message( uiString::emptyString(), mValueField );
     appl_.statusBar()->message(mToUiStringTodo(visServ().getInteractionMsg(id)),
 			       mNameField );
@@ -575,7 +576,8 @@ void uiODSceneMgr::updateStatusBar()
 			    .arg( toUiString(crd,nrxydec,nrzdec) );
     }
 
-    appl_.statusBar()->message( msg, mPosField );
+    if ( !appl_.hasTransientStatusMsg() )
+	appl_.statusBar()->message( msg, mPosField );
 
     const BufferString valstr = visServ().getMousePosVal();
     if ( haspos )
