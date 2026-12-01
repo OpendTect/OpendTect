@@ -240,6 +240,12 @@ bool SceneColTab::turnOn( bool yn )
 }
 
 
+bool SceneColTab::isOn() const
+{
+    return DataObject::isOn();
+}
+
+
 void SceneColTab::updateSequence()
 {
     if ( !isOn() )

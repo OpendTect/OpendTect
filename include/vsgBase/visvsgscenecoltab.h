@@ -77,8 +77,7 @@ public:
     void			setLegendColor(const OD::Color&) override;
 
     bool			turnOn(bool) override;
-    bool			isOn() const override
-				{ return DataObject::isOn(); }
+    bool			isOn() const override;
     void			setPixelDensity(float) override;
 
     const ColTab::Sequence&	getColTabSequence() const { return sequence_; }

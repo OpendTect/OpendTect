@@ -331,4 +331,10 @@ bool SceneColTab::turnOn( bool yn )
 }
 
 
+bool SceneColTab::isOn() const
+{
+    return VisualObjectImpl::isOn();
+}
+
+
 } // namespace visBase

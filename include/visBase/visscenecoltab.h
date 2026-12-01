@@ -94,8 +94,7 @@ public:
     void		setLegendColor(const OD::Color&) override;
 
     bool		turnOn(bool) override;
-    bool		isOn() const override
-			{ return VisualObjectImpl::isOn(); }
+    bool		isOn() const override;
     void		setSize(int width,int height) override;
     Geom::Size2D<int>	getSize() const override;
     void		getSizeLimits(bool horizontal,Interval<int>& width,
