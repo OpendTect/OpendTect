@@ -40,6 +40,7 @@ public:
 
     static void		getStartupData(bool& douse,MultiID&);
     static void		setStartupData(bool,const MultiID&);
+    static const char*	sAutoSaveSessionName();
 
 protected:
 
@@ -141,4 +142,5 @@ public:
 protected:
 
     void			mkFileInfo() override;
+    void			selChgCB(CallBacker*);
 };

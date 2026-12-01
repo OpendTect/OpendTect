@@ -16,11 +16,8 @@ ________________________________________________________________________
 #include "uicolortable.h"
 #include "uidockwin.h"
 #include "uiempartserv.h"
-#include "uigeninput.h"
 #include "uiglinfo.h"
-#include "uiioobjsel.h"
 #include "uiioobjseldlg.h"
-#include "uilabel.h"
 #include "uimain.h"
 #include "uimpepartserv.h"
 #include "uimsg.h"
@@ -64,10 +61,13 @@ ________________________________________________________________________
 #include "survgeom.h"
 #include "survinfo.h"
 #include "systeminfo.h"
+#include "timefun.h"
 #include "timer.h"
 #include "visdata.h"
 
 #include <QTimer>
+
+#include "hiddenparam.h"
 
 
 extern "C"
@@ -312,6 +312,115 @@ mExternCPP(uiODMain) void ODMain( std::unique_ptr<uiDialog>& prodseldlgman,
 
 
 #define mMemStatusFld 4
+#define mTransientStatusFld 0
+
+struct ODMainSessionState
+{
+		~ODMainSessionState()
+		{ delete transientstatustimer; }
+
+    char	sessionbaselined			= 0;
+    int		baselinescenechildren			= 0;
+    Timer*	transientstatustimer			= nullptr;
+    uiODSessionController* sessionctl		= nullptr;
+};
+
+static HiddenParam<uiODMain,ODMainSessionState*> hpsessionstate_( nullptr );
+
+static ODMainSessionState& sessionState( const uiODMain* self )
+{
+    return *hpsessionstate_.getParam( const_cast<uiODMain*>(self) );
+}
+
+
+static od_int64 sMemFldStatusUntil = 0;
+static od_int64 sTransientStatusUntil = 0;
+
+static void setMemFldStatusMsg( uiStatusBar* sb, const uiString& msg )
+{
+    if ( !sb )
+	return;
+
+    sMemFldStatusUntil = Time::getMilliSeconds() + 5000;
+    sb->message( msg, mMemStatusFld );
+}
+
+
+void uiODMain::setTransientStatusMsg( const uiString& msg )
+{
+    sTransientStatusUntil = Time::getMilliSeconds() + 5000;
+    statusBar()->message( msg, mTransientStatusFld );
+    sessionState(this).transientstatustimer->start( 5000, true );
+}
+
+
+bool uiODMain::hasTransientStatusMsg() const
+{
+    return Time::getMilliSeconds() < sTransientStatusUntil;
+}
+
+
+void uiODMain::transientStatusTimerCB( CallBacker* )
+{
+    const od_int64 remaining = sTransientStatusUntil - Time::getMilliSeconds();
+    if ( remaining > 0 )
+    {
+	sessionState(this).transientstatustimer->start(
+					mCast(int,remaining), true );
+	return;
+    }
+
+    statusBar()->message( uiString::emptyString(), mTransientStatusFld );
+}
+
+
+uiODSessionController::~uiODSessionController()
+{}
+
+
+bool uiODSessionController::confirmClose( bool, bool& accept )
+{
+    accept = false;
+    return false;
+}
+
+
+void uiODSessionController::adjustRestart( bool, bool&, bool& )
+{}
+
+
+void uiODSessionController::writeRestartState( bool, bool,
+						const IOPar&, const IOPar& )
+{}
+
+
+bool uiODSessionController::restoreRestart()
+{
+    return false;
+}
+
+
+bool uiODSessionController::willOfferStartupSession() const
+{
+    return false;
+}
+
+
+bool uiODSessionController::offerStartupSession()
+{
+    return false;
+}
+
+
+void uiODSessionController::afterStartupSession( bool )
+{}
+
+
+bool uiODSessionController::sessionContentChanged()
+{
+    return ODMainWin() && ODMainWin()->hasSessionChanged();
+}
+
 
 uiODMain::uiODMain( uiMain& a )
     : uiMainWin(nullptr,toUiString("OpendTect Main Window"),5,true)
@@ -328,6 +437,10 @@ uiODMain::uiODMain( uiMain& a )
     , newsurvinittimer_(*new Timer("New survey init timer"))
     , autoloadsessiontimer_(*new Timer("Auto-load Session"))
 {
+    auto* state = new ODMainSessionState;
+    state->transientstatustimer = new Timer( "Transient status timer" );
+    hpsessionstate_.setParam( this, state );
+
     setIconText( getProgramString() );
     uiapp_.setTopLevel( this );
 
@@ -337,6 +450,8 @@ uiODMain::uiODMain( uiMain& a )
 
     mAttachCB( IOM().afterSurveyChange, uiODMain::afterSurveyChgCB );
     mAttachCB( sesstimer_.tick, uiODMain::sessTimerCB );
+    mAttachCB( state->transientstatustimer->tick,
+	       uiODMain::transientStatusTimerCB );
 
     uiString statustt = tr( "System memory: Free/Available" );
     statustt.append( tr("| CPU: Used/Available") );
@@ -360,8 +475,16 @@ uiODMain::~uiODMain()
 {
     detachAllNotifiers();
     memtimer_.stop();
+    if ( ODMainSessionState* state = hpsessionstate_.getParam(this) )
+    {
+	if ( state->transientstatustimer )
+	    state->transientstatustimer->stop();
+    }
+
     if ( ODMainWin()==this )
 	manODMainWin( nullptr, true );
+
+    hpsessionstate_.removeAndDeleteParam( this );
 
     delete &lastsession_;
     delete &sesstimer_;
@@ -435,12 +558,18 @@ CtxtIOObj* uiODMain::getUserSessionIOData( bool restore )
 }
 
 
-static bool hasSceneItems( uiVisPartServer* visserv )
+static int countSceneChildren( uiVisPartServer* visserv, int* nrscenes=nullptr )
 {
+    if ( nrscenes )
+	*nrscenes = 0;
+
+    if ( !visserv )
+	return 0;
+
     TypeSet<SceneID> sceneids;
     visserv->getSceneIds( sceneids );
-    if ( sceneids.isEmpty() )
-	return false;
+    if ( nrscenes )
+	*nrscenes = sceneids.size();
 
     int nrchildren = 0;
     for ( const auto& sceneid : sceneids )
@@ -450,46 +579,141 @@ static bool hasSceneItems( uiVisPartServer* visserv )
 	nrchildren += visids.size();
     }
 
-    return nrchildren>sceneids.size()*3;
+    return nrchildren;
+}
+
+
+static bool hasSceneItems( uiVisPartServer* visserv )
+{
+    int nrscenes = 0;
+    const int nrchildren = countSceneChildren( visserv, &nrscenes );
+    return nrscenes > 0 && nrchildren > nrscenes*3;
 }
 
 
 bool uiODMain::hasSessionChanged()
 {
-    if ( !hasSceneItems(applMgr().visServer()) )
+    // Free exit uses scene-object count only (cheap, stable). Until the
+    // startup baseline exists, treat as unchanged.
+    if ( !sessionState(this).sessionbaselined )
 	return false;
 
-    ODSession sess;
-    cursession_ = &sess;
-    updateSession();
-    cursession_ = &lastsession_;
-    return !( sess == lastsession_ );
+    return countSceneChildren(applMgr().visServer())
+	!= sessionState(this).baselinescenechildren;
+}
+
+
+void uiODMain::baselineSceneState()
+{
+    ODMainSessionState& state = sessionState( this );
+    state.baselinescenechildren =
+			countSceneChildren( applMgr().visServer() );
+    state.sessionbaselined = 1;
+}
+
+
+void uiODMain::clearSessionBaseline()
+{
+    lastsession_.clear();
+    ODMainSessionState& state = sessionState( this );
+    state.baselinescenechildren = 0;
+    state.sessionbaselined = 0;
 }
 
 
 #define mDelCtioRet()	{ delete ctio->ioobj_; delete ctio; return; }
 
-void uiODMain::saveSession()
+bool uiODMain::saveSessionDlg()
 {
     CtxtIOObj* ctio = getUserSessionIOData( false );
     if ( !ctio )
-	return;
+	return false;
 
     ODSession sess;
     cursession_ = &sess;
-    if ( !updateSession() )
-	mDelCtioRet()
-
-    uiString bs;
-    if ( !ODSessionTranslator::store(sess,ctio->ioobj_,bs) )
+    uiString errmsg;
+    const bool ok = updateSession() &&
+		    ODSessionTranslator::store( sess, ctio->ioobj_, errmsg );
+    if ( ok )
     {
-	uiMSG().error( bs );
-	mDelCtioRet()
+	noteSessionStored( sess );
+	setMemFldStatusMsg( statusBar(), tr("Session saved") );
+    }
+    else
+    {
+	cursession_ = &lastsession_;
+	if ( !errmsg.isEmpty() )
+	    uiMSG().error( errmsg );
     }
 
+    delete ctio->ioobj_;
+    delete ctio;
+    return ok;
+}
+
+
+void uiODMain::saveSession()
+{
+    saveSessionDlg();
+}
+
+
+void uiODMain::setSessionController( uiODSessionController* ctl )
+{
+    sessionState(this).sessionctl = ctl;
+}
+
+
+bool uiODMain::captureSession( ODSession& sess )
+{
+    ODSession* prev = cursession_;
+    cursession_ = &sess;
+    const bool ok = updateSession();
+    cursession_ = prev;
+    return ok;
+}
+
+
+void uiODMain::noteSessionStored( const ODSession& sess )
+{
     lastsession_ = sess;
     cursession_ = &lastsession_;
-    mDelCtioRet()
+    baselineSceneState();
+}
+
+
+void uiODMain::setCurrentSessionID( const MultiID& mid )
+{
+    cursessid_ = mid;
+}
+
+
+bool uiODMain::restoreSession( const MultiID& mid )
+{
+    PtrMan<IOObj> ioobj = IOM().get( mid );
+    if ( !ioobj )
+	return false;
+
+    cursessid_ = mid;
+    restoreSession( ioobj.ptr() );
+    return true;
+}
+
+
+bool uiODMain::willOfferStartupSession() const
+{
+    return sessionState(this).sessionctl &&
+	   sessionState(this).sessionctl->willOfferStartupSession();
+}
+
+
+bool uiODMain::canStoreSession()
+{
+    if ( !cursessid_.isUdf() )
+	return true;
+
+    uiVisPartServer* visserv = applMgr().visServer();
+    return visserv && hasSceneItems( visserv );
 }
 
 
@@ -504,99 +728,8 @@ void uiODMain::restoreSession()
 }
 
 
-class uiODMainAutoSessionDlg : public uiDialog
-{ mODTextTranslationClass(uiODMainAutoSessionDlg);
-public:
-
-uiODMainAutoSessionDlg( uiParent* p )
-    : uiDialog(p,Setup(tr("Auto-load Session"),
-		       mODHelpKey(mODMainAutoSessionDlgHelpID)))
-{
-    bool douse = false;
-    MultiID id;
-    ODSession::getStartupData( douse, id );
-
-    usefld_ = new uiGenInput( this, tr("Auto-load session mode"),
-	  BoolInpSpec(douse,uiStrings::sEnabled(),uiStrings::sDisabled() ));
-    mAttachCB( usefld_->valueChanged, uiODMainAutoSessionDlg::useChg );
-    doselfld_ = new uiGenInput( this, tr("Use one for this survey"),
-				BoolInpSpec(!id.isUdf()) );
-    mAttachCB( doselfld_->valueChanged, uiODMainAutoSessionDlg::useChg );
-    doselfld_->attach( alignedBelow, usefld_ );
-
-    IOObjContext ctxt = mIOObjContext( ODSession );
-    ctxt.forread_ = true;
-    sessionfld_ = new uiIOObjSel( this, ctxt, uiStrings::sSession() );
-    sessionfld_->setInput( id );
-    sessionfld_->attach( alignedBelow, doselfld_ );
-
-    loadnowfld_ = new uiGenInput( this, tr("Load selected session now"),
-				  BoolInpSpec(true) );
-    loadnowfld_->attach( alignedBelow, sessionfld_ );
-
-    mAttachCB( postFinalize(), uiODMainAutoSessionDlg::initDlg );
-}
-
-~uiODMainAutoSessionDlg()
-{
-    detachAllNotifiers();
-}
-
-void initDlg( CallBacker* )
-{
-    useChg( nullptr );
-}
-
-void useChg( CallBacker* )
-{
-    const bool douse = usefld_->getBoolValue();
-    const bool dosel = douse ? doselfld_->getBoolValue() : false;
-    doselfld_->display( douse );
-    sessionfld_->display( dosel );
-    loadnowfld_->display( dosel );
-}
-
-
-bool acceptOK( CallBacker* ) override
-{
-    loadnow_ = false;
-    const bool douse = usefld_->getBoolValue();
-    const bool dosel = doselfld_->getBoolValue();
-    if ( !dosel )
-    {
-	ODSession::setStartupData( douse, MultiID::udf() );
-	return true;
-    }
-
-    MultiID sessionkey;
-    if ( douse )
-    {
-	const IOObj* ioobj = sessionfld_->ioobj();
-	if ( !ioobj )
-	    return false;
-
-	sessionkey = ioobj->key();
-    }
-
-    ODSession::setStartupData( douse, sessionkey );
-    loadnow_ = douse && loadnowfld_->getBoolValue();
-    return true;
-}
-
-    uiGenInput*		usefld_;
-    uiGenInput*		doselfld_;
-    uiIOObjSel*		sessionfld_;
-    uiGenInput*		loadnowfld_;
-    bool		loadnow_		= false;
-};
-
-
 void uiODMain::autoSession()
-{
-    uiODMainAutoSessionDlg dlg( this );
-    if ( dlg.go() && dlg.loadnow_ )
-	restoreSession( dlg.sessionfld_->ioobj() );
-}
+{}
 
 
 void uiODMain::restoreSession( const IOObj* ioobj )
@@ -612,7 +745,13 @@ void uiODMain::restoreSession( const IOObj* ioobj )
     cursession_ = &sess;
     doRestoreSession();
     cursession_ = &lastsession_;
-    lastsession_.clear();
+    clearSessionBaseline();
+    // Re-baseline so close does not treat the restored Session as dirty.
+    if ( uiODSessionController* ctl = sessionState(this).sessionctl )
+	ctl->afterStartupSession( false );
+    else
+	baselineSceneState();
+
     sesstimer_.start( 200, true );
     sceneMgr().setToViewMode( true );
     sceneMgr().updateTrees();
@@ -621,6 +760,9 @@ void uiODMain::restoreSession( const IOObj* ioobj )
 
 bool uiODMain::updateSession()
 {
+    if ( !cursession_ )
+	return false;
+
     cursession_->clear();
     applMgr().EMServer()->fillPar( cursession_->empars() );
     applMgr().seisServer()->fillPar( cursession_->seispars() );
@@ -634,9 +776,10 @@ bool uiODMain::updateSession()
     applMgr().attrServer()->fillPar( cursession_->attrpars(false, true),
 				     false, true );
     sceneMgr().getScenePars( cursession_->scenepars() );
-    if ( applMgr().nlaServer()
-      && !applMgr().nlaServer()->fillPar( cursession_->nlapars() ) )
+    if ( applMgr().nlaServer() &&
+	 !applMgr().nlaServer()->fillPar(cursession_->nlapars()) )
 	return false;
+
     applMgr().mpeServer()->fillPar( cursession_->mpepars() );
     viewer2DMgr().fillPar( cursession_->vwr2dpars() );
 
@@ -658,6 +801,7 @@ void uiODMain::doRestoreSession()
     applMgr().seisServer()->usePar( cursession_->seispars() );
     if ( applMgr().nlaServer() )
 	applMgr().nlaServer()->usePar( cursession_->nlapars() );
+
     if ( SI().has2D() )
     {
 	applMgr().attrServer()->usePar( cursession_->attrpars(true,false),
@@ -741,7 +885,23 @@ void uiODMain::sessTimerCB( CallBacker* )
 
 void uiODMain::autoloadSessionCB( CallBacker* )
 {
-    handleStartupSession();
+    static bool checkedrestart = false;
+    uiODSessionController* ctl = sessionState( this ).sessionctl;
+    if ( !checkedrestart )
+    {
+	checkedrestart = true;
+	if ( ctl && ctl->restoreRestart() )
+	{
+	    ctl->afterStartupSession( false );
+	    return;
+	}
+    }
+
+    const bool declined = ctl ? ctl->offerStartupSession() : false;
+    if ( ctl )
+	ctl->afterStartupSession( declined );
+    else
+	baselineSceneState();
 }
 
 
@@ -774,6 +934,9 @@ void uiODMain::memTimerCB( CallBacker* )
     mDefineStaticLocalObject( Threads::Lock, memtimerlock, (true) );
     Threads::Locker locker( memtimerlock, Threads::Locker::DontWaitForLock );
     if ( !locker.isLocked() )
+	return;
+
+    if ( Time::getMilliSeconds() < sMemFldStatusUntil )
 	return;
 
     od_int64 tot, free;
@@ -845,20 +1008,27 @@ void uiODMain::setProgInfo( const char* info )
 
 bool uiODMain::askStore( bool& askedanything, const uiString& actiontype )
 {
+    return askStore( askedanything, actiontype, true );
+}
+
+
+bool uiODMain::askStore( bool& askedanything, const uiString& actiontype,
+			  bool asksession )
+{
     if ( !applmgr_->attrServer() )
 	return false;
 
-    if ( !NotSavedPrompter::NSP().doTrigger(uiMainWin::activeWindow(), true,
-								actiontype) )
-		return false;
+    if ( !NotSavedPrompter::NSP().doTrigger(uiMainWin::activeWindow(),true,
+					    actiontype) )
+	return false;
 
-	if ( !NotFinishedPrompter::NFP().doTrigger(uiMainWin::activeWindow(),
-							    true, actiontype) )
-		return false;
+    if ( !NotFinishedPrompter::NFP().doTrigger(uiMainWin::activeWindow(),true,
+					       actiontype) )
+	return false;
 
     bool doask = false;
     Settings::common().getYN( "dTect.Ask store session", doask );
-    if ( doask && hasSessionChanged() )
+    if ( asksession && doask && hasSessionChanged() )
     {
 	askedanything = true;
 	const int res =
@@ -871,6 +1041,7 @@ bool uiODMain::askStore( bool& askedanything, const uiString& actiontype )
 
     if ( SI().has2D() && !askStoreAttribs( true, askedanything ) )
 	return false;
+
     if ( SI().has3D() && !askStoreAttribs( false, askedanything ) )
 	return false;
 
@@ -885,8 +1056,8 @@ bool uiODMain::askStoreAttribs( bool is2d, bool& askedanything )
     if ( doask && !applmgr_->attrServer()->setSaved( is2d ) )
     {
 	askedanything = true;
-	int res = uiMSG().askSave( tr("Current attribute set has changed.\n"
-				      "Store the changes now?") );
+	const int res = uiMSG().askSave( tr("Current attribute set has changed."
+					    "\nStore the changes now?") );
 	if ( res == 1 )
 	    applmgr_->attrServer()->saveSet( is2d );
 	else if ( res == -1 )
@@ -900,6 +1071,8 @@ bool uiODMain::askStoreAttribs( bool is2d, bool& askedanything )
 void uiODMain::afterSurveyChgCB( CallBacker* )
 {
     updateCaption();
+    cursessid_.setUdf();
+    clearSessionBaseline();
     autoloadsessiontimer_.start( 500, true );
 }
 
@@ -947,8 +1120,8 @@ void uiODMain::updateCaptionCB( CallBacker* )
 void uiODMain::updateCaption()
 {
     uiString capt = toUiString( "%1 (%2)" )
-	.arg( getProgramString() )
-	.arg( OD::Platform::local().osName() );
+			.arg( getProgramString() )
+			.arg( OD::Platform::local().osName() );
 
     if ( ODInst::getAutoInstType() == ODInst::InformOnly &&
 	 ODInst::updatesAvailable() == 1 )
@@ -981,10 +1154,32 @@ bool uiODMain::closeOK( bool withinteraction, bool doconfirm )
 
     if ( !closeactivebatch || doconfirm )
     {
-	if ( !uiMSG().askGoOn( tr("Do you want to %1 %2?")
-			    .arg(restarting_?"restart":"close")
-			    .arg(programname_),
-			    actstr, uiStrings::sCancel() ) )
+	bool doasksession = true;
+	Settings::common().getYN( "dTect.Ask store session", doasksession );
+	uiODSessionController* ctl = sessionState( this ).sessionctl;
+	const bool unsavedsession = doasksession &&
+		( ctl ? ctl->sessionContentChanged() : hasSessionChanged() );
+
+	if ( unsavedsession )
+	{
+	    // One dialog only: save-or-exit when there is unsaved Session work.
+	    const uiString msg = tr( "Do you want to %1 %2\n"
+				     "without saving your work in a Session?" )
+				    .arg( restarting_ ? "restart" : "close" )
+				    .arg( programname_ );
+	    const int res = uiMSG().askSave( msg, true );
+	    if ( res == 1 )
+	    {
+		if ( !saveSessionDlg() )
+		    return false;
+	    }
+	    else if ( res == -1 )
+		return false;
+	}
+	else if ( !uiMSG().askGoOn(tr("Do you want to %1 %2?")
+				    .arg(restarting_ ? "restart" : "close")
+				    .arg(programname_),
+		  actstr, uiStrings::sCancel()) )
 	    return false;
     }
 
@@ -992,8 +1187,10 @@ bool uiODMain::closeOK( bool withinteraction, bool doconfirm )
      bool dummy = false;
      if ( withinteraction )
      {
+	 // Session save on close was handled above; only ask other stores.
 	 if ( !askStore(dummy,
-	      uiStrings::phrJoinStrings(actstr,toUiString(programname_))) )
+	      uiStrings::phrJoinStrings(actstr,toUiString(programname_)),
+	      false) )
 	 {
 	     uiMSG().message( restarting_ ? tr("Restart cancelled")
 					  : tr("Closing cancelled") );
@@ -1031,15 +1228,26 @@ uiString uiODMain::getProgramName()
 
 bool uiODMain::prepareRestart( bool withinteraction, bool doconfirm )
 {
+    IOPar seispar;
+    IOPar horpar;
+    if ( applMgr().seisServer() )
+	applMgr().seisServer()->fillPar( seispar );
+
+    if ( applMgr().EMServer() )
+	applMgr().EMServer()->fillPar( horpar );
+
+    const bool haspreload = seispar.size()!=0 || horpar.size()!=0;
+    bool keepsession = !cursessid_.isUdf();
+    bool keeppreload = haspreload;
+    uiODSessionController* ctl = sessionState( this ).sessionctl;
+    if ( ctl )
+	ctl->adjustRestart( withinteraction, keepsession, keeppreload );
+
     if ( !closeOK(withinteraction,doconfirm) )
 	return false;
 
-    //TODO:
-    // 1) offer to save the session
-    // 2) offer to remember which data is preloaded
-    // Save session ID and preload spec in a file restart.pars in ~/.od (user)
-    // Make sure that if a restart.pars file is found at startup, stuff will
-    // be restored. Remove restart.pars when done
+    if ( ctl )
+	ctl->writeRestartState( keepsession, keeppreload, seispar, horpar );
 
     return true;
 }

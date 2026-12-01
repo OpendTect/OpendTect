@@ -16,6 +16,7 @@ ________________________________________________________________________
 #include "uimain.h"
 #include "uimenu.h"
 #include "uimenuhandler.h"
+#include "hiddenparam.h"
 #include "uimsg.h"
 #include "uiodapplmgr.h"
 #include "uiodfaulttoolman.h"
@@ -54,11 +55,14 @@ static const char* sKeyIconSetNm = "Icon set name";
 static const char* ascic = "ascii";
 static KeyboardEvent kbevent;
 
+static HiddenParam<uiODMenuMgr,uiMenu*> hpsessionmnu_( nullptr );
+
 uiODMenuMgr::uiODMenuMgr( uiODMain* a )
     : dTectTBChanged(this)
     , dTectMnuChanged(this)
     , appl_(*a)
 {
+    hpsessionmnu_.setParam( this, nullptr );
     uiMenuBar* mb = appl_.menuBar();
     surveymnu_ = mb->addMenu( new uiMenu(uiStrings::sSurvey()) );
     analmnu_ = mb->addMenu( new uiMenu(uiStrings::sAnalysis()) );
@@ -93,6 +97,7 @@ uiODMenuMgr::uiODMenuMgr( uiODMain* a )
 uiODMenuMgr::~uiODMenuMgr()
 {
     detachAllNotifiers();
+    hpsessionmnu_.removeParam( this );
     delete appl_.removeToolBar( dtecttb_ );
     delete appl_.removeToolBar( viewtb_ );
     delete appl_.removeToolBar( mantb_ );
@@ -223,6 +228,12 @@ void uiODMenuMgr::insertAction( uiMenu* mnu, const uiString& txt, int id,
     } \
 }
 
+uiMenu* uiODMenuMgr::sessionMnu()
+{
+    return hpsessionmnu_.getParam( this );
+}
+
+
 void uiODMenuMgr::fillSurveyMenu()
 {
     insertAction( surveymnu_, m3Dots(tr("Select/Setup")), mManSurveyMnuItm,
@@ -230,11 +241,12 @@ void uiODMenuMgr::fillSurveyMenu()
     insertAction( surveymnu_, m3Dots(tr("Edit Survey Parameters")),
 		  mCurrSurvUpdItm, "editcurrsurv" );
 
-    auto* sessionitm = new uiMenu( &appl_, tr("Session") ) ;
+    auto* sessionitm = new uiMenu( &appl_, uiStrings::sSession() );
+    hpsessionmnu_.setParam( this, sessionitm );
     insertAction( sessionitm, m3Dots(uiStrings::sSave()), mSessSaveMnuItm,
 		  "save" );
     insertAction( sessionitm, m3Dots(tr("Restore")), mSessRestMnuItm, "open" );
-    insertAction( sessionitm, m3Dots(tr("Auto-load")), mSessAutoMnuItm );
+    sessionitm->insertSeparator();
     surveymnu_->addMenu( sessionitm );
     surveymnu_->insertSeparator();
 

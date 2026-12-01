@@ -10,11 +10,14 @@ ________________________________________________________________________
 #include "odsession.h"
 
 #include "ascstream.h"
+#include "ioman.h"
 #include "ioobj.h"
 #include "iopar.h"
 #include "ptrman.h"
 #include "settings.h"
 #include "survinfo.h"
+#include "uiioobjmanip.h"
+#include "uiioobjselgrp.h"
 #include "uistrings.h"
 #include "od_helpids.h"
 
@@ -34,6 +37,8 @@ const char* ODSession::pluginprefix()	{ return "Plugins"; }
 const char* ODSession::vwr2dprefix()	{ return "2D.Viewer"; }
 const char* ODSession::sKeyUseStartup() { return "dTect.Use startup session"; }
 const char* ODSession::sKeyStartupID()  { return "Session.Auto ID"; }
+const char* ODSession::sAutoSaveSessionName()
+{ return "[Default auto-save]"; }
 
 
 ODSession::ODSession()
@@ -90,6 +95,7 @@ bool ODSession::operator==( const ODSession& sess ) const
     return vispars_ == sess.vispars_
 	&& empars_ == sess.empars_
 	&& seispars_ == sess.seispars_
+	&& scenepars_ == sess.scenepars_
 	&& attrpars_ == sess.attrpars_		//backward comp 2.4
 	&& attrpars2d_ == sess.attrpars2d_
 	&& attrpars3d_ == sess.attrpars3d_
@@ -346,12 +352,32 @@ uiSessionMan::uiSessionMan( uiParent* p )
 		 ODSessionTranslatorGroup::ioContext())
 {
     createDefaultUI();
+    mAttachCB( selgrp_->selectionChanged, uiSessionMan::selChgCB );
+    mAttachCB( selgrp_->itemChosen, uiSessionMan::selChgCB );
+    selChgCB( nullptr );
     mTriggerInstanceCreatedNotifier();
 }
 
 
 uiSessionMan::~uiSessionMan()
 {
+    detachAllNotifiers();
+}
+
+
+void uiSessionMan::selChgCB( CallBacker* )
+{
+    uiIOObjManipGroup* grp = selgrp_ ? selgrp_->getManipGroup() : nullptr;
+    if ( !grp || !selgrp_ )
+	return;
+
+    const MultiID mid = selgrp_->currentID();
+    PtrMan<IOObj> ioobj = IOM().get( mid );
+    if ( !ioobj || ioobj->name()!=ODSession::sAutoSaveSessionName() )
+	return;
+
+    grp->enableRename( false, tr(
+		"The default auto-save Session cannot be renamed") );
 }
 
 
