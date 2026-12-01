@@ -123,8 +123,10 @@ public:
     visBase::PolygonSelection*	getPolySelection();
     void			setPolygonSelector(visBase::PolygonSelection*);
     const Selector<Coord3>*	getSelector() const;	/*! May be NULL */
-    visBase::SceneColTab*	getSceneColTab();
-    void			setSceneColTab(visBase::SceneColTab*);
+    visBase::SceneColTabBase*	getSceneColTab()	{ return scenecoltab_; }
+    void			setSceneColTab(visBase::SceneColTabBase*);
+				/*!<The viewer's color bar, OSG or VSG. The
+				    scene keeps it alive. */
 
     Notifier<Scene>		mouseposchange;
     Notifier<Scene>		mousecursorchange;
@@ -236,7 +238,8 @@ protected:
     RefMan<visBase::MarkerSet>	markerset_;
     RefMan<visBase::PolygonSelection> polyselector_;
     Selector<Coord3>*		coordselector_ = nullptr;
-    RefMan<visBase::SceneColTab> scenecoltab_;
+    visBase::SceneColTabBase*	scenecoltab_ = nullptr;
+    RefMan<SharedObject>	scenecoltabref_;
 
     RefMan<visBase::TopBotImage> topimg_;
     RefMan<visBase::TopBotImage> botimg_;

@@ -57,15 +57,12 @@ public:
     void		setAxesStyle(OD::AxesStyle) override;
     OD::AxesStyle	getAxesStyle() const override;
 
-    void		showColorBar(bool) override;
-    bool		isColorBarShown() const override;
-    void		setColorBarPos(OD::ColorBarPos) override;
-    OD::ColorBarPos	getColorBarPos() const override;
-    void		setColorBarSize(int width,int height) override;
-    Geom::Size2D<int>	getColorBarSize() const override;
-    void		getColorBarSizeLimits(bool horizontal,
-				Interval<int>& width,
-				Interval<int>& height) const override;
+    void		showColorBar(bool);
+    bool		isColorBarShown() const;
+    void		setColorBarPos(ODVsg::SceneColTab::Pos);
+    ODVsg::SceneColTab::Pos getColorBarPos() const;
+    void		setColorBarSize(int width,int height);
+    Geom::Size2D<int>	getColorBarSize() const;
 
     void		setBackgroundColor(const OD::Color&) override;
     void		setBackgroundGradient(bool) override;
@@ -114,7 +111,7 @@ public:
 			// Not available in VSG yet: these do nothing
     void		viewPlane(PlaneType) override;
     visBase::PolygonSelection* getPolygonSelector() override;
-    visBase::SceneColTab* getSceneColTab() override;
+    visBase::SceneColTabBase* getSceneColTab() override;
     bool		setStereoType(OD::StereoType) override;
     OD::StereoType	getStereoType() const override;
     void		setStereoOffset(float) override;
@@ -190,7 +187,6 @@ private:
     OD::WheelMode			wheelmode_ = OD::WheelMode::OnHover;
     bool				wheelsgrow_ = true;
     bool				allowthrow_ = true;
-    bool				colorbarshown_ = false;
     OD::WheelStyle			wheelstyle_ = OD::WheelStyle::Glass;
     vsg::ref_ptr<vsg::Orthographic>	hudprojection_;
     vsg::ref_ptr<vsg::View>		hudview_;

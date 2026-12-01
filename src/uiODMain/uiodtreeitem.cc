@@ -466,7 +466,7 @@ void uiODSceneTreeItem::handleMenuCB( CallBacker* cb )
     else if ( mnuid==imageitem_.id )
 	visserv->setTopBotImg( displayid_ );
     else if ( mnuid==coltabitem_.id )
-	ODMainWin()->sceneMgr().manageSceneColorbar( displayid_ );
+	visserv->manageSceneColorbar( displayid_ );
     else if( mnuid==dumpivitem_.id )
 	visserv->writeSceneToFile( displayid_,
 			    uiStrings::phrExport( uiStrings::sScene() ));

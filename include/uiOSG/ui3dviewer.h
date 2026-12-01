@@ -19,7 +19,8 @@ class FontData;
 class ui3DViewerBody;
 class OD3DViewer;
 
-namespace visBase { class Scene; class PolygonSelection; class SceneColTab; }
+namespace visBase { class Scene; class PolygonSelection;
+		    class SceneColTabBase; }
 namespace osgViewer { class View; }
 
 mExpClass(uiOSG) ui3DViewer : public ui3DViewerBase
@@ -86,16 +87,6 @@ public:
     void		setWheelDisplayMode(OD::WheelMode) override;
     OD::WheelMode	getWheelDisplayMode() const override;
 
-    void		showColorBar(bool) override;
-    bool		isColorBarShown() const override;
-    void		setColorBarPos(OD::ColorBarPos) override;
-    OD::ColorBarPos	getColorBarPos() const override;
-    void		setColorBarSize(int width,int height) override;
-    Geom::Size2D<int>	getColorBarSize() const override;
-    void		getColorBarSizeLimits(bool horizontal,
-				Interval<int>& width,
-				Interval<int>& height) const override;
-
     void		setBackgroundColor(const OD::Color&) override;
     OD::Color		getBackgroundColor() const override;
 
@@ -109,7 +100,7 @@ public:
     const char*		getCurrentKeyBindings() const;
 
     visBase::PolygonSelection*	getPolygonSelector() override;
-    visBase::SceneColTab*	getSceneColTab() override;
+    visBase::SceneColTabBase*	getSceneColTab() override;
     const osgViewer::View*	getOsgViewerMainView() const;
     const osgViewer::View*	getOsgViewerHudView() const;
     void			setScenesPixelDensity(float dpi);

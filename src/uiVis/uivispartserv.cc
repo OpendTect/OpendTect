@@ -35,6 +35,7 @@ ________________________________________________________________________
 #include "uimpeman.h"
 #include "uimsg.h"
 #include "uiposprovider.h"
+#include "uiscenecolorbarmgr.h"
 #include "uiselsurvranges.h"
 #include "uisurvtopbotimg.h"
 #include "uitaskrunner.h"
@@ -2658,6 +2659,43 @@ bool uiVisPartServer::isLocked( const VisID& id ) const
 {
     mDynamicCastGet(const visSurvey::SurveyObject*,so,getObject(id));
     return so && so->isLocked();
+}
+
+
+void uiVisPartServer::displaySceneColorbar( bool yn )
+{
+    for ( auto* scene : scenes_ )
+    {
+	visBase::SceneColTabBase* scenecoltab = scene->getSceneColTab();
+	if ( scenecoltab )
+	{
+	    scenecoltab->setLegendColor( scene->getAnnotColor() );
+	    scenecoltab->turnOn( yn );
+	}
+    }
+}
+
+
+bool uiVisPartServer::sceneColorbarDisplayed()
+{
+    if ( !scenes_.isEmpty() )
+    {
+	visBase::SceneColTabBase* scenecoltab = scenes_[0]->getSceneColTab();
+	return scenecoltab ? scenecoltab->isOn() : false;
+    }
+
+    return false;
+}
+
+
+void uiVisPartServer::manageSceneColorbar( const SceneID& sceneid )
+{
+    RefMan<visSurvey::Scene> scene = getScene( sceneid );
+    if ( !scene || !scene->getSceneColTab() )
+	return;
+
+    uiSceneColorbarMgr dlg( appserv().parent(), scene->getSceneColTab() );
+    dlg.go();
 }
 
 

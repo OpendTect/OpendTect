@@ -30,7 +30,6 @@ ________________________________________________________________________
 #include "uiosgutil.h"
 #include "uipickpartserv.h"
 #include "uiprintscenedlg.h"
-#include "uiscenecolorbarmgr.h"
 #include "uiscenepropdlg.h"
 #include "uisettings.h"
 #include "uistatusbar.h"
@@ -287,7 +286,7 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
     if ( isvsg )
     {
 	scn.vwr3d_->setStartupView();
-	displaySceneColorbar( sceneColorbarDisplayed() );
+	visServ().displaySceneColorbar( visServ().sceneColorbarDisplayed() );
 	return sceneid;
     }
 
@@ -313,7 +312,7 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
 	scn.vwr3d_->showRotAxis( firstscene->vwr3d_->rotAxisShown() );
 	if ( !firstscene->vwr3d_->isCameraPerspective() )
 	    scn.vwr3d_->toggleCameraType();
-	displaySceneColorbar( sceneColorbarDisplayed() );
+	visServ().displaySceneColorbar( visServ().sceneColorbarDisplayed() );
     }
     else if ( firstscene && firstscene->vwr3d_ )
     {
@@ -523,7 +522,7 @@ void uiODSceneMgr::useScenePars( const IOPar& sessionpar )
 		visscene->setSceneColTab( scn->vwr3d_->getSceneColTab() );
 	}
 
-	displaySceneColorbar( sceneColorbarDisplayed() );
+	visServ().displaySceneColorbar( visServ().sceneColorbarDisplayed() );
 	visServ().turnSelectionModeOn( false );
 
 	uiString scenenm = visscene->uiName();
@@ -574,39 +573,6 @@ void uiODSceneMgr::setSceneProperties()
 
     uiScenePropertyDlg dlg( &appl_, vwrs, curvwridx );
     dlg.go();
-}
-
-
-void uiODSceneMgr::manageSceneColorbar( const SceneID& sceneid )
-{
-    SceneBundle* bundle = getScene( sceneid );
-    if ( !bundle || !bundle->vwr3d_ )
-	return;
-
-    uiSceneColorbarMgr dlg( &appl_, *bundle->vwr3d_ );
-    dlg.go();
-}
-
-
-void uiODSceneMgr::displaySceneColorbar( bool yn )
-{
-    for ( auto* bundle : scenes_ )
-    {
-	if ( bundle->vwr3d_ )
-	    bundle->vwr3d_->showColorBar( yn );
-    }
-}
-
-
-bool uiODSceneMgr::sceneColorbarDisplayed() const
-{
-    for ( const auto* bundle : scenes_ )
-    {
-	if ( bundle->vwr3d_ )
-	    return bundle->vwr3d_->isColorBarShown();
-    }
-
-    return false;
 }
 
 

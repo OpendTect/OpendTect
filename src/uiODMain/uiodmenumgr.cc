@@ -1518,14 +1518,16 @@ void uiODMenuMgr::removeSelection( CallBacker* )
 
 void uiODMenuMgr::dispColorBar( CallBacker* cb )
 {
+    uiVisPartServer& visserv = *appl_.applMgr().visServer();
+
     mDynamicCastGet(uiAction*,itm,cb)
     if ( itm && itm->getID()==0 )
     {
-	sceneMgr().manageSceneColorbar( sceneMgr().askSelectScene() );
+	visserv.manageSceneColorbar( sceneMgr().askSelectScene() );
 	return;
     }
 
-    sceneMgr().displaySceneColorbar( viewtb_->isOn(coltabid_) );
+    visserv.displaySceneColorbar( viewtb_->isOn(coltabid_) );
 }
 
 

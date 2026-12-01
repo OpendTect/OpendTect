@@ -17,7 +17,7 @@ ________________________________________________________________________
 class FontData;
 class IOPar;
 namespace visBase
-{ class PolygonSelection; class Scene; class SceneColTab; }
+{ class PolygonSelection; class Scene; class SceneColTabBase; }
 
 mExpClass(uiOSG) ui3DViewerBase : public uiObject
 {
@@ -55,7 +55,9 @@ public:
 			//!<setBackgroundColor() is virtual in uiObject
 
     virtual visBase::PolygonSelection* getPolygonSelector()		= 0;
-    virtual visBase::SceneColTab* getSceneColTab()			= 0;
+    virtual visBase::SceneColTabBase* getSceneColTab()			= 0;
+			/*!<The viewer's own color bar; addScene hands it
+			    to the scene. */
 
     virtual bool	setStereoType(OD::StereoType)			= 0;
     virtual OD::StereoType getStereoType() const			= 0;
@@ -66,16 +68,6 @@ public:
     virtual OD::WheelMode getWheelDisplayMode() const			= 0;
     virtual void	enableAnimation(bool)				= 0;
     virtual bool	isAnimationEnabled() const			= 0;
-
-    virtual void	showColorBar(bool)				= 0;
-    virtual bool	isColorBarShown() const				= 0;
-    virtual void	setColorBarPos(OD::ColorBarPos)			= 0;
-    virtual OD::ColorBarPos getColorBarPos() const			= 0;
-    virtual void	setColorBarSize(int width,int height)		= 0;
-    virtual Geom::Size2D<int> getColorBarSize() const			= 0;
-    virtual void	getColorBarSizeLimits(bool horizontal,
-				Interval<int>& width,
-				Interval<int>& height) const		= 0;
 
     virtual void	fillPar(IOPar&) const				= 0;
     virtual bool	usePar(const IOPar&)				= 0;

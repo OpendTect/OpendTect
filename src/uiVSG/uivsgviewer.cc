@@ -607,6 +607,9 @@ uiVSGViewer::uiVSGViewer( uiParent* parent, const char* nm )
     viewer_ = window_->vsgViewer();
     statuscb_ = new VSGMouseStatus;
     windowhandler_ = uiVSGWindowHandler::create( window_ );
+    // Made here, not in setupHUD: addScene hands it to the scene
+    scenecoltab_ = ODVsg::SceneColTab::create();
+    scenecoltab_->turnOn( false );
     updateCursor();
     mAttachCB( window_->shown, uiVSGViewer::windowShownCB );
     mAttachCB( window_->resized, uiVSGViewer::windowResizedCB );
@@ -751,8 +754,8 @@ visBase::PolygonSelection* uiVSGViewer::getPolygonSelector()
 { return nullptr; }
 
 
-visBase::SceneColTab* uiVSGViewer::getSceneColTab()
-{ return nullptr; }
+visBase::SceneColTabBase* uiVSGViewer::getSceneColTab()
+{ return scenecoltab_.ptr(); }
 
 
 bool uiVSGViewer::setStereoType( OD::StereoType )
@@ -971,7 +974,6 @@ void uiVSGViewer::setupHUD()
     hudscene_->addObject( axes_.ptr() );
     axes_->setPrimaryCamera( viscamera_.ptr() );
 
-    scenecoltab_ = ODVsg::SceneColTab::create();
     scenecoltab_->setAnnotFont( annotationFont() );
     hudscene_->addObject( scenecoltab_.ptr() );
 
@@ -1145,7 +1147,6 @@ OD::AxesStyle uiVSGViewer::getAxesStyle() const
 
 void uiVSGViewer::showColorBar( bool yn )
 {
-    colorbarshown_ = yn;
     if ( scenecoltab_ )
 	scenecoltab_->turnOn( yn );
 }
@@ -1153,21 +1154,20 @@ void uiVSGViewer::showColorBar( bool yn )
 
 bool uiVSGViewer::isColorBarShown() const
 {
-    return colorbarshown_;
+    return scenecoltab_ && scenecoltab_->isOn();
 }
 
 
-void uiVSGViewer::setColorBarPos( OD::ColorBarPos pos )
+void uiVSGViewer::setColorBarPos( ODVsg::SceneColTab::Pos pos )
 {
     if ( scenecoltab_ )
-	scenecoltab_->setPos( sCast(ODVsg::SceneColTab::Pos,pos) );
+	scenecoltab_->setPos( pos );
 }
 
 
-OD::ColorBarPos uiVSGViewer::getColorBarPos() const
+ODVsg::SceneColTab::Pos uiVSGViewer::getColorBarPos() const
 {
-    return scenecoltab_ ? sCast(OD::ColorBarPos,scenecoltab_->getPos())
-			: OD::ColorBarPos::Bottom;
+    return scenecoltab_ ? scenecoltab_->getPos() : ODVsg::SceneColTab::Bottom;
 }
 
 
@@ -1181,23 +1181,6 @@ void uiVSGViewer::setColorBarSize( int width, int height )
 Geom::Size2D<int> uiVSGViewer::getColorBarSize() const
 {
     return scenecoltab_ ? scenecoltab_->getSize() : Geom::Size2D<int>();
-}
-
-
-void uiVSGViewer::getColorBarSizeLimits( bool horizontal, Interval<int>& width,
-					 Interval<int>& height ) const
-{
-    using Bounds = ODVsg::ColorBarBounds;
-    if ( horizontal )
-    {
-	width.set( Bounds::minHorWidth(), Bounds::maxHorWidth() );
-	height.set( Bounds::minHorHeight(), Bounds::maxHorHeight() );
-    }
-    else
-    {
-	width.set( Bounds::minVertWidth(), Bounds::maxVertWidth() );
-	height.set( Bounds::minVertHeight(), Bounds::maxVertHeight() );
-    }
 }
 
 
@@ -1483,7 +1466,6 @@ void uiVSGViewer::setupVSG()
     }
 
     setWheelDisplayMode( startWheelMode() );
-    scenecoltab_->turnOn( colorbarshown_ );
 }
 
 

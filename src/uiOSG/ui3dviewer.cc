@@ -51,9 +51,6 @@ mDefineNameSpaceEnumUtils(OD,WheelStyle,"WheelStyle")
 mDefineNameSpaceEnumUtils(OD,AxesStyle,"AxesStyle")
 { "Classic", "Modern", nullptr };
 
-mDefineNameSpaceEnumUtils(OD,ColorBarPos,"ColorBarPos")
-{ "Left", "Top", "Right", "Bottom", nullptr };
-
 
 // ui3DViewer
 
@@ -362,70 +359,8 @@ bool ui3DViewer::rotAxisShown() const
 visBase::PolygonSelection* ui3DViewer::getPolygonSelector()
 { return osgbody_->getPolygonSelector(); }
 
-visBase::SceneColTab* ui3DViewer::getSceneColTab()
+visBase::SceneColTabBase* ui3DViewer::getSceneColTab()
 { return osgbody_->getSceneColTab(); }
-
-void ui3DViewer::showColorBar( bool yn )
-{
-    visBase::SceneColTab* coltab = osgbody_->getSceneColTab();
-    if ( !coltab )
-	return;
-
-    coltab->setLegendColor( getAnnotationColor() );
-    coltab->turnOn( yn );
-}
-
-bool ui3DViewer::isColorBarShown() const
-{
-    const visBase::SceneColTab* coltab = osgbody_->getSceneColTab();
-    return coltab && coltab->isOn();
-}
-
-void ui3DViewer::setColorBarPos( OD::ColorBarPos pos )
-{
-    visBase::SceneColTab* coltab = osgbody_->getSceneColTab();
-    if ( coltab )
-	coltab->setPos( sCast(visBase::SceneColTab::Pos,pos) );
-}
-
-OD::ColorBarPos ui3DViewer::getColorBarPos() const
-{
-    const visBase::SceneColTab* coltab = osgbody_->getSceneColTab();
-    return coltab ? sCast(OD::ColorBarPos,coltab->getPos())
-		  : OD::ColorBarPos::Bottom;
-}
-
-void ui3DViewer::setColorBarSize( int width, int height )
-{
-    visBase::SceneColTab* coltab = osgbody_->getSceneColTab();
-    if ( coltab )
-	coltab->setSize( width, height );
-}
-
-Geom::Size2D<int> ui3DViewer::getColorBarSize() const
-{
-    visBase::SceneColTab* coltab = osgbody_->getSceneColTab();
-    return coltab ? coltab->getSize() : Geom::Size2D<int>();
-}
-
-void ui3DViewer::getColorBarSizeLimits( bool horizontal, Interval<int>& width,
-					Interval<int>& height ) const
-{
-    if ( horizontal )
-    {
-	width.set( ColorBarBounds::minHorWidth(),
-		   ColorBarBounds::maxHorWidth() );
-	height.set( ColorBarBounds::minHorHeight(),
-		    ColorBarBounds::maxHorHeight() );
-    }
-    else
-    {
-	width.set( ColorBarBounds::minVertWidth(),
-		   ColorBarBounds::maxVertWidth() );
-	height.set( ColorBarBounds::minVertHeight(),
-		    ColorBarBounds::maxVertHeight() );
-    }
-}
 
 void ui3DViewer::toggleCameraType()
 { osgbody_->toggleCameraType(); }

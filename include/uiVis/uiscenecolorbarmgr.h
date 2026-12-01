@@ -13,21 +13,20 @@ ________________________________________________________________________
 
 class uiGenInput;
 class uiSpinBox;
-class ui3DViewerBase;
+namespace visBase{ class SceneColTabBase; }
 
 mExpClass(uiVis) uiSceneColorbarMgr : public uiDialog
 { mODTextTranslationClass(uiSceneColorbarMgr);
 public:
-			uiSceneColorbarMgr(uiParent*,ui3DViewerBase&);
+			uiSceneColorbarMgr(uiParent*,visBase::SceneColTabBase*);
 			~uiSceneColorbarMgr();
 
 protected:
-    ui3DViewerBase&	viewer_;
+    visBase::SceneColTabBase* scenecoltab_;
     uiSpinBox*		widthfld_;
     uiSpinBox*		heightfld_;
     uiGenInput*		posfld_;
 
-    bool		isHorizontal() const;
     void		updateLimits();
     void		sizeChangedCB(CallBacker*);
     void		posChangedCB(CallBacker*);

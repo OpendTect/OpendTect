@@ -10,14 +10,15 @@ ________________________________________________________________________
 #include "uiscenecolorbarmgr.h"
 
 #include "notify.h"
-#include "ui3dviewerbase.h"
 #include "uigeninput.h"
 #include "uispinbox.h"
+#include "visscenecoltab.h"
 
 
-uiSceneColorbarMgr::uiSceneColorbarMgr( uiParent* p, ui3DViewerBase& viewer )
+uiSceneColorbarMgr::uiSceneColorbarMgr( uiParent* p,
+					visBase::SceneColTabBase* coltab )
     : uiDialog(p,Setup(tr("Color Bar Settings"),mNoHelpKey))
-    , viewer_(viewer)
+    , scenecoltab_(coltab)
 {
     setCtrlStyle( CloseOnly );
 
@@ -28,10 +29,13 @@ uiSceneColorbarMgr::uiSceneColorbarMgr( uiParent* p, ui3DViewerBase& viewer )
     heightfld_ = hfld->box();
     hfld->attach( rightOf, wfld );
 
+    BufferStringSet positms;
+    positms.add( "Left" ).add( "Top" )
+	   .add( "Right" ).add( "Bottom" );
     posfld_ = new uiGenInput( this, uiStrings::sPosition(),
-			      StringListInpSpec(OD::ColorBarPosDef()) );
+			      StringListInpSpec(positms) );
     posfld_->attach( alignedBelow, wfld );
-    posfld_->setValue( int(viewer_.getColorBarPos()) );
+    posfld_->setValue( scenecoltab_->getPos() );
 
     updateLimits();
     mAttachCB( widthfld_->valueChanging, uiSceneColorbarMgr::sizeChangedCB );
@@ -46,18 +50,12 @@ uiSceneColorbarMgr::~uiSceneColorbarMgr()
 }
 
 
-bool uiSceneColorbarMgr::isHorizontal() const
-{
-    const OD::ColorBarPos pos = viewer_.getColorBarPos();
-    return pos==OD::ColorBarPos::Top || pos==OD::ColorBarPos::Bottom;
-}
-
-
 void uiSceneColorbarMgr::updateLimits()
 {
     Interval<int> widthrg, heightrg;
-    viewer_.getColorBarSizeLimits( isHorizontal(), widthrg, heightrg );
-    const Geom::Size2D<int> sz = viewer_.getColorBarSize();
+    scenecoltab_->getSizeLimits( scenecoltab_->getOrientation(),
+				 widthrg, heightrg );
+    const Geom::Size2D<int> sz = scenecoltab_->getSize();
     widthfld_->setInterval( widthrg );
     heightfld_->setInterval( heightrg );
     widthfld_->setValue( sz.width() );
@@ -67,14 +65,15 @@ void uiSceneColorbarMgr::updateLimits()
 
 void uiSceneColorbarMgr::sizeChangedCB( CallBacker* )
 {
-    viewer_.setColorBarSize( widthfld_->getIntValue(),
-			     heightfld_->getIntValue() );
+    scenecoltab_->setSize( widthfld_->getIntValue(),
+			   heightfld_->getIntValue() );
 }
 
 
 void uiSceneColorbarMgr::posChangedCB( CallBacker* )
 {
-    viewer_.setColorBarPos( sCast(OD::ColorBarPos,posfld_->getIntValue()) );
+    scenecoltab_->setPos(
+	    sCast(visBase::SceneColTabBase::Pos,posfld_->getIntValue()) );
     NotifyStopper ns1( widthfld_->valueChanging );
     NotifyStopper ns2( heightfld_->valueChanging );
     updateLimits();

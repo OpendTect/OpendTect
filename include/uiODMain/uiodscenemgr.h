@@ -69,9 +69,6 @@ public:
     void			getScenePars(IOPar&);
     void			useScenePars(const IOPar&);
     void			setSceneProperties();
-    void			manageSceneColorbar(const SceneID&);
-    void			displaySceneColorbar(bool);
-    bool			sceneColorbarDisplayed() const;
 
     void			setToViewMode(bool yn=true);
     void			setToWorkMode(uiVisPartServer::WorkMode wm);

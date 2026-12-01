@@ -199,12 +199,32 @@ void SceneColTab::setNumLabels( int num )
 }
 
 
-Geom::Size2D<int> SceneColTab::getSize()
+Geom::Size2D<int> SceneColTab::getSize() const
 {
     Geom::Size2D<int> sz;
     sz.setWidth( horizontal_ ? width_ : height_ );
     sz.setHeight( horizontal_ ? height_ : width_ );
     return sz;
+}
+
+
+void SceneColTab::getSizeLimits( bool horizontal, Interval<int>& width,
+				 Interval<int>& height ) const
+{
+    if ( horizontal )
+    {
+	width.set( ColorBarBounds::minHorWidth(),
+		   ColorBarBounds::maxHorWidth() );
+	height.set( ColorBarBounds::minHorHeight(),
+		    ColorBarBounds::maxHorHeight() );
+    }
+    else
+    {
+	width.set( ColorBarBounds::minVertWidth(),
+		   ColorBarBounds::maxVertWidth() );
+	height.set( ColorBarBounds::minVertHeight(),
+		    ColorBarBounds::maxVertHeight() );
+    }
 }
 
 
