@@ -68,6 +68,10 @@ public:
 					const ColTab::MapperSetup&)	= 0;
     virtual void		setLegendColor(const OD::Color&)	= 0;
     virtual void		setAnnotFont(const FontData&)		= 0;
+
+    virtual const ColTab::Sequence& getColTabSequence() const	= 0;
+    virtual bool		isSeqFlipped() const			= 0;
+    virtual const Interval<float>& getRange() const			= 0;
 };
 
 
@@ -107,9 +111,10 @@ public:
 
     void		setPixelDensity(float dpi) override;
 
-    const ColTab::Sequence& getColTabSequence() const	{ return sequence_; }
-    bool		isSeqFlipped() const		{ return flipseq_; }
-    const Interval<float>& getRange() const		{ return rg_; }
+    const ColTab::Sequence& getColTabSequence() const override
+							{ return sequence_; }
+    bool		isSeqFlipped() const override	{ return flipseq_; }
+    const Interval<float>& getRange() const override	{ return rg_; }
     int			getNumLabels();
 
 protected:

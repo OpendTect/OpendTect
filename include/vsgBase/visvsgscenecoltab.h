@@ -80,9 +80,12 @@ public:
     bool			isOn() const override;
     void			setPixelDensity(float) override;
 
-    const ColTab::Sequence&	getColTabSequence() const { return sequence_; }
-    bool			isSeqFlipped() const	{ return flipseq_; }
-    const Interval<float>&	getRange() const	{ return rg_; }
+    const ColTab::Sequence&	getColTabSequence() const override
+							{ return sequence_; }
+    bool			isSeqFlipped() const override
+							{ return flipseq_; }
+    const Interval<float>&	getRange() const override
+							{ return rg_; }
     int				getNumLabels() const;
     int				getLabelCharSize() const;
     int				getMinLabelWidth() const;
