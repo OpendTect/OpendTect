@@ -607,6 +607,10 @@ uiVSGViewer::uiVSGViewer( uiParent* parent, const char* nm )
     viewer_ = window_->vsgViewer();
     statuscb_ = new VSGMouseStatus;
     windowhandler_ = uiVSGWindowHandler::create( window_ );
+    windowhandler_->setViewModeToggledCB(
+			[this]() { viewmodechanged.trigger(); } );
+    windowhandler_->setPageUpDownCB(
+			[this]( bool up ) { pageupdown.trigger( up ); } );
     // Made here, not in setupHUD: addScene hands it to the scene
     scenecoltab_ = ODVsg::SceneColTab::create();
     scenecoltab_->turnOn( false );
@@ -658,7 +662,11 @@ uiVSGViewer::~uiVSGViewer()
     }
 
     if ( windowhandler_ )
+    {
 	windowhandler_->setScene( nullptr );
+	windowhandler_->setViewModeToggledCB( nullptr );
+	windowhandler_->setPageUpDownCB( nullptr );
+    }
 
     if ( statuscb_ && scene_ )
 	scene_->mouseposchange.remove( mCB(statuscb_,VSGMouseStatus,update) );

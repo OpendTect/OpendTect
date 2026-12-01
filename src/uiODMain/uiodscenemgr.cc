@@ -286,14 +286,14 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
     if ( scenes_.size() > 1 )
 	visServ().displaySceneColorbar( visServ().sceneColorbarDisplayed() );
 
+    mAttachCB( scn.vwr3d_->viewmodechanged, uiODSceneMgr::viewModeChgCB );
+    mAttachCB( scn.vwr3d_->pageupdown, uiODSceneMgr::pageUpDownPressedCB );
+
     if ( isvsg )
     {
 	scn.vwr3d_->setStartupView();
 	return sceneid;
     }
-
-    mAttachCB( scn.vwr3d_->viewmodechanged, uiODSceneMgr::viewModeChgCB );
-    mAttachCB( scn.vwr3d_->pageupdown, uiODSceneMgr::pageUpDownPressedCB );
 
     SceneBundle* firstscene = nullptr;
     int nrodscenes = 0;

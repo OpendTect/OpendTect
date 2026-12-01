@@ -18,6 +18,8 @@ ________________________________________________________________________
 
 #include <vsg/core/Inherit.h>
 
+#include <functional>
+
 class dGBVSGWindow;
 namespace ODVsg { class Scene; }
 namespace vsgGeo { class Trackball; }
@@ -44,6 +46,10 @@ public:
     void			apply(vsg::KeyPressEvent&) override;
     void			apply(vsg::KeyReleaseEvent&) override;
 
+    void			setViewModeToggledCB(std::function<void()>);
+				//!< Called after Esc toggled the view mode
+    void			setPageUpDownCB(std::function<void(bool up)>);
+
 private:
 
     void			refresh();
@@ -52,4 +58,6 @@ private:
     dGBVSGWindow*			window_ = nullptr;
     vsg::ref_ptr<vsgGeo::Trackball>	trackball_;
     ODVsg::Scene*		scene_ = nullptr;
+    std::function<void()>		viewmodetoggledcb_;
+    std::function<void(bool)>		pageupdowncb_;
 };
