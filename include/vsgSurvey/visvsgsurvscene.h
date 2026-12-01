@@ -13,6 +13,8 @@ ________________________________________________________________________
 #include "visvsgdatagroup.h"
 #include "vissurvscene.h"
 
+#include <vsg/maths/box.h>
+
 namespace ZDomain { class Info; }
 namespace ODVsg
 {
@@ -66,6 +68,9 @@ public:
 					   bool workarea) override;
     const TrcKeyZSampling& getTrcKeyZSampling(bool workarea=true) const
 								override;
+    vsg::dbox		workAreaDisplayBox() const;
+			/*!<The work area as a box in display coordinates,
+			    where the camera looks at it. */
 
     void		setAnnotScale(const TrcKeyZSampling&,
 				      const double* scalefacs=nullptr,
@@ -136,6 +141,7 @@ public:
 
     Notifier<Scene>	testchannelschanged;
     Notifier<Scene>	sceneboundingboxupdated;
+    Notifier<Scene>	workareachanged;
     Notifier<Scene>	mouseposchange;
 
     static const char*	sKeyShowAnnot();

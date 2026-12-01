@@ -77,6 +77,7 @@ Scene::Scene()
     : group_(ODVsg::DataObjectGroup::create())
     , testchannelschanged(this)
     , sceneboundingboxupdated(this)
+    , workareachanged(this)
     , mouseposchange(this)
     , tkzs_(false)
     , inittkzs_(false)
@@ -318,12 +319,40 @@ void Scene::setTrcKeyZSampling( const TrcKeyZSampling& tkzs, bool workarea )
 	annot_->setTrcKeyZSampling( tkzs );
 
     sceneboundingboxupdated.trigger();
+    if ( workarea )
+	workareachanged.trigger();
 }
 
 
 const TrcKeyZSampling& Scene::getTrcKeyZSampling( bool workarea ) const
 {
     return workarea ? tkzs_ : inittkzs_;
+}
+
+
+vsg::dbox Scene::workAreaDisplayBox() const
+{
+    vsg::dbox box;
+    if ( !inlcrlscale_ || !inlcrlrotation_ || !tempzstretchtrans_ )
+	return box;
+
+    // As an inl/crl/z object: display transformation, then the groups
+    const vsg::dmat4 tomat = tempzstretchtrans_->getMatrix() *
+			     inlcrlrotation_->getMatrix();
+    const TrcKeySampling& hs = tkzs_.hsamp_;
+    const StepInterval<float>& zrg = tkzs_.zsamp_;
+    for ( int idx=0; idx<8; idx++ )
+    {
+	Coord3 pos( idx&1 ? hs.stop_.inl() : hs.start_.inl(),
+		    idx&2 ? hs.stop_.crl() : hs.start_.crl(),
+		    idx&4 ? zrg.stop_ : zrg.start_ );
+	inlcrlscale_->transform( pos );
+	const vsg::dvec4 world = tomat * vsg::dvec4( pos.x_, pos.y_,
+						     pos.z_, 1. );
+	box.add( vsg::dvec3(world.x,world.y,world.z) );
+    }
+
+    return box;
 }
 
 

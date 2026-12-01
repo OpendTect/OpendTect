@@ -42,6 +42,7 @@ namespace
 {
 
 constexpr int cRenderTimeMs = 16;
+constexpr double cFovY = 30.;
 
 struct ViewAll
 {
@@ -639,6 +640,33 @@ void uiVSGViewer::windowShownCB( CallBacker* )
 void uiVSGViewer::windowResizedCB( CallBacker* )
 {
     syncCameraViewport();
+}
+
+
+void uiVSGViewer::workAreaChangedCB( CallBacker* )
+{
+    if ( scene_ )
+	fitToBox( scene_->workAreaDisplayBox(), false );
+}
+
+
+void uiVSGViewer::fitToBox( const vsg::dbox& box, bool animate )
+{
+    if ( !box.valid() || !camera_ || !trackball_ )
+	return;
+
+    auto* lookat = dynamic_cast<vsg::LookAt*>( camera_->viewMatrix.get() );
+    if ( !lookat )
+	return;
+
+    // Keep the viewing direction and up, only move to fit the box
+    const vsg::dvec3 dir = vsg::normalize( lookat->eye - lookat->center );
+    const vsg::dvec3 center = (box.min + box.max) * 0.5;
+    const double radius = mMAX( vsg::length(box.max-box.min) * 0.5, 1e-6 );
+    const double dist = 1.1 * radius / std::sin( vsg::radians(cFovY) * 0.5 );
+    trackball_->setViewpoint(
+		vsg::LookAt::create( center + dir*dist, center, lookat->up ),
+		animate ? 0.5 : 0. );
 }
 
 
@@ -1338,12 +1366,11 @@ void uiVSGViewer::setupVSG()
 		ODVsg::toVec4( scene_->getBackgroundColor(), 1.f );
     root_->addChild( vsg::ref_ptr<vsg::Node>(scene_->vsgGroup()->vsgNode()) );
 
-    const double fovy = 30.0;
-    const ViewAll viewall = computeViewAll( *root_, fovy );
+    const ViewAll viewall = computeViewAll( *root_, cFovY );
     vsg::ref_ptr<vsg::LookAt> lookAt = vsg::LookAt::create(
 	    viewall.eye_, viewall.center_, vsg::dvec3( 0.0, 0.0, 1.0 ) );
     vsg::ref_ptr<vsg::Perspective> perspective = vsg::Perspective::create(
-	    fovy, static_cast<double>(w) / h, viewall.near_, viewall.far_ );
+	    cFovY, static_cast<double>(w) / h, viewall.near_, viewall.far_ );
     vsg::ref_ptr<vsg::ViewportState> viewport =
 			vsg::ViewportState::create( VkExtent2D{ w, h } );
     viscamera_ = ODVsg::Camera::create();
@@ -1446,6 +1473,7 @@ void uiVSGViewer::setupVSG()
     nearfar_->setOffscreen( offscreenperspective_ );
     boundswatch_ = new SceneBoundsWatch( nearfar_ );
     boundswatch_->watch( *scene_ );
+    mAttachCB( scene_->workareachanged, uiVSGViewer::workAreaChangedCB );
     viewer_->addUpdateOperation( nearfar_,
 				 vsg::UpdateOperations::ALL_FRAMES );
 
