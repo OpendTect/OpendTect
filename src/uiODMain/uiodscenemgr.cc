@@ -283,10 +283,12 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
 
     visServ().turnSelectionModeOn( visServ().isSelectionModeOn() );
 
+    if ( scenes_.size() > 1 )
+	visServ().displaySceneColorbar( visServ().sceneColorbarDisplayed() );
+
     if ( isvsg )
     {
 	scn.vwr3d_->setStartupView();
-	visServ().displaySceneColorbar( visServ().sceneColorbarDisplayed() );
 	return sceneid;
     }
 
@@ -312,7 +314,6 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
 	scn.vwr3d_->showRotAxis( firstscene->vwr3d_->rotAxisShown() );
 	if ( !firstscene->vwr3d_->isCameraPerspective() )
 	    scn.vwr3d_->toggleCameraType();
-	visServ().displaySceneColorbar( visServ().sceneColorbarDisplayed() );
     }
     else if ( firstscene && firstscene->vwr3d_ )
     {
