@@ -294,6 +294,54 @@ static bool testIcon()
 }
 
 
+static bool testUniform()
+{
+    StringTableStub stub;
+    stub.addRow( "Alpha", "Bert", "2026-11-23T09:22:00" );
+    stub.addRow( "Beta", "Bert", "2026-11-23T09:22:00" );
+    stub.collabels_.add( "Name" );
+    stub.collabels_.add( "Interpreter" );
+    stub.collabels_.add( "Date Modified" );
+    stub.coltypes_ += sCast(int,TableModel::Text);
+    stub.coltypes_ += sCast(int,TableModel::Text);
+    stub.coltypes_ += sCast(int,TableModel::DateTime);
+    stub.iconnames_.add( "seis" );
+    stub.iconnames_.add( "seis" );
+
+    StringTableModel<StringTableStub> model;
+    model.setBaseData( &stub );
+    TableModel& mdl = model;
+    mRunStandardTest( mdl.pixmap(0,0).source_=="seis",
+		      "Icons stay until hiding is requested" );
+    mRunStandardTest( cellText(mdl,0,1)=="Bert",
+		      "Repeated column text stays in the model" );
+
+    model.hideUniformIcons( true );
+    mRunStandardTest( !mdl.pixmap(0,0).isValid(),
+		      "A repeated icon is not drawn" );
+    mRunStandardTest( mdl.nrCols()==3,
+		      "Hiding icons leaves the columns in place" );
+
+    stub.iconnames_.get(1).set( "abort.small" );
+    stub.publish();
+    mRunStandardTest( mdl.pixmap(0,0).source_=="seis",
+		      "Icons return when the names differ" );
+    mRunStandardTest( mdl.pixmap(1,0).source_=="abort.small",
+		      "A different icon is kept" );
+
+    StringTableStub onerow;
+    onerow.addRow( "Only", "Bert" );
+    onerow.iconnames_.add( "seis" );
+    StringTableModel<StringTableStub> onemodel;
+    onemodel.hideUniformIcons( true );
+    onemodel.setBaseData( &onerow );
+    TableModel& onemdl = onemodel;
+    mRunStandardTest( !onemdl.pixmap(0,0).isValid(),
+		      "One icon is not drawn" );
+    return true;
+}
+
+
 static bool testDateTimeColumn()
 {
     StringTableStub stub;
@@ -342,6 +390,7 @@ int mTestMainFnName( int argc, char** argv )
 	 !testJagged() ||
 	 !testRowColor() ||
 	 !testIcon() ||
+	 !testUniform() ||
 	 !testDateTimeColumn() ||
 	 !testDetach() )
 	return 1;

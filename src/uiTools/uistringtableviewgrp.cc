@@ -324,6 +324,7 @@ void uiStringTableViewGrp::finalizeCB( CallBacker* )
     if ( nrcols < 1 )
 	return;
 
+    hideUniformColumns();
     view_->setColumnResizeMode( uiTableView::ResizeToContents );
     view_->resizeColumnsToContents();
 
@@ -331,6 +332,12 @@ void uiStringTableViewGrp::finalizeCB( CallBacker* )
     int others = 0;
     for ( int col=0; col<nrcols; col++ )
     {
+	if ( view_->isColumnHidden(col) )
+	{
+	    widths += 0;
+	    continue;
+	}
+
 	widths += view_->columnWidth( col );
 	if ( col > 0 )
 	    others += widths[col];
@@ -352,7 +359,10 @@ void uiStringTableViewGrp::finalizeCB( CallBacker* )
     widths[0] = namew;
     view_->setColumnResizeMode( uiTableView::Interactive );
     for ( int col=0; col<nrcols; col++ )
-	view_->setColumnWidth( col, widths[col] );
+    {
+	if ( !view_->isColumnHidden(col) )
+	    view_->setColumnWidth( col, widths[col] );
+    }
 
     view_->setPrefWidth( namew + others + linespace );
     view_->setColumnStretchable( 0, true );
@@ -362,6 +372,43 @@ void uiStringTableViewGrp::finalizeCB( CallBacker* )
 	view_->setHeaderVisible( OD::Vertical, false );
 	view_->setShowGrid( false );
     }
+}
+
+
+bool uiStringTableViewGrp::columnIsUniform( int col ) const
+{
+    if ( !model_ || col<1 ||
+	 model_->getColumnCellType(col)==TableModel::DateTime )
+	return false;
+
+    const int nrrows = model_->nrRows();
+    if ( nrrows < 1 )
+	return true;
+
+    const StringView first( model_->getCellData(0,col).text() );
+    for ( int row=1; row<nrrows; row++ )
+    {
+	const StringView cur( model_->getCellData(row,col).text() );
+	if ( cur != first )
+	    return false;
+    }
+
+    return true;
+}
+
+
+void uiStringTableViewGrp::hideUniformColumns()
+{
+    if ( !view_ || !model_ || !setup_.hideuniformcolumns_ )
+	return;
+
+    const bool undo = view_->isUndoEnabled();
+    view_->enableUndo( false );
+    const int nrcols = model_->nrCols();
+    for ( int col=0; col<nrcols; col++ )
+	view_->setColumnHidden( col, columnIsUniform(col) );
+
+    view_->enableUndo( undo );
 }
 
 

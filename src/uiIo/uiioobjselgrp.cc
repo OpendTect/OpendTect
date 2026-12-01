@@ -657,12 +657,15 @@ uiTableView* uiIOObjSelGrp::getTableField()
 void uiIOObjSelGrp::mkTopFlds( const uiString& )
 {
     topgrp_ = new uiGroup( this, "Top group" );
+    const bool hideuniform = true;
     auto* model = new StringTableModel<EntryDataSet>;
+    model->hideUniformIcons( hideuniform );
     model->setBaseData( &dataset_ );
     tablemodel_ = model;
 
     uiStringTableViewGrp::Setup tsu;
     tsu.sorting_ = true;
+    tsu.hideuniformcolumns_ = hideuniform;
     tsu.showverticalheader_ = false;
     tsu.multiselection_ = isMultiChoice();
     tsu.checkboxes_ = isMultiChoice();

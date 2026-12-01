@@ -46,7 +46,6 @@ class TableModel;
   offerReadWriteSelection sets what the open and save buttons do.
 
   view() is the screen table. Its row numbers follow the screen.
-
 */
 
 mExpClass(uiTools) uiStringTableViewGrp : public uiGroup
@@ -66,6 +65,7 @@ public:
 	mDefSetupMembInit(bool,checkboxes,false)
 	mDefSetupMembInit(OD::ChoiceMode,choicemode,OD::ChooseOnlyOne)
 	mDefSetupMembInit(bool,compactrows,false)
+	mDefSetupMembInit(bool,hideuniformcolumns,false)
     };
 
 			uiStringTableViewGrp(uiParent*,TableModel*,
@@ -105,6 +105,8 @@ public:
 private:
 
     bool		modelIsNameOnly() const;
+    bool		columnIsUniform(int col) const;
+    void		hideUniformColumns();
     void		filterCB(CallBacker*);
     void		finalizeCB(CallBacker*);
     void		readSelCB(CallBacker*);

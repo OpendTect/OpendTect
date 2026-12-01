@@ -73,7 +73,6 @@ public:
   delegate, and the model parses the ISO string into a QDateTime. Every
   other column reports Color, so the color delegate paints the row
   background and any icon.
-
 */
 
 
@@ -91,6 +90,7 @@ public:
 
     void		pullRows();
     bool		nameOnly() const;
+    void		hideUniformIcons(bool yn);
 
 protected:
     int			nrRows() const override;
@@ -107,6 +107,7 @@ protected:
     void		modelChangeCB(CallBacker*);
     void		unsetBaseData();
     int			nrDataCols() const;
+    bool		uniformIcons() const;
 
     T*					basedata_	= nullptr;
     ManagedObjectSet<BufferStringSet>	rows_;
@@ -115,7 +116,9 @@ protected:
     BufferStringSet			iconnames_;
     TypeSet<int>			coltypes_;
     TypeSet<OD::Color>			rowcolors_;
-    bool				rowcheckable_	= false;
+    bool				rowcheckable_		= false;
+    bool				hideuniformicons_	= false;
+    bool				skipicons_		= false;
 };
 
 
@@ -168,6 +171,7 @@ void StringTableModel<T>::pullRows()
     iconnames_.setEmpty();
     coltypes_.setEmpty();
     rowcolors_.setEmpty();
+    skipicons_ = false;
     if ( basedata_ )
     {
 	StringTableContents contents;
@@ -186,9 +190,48 @@ void StringTableModel<T>::pullRows()
 				? contents.types_[idx] : Text;
 	    coltypes_ += sCast(int,tp);
 	}
+
+	if ( hideuniformicons_ )
+	    skipicons_ = uniformIcons();
     }
 
     endReset();
+}
+
+
+template <class T> inline
+void StringTableModel<T>::hideUniformIcons( bool yn )
+{
+    if ( hideuniformicons_ == yn )
+	return;
+
+    hideuniformicons_ = yn;
+    if ( basedata_ )
+	pullRows();
+}
+
+
+template <class T> inline
+bool StringTableModel<T>::uniformIcons() const
+{
+    int nricons = rows_.size();
+    if ( iconnames_.size() > nricons )
+	nricons = iconnames_.size();
+
+    if ( nricons < 1 )
+	return false;
+
+    const StringView first( iconnames_.validIdx(0)
+			     ? iconnames_.get(0).buf() : "" );
+    for ( int idx=1; idx<nricons; idx++ )
+    {
+	const StringView cur( iconnames_.validIdx(idx)
+			       ? iconnames_.get(idx).buf() : "" );
+	if ( cur != first )
+	    return false;
+    }
+
+    return true;
 }
 
 
@@ -337,7 +380,7 @@ OD::Color StringTableModel<T>::cellColor( int row, int col ) const
 template <class T> inline
 PixmapDesc StringTableModel<T>::pixmap( int row, int col ) const
 {
-    if ( col != 0 )
+    if ( skipicons_ || col != 0 )
 	return PixmapDesc();
 
     if ( !iconnames_.validIdx(row) || iconnames_.get(row).isEmpty() )
