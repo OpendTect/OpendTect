@@ -496,7 +496,7 @@ def test_Well_put_info(survey):
                         'state': 'pytest state',
                         'province': 'pytest province',
                         'country': 'Netherlands',
-                        'ground_elevation': -30.5
+                        'ground_elevation': 30.5
                       }
             well.put_info(**newinfo)
         del well
