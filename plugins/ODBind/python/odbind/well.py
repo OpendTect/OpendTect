@@ -54,6 +54,8 @@ class Well(_SurveyObject):
                         ct.c_int
                     ]
         clss._putd2tmodel = wrap_function(LIBODB, f'{bindnm}_putd2tmodel', None, putd2targs)
+        putinfoargs = [ct.c_void_p] + [ct.c_char_p]*7 + [ct.POINTER(ct.c_float)]
+        clss._putinfo = wrap_function(LIBODB, f'{bindnm}_putinfo', None, putinfoargs)
         clss._tvdss = wrap_function(LIBODB, f'{bindnm}_tvdss', None, [ct.c_void_p, ct.c_float, ct.POINTER(ct.c_float)])
         clss._tvd = wrap_function(LIBODB, f'{bindnm}_tvd', None, [ct.c_void_p, ct.c_float, ct.POINTER(ct.c_float)])
         clss._commonmarkernames = wrap_function(LIBODB, f'{bindnm}_commonmarkernames', ct.c_void_p, [ct.c_void_p, ct.c_void_p])
@@ -544,6 +546,35 @@ class Well(_SurveyObject):
             raise ValueError("dah and twt must be the same size")
 
         self._putd2tmodel(self._handle, dah, twt, dah.size)
+        if not self.isok:
+            raise ValueError(self.errmsg)
+
+    def put_info(self, uwid: str|None=None, operator: str|None=None, field: str|None=None,
+                 county: str|None=None, state: str|None=None, province: str|None=None,
+                 country: str|None=None, ground_elevation: float|None=None):
+        """Change the info fields of this well that OpendTect lets a user edit
+
+        The arguments have the names of the info() keys, so well.put_info(field=well.info()['field']) writes a
+        value back. A field that is not given (None) is left as it is; an empty string clears a text field.
+        The name, surface coordinate (x, y), KB and TD follow the track (see put_track) and the replacement
+        velocity follows the time-depth model (see put_d2t_model), so they are not written here
+
+        Parameters
+        ----------
+        uwid, operator, field, county, state, province, country : str|None=None
+            (Optional) the new text of each field, on a single line
+        ground_elevation : float|None=None
+            (Optional) the ground level elevation in the survey's default depth unit. The undefined value
+            info() returns (1e30) makes it undefined
+
+        """
+        texts = [uwid, operator, field, county, state, province, country]
+        for key, val in zip(['uwid', 'operator', 'field', 'county', 'state', 'province', 'country'], texts):
+            if val is not None and not isinstance(val, str):
+                raise ValueError(f"{key} must be a string or None, got {val!r}")
+
+        gl = None if ground_elevation is None else ct.byref(ct.c_float(ground_elevation))
+        self._putinfo(self._handle, *[val.encode() if val is not None else None for val in texts], gl)
         if not self.isok:
             raise ValueError(self.errmsg)
 
