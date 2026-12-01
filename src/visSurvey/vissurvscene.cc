@@ -1520,15 +1520,11 @@ void Scene::setPolygonSelector( visBase::PolygonSelection* ps )
 }
 
 
-visBase::SceneColTab* Scene::getSceneColTab()
-{
-    return scenecoltab_.ptr();
-}
-
-
-void Scene::setSceneColTab( visBase::SceneColTab* sct )
+void Scene::setSceneColTab( visBase::SceneColTabBase* sct )
 {
     scenecoltab_ = sct;
+    // Both implementations are SharedObjects: keep a reference
+    scenecoltabref_ = dynamic_cast<SharedObject*>( sct );
     if ( usepar_ && scenecoltab_ )
     {
 	scenecoltab_->turnOn( ctshownusepar_ );

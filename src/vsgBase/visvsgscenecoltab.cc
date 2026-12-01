@@ -142,6 +142,26 @@ Geom::Size2D<int> SceneColTab::getSize() const
 }
 
 
+void SceneColTab::getSizeLimits( bool horizontal, Interval<int>& width,
+				 Interval<int>& height ) const
+{
+    if ( horizontal )
+    {
+	width.set( ColorBarBounds::minHorWidth(),
+		   ColorBarBounds::maxHorWidth() );
+	height.set( ColorBarBounds::minHorHeight(),
+		    ColorBarBounds::maxHorHeight() );
+    }
+    else
+    {
+	width.set( ColorBarBounds::minVertWidth(),
+		   ColorBarBounds::maxVertWidth() );
+	height.set( ColorBarBounds::minVertHeight(),
+		    ColorBarBounds::maxVertHeight() );
+    }
+}
+
+
 void SceneColTab::setAnnotFont( const FontData& fd )
 {
     fontdata_ = fd;
@@ -217,6 +237,12 @@ bool SceneColTab::turnOn( bool yn )
     const bool res = DataObject::turnOn( yn );
     updateSequence();
     return res;
+}
+
+
+bool SceneColTab::isOn() const
+{
+    return DataObject::isOn();
 }
 
 

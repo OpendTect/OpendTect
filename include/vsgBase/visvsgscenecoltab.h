@@ -11,6 +11,7 @@ ________________________________________________________________________
 #include "vsgbasemod.h"
 
 #include "visvsgdata.h"
+#include "visscenecoltab.h"
 
 #include "color.h"
 #include "coltabsequence.h"
@@ -46,31 +47,37 @@ struct ColorBarBounds
   placed at the left, top, right or bottom of the window. For a HUD. */
 
 mExpClass(vsgBase) SceneColTab : public DataObject
+			       , public visBase::SceneColTabBase
 {
 public:
     static RefMan<SceneColTab>	create();
 				mCreateDGBVisObj(SceneColTab);
 
-    enum Pos			{ Left, Top, Right, Bottom };
-    void			setPos(Pos);
-    Pos				getPos() const		{ return pos_; }
+    void			setPos(Pos) override;
+    Pos				getPos() const override	{ return pos_; }
 				/*!True for a bar at the top or the bottom */
-    bool			getOrientation() const	{ return horizontal_; }
+    bool			getOrientation() const override
+							{ return horizontal_; }
 
     void			setWindowSize(int winx,int winy);
 
-    void			setSize(int width,int height);
-    Geom::Size2D<int>		getSize() const;
+    void			setSize(int width,int height) override;
+    Geom::Size2D<int>		getSize() const override;
+    void			getSizeLimits(bool horizontal,
+					Interval<int>& width,
+					Interval<int>& height) const override;
     int				getLength() const	{ return length_; }
     int				getThickness() const	{ return thickness_; }
 
-    void			setAnnotFont(const FontData&);
-    void			setColTabSequence(const ColTab::Sequence&);
+    void			setAnnotFont(const FontData&) override;
+    void			setColTabSequence(
+					const ColTab::Sequence&) override;
     void			setColTabMapperSetup(
-					const ColTab::MapperSetup&);
-    void			setLegendColor(const OD::Color&);
+					const ColTab::MapperSetup&) override;
+    void			setLegendColor(const OD::Color&) override;
 
     bool			turnOn(bool) override;
+    bool			isOn() const override;
     void			setPixelDensity(float) override;
 
     const ColTab::Sequence&	getColTabSequence() const { return sequence_; }

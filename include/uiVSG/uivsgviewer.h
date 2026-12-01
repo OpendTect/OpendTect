@@ -111,7 +111,7 @@ public:
 			// Not available in VSG yet: these do nothing
     void		viewPlane(PlaneType) override;
     visBase::PolygonSelection* getPolygonSelector() override;
-    visBase::SceneColTab* getSceneColTab() override;
+    visBase::SceneColTabBase* getSceneColTab() override;
     bool		setStereoType(OD::StereoType) override;
     OD::StereoType	getStereoType() const override;
     void		setStereoOffset(float) override;

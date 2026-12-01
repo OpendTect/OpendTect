@@ -2666,7 +2666,7 @@ void uiVisPartServer::displaySceneColorbar( bool yn )
 {
     for ( auto* scene : scenes_ )
     {
-	visBase::SceneColTab* scenecoltab = scene->getSceneColTab();
+	visBase::SceneColTabBase* scenecoltab = scene->getSceneColTab();
 	if ( scenecoltab )
 	{
 	    scenecoltab->setLegendColor( scene->getAnnotColor() );
@@ -2680,7 +2680,7 @@ bool uiVisPartServer::sceneColorbarDisplayed()
 {
     if ( !scenes_.isEmpty() )
     {
-	visBase::SceneColTab* scenecoltab = scenes_[0]->getSceneColTab();
+	visBase::SceneColTabBase* scenecoltab = scenes_[0]->getSceneColTab();
 	return scenecoltab ? scenecoltab->isOn() : false;
     }
 
@@ -2691,7 +2691,7 @@ bool uiVisPartServer::sceneColorbarDisplayed()
 void uiVisPartServer::manageSceneColorbar( const SceneID& sceneid )
 {
     RefMan<visSurvey::Scene> scene = getScene( sceneid );
-    if ( !scene )
+    if ( !scene || !scene->getSceneColTab() )
 	return;
 
     uiSceneColorbarMgr dlg( appserv().parent(), scene->getSceneColTab() );

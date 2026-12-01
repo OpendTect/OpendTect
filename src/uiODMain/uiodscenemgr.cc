@@ -283,6 +283,9 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
 
     visServ().turnSelectionModeOn( visServ().isSelectionModeOn() );
 
+    if ( scenes_.size() > 1 )
+	visServ().displaySceneColorbar( visServ().sceneColorbarDisplayed() );
+
     if ( isvsg )
     {
 	scn.vwr3d_->setStartupView();
@@ -311,7 +314,6 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
 	scn.vwr3d_->showRotAxis( firstscene->vwr3d_->rotAxisShown() );
 	if ( !firstscene->vwr3d_->isCameraPerspective() )
 	    scn.vwr3d_->toggleCameraType();
-	visServ().displaySceneColorbar( visServ().sceneColorbarDisplayed() );
     }
     else if ( firstscene && firstscene->vwr3d_ )
     {
@@ -372,13 +374,13 @@ SceneID uiODSceneMgr::addDefaultScene()
 
 void uiODSceneMgr::newSceneUpdated( CallBacker* )
 {
-    OSGSceneBundle* lastscene = nullptr;
+    SceneBundle* lastscene = nullptr;
     for ( int idx=scenes_.size()-1; idx>=0; idx-- )
     {
 	if ( scenes_[idx]->isVSG() )
 	    continue;
 
-	lastscene = dCast(OSGSceneBundle*,scenes_[idx]);
+	lastscene = scenes_[idx];
 	break;
     }
 
@@ -502,10 +504,7 @@ void uiODSceneMgr::useScenePars( const IOPar& sessionpar )
 	    break;
 	}
 
-	auto* scn = dCast(OSGSceneBundle*,&mkNewScene());
-	if ( !scn )
-	    continue;
-
+	SceneBundle* scn = &mkNewScene();
 	if ( !scn->vwr3d_ || !scn->vwr3d_->usePar(*scenepar) )
 	{
 	    removeScene( *scn );
@@ -745,13 +744,13 @@ int uiODSceneMgr::getStereoType() const
 
 void uiODSceneMgr::setStereoType( int type )
 {
-    OSGSceneBundle* firstscene = nullptr;
+    SceneBundle* firstscene = nullptr;
     for ( auto* bundle : scenes_ )
     {
 	if ( bundle->isVSG() )
 	    continue;
 
-	firstscene = dCast(OSGSceneBundle*,bundle);
+	firstscene = bundle;
 	break;
     }
 
@@ -944,9 +943,8 @@ void uiODSceneMgr::soloMode( CallBacker* )
 	if ( bundle->isVSG() )
 	    continue;
 
-	auto* scene = dCast(OSGSceneBundle*,bundle);
-	dispids += scene->itemmanager_->getDisplayIds( selectedid,
-						    !issolomodeon );
+	dispids += bundle->itemmanager_->getDisplayIds( selectedid,
+						     !issolomodeon );
     }
 
     visServ().setSoloMode( issolomodeon, dispids, selectedid );
@@ -972,13 +970,12 @@ SceneID uiODSceneMgr::askSelectScene() const
 {
     uiStringSet scenenms;
     TypeSet<SceneID> sceneids;
-    for ( auto* bundle : scenes_ )
+    for ( const auto* bundle : scenes_ )
     {
-	if ( bundle->isVSG() )
+	const SceneID sceneid = bundle->sceneID();
+	if ( !sceneid.isValid() )
 	    continue;
 
-	auto* scene = dCast(OSGSceneBundle*,bundle);
-	SceneID sceneid = scene->itemmanager_->sceneID();
 	sceneids += sceneid;
 	scenenms.add( getSceneName(sceneid) );
     }
@@ -1240,7 +1237,7 @@ void uiODSceneMgr::rebuildTrees()
 	if ( bundle->isVSG() )
 	    continue;
 
-	auto& scene = *dCast(OSGSceneBundle*,bundle);
+	SceneBundle& scene = *bundle;
 	const SceneID sceneid = scene.vwr3d_->sceneID();
 	TypeSet<VisID> visids;
 	visServ().getSceneChildIds( sceneid, visids );
@@ -1377,10 +1374,10 @@ void uiODSceneMgr::disabTrees( bool yn )
 
 
 #define mGetOrAskForScene \
-    auto* scene = dCast(OSGSceneBundle*,getScene(scnid)); \
+    SceneBundle* scene = getScene( scnid ); \
     const SceneID sceneid = scene ? scnid : askSelectScene(); \
     if ( !scene ) \
-	scene = dCast(OSGSceneBundle*,getScene(sceneid)); \
+	scene = getScene( sceneid ); \
     \
     if ( !scene ) \
 	return VisID::udf();
@@ -1407,10 +1404,10 @@ void uiODSceneMgr::addWellItems( const TypeSet<MultiID>& mids,
     if ( mids.isEmpty() )
 	return;
 
-    auto* scene = dCast(OSGSceneBundle*,getScene(scnid));
+    SceneBundle* scene = getScene( scnid );
     const SceneID sceneid = scene ? scnid : askSelectScene();
     if ( !scene )
-	scene = dCast(OSGSceneBundle*,getScene(sceneid));
+	scene = getScene( sceneid );
 
     if ( !scene )
 	return;

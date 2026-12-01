@@ -37,30 +37,68 @@ struct ColorBarBounds {
 
 namespace visBase
 {
+
+/*!\brief What OpendTect needs from a scene color bar. Implemented by
+  visBase::SceneColTab (OSG) and ODVsg::SceneColTab (VSG). Each viewer owns
+  its own bar; the scene holds it through this class.
+  Not reference counted itself: both implementations are SharedObjects. */
+
+mExpClass(visBase) SceneColTabBase
+{
+public:
+    virtual			~SceneColTabBase()			{}
+
+    enum Pos			{ Left, Top, Right, Bottom };
+    virtual void		setPos(Pos)				= 0;
+    virtual Pos			getPos() const				= 0;
+    virtual bool		getOrientation() const			= 0;
+				//!< True for a bar at the top or the bottom
+
+    virtual void		setSize(int width,int height)		= 0;
+    virtual Geom::Size2D<int>	getSize() const				= 0;
+    virtual void		getSizeLimits(bool horizontal,
+					      Interval<int>& width,
+					      Interval<int>& height) const = 0;
+
+    virtual bool		turnOn(bool)				= 0;
+    virtual bool		isOn() const				= 0;
+
+    virtual void		setColTabSequence(const ColTab::Sequence&) = 0;
+    virtual void		setColTabMapperSetup(
+					const ColTab::MapperSetup&)	= 0;
+    virtual void		setLegendColor(const OD::Color&)	= 0;
+    virtual void		setAnnotFont(const FontData&)		= 0;
+};
+
+
 mExpClass(visBase) SceneColTab : public VisualObjectImpl
+			       , public SceneColTabBase
 { mODTextTranslationClass(SceneColTab);
 public:
     static RefMan<SceneColTab> create();
 			mCreateDataObj(SceneColTab);
 
-    enum Pos		{ Left, Top, Right, Bottom };
-    void		setPos( Pos pos );
-    Pos			getPos() const			{ return pos_; }
+    void		setPos(Pos) override;
+    Pos			getPos() const override		{ return pos_; }
 
     void		setWindowSize(int winx, int winy);
 
     void		setOrientation(bool horizontal);
-    bool		getOrientation() const		{ return horizontal_; }
+    bool		getOrientation() const override	{ return horizontal_; }
 
-    void		setAnnotFont(const FontData&);
+    void		setAnnotFont(const FontData&) override;
 
-    void		setColTabSequence(const ColTab::Sequence&);
-    void		setColTabMapperSetup(const ColTab::MapperSetup&);
-    void		setLegendColor(const OD::Color&);
+    void		setColTabSequence(const ColTab::Sequence&) override;
+    void		setColTabMapperSetup(
+				const ColTab::MapperSetup&) override;
+    void		setLegendColor(const OD::Color&) override;
 
     bool		turnOn(bool) override;
-    void		setSize(int width,int height);
-    Geom::Size2D<int>	getSize();
+    bool		isOn() const override;
+    void		setSize(int width,int height) override;
+    Geom::Size2D<int>	getSize() const override;
+    void		getSizeLimits(bool horizontal,Interval<int>& width,
+				      Interval<int>& height) const override;
 
     int			getLabelCharSize();
 
