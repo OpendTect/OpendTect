@@ -76,6 +76,8 @@ public:
     Alignment			columnAlignment(int col) const;
     void			setColumnAlignment(int col,const Alignment&);
     virtual PixmapDesc		pixmap(int row,int col) const		= 0;
+    PixmapDesc			secondaryPixmap(int row,int col) const;
+    static int			secondaryDecorationRole();
     void			setRowCheckable(bool);
     bool			isRowCheckable() const;
     virtual void		setChecked(int row,int col,int val);
@@ -103,6 +105,9 @@ public:
     Notifier<CallBacker>&	checkStateChanged();
 
 protected:
+
+    using SecondaryPixmapFn	= PixmapDesc (*)(const TableModel&,int,int);
+    void			setSecondaryPixmapFn(SecondaryPixmapFn);
 
 				TableModel();
 

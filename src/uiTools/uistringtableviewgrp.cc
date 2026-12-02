@@ -177,8 +177,11 @@ void uiStringTableViewGrp::setSelectedRow( int row )
 	return;
 
     view_->clearSelection();
-    if ( row >= 0 )
-	view_->setCellSelected( RowCol(row,0), true, true );
+    if ( row < 0 )
+	return;
+
+    view_->setCellSelected( RowCol(row,0), true, true );
+    view_->scrollTo( RowCol(row,0) );
 }
 
 

@@ -20,6 +20,9 @@ ________________________________________________________________________
 
 #include "hiddenparam.h"
 
+using SecondaryPixmapFn = PixmapDesc (*)(const TableModel&,int,int);
+static HiddenParam<TableModel,SecondaryPixmapFn> hpsecondarypixmap_( nullptr );
+
 class ODCheckNotifier : public CallBacker
 {
 public:
@@ -125,6 +128,16 @@ QVariant ODAbstractTableModel::data( const QModelIndex& qmodidx,
     if ( role == Qt::DecorationRole )
     {
 	const PixmapDesc pd = model_.pixmap( qmodidx.row(), qmodidx.column() );
+	if ( !pd.isValid() )
+	    return QVariant();
+
+	return pd.toString().buf();
+    }
+
+    if ( role == TableModel::secondaryDecorationRole() )
+    {
+	const PixmapDesc pd =
+		model_.secondaryPixmap( qmodidx.row(), qmodidx.column() );
 	if ( !pd.isValid() )
 	    return QVariant();
 
@@ -522,6 +535,7 @@ bool TableModelEditRequest::operator!=( const TableModelEditRequest& oth ) const
 
 TableModel::TableModel()
 {
+    hpsecondarypixmap_.setParam( this, SecondaryPixmapFn(nullptr) );
     hp_editrequested_.setParam( this,
 	    new CNotifier<CallBacker,const TableModelEditRequest&>(nullptr) );
     odtablemodel_ = new ODAbstractTableModel(*this);
@@ -530,6 +544,7 @@ TableModel::TableModel()
 
 TableModel::~TableModel()
 {
+    hpsecondarypixmap_.removeParam( this );
     hp_editrequested_.removeAndDeleteParam( this );
     delete odtablemodel_;
 }
@@ -663,6 +678,25 @@ void TableModel::setColumnAlignment( int col, const Alignment& al )
 PixmapDesc TableModel::pixmap( int row, int col ) const
 {
     return PixmapDesc();
+}
+
+
+PixmapDesc TableModel::secondaryPixmap( int row, int col ) const
+{
+    const SecondaryPixmapFn fn = hpsecondarypixmap_.getParam( this );
+    return fn ? (*fn)(*this,row,col) : PixmapDesc();
+}
+
+
+void TableModel::setSecondaryPixmapFn( SecondaryPixmapFn fn )
+{
+    hpsecondarypixmap_.setParam( this, fn );
+}
+
+
+int TableModel::secondaryDecorationRole()
+{
+    return Qt::UserRole + 64;
 }
 
 
