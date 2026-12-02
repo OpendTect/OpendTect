@@ -94,7 +94,7 @@ static HiddenParam<uiIOObjSelGrp,int> uiioobjselgrphidpolhpmgr_(0);
 
 static const char* NoIconNm = "empty";
 static const char* NotFoundIconNm = "abort.small";
-static OD::Color sNotOKColor( OD::Color::Red().lighter(0.9f) );
+static OD::Color sNotOKColor( 200, 200, 200 );
 
 static bool requireIcon()
 {

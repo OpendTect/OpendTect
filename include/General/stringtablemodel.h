@@ -18,8 +18,6 @@ ________________________________________________________________________
 #include "uistrings.h"
 
 
-static OD::Color sFirstColumnColor() { return OD::Color(235,235,235); }
-
 /*!\brief One snapshot of the strings a StringTableModel shows.
 
   Leave a list empty for the default. types_ empty means every column is
@@ -378,9 +376,6 @@ OD::Color StringTableModel<T>::cellColor( int row, int col ) const
     if ( rowcolors_.validIdx(row) &&
 	 rowcolors_[row] != OD::Color::NoColor() )
 	return rowcolors_[row];
-
-    if ( col == 0 )
-	return sFirstColumnColor();
 
     return OD::Color::NoColor();
 }
