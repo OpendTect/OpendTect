@@ -336,7 +336,6 @@ vsg::dbox Scene::workAreaDisplayBox() const
     if ( !inlcrlscale_ || !inlcrlrotation_ || !tempzstretchtrans_ )
 	return box;
 
-    // As an inl/crl/z object: display transformation, then the groups
     const vsg::dmat4 tomat = tempzstretchtrans_->getMatrix() *
 			     inlcrlrotation_->getMatrix();
     const TrcKeySampling& hs = tkzs_.hsamp_;

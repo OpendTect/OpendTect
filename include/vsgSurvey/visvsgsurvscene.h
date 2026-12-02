@@ -69,8 +69,6 @@ public:
     const TrcKeyZSampling& getTrcKeyZSampling(bool workarea=true) const
 								override;
     vsg::dbox		workAreaDisplayBox() const;
-			/*!<The work area as a box in display coordinates,
-			    where the camera looks at it. */
 
     void		setAnnotScale(const TrcKeyZSampling&,
 				      const double* scalefacs=nullptr,

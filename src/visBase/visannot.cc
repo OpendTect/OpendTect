@@ -464,7 +464,13 @@ void Annotation::updateGridLines()
     }
 
     for ( int idx=gridlines_->getNumDrawables()-1; idx>=0; idx-- )
-	gridlines_->getDrawable(idx)->dirtyDisplayList();
+    {
+	auto* geom = (osg::Geometry*)gridlines_->getDrawable( idx );
+	if ( mGetDrawElements(idx)->empty() )
+	    geom->removePrimitiveSet( 0 );
+
+	geom->dirtyDisplayList();
+    }
 
     gridlines_->dirtyBound();
 }
