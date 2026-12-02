@@ -250,6 +250,11 @@ void paint( QPainter* painter, const QStyleOptionViewItem& option,
     const QVariant qvar = index.data( Qt::DecorationRole );
     ConstPtrMan<uiPixmap> pm = createPixmap( qvar, dpr );
     const QPixmap* qpm = pm ? pm->qpixmap() : nullptr;
+    const QVariant secondaryvar =
+			index.data( TableModel::secondaryDecorationRole() );
+    ConstPtrMan<uiPixmap> secondarypm = createPixmap( secondaryvar, dpr );
+    const QPixmap* secondaryqpm = secondarypm ? secondarypm->qpixmap()
+					      : nullptr;
     int checkw = 0;
     QStyleOptionViewItem indopt;
     const QWidget* checkwidget = nullptr;
@@ -277,18 +282,37 @@ void paint( QPainter* painter, const QStyleOptionViewItem& option,
 	checkw = crect.right() - option.rect.left() + sXPosPadding;
     }
 
+    int secondaryw = 0;
+    if ( secondaryqpm && !secondaryqpm->isNull() )
+	secondaryw = sXPosPadding + secondaryqpm->width() + sXPosPadding;
+
     QStyleOptionViewItem textopt = option;
     int textleft = option.rect.left() + checkw;
     if ( qpm && !qpm->isNull() )
 	textleft += sXPosPadding + qpm->width() + sXPosPadding;
 
     textopt.rect.setLeft( textleft );
+    if ( secondaryw > 0 )
+    {
+	const int newright = option.rect.right() - secondaryw;
+	if ( newright > textopt.rect.left() )
+	    textopt.rect.setRight( newright );
+    }
+
     paintCell( painter, textopt, index, checkw==0 );
     if ( qpm && !qpm->isNull() )
     {
 	const int xpos = option.rect.left() + checkw + sXPosPadding;
 	const int ypos = option.rect.center().y() - qpm->height()/2;
 	painter->drawPixmap( xpos, ypos, *qpm );
+    }
+
+    if ( secondaryqpm && !secondaryqpm->isNull() )
+    {
+	const int xpos = option.rect.right() - sXPosPadding
+					      - secondaryqpm->width();
+	const int ypos = option.rect.center().y() - secondaryqpm->height()/2;
+	painter->drawPixmap( xpos, ypos, *secondaryqpm );
     }
 
     if ( checkstyle )
@@ -301,10 +325,14 @@ QSize sizeHint( const QStyleOptionViewItem& option,
 {
     QSize sz = ODStyledItemDelegate::sizeHint( option, index );
     const QVariant qvar = index.data( Qt::DecorationRole );
-    if ( !qvar.isValid() || qvar.toString().isEmpty() )
-	return sz;
+    if ( qvar.isValid() && !qvar.toString().isEmpty() )
+	sz.rwidth() += sIconSz + 2*sXPosPadding;
 
-    sz.rwidth() += sIconSz + 2*sXPosPadding;
+    const QVariant secondaryvar =
+			index.data( TableModel::secondaryDecorationRole() );
+    if ( secondaryvar.isValid() && !secondaryvar.toString().isEmpty() )
+	sz.rwidth() += sIconSz + 2*sXPosPadding;
+
     return sz;
 }
 
@@ -2076,15 +2104,30 @@ void uiTableView::setCellSelected( const RowCol& rc, bool yn,
 				   bool mapfromsource )
 {
     QItemSelectionModel* selmdl = odtableview_->selectionModel();
+    if ( !selmdl || !tablemodel_ )
+	return;
+
     const QModelIndex sourceidx =
 		tablemodel_->getAbstractModel()->index( rc.row(), rc.col() );
-    if ( !mapfromsource )
-	selmdl->select( sourceidx, QItemSelectionModel::Select );
-    else
+    QModelIndex idx = sourceidx;
+    if ( mapfromsource )
     {
-	const QModelIndex qmi = qproxymodel_->mapFromSource( sourceidx );
-	selmdl->select( qmi, QItemSelectionModel::Select );
+	idx = qproxymodel_->mapFromSource( sourceidx );
+	if ( !idx.isValid() )
+	    return;
     }
+
+    QItemSelectionModel::SelectionFlags flags = yn
+		? QItemSelectionModel::Select
+		: QItemSelectionModel::Deselect;
+    if ( getSelectionBehavior()==SelectRows )
+	flags |= QItemSelectionModel::Rows;
+    else if ( getSelectionBehavior()==SelectColumns )
+	flags |= QItemSelectionModel::Columns;
+
+    selmdl->select( idx, flags );
+    if ( yn )
+	selmdl->setCurrentIndex( idx, QItemSelectionModel::Current );
 }
 
 
