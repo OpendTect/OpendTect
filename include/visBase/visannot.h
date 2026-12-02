@@ -104,6 +104,7 @@ private:
     TrcKeyZSampling		tkzs_;
     TrcKeyZSampling		tkzsdefaultscale_;
     TrcKeyZSampling		scale_;
+    bool			autoscale_ = true;
     osg::Geometry*		box_;
     osg::Array*			gridlinecoords_;
     osg::Geode*			geode_;

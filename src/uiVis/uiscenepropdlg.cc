@@ -270,6 +270,7 @@ void uiScenePropertyDlg::setAnnotScaleCB( CallBacker* )
     }
 
     scene->setAnnotScale( newscale, zscalefacset.arr(), zscalefacset.size() );
+    scalechanged_ = true;
 }
 
 
@@ -362,7 +363,9 @@ bool uiScenePropertyDlg::rejectOK( CallBacker* )
 	scene->setAnnotFont( oldfont_ );
 	scene->showAnnotText( hadannot_ );
 	scene->showAnnotGrid( hadannotgrid_ );
-	scene->setAnnotScale( oldscale_ );
+	if ( scalechanged_ )
+	    scene->setAnnotScale( oldscale_ );
+
 	scene->setMarkerSize( oldmarkersize_ );
 	scene->setMarkerColor( oldmarkercolor_ );
 	scene->setAnnotColor( annotcolor_ );
