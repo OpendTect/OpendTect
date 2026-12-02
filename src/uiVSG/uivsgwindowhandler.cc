@@ -20,8 +20,16 @@ ________________________________________________________________________
 #include <vsg/ui/PointerEvent.h>
 
 uiVSGWindowHandler::uiVSGWindowHandler( dGBVSGWindow* window )
-    : window_(window)
+    : viewModeToggled(this)
+    , pageUpDown(this)
+    , window_(window)
 {}
+
+
+uiVSGWindowHandler::~uiVSGWindowHandler()
+{
+    detachAllNotifiers();
+}
 
 
 void uiVSGWindowHandler::setTrackball( vsgGeo::Trackball* trackball )
@@ -33,18 +41,6 @@ void uiVSGWindowHandler::setTrackball( vsgGeo::Trackball* trackball )
 void uiVSGWindowHandler::setScene( ODVsg::Scene* scene )
 {
     scene_ = scene;
-}
-
-
-void uiVSGWindowHandler::setViewModeToggledCB( std::function<void()> cb )
-{
-    viewmodetoggledcb_ = std::move( cb );
-}
-
-
-void uiVSGWindowHandler::setPageUpDownCB( std::function<void(bool)> cb )
-{
-    pageupdowncb_ = std::move( cb );
 }
 
 
@@ -127,15 +123,13 @@ void uiVSGWindowHandler::apply( vsg::KeyPressEvent& ev )
     if ( ev.keyBase==vsg::KEY_Escape && ev.repeatCount==0 )
     {
 	setViewMode( !viewmode_ );
-	if ( viewmodetoggledcb_ )
-	    viewmodetoggledcb_();
-
+	viewModeToggled.trigger();
 	ev.handled = true;
     }
-    else if ( pageupdowncb_ && (ev.keyBase==vsg::KEY_Page_Up ||
-				ev.keyBase==vsg::KEY_Page_Down) )
+    else if ( ev.keyBase==vsg::KEY_Page_Up ||
+	      ev.keyBase==vsg::KEY_Page_Down )
     {
-	pageupdowncb_( ev.keyBase==vsg::KEY_Page_Up );
+	pageUpDown.trigger( ev.keyBase==vsg::KEY_Page_Up );
 	ev.handled = true;
     }
 }

@@ -155,6 +155,8 @@ private:
     void		windowShownCB(CallBacker*);
     void		windowResizedCB(CallBacker*);
     void		workAreaChangedCB(CallBacker*);
+    void		viewModeToggledCB(CallBacker*);
+    void		pageUpDownCB(CallBacker*);
     void		fitToBox(const vsg::dbox&,bool animate);
 			/*!<Same viewing direction and up, new center and
 			    distance so the box fits. */

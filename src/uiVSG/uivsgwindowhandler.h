@@ -14,11 +14,9 @@ ________________________________________________________________________
 -*/
 
 #include "uivsgmod.h"
-#include "commondefs.h"
+#include "callback.h"
 
 #include <vsg/core/Inherit.h>
-
-#include <functional>
 
 class dGBVSGWindow;
 namespace ODVsg { class Scene; }
@@ -26,9 +24,11 @@ namespace vsgGeo { class Trackball; }
 
 mExpClass(uiVSG) uiVSGWindowHandler
 			: public vsg::Inherit<vsg::Visitor,uiVSGWindowHandler>
+			, public CallBacker
 {
 public:
 				uiVSGWindowHandler(dGBVSGWindow*);
+				~uiVSGWindowHandler();
 
     void			setTrackball(vsgGeo::Trackball*);
     void			setScene(ODVsg::Scene*);
@@ -46,9 +46,10 @@ public:
     void			apply(vsg::KeyPressEvent&) override;
     void			apply(vsg::KeyReleaseEvent&) override;
 
-    void			setViewModeToggledCB(std::function<void()>);
-				//!< Called after Esc toggled the view mode
-    void			setPageUpDownCB(std::function<void(bool up)>);
+    Notifier<uiVSGWindowHandler>	viewModeToggled;
+				//!< Triggered after Esc toggled the view mode
+    CNotifier<uiVSGWindowHandler,bool> pageUpDown;
+				//!< Passes true for Page Up
 
 private:
 
@@ -58,6 +59,4 @@ private:
     dGBVSGWindow*			window_ = nullptr;
     vsg::ref_ptr<vsgGeo::Trackball>	trackball_;
     ODVsg::Scene*		scene_ = nullptr;
-    std::function<void()>		viewmodetoggledcb_;
-    std::function<void(bool)>		pageupdowncb_;
 };
