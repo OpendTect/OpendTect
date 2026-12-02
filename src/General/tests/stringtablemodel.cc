@@ -28,6 +28,8 @@ void fillStringTable( StringTableContents& contents ) const
     contents.columns_ = collabels_;
     contents.rowlabels_ = rowlabels_;
     contents.icons_ = iconnames_;
+    contents.secondaryicons_ = secondaryicons_;
+    contents.tooltips_ = tooltips_;
     contents.rowcolors_ = rowcolors_;
     for ( int idx=0; idx<coltypes_.size(); idx++ )
 	contents.types_ += sCast(TableModel::CellType,coltypes_[idx]);
@@ -70,6 +72,8 @@ void publish()
     BufferStringSet				collabels_;
     BufferStringSet				rowlabels_;
     BufferStringSet				iconnames_;
+    BufferStringSet				secondaryicons_;
+    BufferStringSet				tooltips_;
     TypeSet<int>				coltypes_;
     TypeSet<OD::Color>				rowcolors_;
 };
@@ -342,6 +346,46 @@ static bool testUniform()
 }
 
 
+static bool testSecondaryIcon()
+{
+    StringTableStub stub;
+    stub.addRow( "Alpha", "One" );
+    stub.addRow( "Beta", "Two" );
+    stub.iconnames_.add( "seis" );
+    stub.iconnames_.add( "seis" );
+    stub.secondaryicons_.add( "makedefault" );
+    stub.secondaryicons_.add( "" );
+    stub.tooltips_.add( "Alpha is default object" );
+    stub.tooltips_.add( "" );
+
+    StringTableModel<StringTableStub> model;
+    model.setBaseData( &stub );
+    TableModel& mdl = model;
+
+    mRunStandardTest( mdl.pixmap(0,0).source_=="seis",
+		      "Type icon stays on the left" );
+    mRunStandardTest( mdl.secondaryPixmap(0,0).source_=="makedefault",
+		      "Default icon on the right of the name column" );
+    mRunStandardTest( !mdl.secondaryPixmap(0,1).isValid(),
+		      "The default icon is only on the first column" );
+    mRunStandardTest( !mdl.secondaryPixmap(1,0).isValid(),
+		      "A row that is not default has no right icon" );
+    mRunStandardTest( mdl.tooltip(0,0).getString()=="Alpha is default object",
+		      "Default row tooltip" );
+    mRunStandardTest( mdl.tooltip(1,0).getString().isEmpty(),
+		      "Other rows have no tooltip" );
+    mRunStandardTest( mdl.tooltip(0,1).getString().isEmpty(),
+		      "The tooltip stays on the first column" );
+
+    model.hideUniformIcons( true );
+    mRunStandardTest( !mdl.pixmap(0,0).isValid(),
+		      "A repeated type icon is hidden" );
+    mRunStandardTest( mdl.secondaryPixmap(0,0).source_=="makedefault",
+		      "Hiding the type icon keeps the default icon" );
+    return true;
+}
+
+
 static bool testDateTimeColumn()
 {
     StringTableStub stub;
@@ -391,6 +435,7 @@ int mTestMainFnName( int argc, char** argv )
 	 !testRowColor() ||
 	 !testIcon() ||
 	 !testUniform() ||
+	 !testSecondaryIcon() ||
 	 !testDateTimeColumn() ||
 	 !testDetach() )
 	return 1;

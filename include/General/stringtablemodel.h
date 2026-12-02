@@ -22,16 +22,18 @@ static OD::Color sFirstColumnColor() { return OD::Color(235, 235, 235); }
 
   Leave a list empty for the default. types_ empty means every column is
   Text. A shorter types_ list leaves the remaining columns as Text. A
-  DateTime cell is an ISO-8601 string such as "2026-11-23T09:22:00". icons_
-  empty means no icons. rowcolors_ empty, or OD::Color::NoColor(), leaves the
-  view background. rowlabels_ empty, or an empty string, makes that row's
-  header row+1.
+  DateTime cell is an ISO-8601 string such as "2026-11-23T09:22:00".
+  icons_ empty means no icon on the left of the first column.
+  secondaryicons_ empty means no secondary icon on the first column. An empty
+  name in either list draws nothing for that row. tooltips_ empty, or an
+  empty string, leaves that row without a tooltip on the first column.
+  rowcolors_ empty, or OD::Color::NoColor(), leaves the view background.
+  rowlabels_ empty, or an empty string, makes that row's header row+1.
 
   rows_ owns its sets. The model takes them. Do not put pointers into
   the source object in rows_.
 
-  A later column, such as a tooltip, is another field here. A source
-  that leaves it empty keeps the previous behavior.
+  A source that leaves a list empty keeps the previous behavior.
 
 */
 
@@ -42,6 +44,8 @@ public:
     TypeSet<TableModel::CellType>	types_;
     ManagedObjectSet<BufferStringSet>	rows_;
     BufferStringSet			icons_;
+    BufferStringSet			secondaryicons_;
+    BufferStringSet			tooltips_;
     TypeSet<OD::Color>			rowcolors_;
     BufferStringSet			rowlabels_;
 };
@@ -102,6 +106,8 @@ protected:
     CellType		getColumnCellType(int col) const override;
     OD::Color		cellColor(int row,int col) const override;
     PixmapDesc		pixmap(int row,int col) const override;
+    PixmapDesc		secondaryPixmap(int row,int col) const override;
+    uiString		tooltip(int row,int col) const override;
     void		setRowCheckable(bool) override;
 
     void		modelChangeCB(CallBacker*);
@@ -114,6 +120,8 @@ protected:
     BufferStringSet			collabels_;
     BufferStringSet			rowlabels_;
     BufferStringSet			iconnames_;
+    BufferStringSet			secondaryiconnames_;
+    BufferStringSet			tooltips_;
     TypeSet<int>			coltypes_;
     TypeSet<OD::Color>			rowcolors_;
     bool				rowcheckable_		= false;
@@ -169,6 +177,8 @@ void StringTableModel<T>::pullRows()
     collabels_.setEmpty();
     rowlabels_.setEmpty();
     iconnames_.setEmpty();
+    secondaryiconnames_.setEmpty();
+    tooltips_.setEmpty();
     coltypes_.setEmpty();
     rowcolors_.setEmpty();
     skipicons_ = false;
@@ -179,6 +189,8 @@ void StringTableModel<T>::pullRows()
 	collabels_ = contents.columns_;
 	rowlabels_ = contents.rowlabels_;
 	iconnames_ = contents.icons_;
+	secondaryiconnames_ = contents.secondaryicons_;
+	tooltips_ = contents.tooltips_;
 	rowcolors_ = contents.rowcolors_;
 	while ( !contents.rows_.isEmpty() )
 	    rows_.add( contents.rows_.removeAndTake(0) );
@@ -387,4 +399,30 @@ PixmapDesc StringTableModel<T>::pixmap( int row, int col ) const
 	return PixmapDesc();
 
     return PixmapDesc( iconnames_.get(row).buf(), 0, 0, OD::Color::NoColor() );
+}
+
+
+template <class T> inline
+PixmapDesc StringTableModel<T>::secondaryPixmap( int row, int col ) const
+{
+    if ( col != 0 )
+	return PixmapDesc();
+
+    if ( !secondaryiconnames_.validIdx(row) ||
+	 secondaryiconnames_.get(row).isEmpty() )
+	return PixmapDesc();
+
+    return PixmapDesc( secondaryiconnames_.get(row).buf(), 0, 0,
+		       OD::Color::NoColor() );
+}
+
+
+template <class T> inline
+uiString StringTableModel<T>::tooltip( int row, int col ) const
+{
+    if ( col==0 && tooltips_.validIdx(row) &&
+	 !tooltips_.get(row).isEmpty() )
+	return toUiString( tooltips_.get(row).buf() );
+
+    return TableModel::tooltip( row, col );
 }

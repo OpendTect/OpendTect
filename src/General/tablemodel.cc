@@ -107,6 +107,16 @@ QVariant ODAbstractTableModel::data( const QModelIndex& qmodidx,
 	return pd.toString().buf();
     }
 
+    if ( role == TableModel::secondaryDecorationRole() )
+    {
+	const PixmapDesc pd =
+		model_.secondaryPixmap( qmodidx.row(), qmodidx.column() );
+	if ( !pd.isValid() )
+	    return QVariant();
+
+	return pd.toString().buf();
+    }
+
     if ( role == Qt::ForegroundRole )
     {
 	OD::Color odcol = model_.textColor( qmodidx.row(), qmodidx.column() );
@@ -614,6 +624,18 @@ void TableModel::setColumnAlignment( int col, const Alignment& al )
 PixmapDesc TableModel::pixmap( int row, int col ) const
 {
     return PixmapDesc();
+}
+
+
+PixmapDesc TableModel::secondaryPixmap( int, int ) const
+{
+    return PixmapDesc();
+}
+
+
+int TableModel::secondaryDecorationRole()
+{
+    return Qt::UserRole + 64;
 }
 
 
