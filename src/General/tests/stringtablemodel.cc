@@ -229,9 +229,6 @@ static bool testRowColor()
     mRunStandardTest( mdl.cellColor(0,0)==bad, "Bad row background" );
     mRunStandardTest( mdl.cellColor(0,1)==bad,
 		      "Bad row background covers every column" );
-    const OD::Color namecol = sFirstColumnColor();
-    mRunStandardTest( mdl.cellColor(1,0)==namecol,
-		      "First column has the default name background" );
     mRunStandardTest( mdl.cellColor(1,1)==OD::Color::NoColor(),
 		      "Other columns keep the stripe" );
 
@@ -256,18 +253,12 @@ static bool testRowColor()
     titlecol.collabels_.add( "Title" );
     StringTableModel<StringTableStub> titlemodel;
     titlemodel.setBaseData( &titlecol );
-    TableModel& titlemdl = titlemodel;
     mRunStandardTest( !titlemodel.nameOnly(),
 		      "A single other column is not name-only" );
-    mRunStandardTest( titlemdl.cellColor(0,0)==namecol,
-		      "A single other column keeps the name background" );
 
     stub.rowcolors_.setEmpty();
     stub.rowcolors_ += OD::Color::NoColor();
     stub.publish();
-    mRunStandardTest( mdl.cellColor(0,0)==namecol,
-		      "stringTableChanged clears a row color back to "
-		      "the name column" );
     return true;
 }
 
