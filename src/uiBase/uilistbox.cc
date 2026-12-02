@@ -8,6 +8,7 @@ ________________________________________________________________________
 -*/
 
 #include "uilistbox.h"
+#include "uicheckselgrp.h"
 #include "i_qlistbox.h"
 
 #include "uifont.h"
@@ -429,14 +430,12 @@ void uiListBoxBody::keyPressEvent( QKeyEvent* qkeyev )
     {
 	if ( qkeyev->key() == Qt::Key_Delete )
 	    lb_->deleteButtonPressed.trigger();
-	else if ( isCtrlPressed(*qkeyev) )
+	else if ( isCtrlPressed(*qkeyev) && lb_->checkgrp_ )
 	{
-	    if ( qkeyev->key() == Qt::Key_A )
-		lb_->usrChooseAll( true );
-	    if ( qkeyev->key() == Qt::Key_Z )
-		lb_->usrChooseAll( false );
-	    if ( qkeyev->key() == Qt::Key_M )
-		lb_->menuCB( 0 );
+	    mDynamicCastGet(uiCheckSelGrp*,checkgrp,lb_->checkgrp_)
+	    if ( checkgrp )
+		checkgrp->handleShortcut( OD::KeyboardKey(qkeyev->key()),
+					  true );
 	}
 
 	lb_->updateCheckState();
@@ -547,52 +546,37 @@ void uiListBox::addLabel( const uiString& txt, LblPos pos )
 }
 
 
+static uiCheckSelGrp* checkSelGrp( uiGroup* grp )
+{
+    mDynamicCastGet(uiCheckSelGrp*,checkgrp,grp)
+    return checkgrp;
+}
+
+
 void uiListBox::mkCheckGroup()
 {
-    checkgrp_ = new uiGroup( this, "CheckGroup" );
+    auto* checkgrp = new uiCheckSelGrp( this, "CheckGroup" );
+    checkgrp_ = checkgrp;
+    cb_ = checkgrp->checkBox();
     checkgrp_->attach( alignedAbove, lb_ );
-
-    auto* pb = new uiPushButton( checkgrp_, uiStrings::sEmptyString() );
-    pb->activated.notify( mCB(this,uiListBox,menuCB) );
-    pb->setName( "Selection menu" );
-    pb->setIcon( "menu-arrow" );
-    pb->setPrefWidth( 40 );
-    pb->setMinimumWidth( 40 );
-    pb->setMaximumWidth( 40 );
-    pb->setFlat( true );
-#ifdef __win__
-    pb->setStyleSheet( ":pressed { background: transparent; }" );
-#else
-    pb->setStyleSheet( ":pressed { border: 0; background: transparent }" );
-#endif
-    cb_ = new uiCheckBox( checkgrp_, uiStrings::sEmptyString(),
-			  mCB(this,uiListBox,checkCB) );
-    cb_->setName( "Check-all box" );
-    cb_->setMaximumWidth( 20 );
-    mAttachCB( cb_->activated, uiListBox::checkAllClickedCB );
-
-    openbut_ = new uiToolButton( checkgrp_, "open",
-			tr("Read selection"), mCB(this,uiListBox,retrieveCB) );
-    openbut_->setPrefHeight( cIconSz );
-    openbut_->setPrefWidth( cIconSz );
-    openbut_->attach( centeredRightOf, pb, 1 );
-    openbut_->display( false );
-
-    savebut_ = new uiToolButton( checkgrp_, "save",
-			tr("Save selection"), mCB(this,uiListBox,saveCB) );
-    savebut_->setPrefHeight( cIconSz );
-    savebut_->setPrefWidth( cIconSz );
-    savebut_->attach( rightTo, openbut_, 2 );
-    savebut_->display( false );
-
     checkgrp_->display( isMultiChoice(), true );
+    mAttachCB( checkgrp->beforeShowMenu, uiListBox::updateStateCB );
+    mAttachCB( checkgrp->checkAllClicked, uiListBox::checkAllClickedCB );
+    mAttachCB( checkgrp->invertSelection, uiListBox::invertSelectionCB );
+    mAttachCB( checkgrp->showCheckedOnly, uiListBox::showCheckedOnlyCB );
+}
+
+
+void uiListBox::setPrimaryCheckBox( bool yn )
+{
+    if ( cb_ )
+	cb_->setChecked( yn );
 }
 
 
 void uiListBox::updateReadWriteButtonState()
 {
-    openbut_->setSensitive( !isEmpty() );
-    savebut_->setSensitive( nrChecked() > 0 );
+    updateCheckState();
 }
 
 
@@ -601,9 +585,10 @@ void uiListBox::offerReadWriteSelection( const CallBack& rcb,
 {
     opencb_ = rcb;
     savecb_ = wcb;
-    openbut_->display( opencb_.willCall() );
-    savebut_->display( savecb_.willCall() );
-    updateReadWriteButtonState();
+    if ( uiCheckSelGrp* checkgrp = checkSelGrp(checkgrp_) )
+	checkgrp->offerReadWriteSelection(
+	    opencb_.willCall() ? mCB(this,uiListBox,retrieveCB) : CallBack(),
+	    savecb_.willCall() ? mCB(this,uiListBox,saveCB) : CallBack() );
 }
 
 
@@ -625,32 +610,63 @@ void uiListBox::saveCB( CallBacker* )
 
 void uiListBox::checkCB( CallBacker* )
 {
-    const bool checkall = cb_->getCheckState()==OD::Checked;
+    const bool checkall = cb_ && cb_->getCheckState()==OD::Checked;
     setAllItemsChecked( checkall );
-    updateReadWriteButtonState();
+    updateCheckState();
 }
 
 
-void uiListBox::checkAllClickedCB( CallBacker* )
+void uiListBox::checkAllClickedCB( CallBacker* cb )
 {
+    mCBCapsuleUnpack( bool, yn, cb );
+    usrChooseAll( yn );
+    updateCheckState();
     checkAllClicked.trigger();
+}
+
+
+void uiListBox::invertSelectionCB( CallBacker* )
+{
+    bulkcheckchg_ = true;
+    const int selidx = currentItem();
+    const int sz = size();
+    TypeSet<int> checked;
+    getCheckedItems( checked );
+    for ( int idx=0; idx<sz; idx++ )
+	setItemChecked( idx, !checked.isPresent(idx) );
+
+    bulkcheckchg_ = false;
+    setCurrentItem( selidx );
+    updateCheckState();
+}
+
+
+void uiListBox::showCheckedOnlyCB( CallBacker* cb )
+{
+    mCBCapsuleUnpack( bool, onlychecked, cb );
+    const int selidx = currentItem();
+    const int sz = size();
+    TypeSet<int> checked;
+    getCheckedItems( checked );
+    for ( int idx=0; idx<sz; idx++ )
+	displayItem( idx, onlychecked ? checked.isPresent(idx) : true );
+
+    setCurrentItem( selidx );
+    updateCheckState();
+}
+
+
+void uiListBox::updateStateCB( CallBacker* )
+{
+    if ( uiCheckSelGrp* checkgrp = checkSelGrp(checkgrp_) )
+	checkgrp->updateState( nrChecked(), size() );
 }
 
 
 void uiListBox::updateCheckState()
 {
-    NotifyStopper ns( cb_->activated );
-    CmdRecStopper cmdrecstopper( cb_ );
-
-    const int nrchecked = nrChecked();
-    if ( nrchecked==0 )
-	cb_->setCheckState( OD::Unchecked );
-    else if ( nrchecked==size() )
-	cb_->setCheckState( OD::Checked );
-    else
-	cb_->setCheckState( OD::PartiallyChecked );
-
-    updateReadWriteButtonState();
+    if ( uiCheckSelGrp* checkgrp = checkSelGrp(checkgrp_) )
+	checkgrp->updateState( nrChecked(), size() );
 }
 
 
@@ -810,71 +826,11 @@ void uiListBox::updateFields2ChoiceMode()
 
 void uiListBox::menuCB( CallBacker* )
 {
-    rightclickmnu_.clear();
-    const int sz = size();
-    if ( sz < 1 || !isMultiChoice() )
+    if ( size()<1 || !isMultiChoice() )
 	return;
 
-    const int nrchecked = nrChecked();
-    if ( nrchecked < sz )
-	rightclickmnu_.insertAction( new uiAction(tr("Check all (Ctrl-A)")), 0);
-    if ( nrchecked > 0 )
-	rightclickmnu_.insertAction(new uiAction(tr("Uncheck all (Ctrl-Z)")),1);
-    rightclickmnu_.insertAction( new uiAction(tr("Invert selection")), 2 );
-
-    if ( nrchecked > 0 )
-    {
-	rightclickmnu_.insertSeparator();
-	if ( allshown_ )
-	    rightclickmnu_.insertAction(
-		    new uiAction(tr("Show checked only")), 5 );
-	else
-	    rightclickmnu_.insertAction(new uiAction(tr("Show all")), 6);
-    }
-
-    const bool needretrieve = opencb_.willCall();
-    const bool needsave = savecb_.willCall() && nrchecked > 0;
-    if ( needretrieve || needsave )
-    {
-	rightclickmnu_.insertSeparator();
-	if ( needretrieve )
-	    rightclickmnu_.insertAction( new uiAction(tr("Read selection")), 3);
-	if ( needsave )
-	    rightclickmnu_.insertAction( new uiAction(tr("Save selection")), 4);
-    }
-
-    const int res = rightclickmnu_.exec();
-    if ( res==0 || res==1 )
-	usrChooseAll( res==0 );
-    else if ( res == 2 )
-    {
-	bulkcheckchg_ = true;
-	const int selidx = currentItem();
-	TypeSet<int> checked; getCheckedItems( checked );
-	for ( int idx=0; idx<sz; idx++ )
-	    setItemChecked( idx, !checked.isPresent(idx) );
-
-	bulkcheckchg_ = false;
-	setCurrentItem( selidx );
-    }
-    else if ( res == 3 )
-	opencb_.doCall( this );
-    else if ( res == 4 )
-	savecb_.doCall( this );
-    else if ( res == 5 || res == 6 )
-    {
-	allshown_ = !allshown_;
-	const int selidx = currentItem();
-	TypeSet<int> checked; getCheckedItems( checked );
-	for ( int idx=0; idx<sz; idx++ )
-	{
-	    if ( allshown_ )
-		displayItem( idx, true );
-	    else
-		displayItem( idx, checked.isPresent( idx ) );
-	}
-	setCurrentItem( selidx );
-    }
+    if ( uiCheckSelGrp* checkgrp = checkSelGrp(checkgrp_) )
+	checkgrp->showMenu();
 
     updateCheckState();
 }

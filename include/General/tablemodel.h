@@ -76,8 +76,10 @@ public:
     Alignment			columnAlignment(int col) const;
     void			setColumnAlignment(int col,const Alignment&);
     virtual PixmapDesc		pixmap(int row,int col) const		= 0;
-    virtual void		setChecked(int row,int col,int val)	{}
-    virtual int			isChecked(int row,int col) const  { return -1; }
+    void			setRowCheckable(bool);
+    bool			isRowCheckable() const;
+    virtual void		setChecked(int row,int col,int val);
+    virtual int			isChecked(int row,int col) const;
     virtual uiString		headerText(int rowcol,OD::Orientation) const =0;
     virtual uiString		tooltip(int row,int col) const		= 0;
     virtual const EnumDef*	getEnumDef(int col) const
@@ -98,6 +100,7 @@ public:
 					    bool useoldval);
 
     CNotifier<CallBacker,const TableModelEditRequest&>& editRequested();
+    Notifier<CallBacker>&	checkStateChanged();
 
 protected:
 

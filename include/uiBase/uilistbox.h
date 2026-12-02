@@ -118,6 +118,7 @@ public:
     uiListBoxObj*	box()				{ return lb_; }
     uiGroup*		checkGroup()			{ return checkgrp_; }
     uiCheckBox*		primaryCheckBox()		{ return cb_; }
+    void		setPrimaryCheckBox(bool yn);
     int			nrLabels() const		{ return lbls_.size(); }
     uiLabel*		label( int nr=0 )		{ return lbls_[nr]; }
     void		setLabelText(const uiString&,int nr=0);
@@ -260,6 +261,9 @@ private:
     void		updateReadWriteButtonState();
     void		menuCB(CallBacker*);
     void		checkAllClickedCB(CallBacker*);
+    void		invertSelectionCB(CallBacker*);
+    void		showCheckedOnlyCB(CallBacker*);
+    void		updateStateCB(CallBacker*);
     void		retrieveCB(CallBacker*);
     void		saveCB(CallBacker*);
     void		handleCheckChange(mQtclass(QListWidgetItem*));

@@ -44,7 +44,6 @@ uiMultiSurfaceReadDlg::uiMultiSurfaceReadDlg( uiParent* p, const char* type,
     surfacefld_ = new uiMultiSurfaceRead( this, type, zinfo );
     surfacefld_->objselGrp()->newStatusMsg.notify(
 				mCB(this,uiMultiSurfaceReadDlg,statusMsg) );
-    surfacefld_->singleSurfaceSelected.notify( mCB(this,uiDialog,accept) );
 }
 
 
@@ -99,8 +98,6 @@ uiMultiSurfaceRead::uiMultiSurfaceRead( uiParent* p, const char* typ,
     ioobjselgrp_ = new uiIOObjSelGrp( this, *ctio_, objsu );
     ioobjselgrp_->setHiddenPolicy( constr.hiddenPolicy() );
     mAttachCB( ioobjselgrp_->selectionChanged, uiMultiSurfaceRead::selCB );
-    mAttachCB( ioobjselgrp_->getListField()->doubleClicked,
-		uiMultiSurfaceRead::doubleClickCB );
     mkRangeFld();
     rgfld_->attach( leftAlignedBelow, ioobjselgrp_ );
 

@@ -30,8 +30,11 @@ class uiIOObjManipGroup;
 class uiIOObjSelGrp;
 class uiIOObjSelGrpManipSubj;
 class uiIOObjSelWriteTranslator;
+class StringTableContents;
 class uiListBox;
 class uiListBoxChoiceIO;
+class uiStringTableViewGrp;
+class uiTableView;
 class uiToolButton;
 
 
@@ -62,7 +65,11 @@ public:
     const char*		getDispNm() const	{ return dispnm_.buf(); }
     const char*		getObjNm() const	{ return objnm_.buf(); }
     const char*		getIcnNm() const	{ return icnnm_.buf(); }
+    const char*		getModAt() const;
+    const char*		getUserNm() const;
     bool		isDef() const		{ return isdef_; }
+
+    void		setFromIOObj(const IOObj&);
 
 protected:
     MultiID		mid_		= MultiID::udf();
@@ -95,6 +102,14 @@ public:
     int				indexOfMID(const MultiID& mid) const;
     int				indexOfNm(const BufferString&,
 					  bool isdispnm) const;
+    void			setIsBad(const MultiID&,bool yn);
+    bool			isBad(const MultiID&) const;
+    void			setNames(const BufferStringSet&);
+
+    enum class			Column	{ Name, DateModified, Interpreter };
+    mDeclareEnumUtils(Column);
+
+    void			fillStringTable(StringTableContents&) const;
 
     void			erase() override;
 
@@ -166,6 +181,9 @@ public:
     void		setCurrent(const MultiID&);
     void		setChosen(int,bool yn=true);
     void		setChosen(const TypeSet<MultiID>&);
+    void		setChosen(const BufferStringSet&);
+    void		setItemNames(const BufferStringSet&);
+    int			indexOf(const char*) const;
     void		setIsBad(int);
     void		setIsOK(int);
     bool		isEntryOK(const MultiID&) const;
@@ -184,7 +202,10 @@ public:
     uiGroup*		getTopGroup()			{ return topgrp_; }
     uiGenInput*		getNameField()			{ return nmfld_; }
     uiObject*		getFilterFieldAttachObj();
+    mDeprecated("Use getTableField()")
     uiListBox*		getListField()			{ return listfld_; }
+    uiTableView*	getTableField();
+    uiStringTableViewGrp* getTableGroup();
     uiIOObjManipGroup*	getManipGroup();
     void		displayManipGroup(bool yn,bool shrink=false);
 
@@ -242,6 +263,9 @@ protected:
 
     void		fillListBox();
     void		addEntryToListBox(const MultiID&);
+    void		syncTable();
+    void		setCheckedOrSelected(const TypeSet<int>&);
+    int			tableCurrentItem() const;
     IOObj*		getIOObj(int);
     virtual bool	createEntry(const char*);
     IOObj*		updStatusBarInfo(bool);
