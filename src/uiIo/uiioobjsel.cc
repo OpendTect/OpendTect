@@ -112,7 +112,6 @@ void uiIOObjSelDlg::init( const CtxtIOObj& ctio )
     sgsu.withinserters( setup_.withinserters_ );
     sgsu.trsnotallwed( setup_.trsnotallwed_ );
     selgrp_ = new uiIOObjSelGrp( this, ctio, sgsu );
-    selgrp_->getListField()->resizeToContents();
     statusBar()->setTxtAlign( 0, Alignment::Right );
     mAttachCB(selgrp_->newStatusMsg, uiIOObjSelDlg::statusMsgCB);
 
@@ -149,8 +148,6 @@ void uiIOObjSelDlg::init( const CtxtIOObj& ctio )
 	captn = captn.arg( toUiString(ctio.ctxt_.name()) );
 
     setCaption( captn );
-
-    mAttachCB(selgrp_->getListField()->doubleClicked, uiDialog::accept);
 }
 
 

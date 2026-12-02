@@ -16,6 +16,7 @@ ________________________________________________________________________
 #include "uiicon.h"
 
 #include "tablemodel.h"
+#include "globexpr.h"
 
 #include "q_uiimpl.h"
 
@@ -26,6 +27,7 @@ ________________________________________________________________________
 #include <QColor>
 #include <QDate>
 #include <QEvent>
+#include <QFontMetrics>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
@@ -34,11 +36,77 @@ ________________________________________________________________________
 #include <QPainter>
 #include <QPalette>
 #include <QSortFilterProxyModel>
+#include <QStyle>
 #include <QStyledItemDelegate>
 #include <QTableView>
 #include <QUndoCommand>
 
 #include "hiddenparam.h"
+
+class ODRowFilterProxyModel : public QSortFilterProxyModel
+{
+public:
+void setRowTextFilter( const char* txt )
+{
+    filt_.set( txt ? txt : "" );
+    GlobExpr::validateFilterString( filt_ );
+    if ( filt_ != "*" )
+    {
+	if ( !filt_.startsWith("*") )
+	    filt_.insertAt( 0, "*" );
+
+	if ( !filt_.endsWith("*") )
+	    filt_.add( "*" );
+    }
+
+    invalidateFilter();
+}
+
+
+void setShowCheckedOnly( bool yn )
+{
+    onlychecked_ = yn;
+    invalidateFilter();
+}
+
+protected:
+
+bool filterAcceptsRow( int sourcerow,
+		       const QModelIndex& sourceparent ) const override
+{
+    const QAbstractItemModel* src = sourceModel();
+    if ( !src )
+	return true;
+
+    if ( onlychecked_ )
+    {
+	const QModelIndex idx = src->index( sourcerow, 0, sourceparent );
+	if ( src->data(idx,Qt::CheckStateRole).toInt() != int(Qt::Checked) )
+	    return false;
+    }
+
+    if ( filt_.isEmpty() || filt_ == "*" )
+	return true;
+
+    const GlobExpr ge( filt_.buf(), OD::CaseInsensitive );
+    const int nrcols = src->columnCount( sourceparent );
+    for ( int col=0; col<nrcols; col++ )
+    {
+	const QModelIndex idx = src->index( sourcerow, col, sourceparent );
+	const QByteArray bytes = src->data( idx, Qt::DisplayRole )
+				     .toString().toUtf8();
+	if ( ge.matches(bytes.constData()) )
+	    return true;
+    }
+
+    return false;
+}
+
+    BufferString	filt_;
+    bool		onlychecked_		= false;
+
+};
+
 
 class ODStyledItemDelegate : public QStyledItemDelegate
 {
@@ -55,6 +123,11 @@ void paint( QPainter* painter, const QStyleOptionViewItem& option,
 	    const QModelIndex& index ) const override
 {
     QStyleOptionViewItem myoption = option;
+    if ( option.state & QStyle::State_Selected )
+	myoption.font.setBold( true );
+    else
+	myoption.font.setBold( false );
+
     initStyleOption( &myoption, index );
 
     // Give cells their original background color
@@ -69,6 +142,36 @@ void paint( QPainter* painter, const QStyleOptionViewItem& option,
     }
 
     QStyledItemDelegate::paint( painter, myoption, index );
+}
+
+
+void paintCell( QPainter* painter, const QStyleOptionViewItem& option,
+		const QModelIndex& index, bool drawcheck ) const
+{
+    QStyleOptionViewItem myoption = option;
+    if ( option.state & QStyle::State_Selected )
+	myoption.font.setBold( true );
+    else
+	myoption.font.setBold( false );
+
+    initStyleOption( &myoption, index );
+    if ( !drawcheck )
+	myoption.features &= ~QStyleOptionViewItem::HasCheckIndicator;
+
+    myoption.fontMetrics = QFontMetrics( myoption.font );
+    const QWidget* widget = myoption.widget;
+    QStyle* style = widget ? widget->style() : QApplication::style();
+    style->drawControl( QStyle::CE_ItemViewItem, &myoption, painter, widget );
+}
+
+
+QSize sizeHint( const QStyleOptionViewItem& option,
+		const QModelIndex& index ) const override
+{
+    QStyleOptionViewItem myoption = option;
+    myoption.font.setBold( true );
+    myoption.fontMetrics = QFontMetrics( myoption.font );
+    return QStyledItemDelegate::sizeHint( myoption, index );
 }
 
 TableModel::CellType cellType() const
@@ -91,9 +194,9 @@ DecorationItemDelegate()
 {}
 
 static const int sXPosPadding = 2;
-static const int sPmScalePadding = 10;
+static const int sIconSz = 16;
 
-const uiPixmap* createPixmap( const QVariant& qvar, QRect rect ) const
+const uiPixmap* createPixmap( const QVariant& qvar, qreal dpr ) const
 {
     const QString qstr = qvar.toString();
     const BufferString desc( qstr );
@@ -106,9 +209,24 @@ const uiPixmap* createPixmap( const QVariant& qvar, QRect rect ) const
 	return nullptr;
 
     auto* pm = new uiPixmap( pd );
-    BufferString pmsrc = pm->source();
-    if ( pm && pmsrc != PixmapDesc::sKeySingleColorSrc() )
-	pm->scaleToHeight( rect.height() - sPmScalePadding );
+    if ( !pm->qpixmap() || pm->qpixmap()->isNull() )
+	return pm;
+
+    const BufferString pmsrc = pm->source();
+    if ( pmsrc == PixmapDesc::sKeySingleColorSrc() )
+	return pm;
+
+    if ( dpr < 1. )
+	dpr = 1.;
+
+    const int physh = qRound( sIconSz * dpr );
+    QPixmap scaled = pm->qpixmap()->scaledToHeight( physh,
+						    Qt::SmoothTransformation );
+    if ( !scaled.isNull() )
+    {
+	scaled.setDevicePixelRatio( dpr );
+	*pm->qpixmap() = scaled;
+    }
 
     return pm;
 }
@@ -127,18 +245,67 @@ void paint( QPainter* painter, const QStyleOptionViewItem& option,
 	    painter->fillRect( option.rect, bgcol );
     }
 
+    const qreal dpr = painter->device() ? painter->device()->devicePixelRatio()
+					: 1.;
     const QVariant qvar = index.data( Qt::DecorationRole );
-    ConstPtrMan<uiPixmap> pm = createPixmap( qvar, option.rect );
-    ODStyledItemDelegate::paint( painter, option, index );
-    if ( pm )
+    ConstPtrMan<uiPixmap> pm = createPixmap( qvar, dpr );
+    const QPixmap* qpm = pm ? pm->qpixmap() : nullptr;
+    int checkw = 0;
+    QStyleOptionViewItem indopt;
+    const QWidget* checkwidget = nullptr;
+    QStyle* checkstyle = nullptr;
+    if ( index.flags() & Qt::ItemIsUserCheckable )
     {
-	const QPixmap* qpm = pm->qpixmap();
-	const int qpmwidth = qpm->rect().width();
-	const int qpmheight = qpm->rect().height();
-	const int xpos = option.rect.left() + sXPosPadding;
-	const int ypos = option.rect.center().y() - qpmheight/2;
-	painter->drawPixmap( xpos, ypos, qpmwidth, qpmheight, *qpm );
+	QStyleOptionViewItem chkopt = option;
+	initStyleOption( &chkopt, index );
+	checkwidget = chkopt.widget;
+	checkstyle = checkwidget ? checkwidget->style()
+				 : QApplication::style();
+	const QRect crect = checkstyle->subElementRect(
+		QStyle::SE_ItemViewItemCheckIndicator, &chkopt, checkwidget );
+	indopt = chkopt;
+	indopt.rect = crect;
+	indopt.state &= ~(QStyle::State_On | QStyle::State_Off
+			  | QStyle::State_NoChange);
+	if ( indopt.checkState==Qt::Checked )
+	    indopt.state |= QStyle::State_On;
+	else if ( indopt.checkState==Qt::PartiallyChecked )
+	    indopt.state |= QStyle::State_NoChange;
+	else
+	    indopt.state |= QStyle::State_Off;
+
+	checkw = crect.right() - option.rect.left() + sXPosPadding;
     }
+
+    QStyleOptionViewItem textopt = option;
+    int textleft = option.rect.left() + checkw;
+    if ( qpm && !qpm->isNull() )
+	textleft += sXPosPadding + qpm->width() + sXPosPadding;
+
+    textopt.rect.setLeft( textleft );
+    paintCell( painter, textopt, index, checkw==0 );
+    if ( qpm && !qpm->isNull() )
+    {
+	const int xpos = option.rect.left() + checkw + sXPosPadding;
+	const int ypos = option.rect.center().y() - qpm->height()/2;
+	painter->drawPixmap( xpos, ypos, *qpm );
+    }
+
+    if ( checkstyle )
+	checkstyle->drawPrimitive( QStyle::PE_IndicatorItemViewItemCheck,
+				   &indopt, painter, checkwidget );
+}
+
+QSize sizeHint( const QStyleOptionViewItem& option,
+		const QModelIndex& index ) const override
+{
+    QSize sz = ODStyledItemDelegate::sizeHint( option, index );
+    const QVariant qvar = index.data( Qt::DecorationRole );
+    if ( !qvar.isValid() || qvar.toString().isEmpty() )
+	return sz;
+
+    sz.rwidth() += sIconSz + 2*sXPosPadding;
+    return sz;
 }
 
 }; // class DecorationItemDelegate
@@ -359,11 +526,17 @@ public:
     void	initFrozenView();
     void	updateColumns();
     void	setNrFrozenColumns(int nrcols);
+    void	setColumnDelegate(int col,QAbstractItemDelegate*);
+    void	setDefaultRowHeight(int height);
+    void	setSelectionMode(QAbstractItemView::SelectionMode);
+    void	setSelectionBehavior(QAbstractItemView::SelectionBehavior);
     void	setSortEnabled(bool yn);
     void	setContextMenuEnabled(bool yn);
     void	setAlternatingColors(bool yn);
 		//!<Not setAlternatingRowColors: would shadow QTableView's
     void	setAlternatingRowColor(const OD::Color&);
+    void	setShowGrid(bool yn);
+    void	setHeaderVisible(Qt::Orientation,bool yn);
     bool	setSourceDataDirect(const TableModelEditRequest&,
 					bool useoldval);
     bool	setSourceDataWithUndo(const TableModelEditRequest& req);
@@ -635,6 +808,9 @@ void ODTableView::initFrozenView()
 
     frozenview_->verticalHeader()->hide();
     frozenview_->horizontalHeader()->setSectionResizeMode( QHeaderView::Fixed );
+    frozenview_->setSelectionMode( selectionMode() );
+    frozenview_->setSelectionBehavior( selectionBehavior() );
+    frozenview_->setShowGrid( showGrid() );
 
     updateColumns();
 }
@@ -649,6 +825,49 @@ void ODTableView::updateColumns()
 	frozenview_->setColumnHidden( col, col>=nrfrozencols_ );
 
     helper_->updateGeom();
+}
+
+
+void ODTableView::setColumnDelegate( int col, QAbstractItemDelegate* del )
+{
+    setItemDelegateForColumn( col, del );
+    if ( frozenview_ && col>=0 && col<nrfrozencols_ )
+	frozenview_->setItemDelegateForColumn( col, del );
+}
+
+
+static void setViewRowHeight( QTableView* view, int height )
+{
+    if ( !view || !view->verticalHeader() )
+	return;
+
+    QHeaderView* header = view->verticalHeader();
+    header->setDefaultSectionSize( height );
+    header->setSectionResizeMode( QHeaderView::Fixed );
+}
+
+
+void ODTableView::setDefaultRowHeight( int height )
+{
+    setViewRowHeight( this, height );
+    setViewRowHeight( frozenview_, height );
+}
+
+
+void ODTableView::setSelectionMode( QAbstractItemView::SelectionMode mode )
+{
+    QTableView::setSelectionMode( mode );
+    if ( frozenview_ )
+	frozenview_->setSelectionMode( mode );
+}
+
+
+void ODTableView::setSelectionBehavior(
+			    QAbstractItemView::SelectionBehavior bh )
+{
+    QTableView::setSelectionBehavior( bh );
+    if ( frozenview_ )
+	frozenview_->setSelectionBehavior( bh );
 }
 
 
@@ -700,6 +919,32 @@ void ODTableView::setAlternatingColors( bool yn )
 {
     setAlternatingRowColors( yn );
     frozenview_->setAlternatingRowColors( yn );
+}
+
+
+void ODTableView::setShowGrid( bool yn )
+{
+    QTableView::setShowGrid( yn );
+    if ( frozenview_ )
+	frozenview_->setShowGrid( yn );
+}
+
+
+void ODTableView::setHeaderVisible( Qt::Orientation orient, bool yn )
+{
+    QHeaderView* header = orient==Qt::Horizontal ? horizontalHeader()
+						 : verticalHeader();
+    if ( header )
+	header->setVisible( yn );
+
+    if ( !frozenview_ )
+	return;
+
+    QHeaderView* frozenheader = orient==Qt::Horizontal
+				    ? frozenview_->horizontalHeader()
+				    : frozenview_->verticalHeader();
+    if ( frozenheader )
+	frozenheader->setVisible( yn );
 }
 
 
@@ -1044,7 +1289,7 @@ void uiTableView::setModel( TableModel* mdl )
 
     deleteAndNullPtr( horizontalheaderstate_ );
     delete qproxymodel_;
-    qproxymodel_ = new QSortFilterProxyModel();
+    qproxymodel_ = new ODRowFilterProxyModel();
     qproxymodel_->setSourceModel( tablemodel_->getAbstractModel() );
     mAttachCB( tablemodel_->editRequested(), uiTableView::editRequestCB );
     odtableview_->setModel( qproxymodel_ );
@@ -1582,10 +1827,47 @@ void uiTableView::setColumnsVisibility( const TypeSet<int>& colstoshow,
 
 void uiTableView::setHeaderVisible( OD::Orientation odor, bool yn )
 {
-    if ( odor==OD::Horizontal && odtableview_->horizontalHeader() )
-	odtableview_->horizontalHeader()->setVisible( yn );
-    else if ( odor==OD::Vertical && odtableview_->verticalHeader() )
-	odtableview_->verticalHeader()->setVisible( yn );
+    const Qt::Orientation orient = odor==OD::Horizontal ? Qt::Horizontal
+							: Qt::Vertical;
+    odtableview_->setHeaderVisible( orient, yn );
+}
+
+
+void uiTableView::setShowGrid( bool yn )
+{
+    if ( odtableview_ )
+	odtableview_->setShowGrid( yn );
+}
+
+
+void uiTableView::setRowHeightPolicy( RowHeightPol pol )
+{
+    if ( pol!=Compact || !odtableview_ )
+	return;
+
+    const int texth = odtableview_->fontHeight() + 4;
+    const int iconh = 16 + 4;
+    odtableview_->setDefaultRowHeight( mMAX(texth,iconh) );
+}
+
+
+void uiTableView::setRowTextFilter( const char* txt )
+{
+    mDynamicCastGet(ODRowFilterProxyModel*,proxy,qproxymodel_)
+    if ( !proxy )
+	return;
+
+    proxy->setRowTextFilter( txt );
+}
+
+
+void uiTableView::setShowCheckedOnly( bool yn )
+{
+    mDynamicCastGet(ODRowFilterProxyModel*,proxy,qproxymodel_)
+    if ( !proxy )
+	return;
+
+    proxy->setShowCheckedOnly( yn );
 }
 
 
@@ -1858,7 +2140,7 @@ void uiTableView::setColumnValueType( int col, TableModel::CellType tp,
     ODStyledItemDelegate* coldelegate = getColumnDelegate( col, tp,
 							   format, precision );
     if ( coldelegate )
-	odtableview_->setItemDelegateForColumn( col, coldelegate );
+	odtableview_->setColumnDelegate( col, coldelegate );
 }
 
 
@@ -1905,6 +2187,12 @@ ODStyledItemDelegate*
 void uiTableView::setColumnWidth( int col, int wdth )
 {
     odtableview_->setColumnWidth( col, wdth );
+}
+
+
+int uiTableView::columnWidth( int col ) const
+{
+    return odtableview_ ? odtableview_->columnWidth( col ) : 0;
 }
 
 

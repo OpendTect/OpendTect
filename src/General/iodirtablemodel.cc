@@ -121,12 +121,14 @@ PixmapDesc IODirTableModel::pixmap( int row,int col ) const
 
 
 void IODirTableModel::setChecked( int row, int col, int val )
-{}
+{
+    TableModel::setChecked( row, col, val );
+}
 
 
 int IODirTableModel::isChecked( int row, int col ) const
 {
-    return -1;
+    return TableModel::isChecked( row, col );
 }
 
 

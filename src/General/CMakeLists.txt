@@ -122,6 +122,7 @@ list( APPEND OD_TEST_PROGS
 	posidxpairvalset.cc
 	raytracerrunner.cc
 	reflectivitysampler.cc
+	stringtablemodel.cc
 	tempsurvey.cc
 	unitofmeasure.cc
 	veldesc.cc

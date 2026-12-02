@@ -13,7 +13,18 @@ ________________________________________________________________________
 
 #include "ioman.h"
 #include "uiioobjselgrp.h"
+#include "uistringtableviewgrp.h"
+#include "uitableview.h"
 #include "uilabel.h"
+#include "hiddenparam.h"
+
+static HiddenParam<uiWellFilterGrp,uiIOObjSelGrp*> hp_wellsel_( nullptr );
+static HiddenParam<uiWellFilterGrp,uiLabel*> hp_welllbl_( nullptr );
+
+static uiIOObjSelGrp* wellSel( const uiWellFilterGrp* grp )
+{
+    return hp_wellsel_.getParam( const_cast<uiWellFilterGrp*>(grp) );
+}
 #include "uilistbox.h"
 #include "uilistboxfilter.h"
 #include "uimsg.h"
@@ -41,9 +52,15 @@ uiWellFilterGrp::uiWellFilterGrp( uiParent* p, OD::Orientation orient )
     suw.withinserters(false);
     uiIOObjSelGrp* welllistselgrp = new uiIOObjSelGrp( maingrp_, ctxt, suw );
     welllistselgrp->displayManipGroup( false, true );
-    welllist_ = welllistselgrp->getListField();
-    welllist_->chooseAll();
-    welllist_->addLabel( uiStrings::sSelection(), uiListBox::BelowMid );
+    hp_wellsel_.setParam( this, welllistselgrp );
+    welllist_ = nullptr;
+    welllistselgrp->chooseAll();
+    auto* wellsellbl = new uiLabel( welllistselgrp->getTopGroup(),
+				    uiStrings::sSelection() );
+    if ( welllistselgrp->getTableField() )
+	wellsellbl->attach( centeredBelow, welllistselgrp->getTableGroup() );
+
+    hp_welllbl_.setParam( this, wellsellbl );
     fromwellbut_ = new uiToolButton( maingrp_,
 		 hor ? uiToolButton::RightArrow : uiToolButton::DownArrow,
 		tr("Show logs/markers present selected wells"), cb );
@@ -129,6 +146,8 @@ uiWellFilterGrp::uiWellFilterGrp( uiParent* p, const ObjectSet<Well::Data>& wds,
 uiWellFilterGrp::~uiWellFilterGrp()
 {
     detachAllNotifiers();
+    hp_wellsel_.removeParam( this );
+    hp_welllbl_.removeParam( this );
 }
 
 
@@ -218,12 +237,13 @@ void uiWellFilterGrp::setMaxLinesForLists()
     if ( orient_==OD::Vertical )
 	return;
 
-    int maxsz = mMAX( welllist_->size(),
+    int maxsz = mMAX( wellSel(this)->size(),
 		      mMAX(logormnslist_->size(),markerlist_->size()) );
     if ( maxsz > 25 )
 	maxsz = 25;
 
-    welllist_->setNrLines( maxsz );
+    if ( wellSel(this)->getTableField() )
+	wellSel(this)->getTableField()->setPrefHeightInChar( maxsz );
     logormnslist_->setNrLines( maxsz );
     markerlist_->setNrLines( maxsz );
 }
@@ -285,7 +305,7 @@ void uiWellFilterGrp::setSelection( const BufferStringSet& wellnms,
 				    const BufferStringSet& lognms,
 				    const BufferStringSet& mrkrnms )
 {
-    welllist_->setChosen( wellnms );
+    wellSel(this)->setChosen( wellnms );
     if ( initdesc_.logmode_ )
 	logormnslist_->setChosen( lognms );
 
@@ -298,7 +318,7 @@ void uiWellFilterGrp::setSelection( const BufferStringSet& wellnms,
 				    const MnemonicSelection& mns,
 				    const BufferStringSet& mrkrnms )
 {
-    welllist_->setChosen( wellnms );
+    wellSel(this)->setChosen( wellnms );
     BufferStringSet mnemnms;
     for ( const auto* mn : mns )
 	mnemnms.addIfNew( mn->name() );
@@ -348,7 +368,7 @@ void uiWellFilterGrp::getSelected( BufferStringSet& wellnms,
 				   BufferStringSet& lognms,
 				   BufferStringSet& mrkrnms ) const
 {
-    welllist_->getChosen( wellnms );
+    wellSel(this)->getChosen( wellnms );
     if ( initdesc_.logmode_ )
 	logormnslist_->getChosen( lognms );
     else
@@ -362,7 +382,7 @@ void uiWellFilterGrp::getSelected( BufferStringSet& wellnms,
 				   MnemonicSelection& mns,
 				   BufferStringSet& mrkrnms ) const
 {
-    welllist_->getChosen( wellnms );
+    wellSel(this)->getChosen( wellnms );
     mns.setEmpty();
     if ( !initdesc_.logmode_ )
     {
@@ -408,10 +428,10 @@ void uiWellFilterGrp::noLogFilterCB( CallBacker* )
     Well::WellDataFilter wdf( *initdesc_.wds_ );
     wdf.getWellsWithNoLogs( wellstohide );
     for ( const auto* wellnm : wellstohide )
-	idxstohide += welllist_->indexOf( *wellnm );
+	idxstohide += wellSel(this)->indexOf( *wellnm );
 
     for ( const auto& idx : idxstohide )
-	welllist_->setChosen( idx, false );
+	wellSel(this)->setChosen( idx, false );
 }
 
 
@@ -434,7 +454,7 @@ void uiWellFilterGrp::wellTypeFilter( OD::WellType wt )
     BufferStringSet wellnms;
     Well::WellDataFilter wdf( *initdesc_.wds_ );
     wdf.getWellsOfType( wt, wellnms );
-    welllist_->setChosen( wellnms );
+    wellSel(this)->setChosen( wellnms );
 }
 
 
@@ -449,14 +469,14 @@ void uiWellFilterGrp::markerZoneFilter( const BufferString& topnm,
     if ( initdesc_.logmode_ )
     {
 	wdf.getLogsInMarkerZone( wellnms, topnm, botnm, lognms );
-	welllist_->setChosen( wellnms );
+	wellSel(this)->setChosen( wellnms );
 	logormnslist_->setChosen( lognms );
     }
     else
     {
 	BufferStringSet mnnms;
 	wdf.getMnemsInMarkerZone( wellnms, topnm, botnm, mns );
-	welllist_->setChosen( wellnms );
+	wellSel(this)->setChosen( wellnms );
 	for ( const auto* mn : mns )
 	    mnnms.add( mn->name() );
 
@@ -473,14 +493,14 @@ void uiWellFilterGrp::depthRangeFilter( const Interval<float> depthrg )
     if ( initdesc_.logmode_ )
     {
 	wdf.getLogsInDepthInterval( depthrg, wellnms, lognms );
-	welllist_->setChosen( wellnms );
+	wellSel(this)->setChosen( wellnms );
 	logormnslist_->setChosen( lognms );
     }
     else
     {
 	BufferStringSet mnnms;
 	wdf.getMnemsInDepthInterval( depthrg, wellnms, mns );
-	welllist_->setChosen( wellnms );
+	wellSel(this)->setChosen( wellnms );
 	for ( const auto* mn : mns )
 	    mnnms.add( mn->name() );
 
@@ -495,7 +515,7 @@ void uiWellFilterGrp::logValRangeFilter( const MnemonicSelection& mns,
     BufferStringSet wellnms, lognms;
     Well::WellDataFilter wdf( *initdesc_.wds_ );
     wdf.getLogsInValRange( mns, logvalrg, wellnms, lognms );
-    welllist_->setChosen( wellnms );
+    wellSel(this)->setChosen( wellnms );
     logormnslist_->setChosen( lognms );
 }
 
@@ -510,7 +530,7 @@ void uiWellFilterGrp::positionFilterXY( bool inside,
     BufferStringSet wellnms;
     Well::WellDataFilter wdf( *initdesc_.wds_ );
     wdf.getWellsInCoordRange( xrg, yrg, inside, wellnms );
-    welllist_->setChosen( wellnms );
+    wellSel(this)->setChosen( wellnms );
 }
 
 
@@ -524,16 +544,16 @@ void uiWellFilterGrp::positionFilterInlCrl( bool inside,
     BufferStringSet wellnms;
     Well::WellDataFilter wdf( *initdesc_.wds_ );
     wdf.getWellsInInlCrlRange( inlrg, crlrg, inside, wellnms );
-    welllist_->setChosen( wellnms );
+    wellSel(this)->setChosen( wellnms );
 }
 
 
 void uiWellFilterGrp::selChgCB( CallBacker* )
 {
-    const int selwells = welllist_->nrChosen();
-    const int totalwells = welllist_->size();
-    welllist_->setLabelText( tr("Selected Wells %1/%2").arg(selwells).
-							arg(totalwells), 0 );
+    const int selwells = wellSel(this)->nrChosen();
+    const int totalwells = wellSel(this)->size();
+    hp_welllbl_.getParam( this )->setText(
+	    tr("Selected Wells %1/%2").arg(selwells).arg(totalwells) );
 
     const char* logormn = initdesc_.logmode_ ? "Logs" : "Mnemonics";
     const int sellogsormns = logormnslist_->nrChosen();
@@ -568,7 +588,7 @@ void uiWellFilterGrp::selButPush( CallBacker* cb )
 	    ? seloptionscb_->currentItem() == cSelWellsEntireSet : true ;
     if ( but == fromwellbut_ )
     {
-	welllist_->getChosen( wellnames );
+	wellSel(this)->getChosen( wellnames );
 	wdf.getMarkersLogsMnemsFromWells( wellnames, lognames, mns,
 					  markernames, fromwellgetcommon );
 	if ( initdesc_.logmode_ )
@@ -601,13 +621,13 @@ void uiWellFilterGrp::selButPush( CallBacker* cb )
 	    wdf.getWellsFromMnems( mns, wellnames, basedonentireset );
 	}
 
-	welllist_->setChosen( wellnames );
+	wellSel(this)->setChosen( wellnames );
     }
     else if ( but == frommarkerbut_ )
     {
 	markerlist_->getChosen( markernames );
 	wdf.getWellsFromMarkers( markernames, wellnames, basedonentireset );
-	welllist_->setChosen( wellnames );
+	wellSel(this)->setChosen( wellnames );
     }
 }
 

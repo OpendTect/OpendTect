@@ -11,11 +11,17 @@ ________________________________________________________________________
 #include "uiioobjinserter.h"
 #include "uiioobjselwritetransl.h"
 
+#include "ascstream.h"
+#include "od_istream.h"
+#include "od_ostream.h"
 #include "ctxtioobj.h"
+#include "file.h"
 #include "filepath.h"
+#include "keystrs.h"
 #include "filesystemwatcher.h"
 #include "globexpr.h"
 #include "iodir.h"
+#include "ioobjselectiontransl.h"
 #include "iodirentry.h"
 #include "ioman.h"
 #include "iopar.h"
@@ -23,6 +29,7 @@ ________________________________________________________________________
 #include "separstr.h"
 #include "survinfo.h"
 
+#include "uiioobjseldlg.h"
 #include "uicombobox.h"
 #include "uigeninput.h"
 #include "uiioobjmanip.h"
@@ -30,15 +37,63 @@ ________________________________________________________________________
 #include "uilistbox.h"
 #include "uilistboxchoiceio.h"
 #include "uimsg.h"
+#include "uistringtableviewgrp.h"
 #include "uistrings.h"
 #include "uitoolbutton.h"
 
+#include "stringtablemodel.h"
 #include "hiddenparam.h"
+
+class EntryTableSource : public CallBacker
+{
+public:
+EntryTableSource( EntryDataSet& ds )
+    : dataset_(ds)
+    , stringTableChanged(this)
+{}
+
+void fillStringTable( StringTableContents& contents ) const
+{ dataset_.fillStringTable( contents ); }
+
+    Notifier<EntryTableSource> stringTableChanged;
+    EntryDataSet&		dataset_;
+};
+
+struct EntryDataExtra
+{
+    BufferString		modat_;
+    BufferString		usernm_;
+};
+
+struct IOObjSelTable
+{
+    EntryTableSource*				source_ = nullptr;
+    StringTableModel<EntryTableSource>* model_ = nullptr;
+    uiStringTableViewGrp*			view_ = nullptr;
+};
+
+static HiddenParam<EntryData,EntryDataExtra*> hp_entryextra_( nullptr );
+static HiddenParam<EntryDataSet,TypeSet<MultiID>*> hp_badids_( nullptr );
+static HiddenParam<uiIOObjSelGrp,IOObjSelTable*> hp_iotable_( nullptr );
+
+
+static IOObjSelTable* ioTable( const uiIOObjSelGrp* grp )
+{
+    return hp_iotable_.getParam( const_cast<uiIOObjSelGrp*>(grp) );
+}
+
+
+static uiStringTableViewGrp* tableGrp( const uiIOObjSelGrp* grp )
+{
+    IOObjSelTable* tbl = ioTable( grp );
+    return tbl ? tbl->view_ : nullptr;
+}
 
 static HiddenParam<uiIOObjSelGrp,int> uiioobjselgrphidpolhpmgr_(0);
 
 
 static const char* NoIconNm = "empty";
+static const char* NotFoundIconNm = "abort.small";
 static OD::Color sNotOKColor( OD::Color::Red().lighter(0.9f) );
 
 static bool requireIcon()
@@ -53,6 +108,7 @@ static bool requireIcon()
 EntryData::EntryData( const MultiID& mid )
 {
     mid_ = mid;
+    hp_entryextra_.setParam( this, new EntryDataExtra );
 }
 
 
@@ -64,11 +120,40 @@ EntryData::EntryData( const MultiID& mid, const char* objnm,
     dispnm_ = dispnm;
     icnnm_ = icnnm;
     isdef_ = isdef;
+    hp_entryextra_.setParam( this, new EntryDataExtra );
 }
 
 
 EntryData::~EntryData()
-{}
+{
+    hp_entryextra_.removeAndDeleteParam( this );
+}
+
+
+const char* EntryData::getModAt() const
+{
+    return hp_entryextra_.getParam( this )->modat_.buf();
+}
+
+
+const char* EntryData::getUserNm() const
+{
+    return hp_entryextra_.getParam( this )->usernm_.buf();
+}
+
+
+void EntryData::setFromIOObj( const IOObj& ioobj )
+{
+    EntryDataExtra* extra = hp_entryextra_.getParam( this );
+    const char* modtm = File::timeLastModified( ioobj.fullUserExpr(), "" );
+    const StringView modstr( modtm );
+    if ( !modstr.isEmpty() && modstr != "-" )
+	extra->modat_ = modtm;
+    else
+	ioobj.pars().get( sKey::CrAt(), extra->modat_ );
+
+    extra->usernm_ = ioobj.userName();
+}
 
 
 void EntryData::setIconName( const char* iconnm )
@@ -91,11 +176,15 @@ void EntryData::setObjName( const char* objnm )
 
 // EntryDataSet
 EntryDataSet::EntryDataSet()
-{}
+{
+    hp_badids_.setParam( this, new TypeSet<MultiID> );
+}
 
 
 EntryDataSet::~EntryDataSet()
-{}
+{
+    hp_badids_.removeAndDeleteParam( this );
+}
 
 
 EntryDataSet& EntryDataSet::add( const MultiID& mid, bool isdef )
@@ -117,6 +206,7 @@ EntryDataSet& EntryDataSet::add( const MultiID& mid, bool isdef )
     }
 
     auto* data = new EntryData( mid, nm, nm, icnnm, isdef );
+    data->setFromIOObj( *ioobj );
     *this += data;
     livemids_.add( mid );
     if ( isdef )
@@ -142,6 +232,10 @@ EntryDataSet& EntryDataSet::add( const MultiID& mid, const BufferString& objnm,
     }
 
     auto* data = new EntryData( mid, objnm, dispnm, icnnm, isdef );
+    PtrMan<IOObj> namedobj = IOM().get( mid );
+    if ( namedobj )
+	data->setFromIOObj( *namedobj );
+
     *this += data;
     livemids_.add( mid );
     if ( isdef )
@@ -156,6 +250,8 @@ void EntryDataSet::erase()
     ManagedObjectSet::erase();
     livemids_.setEmpty();
     defaultidxs_.setEmpty();
+    if ( hp_badids_.hasParam(this) )
+	hp_badids_.getParam( this )->setEmpty();
 }
 
 
@@ -170,7 +266,148 @@ EntryDataSet& EntryDataSet::removeMID( const MultiID & mid )
 
     this->removeSingle( idx );
     livemids_.removeSingle( idx );
+    TypeSet<MultiID>* badids = hp_badids_.hasParam(this)
+				? hp_badids_.getParam( this ) : nullptr;
+    if ( badids )
+    {
+	const int badidx = badids->indexOf( mid );
+	if ( badidx >= 0 )
+	    badids->removeSingle( badidx );
+    }
+
     return *this;
+}
+
+
+void EntryDataSet::setIsBad( const MultiID& mid, bool yn )
+{
+    TypeSet<MultiID>* badids = hp_badids_.getParam( this );
+    const int idx = badids->indexOf( mid );
+    if ( yn )
+    {
+	if ( idx < 0 )
+	    *badids += mid;
+    }
+    else if ( idx >= 0 )
+	badids->removeSingle( idx );
+}
+
+
+bool EntryDataSet::isBad( const MultiID& mid ) const
+{
+    return hp_badids_.getParam( this )->isPresent( mid );
+}
+
+
+void EntryDataSet::setNames( const BufferStringSet& nms )
+{
+    erase();
+    for ( int idx=0; idx<nms.size(); idx++ )
+    {
+	const BufferString& nm = nms.get( idx );
+	*this += new EntryData( MultiID::udf(), nm, nm, NoIconNm, false );
+	livemids_ += MultiID::udf();
+    }
+}
+
+
+mDefineEnumUtils(EntryDataSet,Column,"Object selector column")
+{
+    "Name",
+    "DateModified",
+    "Interpreter",
+    nullptr
+};
+
+
+template <>
+void EnumDefImpl<EntryDataSet::Column>::init()
+{
+    uistrings_ += uiStrings::sName();
+    uistrings_ += tr( "Date Modified" );
+    uistrings_ += tr( "Interpreter" );
+}
+
+
+static TableModel::CellType ioObjSelColumnType( EntryDataSet::Column col )
+{
+    return col == EntryDataSet::Column::DateModified ? TableModel::DateTime
+					     : TableModel::Text;
+}
+
+
+static const char* ioObjSelColumnValue( const EntryData& ed,
+					EntryDataSet::Column col )
+{
+    switch ( col )
+    {
+	case EntryDataSet::Column::Name:		return ed.getDispNm();
+	case EntryDataSet::Column::DateModified:	return ed.getModAt();
+	case EntryDataSet::Column::Interpreter:		return ed.getUserNm();
+    }
+
+    return nullptr;
+}
+
+
+using IOObjSelColumnsFn = void(*)(BufferStringSet&);
+static IOObjSelColumnsFn ioobjselcolumnsfn_ = nullptr;
+
+extern "C" { mGlobal(uiIo) void SetIOObjSelColumnsFn(IOObjSelColumnsFn); }
+mExternC(uiIo) void SetIOObjSelColumnsFn( IOObjSelColumnsFn fn )
+{
+    ioobjselcolumnsfn_ = fn;
+}
+
+
+void EntryDataSet::fillStringTable( StringTableContents& contents ) const
+{
+    BufferStringSet keys;
+    if ( ioobjselcolumnsfn_ )
+	(*ioobjselcolumnsfn_)( keys );
+
+    TypeSet<EntryDataSet::Column> cols;
+    for ( int idx=0; idx<keys.size(); idx++ )
+    {
+	EntryDataSet::Column col;
+	if ( parseEnum(keys.get(idx).buf(),col) )
+	    cols += col;
+    }
+
+    if ( cols.isEmpty() )
+	cols += EntryDataSet::Column::Name;
+
+    for ( const auto& col : cols )
+    {
+	contents.columns_.add( ::toString(ColumnDef().toUiString(col)) );
+	contents.types_ += ioObjSelColumnType( col );
+    }
+
+    for ( const EntryData* ed : *this )
+    {
+	auto* cells = new BufferStringSet;
+	for ( const auto& col : cols )
+	    cells->add( ioObjSelColumnValue(*ed,col) );
+
+	contents.rows_.add( cells );
+
+	BufferString icnnm;
+	if ( requireIcon() )
+	{
+	    if ( isBad(ed->getMID()) )
+		icnnm = NotFoundIconNm;
+	    else
+	    {
+		icnnm = ed->getIcnNm();
+		if ( icnnm.isEmpty() )
+		    icnnm = NoIconNm;
+	    }
+	}
+
+	contents.icons_.add( icnnm );
+	contents.rowcolors_ += isBad(ed->getMID()) ? sNotOKColor
+						   : OD::Color::NoColor();
+    }
 }
 
 
@@ -286,7 +523,8 @@ class uiIOObjSelGrpManipSubj : public uiIOObjManipGroupSubj
 public:
 
 uiIOObjSelGrpManipSubj( uiIOObjSelGrp* sg )
-    : uiIOObjManipGroupSubj(sg->listfld_->box())
+    : uiIOObjManipGroupSubj( sg->getTableGroup()
+			    ? &sg->getTableGroup()->view() : nullptr )
     , selgrp_(sg)
 {
     mAttachCB( selgrp_->selectionChanged, uiIOObjSelGrpManipSubj::selChg );
@@ -423,6 +661,7 @@ void uiIOObjSelGrp::init( const uiString& seltxt )
 {
     uiioobjselgrphidpolhpmgr_.setParam( this,
 					(int) OD::HiddenPolicy::HideHidden );
+    hp_iotable_.setParam( this, new IOObjSelTable );
     ctio_.ctxt_.fillTrGroup();
     if ( !ctio_.ctxt_.forread_ )
 	setup_.choicemode( OD::ChooseOnlyOne );
@@ -472,20 +711,54 @@ void uiIOObjSelGrp::omfChgCB( CallBacker* )
 
 uiObject* uiIOObjSelGrp::getFilterFieldAttachObj()
 {
-    return filtfld_->attachObj();
+    uiStringTableViewGrp* tbl = tableGrp( this );
+    return tbl ? tbl->filterField().attachObj() : nullptr;
 }
 
 
-void uiIOObjSelGrp::mkTopFlds( const uiString& seltxt )
+uiTableView* uiIOObjSelGrp::getTableField()
+{
+    uiStringTableViewGrp* tbl = tableGrp( this );
+    return tbl ? &tbl->view() : nullptr;
+}
+
+
+uiStringTableViewGrp* uiIOObjSelGrp::getTableGroup()
+{
+    return tableGrp( this );
+}
+
+
+void uiIOObjSelGrp::mkTopFlds( const uiString& )
 {
     topgrp_ = new uiGroup( this, "Top group" );
+    listfld_ = nullptr;
+    filtfld_ = nullptr;
+    lbchoiceio_ = nullptr;
 
-    uiListBox::Setup su( setup_.choicemode_, seltxt );
-    listfld_ = new uiListBox( topgrp_, su, "Objects" );
+    IOObjSelTable* tbl = ioTable( this );
+    tbl->source_ = new EntryTableSource( dataset_ );
+    tbl->model_ = new StringTableModel<EntryTableSource>;
+    tbl->model_->hideUniformIcons( true );
+    tbl->model_->setBaseData( tbl->source_ );
+    tbl->model_->setRowCheckable( isMultiChoice() );
 
-    filtfld_ = new uiGenInput( listfld_, uiStrings::sFilter() );
-    filtfld_->setElemSzPol( uiObject::SmallVar );
-    mAttachCB( filtfld_->updateRequested, uiIOObjSelGrp::filtChg );
+    uiStringTableViewGrp::Setup tsu;
+    tsu.sorting_ = true;
+    tsu.hideuniformcolumns_ = true;
+    tsu.showverticalheader_ = false;
+    tsu.multiselection_ = isMultiChoice();
+    tsu.checkboxes_ = isMultiChoice();
+    tsu.choicemode_ = setup_.choicemode_;
+    tsu.compactrows_ = true;
+    tbl->view_ = new uiStringTableViewGrp( topgrp_, tbl->model_, tsu,
+					   "Objects" );
+    tbl->view_->view().setPrefHeightInChar( 8 );
+    tbl->view_->setStretch( 2, 2 );
+    if ( isMultiChoice() )
+	tbl->view_->offerReadWriteSelection(
+			    mCB(this, uiIOObjSelGrp, readChoiceDone),
+			    mCB(this, uiIOObjSelGrp, writeChoiceReq) );
 
     uiLabeledComboBox* lastuilcb = nullptr;
     const FileMultiString withctxtfilters( setup_.withctxtfilter_ );
@@ -538,8 +811,8 @@ void uiIOObjSelGrp::mkTopFlds( const uiString& seltxt )
 
 	    if ( lastuilcb )
 		ctxtfiltfld->attach( rightOf, lastuilcb );
-	    else
-		listfld_->attach( alignedBelow, ctxtfiltfld );
+	    else if ( tbl->view_ )
+		tbl->view_->attach( alignedBelow, ctxtfiltfld );
 
 	    lastuilcb = ctxtfiltfld;
 	    ctxtfiltfld_ = box;
@@ -559,20 +832,8 @@ void uiIOObjSelGrp::mkTopFlds( const uiString& seltxt )
 	}
     }
 
-    listfld_->box()->attach( rightAlignedBelow, getFilterFieldAttachObj() );
-
-    topgrp_->setHAlignObj( listfld_ );
-
-    listfld_->setName( "Objects list" );
-    listfld_->box()->setPrefHeightInChar( 8 );
-    listfld_->setHSzPol( uiObject::Wide );
-    if ( isMultiChoice() )
-    {
-	lbchoiceio_ = new uiListBoxChoiceIO( *listfld_,
-					     ctio_.ctxt_.objectTypeName() );
-	mAttachCB( lbchoiceio_->readDone, uiIOObjSelGrp::readChoiceDone );
-	mAttachCB( lbchoiceio_->storeRequested, uiIOObjSelGrp::writeChoiceReq );
-    }
+    if ( tbl->view_ )
+	topgrp_->setHAlignObj( tbl->view_ );
 }
 
 
@@ -604,9 +865,9 @@ void uiIOObjSelGrp::mkWriteFlds()
     if ( !nm.isEmpty() )
     {
 	nmfld_->setText( nm );
-	const int listidx = listfld_->indexOf( nm );
+	const int listidx = dataset_.indexOfNm( nm, false );
 	if ( listidx >= 0 )
-	    listfld_->setCurrentItem( listidx );
+	    setCurrent( listidx );
     }
 }
 
@@ -632,13 +893,13 @@ void uiIOObjSelGrp::mkManipulators()
 	return;
 
     const BufferStringSet nms;
-    uiButton* but = uiIOObjInserter::createInsertButton( listfld_, ctio_,
+    uiButton* but = uiIOObjInserter::createInsertButton( topgrp_, ctio_,
 							inserters_, nms );
     for ( auto* inserter : inserters_ )
 	mAttachCB( inserter->objInserterd, uiIOObjSelGrp::objInserted );
 
-    if ( but )
-	but->attach( centeredLeftOf, listfld_->box() );
+    if ( but && tableGrp(this) )
+	but->attach( centeredLeftOf, tableGrp(this) );
 }
 
 
@@ -654,6 +915,16 @@ uiIOObjSelGrp::~uiIOObjSelGrp()
     delete &ctio_;
     delete lbchoiceio_;
     delete fswatcher_;
+    IOObjSelTable* tbl = ioTable( this );
+    if ( tbl )
+    {
+	if ( tbl->view_ )
+	    tbl->view_->view().setModel( nullptr );
+
+	delete tbl->model_;
+	delete tbl->source_;
+	hp_iotable_.removeAndDeleteParam( this );
+    }
     uiioobjselgrphidpolhpmgr_.removeParam( this );
 }
 
@@ -670,19 +941,71 @@ void uiIOObjSelGrp::setHiddenPolicy( OD::HiddenPolicy policy )
 }
 
 
-bool uiIOObjSelGrp::isEmpty() const { return listfld_->isEmpty(); }
-int uiIOObjSelGrp::size() const { return listfld_->size(); }
-int uiIOObjSelGrp::currentItem() const { return listfld_->currentItem(); }
-int uiIOObjSelGrp::nrChosen() const { return listfld_->nrChosen(); }
-bool uiIOObjSelGrp::isChosen( int idx ) const { return listfld_->isChosen(idx);}
+bool uiIOObjSelGrp::isEmpty() const
+{
+    return size() == 0;
+}
+
+
+int uiIOObjSelGrp::size() const
+{
+    return dataset_.size();
+}
+
+
+int uiIOObjSelGrp::currentItem() const
+{
+    return tableCurrentItem();
+}
+
+
+int uiIOObjSelGrp::nrChosen() const
+{
+    uiStringTableViewGrp* tbl = tableGrp( this );
+    return tbl ? tbl->nrChosen() : 0;
+}
+
+
+bool uiIOObjSelGrp::isChosen( int idx ) const
+{
+    uiStringTableViewGrp* tbl = tableGrp( this );
+    return tbl && tbl->isChosen( idx );
+}
+
+
 void uiIOObjSelGrp::setChosen( int idx, bool yn )
-{ listfld_->setChosen(idx,yn);}
-void uiIOObjSelGrp::chooseAll( bool yn ) { listfld_->chooseAll(yn);}
+{
+    if ( uiStringTableViewGrp* tbl = tableGrp(this) )
+    {
+	tbl->setChosen( idx, yn );
+	return;
+    }
+
+    if ( yn && !isMultiChoice() )
+	setCurrent( idx );
+}
+
+
+void uiIOObjSelGrp::chooseAll( bool yn )
+{
+    uiStringTableViewGrp* tbl = tableGrp( this );
+    if ( !tbl || !tbl->hasCheckBoxes() )
+	return;
+
+    TypeSet<int> rows;
+    if ( yn )
+    {
+	for ( int idx=0; idx<dataset_.size(); idx++ )
+	    rows += idx;
+    }
+
+    tbl->setCheckedRows( rows );
+}
 
 
 MultiID uiIOObjSelGrp::currentID() const
 {
-    const int selidx = listfld_->currentItem();
+    const int selidx = currentItem();
     if ( selidx < 0 || !dataset_.validIdx(selidx) )
 	return MultiID::udf();
 
@@ -694,7 +1017,7 @@ MultiID uiIOObjSelGrp::currentID() const
 MultiID uiIOObjSelGrp::chosenID( int objnr ) const
 {
     const TypeSet<MultiID>& mids = getIOObjIds();
-    for ( int idx=0; idx<listfld_->size(); idx++ )
+    for ( int idx=0; idx<size(); idx++ )
     {
 	if ( isChosen(idx) )
 	    objnr--;
@@ -724,15 +1047,15 @@ void uiIOObjSelGrp::getChosen( BufferStringSet& nms ) const
     nms.setEmpty();
     const BufferStringSet& objnms = dataset_.getIOObjNms();
     const int nrobjs = objnms.size();
-    if ( nrobjs != listfld_->size() )
+    if ( nrobjs != size() )
     {
 	pErrMsg("Should not happen");
 	return;
     }
 
-    for ( int idx=0; idx<listfld_->size(); idx++ )
+    for ( int idx=0; idx<size(); idx++ )
     {
-	if ( listfld_->isChosen(idx) )
+	if ( isChosen(idx) )
 	    nms.add( objnms.get( idx ) );
     }
 }
@@ -744,38 +1067,37 @@ void uiIOObjSelGrp::setCurrent( int curidx )
     if ( curidx >= sz )
 	curidx = sz - 1;
 
-    listfld_->setCurrentItem( curidx );
+    if ( uiStringTableViewGrp* tbl = tableGrp(this) )
+	tbl->setSelectedRow( curidx );
+
     selectionChanged.trigger();
 }
 
 
 void uiIOObjSelGrp::setIsBad( int idx )
 {
-    if ( !listfld_->validIdx(idx) )
+    if ( !dataset_.validIdx(idx) )
 	return;
 
-    listfld_->setIcon( idx, "abort" );
+    dataset_.setIsBad( dataset_.get(idx)->getMID(), true );
+    syncTable();
 }
 
 
 void uiIOObjSelGrp::setIsOK( int idx )
 {
-    if ( !listfld_->validIdx(idx) )
+    if ( !dataset_.validIdx(idx) )
 	return;
 
-    listfld_->setDefaultColor( idx );
+    dataset_.setIsBad( dataset_.get(idx)->getMID(), false );
+    syncTable();
 }
 
 
 bool uiIOObjSelGrp::isEntryOK( const MultiID& mid ) const
 {
     const int idx = dataset_.indexOfMID( mid );
-    if ( !listfld_->validIdx(idx) )
-	return false;
-
-    const bool notok = listfld_->getColor( idx ) == sNotOKColor
-		     || listfld_->isMarked( idx );
-    return !notok;
+    return idx >= 0 && !dataset_.isBad( mid );
 }
 
 
@@ -792,26 +1114,61 @@ void uiIOObjSelGrp::setChosen( const TypeSet<MultiID>& mids )
     if ( mids.isEmpty() )
 	return;
 
-    NotifyStopper ns1( listfld_->selectionChanged );
-    NotifyStopper ns2( listfld_->itemChosen );
-    if ( isMultiChoice() )
-	listfld_->chooseAll( false );
-
+    TypeSet<int> rows;
     for ( int idx=0; idx<mids.size(); idx++ )
     {
 	const int selidx = dataset_.indexOfMID( mids[idx] );
 	if ( selidx >= 0 )
-	    listfld_->setChosen( selidx, true );
+	    rows += selidx;
     }
 
+    setCheckedOrSelected( rows );
     selChg( nullptr );
+}
+
+
+void uiIOObjSelGrp::setChosen( const BufferStringSet& nms )
+{
+    TypeSet<int> rows;
+    for ( int idx=0; idx<nms.size(); idx++ )
+    {
+	const int selidx = indexOf( nms.get(idx).buf() );
+	if ( selidx >= 0 )
+	    rows += selidx;
+    }
+
+    setCheckedOrSelected( rows );
+    selChg( nullptr );
+}
+
+
+void uiIOObjSelGrp::setItemNames( const BufferStringSet& nms )
+{
+    dataset_.setNames( nms );
+    syncTable();
+    if ( !nms.isEmpty() )
+	setCurrent( 0 );
+}
+
+
+int uiIOObjSelGrp::indexOf( const char* nm ) const
+{
+    if ( !nm || !*nm )
+	return -1;
+
+    const BufferString str( nm );
+    int idx = dataset_.indexOfNm( str, false );
+    if ( idx < 0 )
+	idx = dataset_.indexOfNm( str, true );
+
+    return idx;
 }
 
 
 bool uiIOObjSelGrp::updateCtxtIOObj()
 {
-    const int curitm = listfld_->currentItem();
-    const int sz = listfld_->size();
+    const int curitm = currentItem();
+    const int sz = size();
     const char* objtypenm = ctio_.ctxt_.objectTypeName();
     if ( ctio_.ctxt_.forread_ )
     {
@@ -1042,8 +1399,7 @@ void uiIOObjSelGrp::fullUpdate( int curidx )
 {
     const IODir iodir( ctio_.ctxt_.getSelKey() );
     IODirEntryList del( iodir, ctio_.ctxt_ );
-    BufferString nmflt = filtfld_->text();
-    GlobExpr::validateFilterString( nmflt );
+    BufferString nmflt( "*" );
     del.fill( iodir, nmflt );
 
     dataset_.setEmpty();
@@ -1145,55 +1501,16 @@ void uiIOObjSelGrp::fullUpdate( int curidx )
 
 void uiIOObjSelGrp::addEntryToListBox( const MultiID& mid )
 {
-    NotifyStopper ns1( listfld_->selectionChanged );
-    NotifyStopper ns2( listfld_->itemChosen );
-    const EntryData* ed = dataset_.getDataFor( mid );
-    if ( !ed )
+    if ( !dataset_.getDataFor(mid) )
 	return;
 
-    const BufferString& dispnm = ed->getDispNm();
-    listfld_->addItem( dispnm );
-    if ( requireIcon() )
-    {
-	BufferString icnm( ed->getIcnNm() );
-	if ( icnm.isEmpty() )
-	    icnm = NoIconNm;
-
-	const int idx = listfld_->indexOf( dispnm );
-	listfld_->setIcon( idx, icnm );
-	listfld_->setDefaultColor( idx );
-    }
+    syncTable();
 }
 
 
 void uiIOObjSelGrp::fillListBox()
 {
-    NotifyStopper ns1( listfld_->selectionChanged );
-    NotifyStopper ns2( listfld_->itemChosen );
-
-    listfld_->setEmpty();
-    listfld_->addItems( dataset_.getDispNms() );
-    if ( requireIcon() )
-    {
-	const BufferStringSet& iconnm = dataset_.getIconNms();
-	for ( int idx=0; idx< iconnm.size(); idx++ )
-	{
-	    BufferString icnm( iconnm.get(idx) );
-	    if ( icnm.isEmpty() )
-		icnm = NoIconNm;
-
-	    listfld_->setIcon( idx, icnm );
-	    listfld_->setDefaultColor( idx );
-	}
-    }
-
-    const TypeSet<int>& defaultidxs = dataset_.getDefaultIdxs();
-    for ( const auto& idx : defaultidxs )
-	listfld_->setBold( idx, true );
-
-    if ( !finalized() )
-	listfld_->resizeToContents();
-
+    syncTable();
     selectionChanged.trigger();
 }
 
@@ -1230,7 +1547,7 @@ bool uiIOObjSelGrp::createEntry( const char* seltxt )
 
     dataset_.add( ioobj->key(), false );
     fillListBox();
-    listfld_->setCurrentItem( ioobj->name().buf() );
+    setCurrent( dataset_.indexOfNm(BufferString(ioobj->name()),false) );
     if ( nmfld_ && ioobj->name() != seltxt )
 	nmfld_->setText( ioobj->name() );
 
@@ -1244,12 +1561,12 @@ IOObj* uiIOObjSelGrp::updStatusBarInfo( bool setnmfld )
 {
     BufferString info;
     const int nrchosen = nrChosen();
-    const int idx = listfld_->currentItem();
+    const int idx = currentItem();
     IOObj* ret = getIOObj( idx );
     ctio_.setObj( ret ? ret->clone() : nullptr );
     if ( isMultiChoice() && nrchosen>1 )
     {
-	info.set( nrchosen ).add( "/" ).add( listfld_->size() )
+	info.set( nrchosen ).add( "/" ).add( size() )
 			    .add( " chosen" );
     }
     else
@@ -1294,9 +1611,9 @@ void uiIOObjSelGrp::setInitial( CallBacker* )
 	    nmfld_->setText( ctio_.ioobj_->name() );
 
 	StringView presetnm = nmfld_->text();
-	if ( !presetnm.isEmpty() && listfld_->isPresent(presetnm) )
+	if ( !presetnm.isEmpty() && indexOf(presetnm.buf())>=0 )
 	{
-	    listfld_->setCurrentItem( presetnm );
+	    setCurrent( indexOf(presetnm.buf()) );
 	    if ( wrtrselfld_ )
 	    {
 		if ( !ioobj )
@@ -1307,9 +1624,8 @@ void uiIOObjSelGrp::setInitial( CallBacker* )
 	}
     }
 
-    mAttachCB( listfld_->selectionChanged, uiIOObjSelGrp::selChg );
-    mAttachCB( listfld_->itemChosen, uiIOObjSelGrp::choiceChg );
-    mAttachCB( listfld_->deleteButtonPressed, uiIOObjSelGrp::delPress );
+    if ( uiStringTableViewGrp* tbl = tableGrp(this) )
+	mAttachCB( tbl->selectionChanged, uiIOObjSelGrp::selChg );
     if ( ctio_.ctxt_.forread_ )
     {
 	selChg( nullptr );
@@ -1324,7 +1640,7 @@ void uiIOObjSelGrp::selChg( CallBacker* )
     PtrMan<IOObj> ioobj = updStatusBarInfo( true );
     if ( mkdefbut_ )
     {
-	mkdefbut_->setSensitive( listfld_->size() );
+	mkdefbut_->setSensitive( size() );
 	const bool isdef = ioobj && IOObj::isSurveyDefault( ioobj->key() );
 	if ( ioobj && !isdef )
 	{
@@ -1420,23 +1736,110 @@ void uiIOObjSelGrp::newOutputNameCB( CallBacker* )
 }
 
 
+static const char* sSelDefault() { return "Default"; }
+
+
 void uiIOObjSelGrp::readChoiceDone( CallBacker* )
 {
-    if ( !lbchoiceio_ ) return;
+    BufferString fnm;
+    BufferString filetyp;
+    {
+	CtxtIOObj* selctio = mMkCtxtIOObj(IOObjSelection);
+	selctio->ctxt_.forread_ = true;
+	const char* typenm = ctio_.ctxt_.objectTypeName();
+	if ( typenm && *typenm )
+	    selctio->ctxt_.requireType( typenm );
 
-    setChosen( lbchoiceio_->chosenKeys() );
+	filetyp = selctio->ctxt_.objectTypeName();
+	uiIOObjSelDlg dlg( this, *selctio );
+	if ( dlg.go() && dlg.ioObj() )
+	    fnm = dlg.ioObj()->fullUserExpr( true );
+
+	delete selctio->ioobj_;
+	delete selctio;
+    }
+
+    if ( fnm.isEmpty() )
+	return;
+
+    od_istream strm( fnm );
+    if ( !strm.isOK() )
+    {
+	uiMSG().error( tr("Cannot open : %1 for read").arg(fnm) );
+	return;
+    }
+
+    ascistream astrm( strm, true );
+    if ( !astrm.isOfFileType(filetyp) )
+    {
+	uiMSG().error( tr("%1 has the wrong file type: %2")
+			.arg(fnm).arg(astrm.fileType()) );
+	return;
+    }
+
+    TypeSet<MultiID> keys;
+    while ( !atEndOfSection(astrm.next()) )
+    {
+	MultiID key;
+	key.fromString( astrm.value() );
+	keys += key;
+    }
+
+    setChosen( keys );
 }
 
 
 void uiIOObjSelGrp::writeChoiceReq( CallBacker* )
 {
-    if ( !lbchoiceio_ )
+    BufferString fnm;
+    BufferString filetyp;
+    {
+	CtxtIOObj* selctio = mMkCtxtIOObj(IOObjSelection);
+	selctio->ctxt_.forread_ = false;
+	const char* typenm = ctio_.ctxt_.objectTypeName();
+	if ( typenm && *typenm )
+	    selctio->ctxt_.requireType( typenm );
+
+	filetyp = selctio->ctxt_.objectTypeName();
+	uiIOObjSelDlg dlg( this, *selctio );
+	if ( dlg.go() && dlg.ioObj() )
+	    fnm = dlg.ioObj()->fullUserExpr( false );
+
+	delete selctio->ioobj_;
+	delete selctio;
+    }
+
+    if ( fnm.isEmpty() )
 	return;
 
-    lbchoiceio_->keys().setEmpty();
-    const TypeSet<MultiID>& mids = getIOObjIds();
-    for ( int idx=0; idx< mids.size(); idx++ )
-	lbchoiceio_->keys().add( mids[idx] );
+    od_ostream strm( fnm );
+    if ( !strm.isOK() )
+    {
+	uiMSG().error( tr("Cannot open : %1 for write").arg(fnm) );
+	return;
+    }
+
+    ascostream astrm( strm );
+    astrm.putHeader( filetyp );
+    const BufferStringSet nms = dataset_.getDispNms();
+    for ( int idx=0; idx<size(); idx++ )
+    {
+	if ( !isChosen(idx) || !dataset_.validIdx(idx) )
+	    continue;
+
+	const char* nm = nms.validIdx(idx) ? nms.get(idx).buf() : "";
+	astrm.put( nm, dataset_.get(idx)->getMID() );
+    }
+
+    astrm.newParagraph();
+    const TypeSet<int>& defidxs = dataset_.getDefaultIdxs();
+    for ( const auto& idx : defidxs )
+    {
+	if ( dataset_.validIdx(idx) )
+	    astrm.put( sSelDefault(), dataset_.get(idx)->getMID() );
+    }
+
+    astrm.newParagraph();
 }
 
 
@@ -1541,6 +1944,45 @@ void uiIOObjSelGrp::ctxtTypeChgCB( CallBacker* cb )
     }
 
     fullUpdate( -2 );
+}
+
+
+void uiIOObjSelGrp::syncTable()
+{
+    IOObjSelTable* tbl = ioTable( this );
+    if ( tbl && tbl->source_ )
+	tbl->source_->stringTableChanged.trigger();
+}
+
+
+void uiIOObjSelGrp::setCheckedOrSelected( const TypeSet<int>& rows )
+{
+    uiStringTableViewGrp* tbl = tableGrp( this );
+    if ( !tbl )
+	return;
+
+    if ( tbl->hasCheckBoxes() )
+    {
+	tbl->setCheckedRows( rows );
+	if ( !rows.isEmpty() )
+	    setCurrent( rows[0] );
+
+	return;
+    }
+
+    tbl->setSelectedRow( rows.isEmpty() ? -1 : rows[0] );
+}
+
+
+int uiIOObjSelGrp::tableCurrentItem() const
+{
+    uiStringTableViewGrp* tbl = tableGrp( this );
+    if ( !tbl )
+	return -1;
+
+    TypeSet<int> rows;
+    tbl->view().getSelectedRows( rows, true );
+    return rows.isEmpty() ? -1 : rows[0];
 }
 
 

@@ -129,7 +129,7 @@ uiWellExportFacility::uiWellExportFacility( uiParent* p,
 				    OD::ChoiceMode::ChooseZeroOrMore );
     loglist_->attach( leftBorder );
     loggrp_->setHAlignObj( loglist_ );
-    loglist_->primaryCheckBox()->setChecked( true );
+    loglist_->setPrimaryCheckBox( true );
 
     const bool zinft = SI().depthsInFeet();
     const uiString lbl = tr("Log Depth Range %1").
@@ -209,14 +209,14 @@ void uiWellExportFacility::inputChngCB( CallBacker* )
 	if ( lognms.isEmpty() )
 	{
 	    loggrp_->display( false );
-	    loglist_->primaryCheckBox()->setChecked( false );
+	    loglist_->setPrimaryCheckBox( false );
 	}
 	else
 	{
 	    loglist_->setEmpty();
 	    loglist_->addItems( lognms );
 	    loggrp_->display( true );
-	    loglist_->primaryCheckBox()->setChecked( true );
+	    loglist_->setPrimaryCheckBox( true );
 	    setDefaultRange( SI().zInFeet() );
 	}
     }
