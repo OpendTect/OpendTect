@@ -1163,11 +1163,14 @@ bool uiODMain::closeOK( bool withinteraction, bool doconfirm )
 	if ( unsavedsession )
 	{
 	    // One dialog only: save-or-exit when there is unsaved Session work.
-	    const uiString msg = tr( "Do you want to %1 %2\n"
-				     "without saving your work in a Session?" )
-				    .arg( restarting_ ? "restart" : "close" )
+	    const uiString msg =
+		tr("Do you want to save your work in a Session\n"
+		   "before %1 %2?" ).arg(restarting_ ? "restarting" : "closing")
 				    .arg( programname_ );
-	    const int res = uiMSG().askSave( msg, true );
+	    const int res = uiMSG().askGoOnAfter( msg,
+			uiStrings::sCancel(),
+			tr("Yes, Save"),
+			tr("No, %1").arg(restarting_ ? "Restart" : "Close") );
 	    if ( res == 1 )
 	    {
 		if ( !saveSessionDlg() )
