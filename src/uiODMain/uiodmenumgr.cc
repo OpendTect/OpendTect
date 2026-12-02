@@ -16,7 +16,6 @@ ________________________________________________________________________
 #include "uimain.h"
 #include "uimenu.h"
 #include "uimenuhandler.h"
-#include "hiddenparam.h"
 #include "uimsg.h"
 #include "uiodapplmgr.h"
 #include "uiodfaulttoolman.h"
@@ -49,6 +48,8 @@ ________________________________________________________________________
 #include "od_ostream.h"
 #include "settings.h"
 #include "survinfo.h"
+
+#include "hiddenparam.h"
 
 
 static const char* sKeyIconSetNm = "Icon set name";
@@ -1566,7 +1567,6 @@ void uiODMenuMgr::handleClick( CallBacker* cb )
 					break;
     case mSessSaveMnuItm:		appl_.saveSession(); break;
     case mSessRestMnuItm:		appl_.restoreSession(); break;
-    case mSessAutoMnuItm:		appl_.autoSession(); break;
     case mImpAttrMnuItm:		mDoOp(Imp,Attr,0); break;
     case mImpAttrOthSurvMnuItm:		mDoOp(Imp,Attr,1); break;
     case mImpColTabMnuItm:		mDoOp(Imp,ColTab,0); break;
