@@ -24,17 +24,17 @@ class uiSurvTopBotImageGrp : public uiGroup
 public:
 
 uiSurvTopBotImageGrp( uiSurvTopBotImageDlg* p, bool istop,
-		      visBase::TopBotImage* img, const ZSampling& zrng )
+		      const visBase::TopBotImageBase* img,
+		      const ZSampling& zrng )
     : uiGroup(p,istop ? "Top img grp" : "Bot img grp")
     , istop_(istop)
     , dlg_(p)
-    , img_(img)
     , zrng_(zrng)
 {
     uiImageSel::Setup su( istop_ ? tr("Top image") : tr("Bottom image" ) );
     su.filldef(false).optional( true );
     imagefld_ = new uiImageSel( this, true, su );
-    imagefld_->setChecked( img_ ? img_->isOn() : false );
+    imagefld_->setChecked( img ? img->isOn() : false );
     mAttachCB( imagefld_->selectionDone, uiSurvTopBotImageGrp::newImageCB );
     mAttachCB( imagefld_->optionalChecked, uiSurvTopBotImageGrp::onOffCB );
 
@@ -72,13 +72,14 @@ void finalizedCB( CallBacker* )
 
 void fillCurrent()
 {
-    if ( !img_ )
+    const visBase::TopBotImageBase* img = dlg_->getImageBase( istop_ );
+    if ( !img )
 	return;
 
-    imagefld_->setChecked( img_->isOn() );
-    imagefld_->setInput( img_->getImageID() );
-    transpfld_->setValue( img_->getTransparency()*100 );
-    zposfld_->setValue( sCast(float,img_->topLeft().z_) );
+    imagefld_->setChecked( img->isOn() );
+    imagefld_->setInput( img->getImageID() );
+    transpfld_->setValue( img->getTransparency()*100 );
+    zposfld_->setValue( sCast(float,img->topLeft().z_) );
 }
 
 void newImageCB( CallBacker* )
@@ -87,35 +88,32 @@ void newImageCB( CallBacker* )
     if ( !scene )
 	return;
 
-    RefMan<visBase::TopBotImage> curimage = scene->getTopBotImage( istop_ );
-    if ( !curimage )
+    if ( !scene->getTopBotImageBase(istop_) )
 	scene->createTopBotImage( istop_ );
 
-    img_ = scene->getTopBotImage( istop_ );
     dlg_->newImage( istop_, imagefld_->key() );
 }
 
 void onOffCB( CallBacker* )
 {
     const bool ison = imagefld_->isChecked();
-    if ( !img_ && ison )
+    if ( ison && !dlg_->getImageBase(istop_) )
     {
-	RefMan<visSurvey::Scene> scene	= dlg_->scene_.get();
+	RefMan<visSurvey::Scene> scene = dlg_->scene_.get();
 	if ( scene )
 	{
-	    RefMan<visBase::TopBotImage> curimage =
-					 scene->getTopBotImage( istop_ );
-	    if ( !curimage )
-		scene->createTopBotImage( istop_ );
-
-	    img_ = scene->getTopBotImage( istop_ );
-
-	    const Coord mincrd = SI().minCoord(true);
-	    const Coord maxcrd = SI().maxCoord(true);
-	    const double zval = zposfld_->getFValue();
-            const Coord3 tlcrd( mincrd.x_, maxcrd.y_, zval );
-            const Coord3 brcrd( maxcrd.x_, mincrd.y_, zval );
-	    img_->setPos( tlcrd, brcrd );
+	    scene->createTopBotImage( istop_ );
+	    visBase::TopBotImageBase* img =
+					scene->getTopBotImageBase( istop_ );
+	    if ( img )
+	    {
+		const Coord mincrd = SI().minCoord(true);
+		const Coord maxcrd = SI().maxCoord(true);
+		const double zval = zposfld_->getFValue();
+		const Coord3 tlcrd( mincrd.x_, maxcrd.y_, zval );
+		const Coord3 brcrd( maxcrd.x_, mincrd.y_, zval );
+		img->setPos( tlcrd, brcrd );
+	    }
 	}
     }
 
@@ -138,7 +136,6 @@ void transpChg( CallBacker* )
     const bool		istop_;
 
     uiSurvTopBotImageDlg* dlg_;
-    RefMan<visBase::TopBotImage> img_;
 
     uiImageSel*		imagefld_;
     uiSlider*		transpfld_;
@@ -156,7 +153,8 @@ uiSurvTopBotImageDlg::uiSurvTopBotImageDlg( uiParent* p,
     setCtrlStyle( CloseOnly );
 
     uiLabel* lbl = nullptr;
-    if ( !SettingsAccess().doesUserWantShading(false) )
+    if ( !scene.isVSGScene() &&
+	 !SettingsAccess().doesUserWantShading(false) )
     {
 	uiString msg =
 		tr("Warning: OpenGL Shading for surface rendering is turned "
@@ -166,8 +164,7 @@ uiSurvTopBotImageDlg::uiSurvTopBotImageDlg( uiParent* p,
 	lbl->attach( leftBorder );
     }
 
-    RefMan<visBase::TopBotImage> topimg = getImage( true );
-    topfld_ = new uiSurvTopBotImageGrp( this, true, topimg.ptr(),
+    topfld_ = new uiSurvTopBotImageGrp( this, true, getImageBase(true),
 					scene.getTrcKeyZSampling().zsamp_ );
     if ( lbl )
 	topfld_->attach( ensureBelow, lbl );
@@ -175,8 +172,7 @@ uiSurvTopBotImageDlg::uiSurvTopBotImageDlg( uiParent* p,
     auto* sep = new uiSeparator( this, "Hor sep" );
     sep->attach( stretchedBelow, topfld_ );
 
-    RefMan<visBase::TopBotImage> botimg = getImage( false );
-    botfld_ = new uiSurvTopBotImageGrp( this, false, botimg.ptr(),
+    botfld_ = new uiSurvTopBotImageGrp( this, false, getImageBase(false),
 					scene.getTrcKeyZSampling().zsamp_ );
     botfld_->attach( alignedBelow, topfld_ );
     botfld_->attach( ensureBelow, sep );
@@ -195,9 +191,16 @@ RefMan<visBase::TopBotImage> uiSurvTopBotImageDlg::getImage( bool istop )
 }
 
 
+visBase::TopBotImageBase* uiSurvTopBotImageDlg::getImageBase( bool istop )
+{
+    RefMan<visSurvey::Scene> scene = scene_.get();
+    return scene ? scene->getTopBotImageBase( istop ) : nullptr;
+}
+
+
 void uiSurvTopBotImageDlg::newImage( bool istop, const MultiID& mid )
 {
-    RefMan<visBase::TopBotImage> image = getImage( istop );
+    visBase::TopBotImageBase* image = getImageBase( istop );
     if ( image )
 	image->setImageID( mid );
 }
@@ -205,7 +208,7 @@ void uiSurvTopBotImageDlg::newImage( bool istop, const MultiID& mid )
 
 void uiSurvTopBotImageDlg::setOn( bool istop, bool ison )
 {
-    RefMan<visBase::TopBotImage> image = getImage( istop );
+    visBase::TopBotImageBase* image = getImageBase( istop );
     if ( image )
 	image->turnOn( ison );
 }
@@ -213,7 +216,7 @@ void uiSurvTopBotImageDlg::setOn( bool istop, bool ison )
 
 void uiSurvTopBotImageDlg::setZ( bool istop, float zval )
 {
-    RefMan<visBase::TopBotImage> image = getImage( istop );
+    visBase::TopBotImageBase* image = getImageBase( istop );
     if ( !image )
 	return;
 
@@ -226,7 +229,7 @@ void uiSurvTopBotImageDlg::setZ( bool istop, float zval )
 
 void uiSurvTopBotImageDlg::setTransparency( bool istop, float val )
 {
-    RefMan<visBase::TopBotImage> image = getImage( istop );
+    visBase::TopBotImageBase* image = getImageBase( istop );
     if ( image )
 	image->setTransparency( val );
 }

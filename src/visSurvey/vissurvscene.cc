@@ -1243,7 +1243,9 @@ void Scene::fillPar( IOPar& par ) const
     if ( topimg_ )
     {
 	IOPar topimgpar;
-	topimgpar.set( sKeyTopImageID(), topimg_->id() );
+	const auto* topobj = dCast( const visBase::DataObject*, topimg_ );
+	if ( topobj )
+	    topimgpar.set( sKeyTopImageID(), topobj->id() );
 	topimg_->fillPar( topimgpar );
 	par.mergeComp( topimgpar, sKeyTopImage() );
     }
@@ -1251,7 +1253,9 @@ void Scene::fillPar( IOPar& par ) const
     if ( botimg_ )
     {
 	IOPar botimgpar;
-	botimgpar.set( sKeyBotImageID(), botimg_->id() );
+	const auto* botobj = dCast( const visBase::DataObject*, botimg_ );
+	if ( botobj )
+	    botimgpar.set( sKeyBotImageID(), botobj->id() );
 	botimg_->fillPar( botimgpar );
 	par.mergeComp( botimgpar, sKeyBottomImage() );
     }
@@ -1477,27 +1481,34 @@ int Scene::getImageFromPar( const IOPar& par, const char* key,
 
 void Scene::createTopBotImage( bool istop )
 {
-    if ( istop && !topimg_ )
-    {
-	topimg_ = visBase::TopBotImage::create();
-	topimg_->setUiName( toUiString("TopImage") );
-	addUTMObject( topimg_.ptr() );
-	topimg_->turnOn( false );
-    }
+    if ( getTopBotImageBase(istop) )
+	return;
 
-    if ( !istop && !botimg_ )
-    {
-	botimg_ = visBase::TopBotImage::create();
-	botimg_->setUiName( toUiString("BottomImage") );
-	addUTMObject( botimg_.ptr() );
-	botimg_->turnOn( false );
-    }
+    RefMan<visBase::TopBotImage> img = visBase::TopBotImage::create();
+    img->setUiName( toUiString(istop ? "TopImage" : "BottomImage") );
+    addUTMObject( img.ptr() );
+    img->turnOn( false );
+    setTopBotImage( istop, img.ptr() );
+}
+
+
+void Scene::setTopBotImage( bool istop, visBase::TopBotImageBase* img )
+{
+    // Both implementations are SharedObjects: keep a reference
+    (istop ? topimg_ : botimg_) = img;
+    (istop ? topimgref_ : botimgref_) = dCast( SharedObject*, img );
 }
 
 
 visBase::TopBotImage* Scene::getTopBotImage( bool istop )
 {
-    return istop ? topimg_.ptr() : botimg_.ptr();
+    return dCast( visBase::TopBotImage*, getTopBotImageBase(istop) );
+}
+
+
+visBase::TopBotImageBase* Scene::getTopBotImageBase( bool istop )
+{
+    return istop ? topimg_ : botimg_;
 }
 
 
@@ -1524,7 +1535,7 @@ void Scene::setSceneColTab( visBase::SceneColTabBase* sct )
 {
     scenecoltab_ = sct;
     // Both implementations are SharedObjects: keep a reference
-    scenecoltabref_ = dynamic_cast<SharedObject*>( sct );
+    scenecoltabref_ = dCast( SharedObject*, sct );
     if ( usepar_ && scenecoltab_ )
     {
 	scenecoltab_->turnOn( ctshownusepar_ );

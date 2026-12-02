@@ -197,8 +197,11 @@ public:
     const OD::Color&		getMarkerColor() const;
     void			setMarkerColor(const OD::Color&);
 
-    void			createTopBotImage(bool istop);
+    virtual void		createTopBotImage(bool istop);
     visBase::TopBotImage*	getTopBotImage(bool istop);
+				//!<OSG images only
+    visBase::TopBotImageBase*	getTopBotImageBase(bool istop);
+				//!<OSG and VSG images
 
     void			fillPar(IOPar&) const;
     virtual bool		usePar(const IOPar&);
@@ -221,6 +224,8 @@ protected:
 
     void			togglePosModeManipObjSel();
     void			selChangeCB(CallBacker*);
+    void			setTopBotImage(bool istop,
+					       visBase::TopBotImageBase*);
 
     TypeSet<VisID>		hoveredposmodemanipobjids_;
     VisID			posmodemanipdeselobjid_;
@@ -241,8 +246,10 @@ protected:
     visBase::SceneColTabBase*	scenecoltab_ = nullptr;
     RefMan<SharedObject>	scenecoltabref_;
 
-    RefMan<visBase::TopBotImage> topimg_;
-    RefMan<visBase::TopBotImage> botimg_;
+    visBase::TopBotImageBase*	topimg_ = nullptr;
+    visBase::TopBotImageBase*	botimg_ = nullptr;
+    RefMan<SharedObject>	topimgref_;
+    RefMan<SharedObject>	botimgref_;
     int				getImageFromPar(const IOPar&,const char*,
 						visBase::TopBotImage*&);
 

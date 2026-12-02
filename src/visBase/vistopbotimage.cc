@@ -117,6 +117,18 @@ float TopBotImage::getTransparency() const
 { return getMaterial()->getTransparency(); }
 
 
+bool TopBotImage::turnOn( bool yn )
+{
+    return VisualObjectImpl::turnOn( yn );
+}
+
+
+bool TopBotImage::isOn() const
+{
+    return VisualObjectImpl::isOn();
+}
+
+
 void TopBotImage::setImageFilename( const char* fnm )
 {
     imagedef_.setFileName( fnm );
