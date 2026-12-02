@@ -14,7 +14,7 @@ ________________________________________________________________________
 -*/
 
 #include "uivsgmod.h"
-#include "commondefs.h"
+#include "callback.h"
 
 #include <vsg/core/Inherit.h>
 
@@ -24,9 +24,11 @@ namespace vsgGeo { class Trackball; }
 
 mExpClass(uiVSG) uiVSGWindowHandler
 			: public vsg::Inherit<vsg::Visitor,uiVSGWindowHandler>
+			, public CallBacker
 {
 public:
 				uiVSGWindowHandler(dGBVSGWindow*);
+				~uiVSGWindowHandler();
 
     void			setTrackball(vsgGeo::Trackball*);
     void			setScene(ODVsg::Scene*);
@@ -43,6 +45,11 @@ public:
     void			apply(vsg::MoveEvent&) override;
     void			apply(vsg::KeyPressEvent&) override;
     void			apply(vsg::KeyReleaseEvent&) override;
+
+    Notifier<uiVSGWindowHandler>	viewModeToggled;
+				//!< Triggered after Esc toggled the view mode
+    CNotifier<uiVSGWindowHandler,bool> pageUpDown;
+				//!< Passes true for Page Up
 
 private:
 

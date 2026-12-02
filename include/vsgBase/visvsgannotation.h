@@ -99,6 +99,7 @@ private:
     TrcKeyZSampling	tkzs_;
     TrcKeyZSampling	tkzsdefaultscale_;
     TrcKeyZSampling	scale_;
+    bool		autoscale_ = true;
     double		scalefactor_[3];
 
     vsg::ref_ptr<vsg::vec3Array>	boxcoords_;

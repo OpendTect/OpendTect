@@ -20,8 +20,16 @@ ________________________________________________________________________
 #include <vsg/ui/PointerEvent.h>
 
 uiVSGWindowHandler::uiVSGWindowHandler( dGBVSGWindow* window )
-    : window_(window)
+    : viewModeToggled(this)
+    , pageUpDown(this)
+    , window_(window)
 {}
+
+
+uiVSGWindowHandler::~uiVSGWindowHandler()
+{
+    detachAllNotifiers();
+}
 
 
 void uiVSGWindowHandler::setTrackball( vsgGeo::Trackball* trackball )
@@ -115,6 +123,13 @@ void uiVSGWindowHandler::apply( vsg::KeyPressEvent& ev )
     if ( ev.keyBase==vsg::KEY_Escape && ev.repeatCount==0 )
     {
 	setViewMode( !viewmode_ );
+	viewModeToggled.trigger();
+	ev.handled = true;
+    }
+    else if ( ev.keyBase==vsg::KEY_Page_Up ||
+	      ev.keyBase==vsg::KEY_Page_Down )
+    {
+	pageUpDown.trigger( ev.keyBase==vsg::KEY_Page_Up );
 	ev.handled = true;
     }
 }

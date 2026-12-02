@@ -218,6 +218,12 @@ void Annotation::setTrcKeyZSampling( const TrcKeyZSampling& tkzs )
 	return;
 
     tkzsdefaultscale_ = getNiceScale( tkzs_ );
+    if ( autoscale_ )
+    {
+	TrcKeyZSampling scalecs = tkzs_;
+	scalecs.zsamp_.scale( sCast(float,scalefactor_[2]) );
+	scale_ = getNiceScale( scalecs );
+    }
 
     const Interval<int> inlrg = tkzs.hsamp_.inlRange();
     const Interval<int> crlrg = tkzs.hsamp_.crlRange();
@@ -242,6 +248,7 @@ void Annotation::setScale( const TrcKeyZSampling& tkzs,
 			   bool makescalenice )
 {
     scale_ = makescalenice ? getNiceScale(tkzs) : tkzs;
+    autoscale_ = makescalenice;
     if ( scalefacs && *scalefacs && nrvals==3 )
     {
 	for ( int idx=0; idx<3; idx++ )

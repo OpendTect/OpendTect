@@ -70,6 +70,7 @@ private:
     float			oldunits_;
     FontData			oldfont_;
     TrcKeyZSampling		oldscale_;
+    bool			scalechanged_	= false;
     static bool			savestatus_;
 
     uiCheckBox*			annotfld_;

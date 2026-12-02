@@ -265,6 +265,12 @@ void Annotation::setTrcKeyZSampling( const TrcKeyZSampling& tkzs )
 {
     tkzs_ = tkzs;
     tkzsdefaultscale_ = getNiceScale( tkzs_ );
+    if ( autoscale_ )
+    {
+	TrcKeyZSampling scalecs = tkzs_;
+	scalecs.zsamp_.scale( sCast(float,scalefactor_[2]) );
+	scale_ = getNiceScale( scalecs );
+    }
 
     const Interval<int> inlrg = tkzs.hsamp_.inlRange();
     const Interval<int> crlrg = tkzs.hsamp_.crlRange();
@@ -297,6 +303,7 @@ void Annotation::setScale( const TrcKeyZSampling& tkzs,
 			   bool makescalenice )
 {
     scale_ = makescalenice ? getNiceScale(tkzs) : tkzs;
+    autoscale_ = makescalenice;
     if ( scalefacs && *scalefacs && nrvals==3 )
 	OD::memCopy( scalefactor_, scalefacs, sizeof(double)*nrvals );
 
@@ -464,7 +471,13 @@ void Annotation::updateGridLines()
     }
 
     for ( int idx=gridlines_->getNumDrawables()-1; idx>=0; idx-- )
-	gridlines_->getDrawable(idx)->dirtyDisplayList();
+    {
+	auto* geom = (osg::Geometry*)gridlines_->getDrawable( idx );
+	if ( mGetDrawElements(idx)->empty() )
+	    geom->removePrimitiveSet( 0 );
+
+	geom->dirtyDisplayList();
+    }
 
     gridlines_->dirtyBound();
 }
