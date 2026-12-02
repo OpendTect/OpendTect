@@ -17,6 +17,7 @@ ________________________________________________________________________
 #include "visvsgplanedragger.h"
 #include "visvsgsurvtransmgr.h"
 #include "visvsgtexturechannels.h"
+#include "visvsgtopbotimage.h"
 #include "visvsgtransform.h"
 
 #include "iopar.h"
@@ -460,6 +461,19 @@ void Scene::addInlCrlZObject( ODVsg::DataObject* obj )
     }
 
     sceneboundingboxupdated.trigger();
+}
+
+
+void Scene::createTopBotImage( bool istop )
+{
+    if ( getTopBotImageBase(istop) )
+	return;
+
+    RefMan<ODVsg::TopBotImage> img = ODVsg::TopBotImage::create();
+    img->setUiName( toUiString(istop ? "TopImage" : "BottomImage") );
+    addUTMObject( img.ptr() );
+    img->turnOn( false );
+    setTopBotImage( istop, img.ptr() );
 }
 
 

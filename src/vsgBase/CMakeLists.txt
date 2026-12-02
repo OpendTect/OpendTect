@@ -53,6 +53,7 @@ set( OD_MODULE_SOURCES
 	visvsgtexturerectangle.cc
 	visvsgtext.cc
 	visvsgthumbwheel.cc
+	visvsgtopbotimage.cc
 	visvsgtransform.cc
 )
 
