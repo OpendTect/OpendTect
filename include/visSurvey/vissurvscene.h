@@ -199,9 +199,7 @@ public:
 
     virtual void		createTopBotImage(bool istop);
     visBase::TopBotImage*	getTopBotImage(bool istop);
-				//!<OSG images only
     visBase::TopBotImageBase*	getTopBotImageBase(bool istop);
-				//!<OSG and VSG images
 
     void			fillPar(IOPar&) const;
     virtual bool		usePar(const IOPar&);

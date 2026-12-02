@@ -37,9 +37,7 @@ protected:
     void			setZ(bool istop,float z);
     void			setTransparency(bool istop,float tp);
     RefMan<visBase::TopBotImage> getImage(bool istop);
-				//!<OSG images only
     visBase::TopBotImageBase*	getImageBase(bool istop);
-				//!<OSG and VSG images; valid while the scene is
 
     friend class	uiSurvTopBotImageGrp;
 

@@ -1494,9 +1494,16 @@ void Scene::createTopBotImage( bool istop )
 
 void Scene::setTopBotImage( bool istop, visBase::TopBotImageBase* img )
 {
-    // Both implementations are SharedObjects: keep a reference
-    (istop ? topimg_ : botimg_) = img;
-    (istop ? topimgref_ : botimgref_) = dCast( SharedObject*, img );
+    if ( istop )
+    {
+	topimg_ = img;
+	topimgref_ = dCast( SharedObject*, img );
+    }
+    else
+    {
+	botimg_ = img;
+	botimgref_ = dCast( SharedObject*, img );
+    }
 }
 
 

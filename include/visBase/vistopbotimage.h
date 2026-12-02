@@ -23,12 +23,6 @@ namespace osgGeo { class LayeredTexture; class TexturePlaneNode; }
 namespace visBase
 {
 
-/*!\brief Interface of the top and bottom images of a scene, for OSG and VSG.
-
-  Has the whole public API of TopBotImage, except create() and the display
-  transformation: their types differ between OSG and VSG. Has no reference
-  count of its own: the object's base class has it. */
-
 mExpClass(visBase) TopBotImageBase
 {
 public:
