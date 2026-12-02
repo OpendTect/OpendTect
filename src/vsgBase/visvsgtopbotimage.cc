@@ -145,6 +145,7 @@ void TopBotImage::setRGBImage( const OD::RGBImage& rgbimg )
     const int height = mMAX( 1, mNINT32(imgh*scale) );
     image_ = vsg::ubvec4Array2D::create( width, height,
 		vsg::Data::Properties(VK_FORMAT_R8G8B8A8_UNORM) );
+    hasalpha_ = false;
     for ( int iy=0; iy<height; iy++ )
     {
 	const int srcy = mMIN( imgh-1, sCast(int,iy/scale) );
@@ -152,6 +153,9 @@ void TopBotImage::setRGBImage( const OD::RGBImage& rgbimg )
 	{
 	    const int srcx = mMIN( imgw-1, sCast(int,ix/scale) );
 	    const OD::Color col = rgbimg.get( srcx, srcy );
+	    if ( col.t() < 255 )
+		hasalpha_ = true;
+
 	    image_->set( ix, iy,
 			 vsg::ubvec4(col.r(),col.g(),col.b(),col.t()) );
 	}
@@ -195,7 +199,7 @@ void TopBotImage::rebuild()
     vsg::StateInfo si;
     si.lighting = false;
     si.two_sided = true;
-    si.blending = transparency_ > 0.f;
+    si.blending = hasalpha_ || transparency_ > 0.f;
     si.image = image_;
 
     // A new builder each time: a builder keeps all the nodes it made

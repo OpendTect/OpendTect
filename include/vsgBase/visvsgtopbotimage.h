@@ -31,8 +31,8 @@ namespace ODVsg
 
   Drawn as one textured quad, rebuilt on every change. Unlike the OSG image it
   is not tiled: images larger than vsgGeo::LayeredTexture::maxTextureSize()
-  are scaled down. It is not selectable. It is blended only when the
-  transparency is above zero.
+  are scaled down. It is not selectable. It is blended when the transparency
+  is above zero or the image has transparent pixels.
 */
 
 mExpClass(vsgBase) TopBotImage : public VisualObjectImpl
@@ -90,6 +90,7 @@ private:
     Coord3			pos0_;
     Coord3			pos1_;
     float			transparency_ = 0.f;
+    bool			hasalpha_ = false;
     ImageDef			imagedef_;
     MultiID			odimageid_;
 
