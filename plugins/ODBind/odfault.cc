@@ -21,12 +21,14 @@ ________________________________________________________________________________
 
 #include "coord.h"
 #include "emioobjinfo.h"
+#include "emfaultstickset.h"
 #include "emmanager.h"
 #include "emobject.h"
 #include "emsurfacetr.h"
 #include "faultstickset.h"
 #include "ioman.h"
 #include "ioobj.h"
+#include "math2.h"
 #include "odjson.h"
 #include "survinfo.h"
 #include "zdomain.h"
@@ -267,10 +269,55 @@ odFaultStickSet::odFaultStickSet( const odSurvey& thesurvey, const char* name )
 
 
 odFaultStickSet::odFaultStickSet( const odSurvey& thesurvey, const char* name,
-				  bool overwrite )
+				  const double* x, const double* y,
+				  const double* z, const int* sizes,
+				  int nrsticks, bool overwrite )
     : odFaultObject(thesurvey, name, translatorGrp(), overwrite)
 {
+    if ( !errmsg_.isEmpty() )
+	return;
 
+    ConstPtrMan<IOObj> ioobj( ioobj_ptr() );
+    if ( !ioobj )
+	return;
+
+    RefMan<EM::EMObject> emobj =
+		EM::EMM().createTempObject( EM::FaultStickSet::typeStr() );
+    mDynamicCastGet(EM::FaultStickSet*,fss,emobj.ptr())
+    if ( !fss )
+    {
+	errmsg_ = "odFaultStickSet::odFaultStickSet - invalid stickset object.";
+	return;
+    }
+
+    fss->setMultiID( ioobj->key() );
+    // As the fault stick set import does (uiBulkFaultImport)
+    int knotidx = 0;
+    for ( int sticknr=0; sticknr<nrsticks; sticknr++ )
+    {
+	Geometry::FaultStick stick( sticknr );
+	for ( int idx=0; idx<sizes[sticknr]; idx++, knotidx++ )
+	    stick.locs_ += Coord3( x[knotidx], y[knotidx], z[knotidx] );
+
+	fss->geometry().insertStick( sticknr, 0, stick.locs_[0].pos(),
+				     stick.getNormal(), false );
+	for ( int idx=1; idx<stick.size(); idx++ )
+	{
+	    const RowCol rc( sticknr, idx );
+	    fss->geometry().insertKnot( rc.toInt64(), stick.locs_[idx].pos(),
+					false );
+	}
+    }
+
+    PtrMan<Task> saver = fss->saver();
+    if ( !saver || !saver->execute() )
+    {
+	errmsg_ = "odFaultStickSet::odFaultStickSet - error during save.";
+	return;
+    }
+
+    // Everything is written: the new stick set can be read
+    readonly_ = true;
 }
 
 
@@ -331,6 +378,50 @@ int fault3d_stickcount( hFault3D self )
 //------------------------------------------------------------------------------
 mDefineBaseBindings(FaultStickSet, faultstickset)
 mDefineRemoveBindings(FaultStickSet, faultstickset)
+
+hFaultStickSet faultstickset_newout( hSurvey survey, const char* name,
+				     const double* x, const double* y,
+				     const double* z, const int* sizes,
+				     int nrsticks, bool overwrite )
+{
+    auto* p = static_cast<odSurvey*>(survey);
+    if ( !p || !name )
+	return nullptr;
+
+    // Checked before the object is created: with overwrite the existing
+    // stick set is removed first
+    p->setErrMsg( nullptr );
+    if ( !x || !y || !z || !sizes || nrsticks < 1 )
+    {
+	p->setErrMsg( "a fault stick set needs at least one stick." );
+	return nullptr;
+    }
+
+    int knotidx = 0;
+    for ( int sticknr=0; sticknr<nrsticks; sticknr++ )
+    {
+	if ( sizes[sticknr] < 1 )
+	{
+	    p->setErrMsg( "a fault stick needs at least one point." );
+	    return nullptr;
+	}
+
+	for ( int idx=0; idx<sizes[sticknr]; idx++, knotidx++ )
+	{
+	    if ( !Math::IsNormalNumber(x[knotidx]) ||
+		 !Math::IsNormalNumber(y[knotidx]) ||
+		 !Math::IsNormalNumber(z[knotidx]) )
+	    {
+		p->setErrMsg( "undefined value in the fault sticks." );
+		return nullptr;
+	    }
+	}
+    }
+
+    return new odFaultStickSet( *p, name, x, y, z, sizes, nrsticks,
+				overwrite );
+}
+
 
 void faultstickset_getstick( hFaultStickSet self, int idx,
 			     hAllocator allocator )
