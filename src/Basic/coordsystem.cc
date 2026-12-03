@@ -9,7 +9,10 @@ ________________________________________________________________________
 
 #include "coordsystem.h"
 
+#include "file.h"
+#include "filepath.h"
 #include "iopar.h"
+#include "keystrs.h"
 #include "separstr.h"
 
 
@@ -209,6 +212,49 @@ void CoordSystem::fillPar( IOPar& par ) const
 {
     par.set( sKeyFactoryName(), factoryKeyword() );
     doFillPar( par );
+}
+
+
+RefMan<CoordSystem> CoordSystem::getCoordSystemFrom( const char* filenm )
+{
+    FilePath fp( filenm );
+    if ( !fp.exists() )
+	return nullptr;
+
+    fp.setExtension( "crsmeta.xml" );
+    if ( !fp.exists() )
+	return nullptr;
+
+    BufferString line;
+    if ( !File::getContent(fp.fullPath(), line) )
+	return nullptr;
+
+    const StringView latesystem =
+			    line.find( "LateBoundCoordinateReferenceSystem" );
+    if ( latesystem.isEmpty() )
+	return nullptr;
+
+    const BufferString authcodestr( "<AuthorityCode>" );
+    const char* str = latesystem.find( authcodestr.buf() );
+    if ( !str || !*str )
+	return nullptr;
+
+    str += authcodestr.size();
+    const char* endstr = firstOcc( str, '<' );
+    if ( !endstr || !*endstr )
+	return nullptr;
+
+    *(const_cast<char*>( endstr )) = '\0';
+    BufferString projstr( str );
+    if ( projstr.isEmpty() )
+	return nullptr;
+
+    projstr.replace( ',', '`' );
+
+    IOPar iop;
+    iop.set( sKeyFactoryName(), sKey::ProjSystem() );
+    iop.set( IOPar::compKey(sKey::Projection(),sKey::ID()), projstr );
+    return createSystem( iop );
 }
 
 

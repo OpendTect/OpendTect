@@ -105,8 +105,6 @@ private:
 					   const Coords::CoordSystem*);
     int			setPosInfo(int firstlinenr,const TrcHeaderDef&);
 
-    static RefMan<Coords::CoordSystem> getCoordSystemFrom(const char* filenm);
-
 };
 
 

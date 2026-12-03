@@ -10,7 +10,6 @@ ________________________________________________________________________
 #include "segyhdr.h"
 
 #include "envvars.h"
-#include "filepath.h"
 #include "keystrs.h"
 #include "math2.h"
 #include "od_iostream.h"
@@ -504,7 +503,7 @@ RefMan<Coords::CoordSystem> SEGY::TxtHeader::getCoordSystem(
     RefMan<Coords::CoordSystem> ret;
     if ( filename && *filename )
     {
-	ret = getCoordSystemFrom( filename );
+	ret = Coords::CoordSystem::getCoordSystemFrom( filename );
 	if ( ret && ret->isOK() )
 	    return ret;
     }
@@ -553,54 +552,6 @@ RefMan<Coords::CoordSystem> SEGY::TxtHeader::getCoordSystem(
 
     ret = Coords::CoordSystem::createSystem( iop );
     return ret && ret->isOK() ? ret : nullptr;
-}
-
-
-RefMan<Coords::CoordSystem> SEGY::TxtHeader::getCoordSystemFrom(
-							const char* filenm )
-{
-    FilePath fp( filenm );
-    if ( !fp.exists() )
-	return nullptr;
-
-    fp.setExtension( "crsmeta.xml" );
-    if ( !fp.exists() )
-	return nullptr;
-
-    od_istream xmlstrm( fp );
-    if ( !xmlstrm.isOK() )
-	return nullptr;
-
-    BufferString line;
-    xmlstrm.getAll( line );
-    xmlstrm.close();
-
-    const StringView latesystem =
-			    line.find( "LateBoundCoordinateReferenceSystem" );
-    if ( latesystem.isEmpty() )
-	return nullptr;
-
-    const BufferString authcodestr( "<AuthorityCode>" );
-    const char* str = latesystem.find( authcodestr.buf() );
-    if ( !str || !*str )
-	return nullptr;
-
-    str += authcodestr.size();
-    const char* endstr = firstOcc( str, '<' );
-    if ( !endstr || !*endstr )
-	return nullptr;
-
-    *(const_cast<char*>( endstr )) = '\0';
-    BufferString projstr( str );
-    if ( projstr.isEmpty() )
-	return nullptr;
-
-    projstr.replace( ',', '`' );
-
-    IOPar iop;
-    iop.set( Coords::CoordSystem::sKeyFactoryName(), sKey::ProjSystem() );
-    iop.set( IOPar::compKey(sKey::Projection(),sKey::ID()), projstr );
-    return Coords::CoordSystem::createSystem( iop );
 }
 
 
