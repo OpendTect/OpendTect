@@ -46,7 +46,7 @@ const char* TopBotImage::sKeyBottomRightCoord()	{ return "BotRight"; }
 
 
 TopBotImage::TopBotImage()
-    : VisualObjectImpl(false)
+    : VisualObjectImpl(true)
 {}
 
 

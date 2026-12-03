@@ -28,11 +28,6 @@ namespace ODVsg
 
 /*!\brief Counterpart of visBase::TopBotImage: an image at one Z, between two
   corners in UTM coordinates.
-
-  Drawn as one textured quad, rebuilt on every change. Unlike the OSG image it
-  is not tiled: images larger than vsgGeo::LayeredTexture::maxTextureSize()
-  are scaled down. It is not selectable. It is blended when the transparency
-  is above zero or the image has transparent pixels.
 */
 
 mExpClass(vsgBase) TopBotImage : public VisualObjectImpl

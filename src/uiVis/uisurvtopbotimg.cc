@@ -191,7 +191,8 @@ RefMan<visBase::TopBotImage> uiSurvTopBotImageDlg::getImage( bool istop )
 }
 
 
-visBase::TopBotImageBase* uiSurvTopBotImageDlg::getImageBase( bool istop )
+visBase::TopBotImageBase* uiSurvTopBotImageDlg::getImageBase(
+							bool istop ) const
 {
     RefMan<visSurvey::Scene> scene = scene_.get();
     return scene ? scene->getTopBotImageBase( istop ) : nullptr;
