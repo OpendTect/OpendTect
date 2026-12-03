@@ -63,6 +63,8 @@ public:
 							const override;
     int			getFirstIdx(const ODVsg::DataObject*) const;
 
+    void		createTopBotImage(bool istop) override;
+
     void		setTrcKeyZSampling(const TrcKeyZSampling&) override;
     void		setTrcKeyZSampling(const TrcKeyZSampling&,
 					   bool workarea) override;

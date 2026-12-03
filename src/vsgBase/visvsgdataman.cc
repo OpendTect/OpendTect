@@ -17,6 +17,7 @@ ________________________________________________________________________
 #include "visvsgplanedragger.h"
 #include "visvsgscenecoltab.h"
 #include "visvsgthumbwheel.h"
+#include "visvsgtopbotimage.h"
 #include "visvsgtext.h"
 #include "visvsgtransform.h"
 
@@ -51,6 +52,7 @@ void initStdClasses()
     Camera::initClass();
     ThumbWheel::initClass();
     SceneColTab::initClass();
+    TopBotImage::initClass();
 }
 
 
