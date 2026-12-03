@@ -41,7 +41,7 @@ ________________________________________________________________________
 static const char* NoIconNm = "empty";
 static const char* NotFoundIconNm = "abort.small";
 static const char* DefaultIconNm = "makedefault";
-static OD::Color sNotOKColor( OD::Color::Red().lighter(0.9f) );
+static OD::Color sNotOKColor( 200, 200, 200 );
 
 static bool requireIcon()
 {
@@ -684,6 +684,7 @@ void uiIOObjSelGrp::mkTopFlds( const uiString& )
     tsu.checkboxes_ = isMultiChoice();
     tsu.choicemode_ = setup_.choicemode_;
     tsu.compactrows_ = true;
+    tsu.alternatingrowcolors_ = true;
     tablegrp_ = new uiStringTableViewGrp( topgrp_, tablemodel_, tsu,
 					  "Objects" );
     tablegrp_->view().setPrefHeightInChar( 8 );

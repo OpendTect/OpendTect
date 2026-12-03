@@ -16,7 +16,6 @@ ________________________________________________________________________
 #include "uistring.h"
 #include "uistrings.h"
 
-static OD::Color sFirstColumnColor() { return OD::Color(235, 235, 235); }
 
 /*!\brief One snapshot of the strings a StringTableModel shows.
 
@@ -381,9 +380,6 @@ OD::Color StringTableModel<T>::cellColor( int row, int col ) const
     if ( rowcolors_.validIdx(row) &&
 	 rowcolors_[row] != OD::Color::NoColor() )
 	return rowcolors_[row];
-
-    if ( col == 0 )
-	return sFirstColumnColor();
 
     return OD::Color::NoColor();
 }
