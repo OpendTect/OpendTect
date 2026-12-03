@@ -86,7 +86,8 @@ void odFaultObject::getPoints( OD::JSON::Array& jsarr, bool towgs ) const
 {
     errmsg_.setEmpty();
     survey_.activate();
-    const auto* fss = stickset();
+    ConstRefMan<EM::EMObject> emobj;
+    const auto* fss = stickset( emobj );
     if ( !fss )
     {
 	errmsg_ = "Bad stick set";
@@ -115,7 +116,8 @@ int odFaultObject::getNrSticks() const
 {
     errmsg_.setEmpty();
     survey_.activate();
-    const auto* fss = stickset();
+    ConstRefMan<EM::EMObject> emobj;
+    const auto* fss = stickset( emobj );
     if ( !fss )
     {
 	errmsg_ = "Bad stick set";
@@ -130,7 +132,8 @@ void odFaultObject::getStick( int idx, hAllocator allocator ) const
 {
     errmsg_.setEmpty();
     survey_.activate();
-    const auto* fss = stickset();
+    ConstRefMan<EM::EMObject> emobj;
+    const auto* fss = stickset( emobj );
     if ( !fss )
     {
 	errmsg_ = "Bad stick set";
@@ -170,15 +173,21 @@ void odFaultObject::getStick( int idx, hAllocator allocator ) const
 }
 
 
-Geometry::FaultStickSet* odFaultObject::stickset() const
+const Geometry::FaultStickSet* odFaultObject::stickset(
+				ConstRefMan<EM::EMObject>& emobj ) const
 {
     ConstPtrMan<IOObj> ioobj( ioobj_ptr() );
     if ( !ioobj )
 	return nullptr;
 
-    EM::EMM().loadIfNotFullyLoaded( ioobj->key() );
-    RefMan<EM::EMObject> emobj = EM::EMM().getObject( ioobj->key() );
-    mDynamicCastGet(Geometry::FaultStickSet*,fss,emobj->geometryElement())
+    // The manager keeps no reference: the caller holds the object while it
+    // reads the returned sticks
+    emobj = EM::EMM().loadIfNotFullyLoaded( ioobj->key() );
+    if ( !emobj )
+	return nullptr;
+
+    mDynamicCastGet(const Geometry::FaultStickSet*,fss,
+		    emobj->geometryElement())
     return fss;
 }
 
