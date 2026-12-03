@@ -64,6 +64,10 @@ public:
     int			getFirstIdx(const ODVsg::DataObject*) const;
 
     void		createTopBotImage(bool istop) override;
+    bool		serialize(const char* filename,
+				  bool binary=false) override;
+    const char*		serializeExtension() const override
+			{ return "vsgt"; }
 
     void		setTrcKeyZSampling(const TrcKeyZSampling&) override;
     void		setTrcKeyZSampling(const TrcKeyZSampling&,

@@ -335,7 +335,7 @@ bool DataObject::serialize( const char* filename, bool binary )
 	return true;
 
     FilePath fp( filename );
-    fp.setExtension( ".osg", true );
+    fp.setExtension( serializeExtension(), true );
     return osgDB::writeNodeFile( *osgNode(), std::string(fp.fullPath()) );
 }
 
