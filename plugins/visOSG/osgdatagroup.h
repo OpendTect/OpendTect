@@ -43,20 +43,6 @@ protected:
 };
 
 
-/*!rief Plain OSG group, made by DataObjectGroup::create("OSG"). */
-
-mExpClass(visOSG) OSGGroup : public OSGDataObjectGroup
-{
-public:
-			mDefaultFactoryInstantiation( DataObjectGroup, OSGGroup,
-				sKeyOSGBackend(), ::toUiString("OSG") )
-
-protected:
-			OSGGroup();
-			~OSGGroup();
-};
-
-
 /*!\brief OSG scene-graph scene. Owns the root group that used to sit on
     visBase::Scene. */
 

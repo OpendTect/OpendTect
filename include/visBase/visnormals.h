@@ -11,7 +11,6 @@ ________________________________________________________________________
 #include "visbasemod.h"
 
 #include "positionlist.h"
-#include "visbackend.h"
 #include "viscoord.h"
 #include "visdata.h"
 #include "vistransform.h"
@@ -30,9 +29,6 @@ mExpClass(visBase) Normals : public DataObject
 {
 public:
 			mCreateDataObj(Normals);
-
-    const char*		backendKey() const override
-				{ return sKeyOSGBackend(); }
 
     void		inverse();
 			//!<Sets all normals to -normal

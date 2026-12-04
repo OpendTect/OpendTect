@@ -38,19 +38,6 @@ OSGDataObjectGroup::~OSGDataObjectGroup()
 }
 
 
-OSGGroup::OSGGroup()
-    : DataObject(sKeyOSGBackend())
-    , DataObjectGroup(sKeyOSGBackend())
-    , OSGDataObjectGroup(sKeyOSGBackend())
-{
-}
-
-
-OSGGroup::~OSGGroup()
-{
-}
-
-
 void OSGDataObjectGroup::setPixelDensity( float dpi )
 {
     OSGDataObject::setPixelDensity( dpi );

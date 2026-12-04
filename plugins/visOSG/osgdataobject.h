@@ -36,19 +36,8 @@ public:
     osg::Node*		node(bool skipswitch=false);
     const osg::Node*	node(bool skipswitch=false) const;
 
-    // For any DataObject. Null or nothing when it is not an OSGDataObject.
-    static osg::Node*	node(DataObject&,bool skipswitch=false);
-    static const osg::Node* node(const DataObject&,bool skipswitch=false);
-    static osg::StateSet* stateSet(DataObject&);
-    template <class T>
-    static T*		setNode( DataObject& obj, T* nd )
-			{ setNodeOf( obj, (osg::Node*)nd ); return nd; }
-
     template <class T> T* addNodeState( T* ns )
-			{
-			    doAddNodeState( dynamic_cast<OSGNodeState*>(ns) );
-			    return ns;
-			}
+			{ doAddNodeState( (OSGNodeState*)ns ); return ns; }
     OSGNodeState*	removeNodeState(OSGNodeState*);
     OSGNodeState*	getNodeState(int idx);
 
@@ -87,7 +76,6 @@ private:
     void		enableTraversal(unsigned int mask,
 					bool yn=true) override;
     void		setNodeInternal(osg::Node*);
-    static void		setNodeOf(DataObject&,osg::Node*);
     void		updateNodeData();
     void		updateOffSwitch() override;
 

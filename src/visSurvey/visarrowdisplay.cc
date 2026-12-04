@@ -194,7 +194,7 @@ void ArrowDisplay::updateLineIndices( visBase::Lines* lines ) const
     indices->setEmpty();
     indices->set( indexarray.arr(), indexarray.size() );
     lines->dirtyCoordinates();
-    lines->requestSingleRedraw();
+    requestSingleRedraw();
 }
 
 

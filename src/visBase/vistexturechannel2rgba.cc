@@ -104,6 +104,34 @@ void TextureChannel2RGBA::getChannelName( int idx, uiString& res ) const
 }
 
 
+int TextureChannel2RGBA::getTexturePixelSizeInBits() const
+{
+    if ( !createRGBA() ) return 0;
+    return createRGBA()->getPixelSizeInBits();
+}
+
+
+const unsigned char* TextureChannel2RGBA::getTextureData() const
+{
+     if ( !createRGBA() ) return 0;
+     return createRGBA()->data();
+}
+
+
+int TextureChannel2RGBA::getTextureWidth() const
+{
+    if ( !createRGBA() ) return 0;
+    return createRGBA()->s();
+}
+
+
+int TextureChannel2RGBA::getTextureHeight() const
+{
+    if ( !createRGBA() ) return 0;
+    return createRGBA()->t();
+}
+
+
 //============================================================================
 
 

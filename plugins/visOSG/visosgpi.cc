@@ -117,7 +117,6 @@ mDefODInitPlugin(visOSG)
     visBase::OSGCamera::initClass();
     visBase::OSGCoordinates::initClass();
     visBase::OSGEventCatcher::initClass();
-    visBase::OSGGroup::initClass();
     visBase::OSGLight::initClass();
     visBase::OSGMaterial::initClass();
     visBase::OSGPolygonOffset::initClass();

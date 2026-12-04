@@ -568,8 +568,7 @@ RefMan<T> WeakPtr<T>::get() const
     if ( ptr_ && ptr_->tryRef() )
     {
 	//reffed once through tryRef
-	//dynamic_cast: T may derive from Referenced through a virtual base
-	res = dynamic_cast<T*>( ptr_ );
+	res = (T*)ptr_;
 
 	//unref the ref from tryRef
 	ptr_->unRef();

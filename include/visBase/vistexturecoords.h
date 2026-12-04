@@ -12,11 +12,8 @@ ________________________________________________________________________
 
 #include "positionlist.h"
 #include "threadlock.h"
-#include "visbackend.h"
 #include "visdata.h"
 #include "viscoord.h"
-
-namespace osg { class Array; }
 
 
 namespace visBase
@@ -26,9 +23,6 @@ mExpClass(visBase) TextureCoords : public DataObject
 {
 public:
 				mCreateDataObj(TextureCoords);
-
-    const char*		backendKey() const override
-				{ return sKeyOSGBackend(); }
 
     void			copyFrom(const TextureCoords&);
     int				size(bool includedeleted=false) const;

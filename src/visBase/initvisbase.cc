@@ -21,7 +21,6 @@ mDefModInitFn(visBase)
     mIfNotFirstTime( return );
 
     visBase::Camera::initClass();
-    visBase::DataObjectGroup::initClass();
     visBase::EventCatcher::initClass();
     visBase::Scene::initClass();
     visBase::Transformation::initClass();

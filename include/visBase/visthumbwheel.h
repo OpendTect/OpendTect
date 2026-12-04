@@ -8,7 +8,6 @@ ________________________________________________________________________
 
 -*/
 
-#include "visbackend.h"
 #include "visosg.h"
 
 #include "visdata.h"
@@ -27,9 +26,6 @@ mExpClass(visBase) ThumbWheel : public DataObject
 {
 public:
 				mCreateDataObj(ThumbWheel);
-
-    const char*		backendKey() const override
-				{ return sKeyOSGBackend(); }
 
     void			setPosition(bool horizontal,
 				    float center_x,float center_y,float len,

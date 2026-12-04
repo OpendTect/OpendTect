@@ -9,58 +9,6 @@ ________________________________________________________________________
 
 #include "visdatagroup.h"
 
-#include "stringview.h"
-#include "visdataman.h"
-
-
-mImplFactory( visBase::DataObjectGroup, visBase::DataObjectGroup::factory )
-
-RefMan<visBase::DataObjectGroup> visBase::DataObjectGroup::create(
-						const char* backendkey )
-{
-    DataObject* created = createInternal( backendkey );
-    return RefMan<DataObjectGroup>( dynamic_cast<DataObjectGroup*>(created) );
-}
-
-
-visBase::DataObject* visBase::DataObjectGroup::createInternal(
-						const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    RefMan<DataObjectGroup> ret = factory().create( backendkey );
-    if ( !ret )
-	return nullptr;
-
-    ret.setNoDelete( true );
-    return ret.ptr();
-}
-
-
-const char* visBase::DataObjectGroup::getStaticClassName()
-{
-    return "visBase::DataObjectGroup";
-}
-
-
-const char* visBase::DataObjectGroup::getClassName() const
-{
-    return getStaticClassName();
-}
-
-
-const char* visBase::DataObjectGroup::sFactoryKeyword()
-{
-    return getStaticClassName();
-}
-
-
-void visBase::DataObjectGroup::initClass()
-{
-    DataManager::factory().addCreator( createInternal, getStaticClassName() );
-}
-
 
 visBase::DataObjectGroup::DataObjectGroup( const char* backendkey )
     : DataObject( backendkey )

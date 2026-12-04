@@ -10,7 +10,6 @@ ________________________________________________________________________
 
 #include "color.h"
 
-#include "visbackend.h"
 #include "viscamera.h"
 #include "visdata.h"
 
@@ -24,9 +23,6 @@ mExpClass(visBase) Axes : public DataObject
 {
 public:
 				mCreateDataObj(Axes);
-
-    const char*			backendKey() const override
-				{ return sKeyOSGBackend(); }
 
     void			setRadius(float);
     float			getRadius() const;

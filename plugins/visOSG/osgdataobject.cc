@@ -170,45 +170,8 @@ void visBase::OSGDataObject::updateOffSwitch()
 }
 
 
-osg::Node* visBase::OSGDataObject::node( DataObject& obj, bool skipswitch )
-{
-    mDynamicCastGet(OSGDataObject*,osgobj,&obj)
-    return osgobj ? osgobj->node( skipswitch ) : nullptr;
-}
-
-
-const osg::Node* visBase::OSGDataObject::node( const DataObject& obj,
-					       bool skipswitch )
-{
-    return node( const_cast<DataObject&>(obj), skipswitch );
-}
-
-
-osg::StateSet* visBase::OSGDataObject::stateSet( DataObject& obj )
-{
-    mDynamicCastGet(OSGDataObject*,osgobj,&obj)
-    return osgobj ? osgobj->getStateSet() : nullptr;
-}
-
-
-void visBase::OSGDataObject::setNodeOf( DataObject& obj, osg::Node* nd )
-{
-    mDynamicCastGet(OSGDataObject*,osgobj,&obj)
-    if ( !osgobj )
-    {
-	pFreeFnErrMsg("Node set on an object that is not an OSGDataObject");
-	return;
-    }
-
-    osgobj->setNodeInternal( nd );
-}
-
-
 void visBase::OSGDataObject::doAddNodeState( OSGNodeState* ns )
 {
-    if ( !ns )
-	return;
-
     nodestates_ += ns;
     osg::ref_ptr<osg::StateSet> stateset = getStateSet();
     if ( !stateset )
