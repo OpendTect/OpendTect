@@ -28,8 +28,6 @@ ________________________________________________________________________
 #include "uistrings.h"
 #include "zdomain.h"
 
-#include <string.h>
-
 namespace Seis
 {
 
@@ -327,8 +325,8 @@ bool doTrace( int itrc )
 	    int startidx = startidx0_;
 	    od_int64 valueidx = stor ? offset+startidx : 0;
 	    int trczidx = trczidx0_;
-            float zval = zsamp_.start_;
-	    float* destptr = storptr ? (float*)dststartptr : 0;
+	    float zval = zsamp_.start_;
+	    float* destptr = storptr ? storptr + offset + startidx0_ : nullptr;
 #ifdef __debug__
 	    const float* storstartptr = storptr;
 	    const float* storstopptr  = storptr + arr.info().getTotalSz();
@@ -341,10 +339,10 @@ bool doTrace( int itrc )
 		float rawval = needresampling_
 			     ? databuf_.getValue( zval, itrc, idcin )
 			     : databuf_.get( trczidx++, itrc, idcin );
-		if ( trcscaler ) rawval = mCast(float,trcscaler->scale(rawval));
+		if ( trcscaler ) rawval = sCast(float,trcscaler->scale(rawval));
                 if ( needresampling_ ) zval += zsamp_.step_;
 		const float trcval = compscaler
-				   ? mCast(float,compscaler->scale(rawval) )
+				   ? sCast(float,compscaler->scale(rawval) )
 				   : rawval;
 		if ( storptr )
 		{
@@ -447,7 +445,6 @@ bool shouldContinue() override
     int				trczidx0_;
     int				bytespersamp_;
     od_int64			nrbytes_;
-
     Task*			parenttask_;
 
 };
@@ -865,9 +862,9 @@ od_int64 Seis::ParallelReader2D::nrIterations() const
 bool Seis::ParallelReader2D::doWork( od_int64 start,od_int64 stop, int )
 {
     if ( stop < totalnr_ )
-        trcnrs_.removeRange( mCast(int,stop+1), mCast(int,totalnr_) );
+        trcnrs_.removeRange( sCast(int,stop+1), sCast(int,totalnr_) );
     if ( start > 0 )
-        trcnrs_.removeRange( 0, mCast(int,start-1) );
+        trcnrs_.removeRange( 0, sCast(int,start-1) );
 
     if ( trcnrs_.isEmpty() )
 	return true;
@@ -891,7 +888,7 @@ bool Seis::ParallelReader2D::doWork( od_int64 start,od_int64 stop, int )
     if ( !databuf ) return false;
 
     TypeSet<TrcKey>* tkss = new TypeSet<TrcKey>;
-    *tkss += tks.trcKeyAt( mCast(int,start) );
+    *tkss += tks.trcKeyAt( sCast(int,start) );
     databuf->setPositions( *tkss );
 
     if ( !seissummary.isOK() || !databuf->isOK() )
@@ -1140,9 +1137,15 @@ bool Seis::SequentialReader::init()
     seissummary_ = is2d_ ? new ObjectSummary( *ioobj_, tkzs_.hsamp_.getGeomID())
 			 : new ObjectSummary( *ioobj_ );
     if ( !seissummary_ || !seissummary_->isOK() )
-	{ deleteAndNullPtr(seissummary_); return false; }
+    {
+	deleteAndNullPtr( seissummary_ );
+	return false;
+    }
 
     const SeisIOObjInfo& seisinfo = seissummary_->getFullInformation();
+    if ( !seisinfo.isOK() )
+	return false;
+
     TrcKeyZSampling seistkzs( tkzs_ );
     seisinfo.getRanges( seistkzs );
     const DataCharacteristics datasetdc( seissummary_->getDataChar() );
@@ -1186,7 +1189,7 @@ bool Seis::SequentialReader::init()
 	    TrcKeyZSampling storedtkzs;
 	    seisinfo.getRanges( storedtkzs );
 	    if ( tkzs_.isDefined() )
-		tkzs_. limitTo( storedtkzs );
+		tkzs_.limitTo( storedtkzs );
 	    else
 		tkzs_ = storedtkzs;
 	}
@@ -1234,10 +1237,19 @@ bool Seis::SequentialReader::init()
 	return false;
     }
 
-    if ( !trcssampling_ && dp_->getTrcsSampling() )
-	trcssampling_ = new PosInfo::CubeData( *dp_->getTrcsSampling() );
+    if ( trcssampling_ )
+	trcssampling_->limitTo( tkzs_.hsamp_ );
+    else
+    {
+	if ( dp_->getTrcsSampling() )
+	{
+	    trcssampling_ = new PosInfo::CubeData( *dp_->getTrcsSampling() );
+	    trcssampling_->limitTo( tkzs_.hsamp_ );
+	}
+	else
+	    trcssampling_ = new PosInfo::CubeData( tkzs_.hsamp_ );
+    }
 
-    trcssampling_->limitTo( tkzs_.hsamp_ );
     delete trcsiterator3d_;
     trcsiterator3d_ = new PosInfo::CubeDataIterator( *trcssampling_ );
     totalnr_ = trcssampling_->totalSize();
@@ -1406,8 +1418,8 @@ int Seis::SequentialReader::nextStep()
     if ( is2d_ ) refnrs_.append( refnrs );
     auto* task = new ArrayFiller( *databuf, dpzsamp_, samedatachar_,
 				  needresampling_, components_,
-				  compscalers_, outcomponents_,
-				  *dp_, is2d_, this );
+				  compscalers_, outcomponents_, *dp_, is2d_,
+				  this );
     task->enableWorkControl( true );
     task->setTrcScalers( trcscalers );
     nrdone_ += databuf->nrPositions();
