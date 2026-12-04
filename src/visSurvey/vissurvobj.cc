@@ -21,7 +21,7 @@ ________________________________________________________________________
 
 namespace visSurvey {
 
-mImplFactory( SurveyObject, SurveyObject::factory );
+mImplFactory1Param( SurveyObject, const char*, SurveyObject::factory );
 
 SurveyObject::SurveyObject()
 {
@@ -221,8 +221,11 @@ bool SurveyObject::usePar( const IOPar& par )
 	if ( !getChannels2RGBA() ||
 	     !tc2rgbatype.isEqual(getChannels2RGBA()->getClassName()) )
 	{
+	    const visBase::DataObject* dataobj =
+			dynamic_cast<const visBase::DataObject*>( this );
 	    mDynamicCastGet( visBase::TextureChannel2RGBA*, tc2rgba,
-		    visBase::DataManager::factory().create(tc2rgbatype) )
+		    visBase::DataManager::factory().create(tc2rgbatype,
+			dataobj ? dataobj->backendKey() : nullptr) )
 	    if ( tc2rgba )
 		setChannels2RGBA( tc2rgba );
 	}

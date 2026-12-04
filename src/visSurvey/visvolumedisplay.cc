@@ -94,15 +94,15 @@ VolumeDisplay::AttribData::~AttribData()
 
 // VolumeDisplay
 
-VolumeDisplay::VolumeDisplay()
-    : visBase::VisualObjectImpl(true)
+VolumeDisplay::VolumeDisplay( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, true )
     , csfromsession_(true)
     , boxMoving(this)
 {
     ref();
-    boxdragger_ = visBase::BoxDragger::create();
+    boxdragger_ = visBase::BoxDragger::create( backendKey() );
     texturecs_.hsamp_.setGeomID( Survey::default3DGeomID() );
-    addChild( boxdragger_->osgNode() );
+    addChild( boxdragger_ );
 
     boxdragger_->setBoxTransparency( mDefaultBoxTransparency );
     mAttachCB( boxdragger_->started, VolumeDisplay::draggerStartCB );
@@ -111,11 +111,11 @@ VolumeDisplay::VolumeDisplay()
 
     updateRanges( true, true );
 
-    scalarfield_ = visBase::VolumeRenderScalarField::create();
-    setChannels2RGBA( visBase::ColTabTextureChannel2RGBA::create().ptr() );
+    scalarfield_ = visBase::VolumeRenderScalarField::create( backendKey() );
+    setChannels2RGBA( visBase::ColTabTextureChannel2RGBA::create( backendKey() ).ptr() );
     addAttrib();
 
-    addChild( scalarfield_->osgNode() );
+    addChild( scalarfield_ );
 
     getMaterial()->setColor( OD::Color::White() );
     getMaterial()->setAmbience( 0.3 );
@@ -408,7 +408,7 @@ void VolumeDisplay::annotateNextUpdateStage( bool yn )
 
 VisID VolumeDisplay::addSlice( int dim )
 {
-    RefMan<visBase::OrthogonalSlice> slice = visBase::OrthogonalSlice::create();
+    RefMan<visBase::OrthogonalSlice> slice = visBase::OrthogonalSlice::create( backendKey() );
     slice->setMaterial( nullptr );
     slice->setDim( dim );
     mAttachCB( slice->motion, VolumeDisplay::sliceMoving );
@@ -419,7 +419,7 @@ VisID VolumeDisplay::addSlice( int dim )
 		    ? uiStrings::sCrossline()
 		    : uiStrings::sInline()) );
 
-    addChild( slice->osgNode() );
+    addChild( slice );
     const TrcKeyZSampling cs = getTrcKeyZSampling( false, 0 );
     const Interval<float> defintv(-0.5,0.5);
     slice->setSpaceLimits( defintv, defintv, defintv );
@@ -441,7 +441,7 @@ void VolumeDisplay::removeChild( const VisID& displayid )
 /*
     if ( volren_ && displayid==volren_->id() )
     {
-	VisualObjectImpl::removeChild( volren_->osgNode() );
+	VisualObjectImpl::removeChild( volren_ );
 	volren_ = nullptr;
 	return;
     }
@@ -451,7 +451,7 @@ void VolumeDisplay::removeChild( const VisID& displayid )
     {
 	if ( slices_[idx]->id()==displayid )
 	{
-	    VisualObjectImpl::removeChild( slices_[idx]->osgNode() );
+	    VisualObjectImpl::removeChild( slices_[idx] );
 	    mDetachCB( slices_[idx]->motion, VolumeDisplay::sliceMoving );
 	    slices_.removeSingle(idx,false);
 	    return;
@@ -462,7 +462,7 @@ void VolumeDisplay::removeChild( const VisID& displayid )
     {
 	if ( isosurfaces_[idx]->id()==displayid )
 	{
-	    VisualObjectImpl::removeChild( isosurfaces_[idx]->osgNode() );
+	    VisualObjectImpl::removeChild( isosurfaces_[idx] );
 	    isosurfaces_.removeSingle(idx,false);
 	    isosurfsettings_.removeSingle(idx,false);
 	    return;
@@ -478,7 +478,7 @@ void VolumeDisplay::showVolRen( bool yn )
     {
 	volren_ = visBase::VolrenDisplay::create();
 	volren_->setMaterial( nullptr );
-	addChild( volren_->osgNode() );
+	addChild( volren_ );
 	volren_->setName( sKeyVolRen() );
     }
 
@@ -504,7 +504,7 @@ float VolumeDisplay::defaultIsoValue() const
 
 VisID VolumeDisplay::addIsoSurface( TaskRunner* taskr, bool updateisosurface )
 {
-    RefMan<mVisMCSurf> isosurface = mVisMCSurf::create();
+    RefMan<mVisMCSurf> isosurface = mVisMCSurf::create( backendKey() );
     isosurface->setRightHandSystem( righthandsystem_ );
     RefMan<MarchingCubesSurface> surface = new MarchingCubesSurface();
     isosurface->setSurface( *surface, taskr );
@@ -519,7 +519,7 @@ VisID VolumeDisplay::addIsoSurface( TaskRunner* taskr, bool updateisosurface )
 	updateIsoSurface( isosurfaces_.size()-1, taskr );
 
     //add before the volume transform
-    addChild( isosurface->osgNode() );
+    addChild( isosurface );
     materialChange( nullptr ); //updates new surface's material
     return isosurface->id();
 }
@@ -1281,7 +1281,7 @@ bool VolumeDisplay::allowsPicks() const
 
 SurveyObject* VolumeDisplay::duplicate( TaskRunner* taskr ) const
 {
-    auto* vd = new VolumeDisplay;
+    auto* vd = new VolumeDisplay( backendKey() );
 
     TypeSet<VisID> children;
     vd->getChildren( children );
@@ -1485,12 +1485,12 @@ bool VolumeDisplay::usePar( const IOPar& par )
 	if ( !vr ) return -1;
 
 	{
-	    if ( childIndex(volren_->osgNode())!=-1 )
-		VisualObjectImpl::removeChild(volren_->osgNode());
+	    if ( childIndex( volren_ )!=-1 )
+		VisualObjectImpl::removeChild( volren_ );
 	}
 
 	volren_ = vr;
-	addChild( volren_->osgNode() );
+	addChild( volren_ );
 */
     }
 
@@ -1517,7 +1517,7 @@ bool VolumeDisplay::usePar( const IOPar& par )
 
 	mAttachCB( os->motion, VolumeDisplay::sliceMoving );
 	slices_ += os;
-	addChild( os->osgNode() );
+	addChild( os );
 	// set correct dimensions ...
 	if ( os->name() == StringView(sKeyInline()) )
 	    os->setDim( cInLine() );

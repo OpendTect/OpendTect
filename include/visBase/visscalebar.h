@@ -10,6 +10,7 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
+#include "position.h"
 #include "visobject.h"
 
 namespace Pick { class Location; }
@@ -29,7 +30,6 @@ namespace visBase
 mExpClass(visBase) ScaleBar : public visBase::VisualObjectImpl
 {
 public:
-    static RefMan<ScaleBar>	create();
 				mCreateDataObj(ScaleBar);
 
     void			setPick(const Pick::Location&);

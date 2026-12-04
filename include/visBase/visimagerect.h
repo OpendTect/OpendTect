@@ -26,7 +26,6 @@ namespace visBase
 mExpClass(visBase) ImageRect : public VisualObjectImpl
 {
 public:
-    static RefMan<ImageRect> create();
 			mCreateDataObj( ImageRect );
 
     void		setPick(const Pick::Location&);

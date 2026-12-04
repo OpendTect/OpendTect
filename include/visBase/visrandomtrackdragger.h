@@ -34,7 +34,6 @@ mExpClass(visBase) RandomTrackDragger : public VisualObjectImpl
     friend class PlaneDragCBHandler;
 
 public:
-    static RefMan<RandomTrackDragger> create();
 				mCreateDataObj(RandomTrackDragger);
 
     int				nrKnots() const;

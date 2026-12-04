@@ -272,12 +272,13 @@ bool HorizonPathIntersector::doFinish( bool success )
 
 // HorizonDisplay
 
-HorizonDisplay::HorizonDisplay()
-    : parrowrg_(-1,-1,-1)
+HorizonDisplay::HorizonDisplay( const char* backendkey )
+    : EMObjectDisplay( backendkey )
+    , parrowrg_(-1,-1,-1)
     , parcolrg_(-1,-1,-1)
 {
     ref();
-    translation_ = visBase::Transformation::create();
+    translation_ = visBase::Transformation::create( backendKey() );
     setGroupNode( translation_.ptr() );
 
     setLockable();
@@ -301,7 +302,7 @@ HorizonDisplay::HorizonDisplay()
 
     material_->setAmbience( 0.8 );
 
-    RefMan<visBase::Material> linemat = visBase::Material::create();
+    RefMan<visBase::Material> linemat = visBase::Material::create( backendKey() );
     linemat->setFrom( *material_.ptr() );
     linemat->setColor( nontexturecol_ );
     linemat->setDiffIntensity( 1 );
@@ -484,7 +485,7 @@ EM::PosID HorizonDisplay::findClosestNode( const Coord3& pickedpos ) const
 void HorizonDisplay::removeEMStuff()
 {
     for ( auto* section : sections_ )
-	removeChild( section->osgNode() );
+	removeChild( section );
 
     sections_.erase();
     sids_.erase();
@@ -1261,7 +1262,7 @@ void HorizonDisplay::removeSectionDisplay( const EM::SectionID& sid )
     if ( idx<0 )
 	return;
 
-    removeChild( sections_[idx]->osgNode() );
+    removeChild( sections_[idx] );
     sections_.removeSingle( idx );
     secnames_.removeSingle( idx );
     sids_.removeSingle( idx );
@@ -1275,7 +1276,7 @@ bool HorizonDisplay::addSection( const EM::SectionID& sid, TaskRunner* trans )
 	return false;
 
     setZDomain( horizon->zDomain() );
-    RefMan<visBase::HorizonSection> surf = visBase::HorizonSection::create();
+    RefMan<visBase::HorizonSection> surf = visBase::HorizonSection::create( backendKey() );
     surf->setDisplayTransformation( transformation_.ptr() );
     ZAxisTransform* zatf = isAlreadyTransformed() ? nullptr
 						  : zaxistransform_.ptr();
@@ -1325,7 +1326,7 @@ bool HorizonDisplay::addSection( const EM::SectionID& sid, TaskRunner* trans )
 	surf->getChannels()->enableTextureInterpolation( enabletextureinterp_ );
     }
 
-    addChild( surf->osgNode() );
+    addChild( surf );
 
     surf->turnOn( !displayedOnlyAtSections() );
 
@@ -1917,13 +1918,13 @@ HorizonDisplay::IntersectionData*
     IntersectionData* data = nullptr;
     if ( pool.isEmpty() )
     {
-	data = new IntersectionData( *lineStyle() );
+	data = new IntersectionData( backendKey(), *lineStyle() );
 	data->setDisplayTransformation( transformation_.ptr() );
 	if ( intersectionlinematerial_ )
 	    data->setMaterial( intersectionlinematerial_.ptr() );
 
-	addChild( data->line_->osgNode() );
-	addChild( data->markerset_->osgNode() );
+	addChild( data->line_ );
+	addChild( data->markerset_ );
     }
     else
     {
@@ -1997,8 +1998,8 @@ void HorizonDisplay::updateIntersectionLines(
 	{
 	    if ( intersectiondata_[idx]->objid_ == whichobj )
 	    {
-		removeChild( intersectiondata_[idx]->line_->osgNode() );
-		removeChild( intersectiondata_[idx]->markerset_->osgNode() );
+		removeChild( intersectiondata_[idx]->line_ );
+		removeChild( intersectiondata_[idx]->markerset_ );
 		intersectiondata_.removeSingle(idx);
 		break;
 	    }
@@ -2068,8 +2069,8 @@ void HorizonDisplay::updateIntersectionLines(
     //These lines were not used, hence remove from scene.
     for ( auto* line : lines )
     {
-	removeChild( line->line_->osgNode() );
-	removeChild( line->markerset_->osgNode() );
+	removeChild( line->line_ );
+	removeChild( line->markerset_ );
     }
 }
 
@@ -2087,8 +2088,8 @@ void HorizonDisplay::setLineStyle( const OD::LineStyle& lst )
 	    intersectiondata_[idx]->setLineStyle( lst );
 	if ( old )
 	{
-	    removeChild( old->osgNode() );
-	    addChild( intersectiondata_[idx]->line_->osgNode());
+	    removeChild( old );
+	    addChild( intersectiondata_[idx]->line_ );
 	}
     }
 
@@ -2181,8 +2182,8 @@ void HorizonDisplay::updateSectionSeeds(
 
     if ( !sectionlockedpts_ )
     {
-	sectionlockedpts_ = visBase::PointSet::create();
-	addChild( sectionlockedpts_->osgNode() );
+	sectionlockedpts_ = visBase::PointSet::create( backendKey() );
+	addChild( sectionlockedpts_ );
 	sectionlockedpts_->setDisplayTransformation( transformation_.ptr() );
     }
     else
@@ -2231,11 +2232,11 @@ void HorizonDisplay::selectParent( const TrcKey& tk )
 
     if ( !parentline_ )
     {
-	parentline_ = visBase::PolyLine3D::create();
-	RefMan<visBase::Material> newmat = visBase::Material::create();
+	parentline_ = visBase::PolyLine3D::create( backendKey() );
+	RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
 	parentline_->setMaterial( newmat.ptr() );
 	parentline_->getMaterial()->setColor( hor3d->getParentColor() );
-	addChild( parentline_->osgNode() );
+	addChild( parentline_ );
 	parentline_->setDisplayTransformation( transformation_.ptr() );
     }
     else
@@ -2273,10 +2274,10 @@ void HorizonDisplay::initSelectionDisplay( bool erase )
     mDynamicCastGet(const EM::Horizon3D*,hor3d,emobject_.ptr())
     if ( !selections_ )
     {
-	selections_ = visBase::PointSet::create();
+	selections_ = visBase::PointSet::create( backendKey() );
 	if ( hor3d && selections_->getMaterial() )
 	    selections_->getMaterial()->setColor( hor3d->getSelectionColor() );
-	addChild( selections_->osgNode() );
+	addChild( selections_ );
 	selections_->setDisplayTransformation( transformation_.ptr() );
     }
     else if ( erase )
@@ -2374,8 +2375,8 @@ void HorizonDisplay::calculateLockedPoints()
 
     if ( !lockedpts_ )
     {
-	lockedpts_ = visBase::PointSet::create();
-	addChild( lockedpts_->osgNode() );
+	lockedpts_ = visBase::PointSet::create( backendKey() );
+	addChild( lockedpts_ );
 	lockedpts_->setDisplayTransformation( transformation_.ptr() );
     }
     else
@@ -2645,11 +2646,12 @@ void HorizonDisplay::setPixelDensity( float dpi )
 }
 
 
-HorizonDisplay::IntersectionData::IntersectionData( const OD::LineStyle& lst )
+HorizonDisplay::IntersectionData::IntersectionData( const char* backendkey,
+						    const OD::LineStyle& lst )
     : line_( lst.type_==OD::LineStyle::Solid
-	? (visBase::VertexShape*) visBase::PolyLine3D::create().ptr()
-	: (visBase::VertexShape*) visBase::PolyLine::create().ptr() )
-    , markerset_( visBase::MarkerSet::create() )
+	? (visBase::VertexShape*) visBase::PolyLine3D::create( backendkey ).ptr()
+	: (visBase::VertexShape*) visBase::PolyLine::create( backendkey ).ptr() )
+    , markerset_( visBase::MarkerSet::create( backendkey ) )
 {
 
     line_->setPrimitiveType( Geometry::PrimitiveSet::LineStrips );
@@ -2769,8 +2771,10 @@ HorizonDisplay::IntersectionData::setLineStyle( const OD::LineStyle& lst )
 	{
 	    RefMan<visBase::VertexShape> newline =
 		lst.type_==OD::LineStyle::Solid ?
-		    (visBase::VertexShape*) visBase::PolyLine3D::create().ptr()
-		  : (visBase::VertexShape*) visBase::PolyLine::create().ptr();
+		    (visBase::VertexShape*) visBase::PolyLine3D::create(
+						line_->backendKey() ).ptr()
+		  : (visBase::VertexShape*) visBase::PolyLine::create(
+						line_->backendKey() ).ptr();
 	    newline->setRightHandSystem( line_->isRightHandSystem() );
 	    newline->setDisplayTransformation(
 					line_->getDisplayTransformation());

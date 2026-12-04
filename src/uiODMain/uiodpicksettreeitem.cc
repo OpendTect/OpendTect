@@ -344,7 +344,7 @@ bool uiODPickSetTreeItem::init()
 {
     if ( !displayid_.isValid() )
     {
-	RefMan<visSurvey::PickSetDisplay> psd = new visSurvey::PickSetDisplay;
+	RefMan<visSurvey::PickSetDisplay> psd = new visSurvey::PickSetDisplay( visserv_->sceneBackendKey(sceneID()) );
 	displayid_ = psd->id();
 	if ( set_->disp3d().size()>100)
 	    set_->disp3d().markerstyle_.size_ = 3;
@@ -496,7 +496,7 @@ void uiODPickSetTreeItem::handleMenuCB( CallBacker* cb )
 	emps->setChangedFlag();
 
 	RefMan<visSurvey::RandomPosBodyDisplay> npsd =
-					    new visSurvey::RandomPosBodyDisplay;
+					    new visSurvey::RandomPosBodyDisplay( visserv_->sceneBackendKey(sceneID()) );
 	npsd->setSelectable( false );
 	npsd->setEMID( emps->id() );
 	npsd->setDisplayTransformation(
@@ -891,7 +891,7 @@ bool uiODPolygonTreeItem::init()
 {
     if ( !displayid_.isValid() )
     {
-	RefMan<visSurvey::PickSetDisplay> psd = new visSurvey::PickSetDisplay;
+	RefMan<visSurvey::PickSetDisplay> psd = new visSurvey::PickSetDisplay( visserv_->sceneBackendKey(sceneID()) );
 	displayid_ = psd->id();
 	if ( set_->disp3d().size()>100)
 	    set_->disp3d().markerstyle_.size_ = 3;

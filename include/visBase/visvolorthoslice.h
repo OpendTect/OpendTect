@@ -26,7 +26,6 @@ Slice that cuts orthogonal through a VolumeData.
 mExpClass(visBase) OrthogonalSlice : public visBase::VisualObjectImpl
 {
 public:
-    static RefMan<OrthogonalSlice> create();
 				mCreateDataObj(OrthogonalSlice);
 
     void			setVolumeDataSize(int xsz,int ysz,int zsz);

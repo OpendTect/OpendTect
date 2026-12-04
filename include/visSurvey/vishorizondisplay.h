@@ -39,10 +39,9 @@ mExpClass(visSurvey) HorizonDisplay : public EMObjectDisplay
     friend class HorizonPathIntersector;
     struct IntersectionData;
 public:
-				HorizonDisplay();
+				explicit HorizonDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, HorizonDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, HorizonDisplay, const char*,
 				    "HorizonDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 
@@ -285,7 +284,8 @@ private:
 
     struct IntersectionData
     {
-				IntersectionData(const OD::LineStyle&);
+				IntersectionData(const char* backendkey,
+						 const OD::LineStyle&);
 				~IntersectionData();
 
 	void			addLine(const TypeSet<Coord3>&);

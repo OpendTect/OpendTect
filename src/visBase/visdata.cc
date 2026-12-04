@@ -9,17 +9,9 @@ ________________________________________________________________________
 
 #include "visdata.h"
 
-#include "filepath.h"
-#include "keystrs.h"
 #include "thread.h"
 #include "visdataman.h"
-#include "vismaterial.h"
 #include "visselman.h"
-
-#include <osg/Switch>
-#include <osg/ValueObject>
-#include <osgDB/WriteFile>
-#include <osgViewer/CompositeViewer>
 
 #if __win__
 static float mDefaultPixelDensity = 96.f;
@@ -27,30 +19,24 @@ static float mDefaultPixelDensity = 96.f;
 static float mDefaultPixelDensity = 72.f;
 #endif
 
-namespace visBase
-{
-
-const void* DataObject::visualizationthread_ = nullptr;
-osgViewer::CompositeViewer* DataObject::commonviewer_ = nullptr;
+const void* visBase::DataObject::visualizationthread_ = nullptr;
 
 
-void DataObject::enableTraversal( unsigned int tt, bool yn )
+void visBase::DataObject::enableTraversal( unsigned int tt, bool yn )
 {
     enabledmask_ = yn
 	? (enabledmask_ | tt )
 	: (enabledmask_ & ~tt );
-
-    updateNodemask();
 }
 
 
-bool DataObject::isTraversalEnabled( unsigned int tt ) const
+bool visBase::DataObject::isTraversalEnabled( unsigned int tt ) const
 {
     return enabledmask_ & tt;
 }
 
 
-const StringBase& DataObject::name() const
+const StringBase& visBase::DataObject::name() const
 {
     mDeclStaticString( ret );
     ret = getName();
@@ -58,39 +44,35 @@ const StringBase& DataObject::name() const
 }
 
 
-BufferString DataObject::getName() const
+BufferString visBase::DataObject::getName() const
 {
     return uiname_.isEmpty() ? NamedCallBacker::getName()
 			     : BufferString( uiname_.getFullString() );
 }
 
 
-uiString DataObject::uiName() const
+uiString visBase::DataObject::uiName() const
 {
     return uiname_.isEmpty() ? toUiString( NamedCallBacker::getName() )
 			     : uiname_;
 }
 
 
-void DataObject::setUiName( const uiString& uinm )
+void visBase::DataObject::setUiName( const uiString& uinm )
 {
     NamedCallBacker::setName( BufferString::empty() );
     uiname_ = uinm;
-    if ( osgnode_ )
-        osgnode_->setName( toString(uiname_) );
 }
 
 
-void DataObject::setName( const char* nm )
+void visBase::DataObject::setName( const char* nm )
 {
     uiname_.setEmpty();
     NamedCallBacker::setName( nm );
-    if ( osgnode_ )
-        osgnode_->setName( nm );
 }
 
 
-DataObject::DataObject()
+visBase::DataObject::DataObject( const char* )
     : enabledmask_(cAllTraversalMask())
 {
     ref();
@@ -99,101 +81,40 @@ DataObject::DataObject()
 }
 
 
-DataObject::~DataObject()
+visBase::DataObject::~DataObject()
 {
     DM().removeObject( this );
-    osg::ref_ptr<osg::StateSet> stateset = getStateSet();
-    for ( auto* nodestate : nodestates_ )
-	nodestate->detachStateSet( stateset );
-
-    stateset = nullptr;
-    unRefOsgPtr( osgnode_ );
-    unRefOsgPtr( osgoffswitch_ );
 }
 
 
-void DataObject::doAddNodeState( NodeState* ns )
+float visBase::DataObject::getDefaultPixelDensity()
 {
-    nodestates_ += ns;
-    osg::ref_ptr<osg::StateSet> stateset = getStateSet();
-    if ( !stateset )
-    {
-	pErrMsg("Setting nodestate on class without stateset.");
-	return;
-    }
-
-    ns->attachStateSet( stateset );
+    return mDefaultPixelDensity;
 }
 
 
-NodeState* DataObject::removeNodeState( NodeState* ns )
+void visBase::DataObject::setDefaultPixelDensity( float dpi )
 {
-    const int idx = nodestates_.indexOf( ns );
-    if ( nodestates_.validIdx(idx) )
-    {
-	ns->detachStateSet( getStateSet() );
-	nodestates_ -= ns;
-    }
-
-    return ns;
+    mDefaultPixelDensity = dpi;
 }
 
 
-void DataObject::setPixelDensity( float dpi )
+float visBase::DataObject::getPixelDensity() const
 {
-    for ( int idx=0; idx<nodestates_.size(); idx++ )
-	nodestates_[idx]->setPixelDensity( dpi );
+    return getDefaultPixelDensity();
 }
 
 
-float DataObject::getDefaultPixelDensity()
-{ return mDefaultPixelDensity; }
-
-void DataObject::setDefaultPixelDensity( float dpi )
-{ mDefaultPixelDensity = dpi; }
-
-
-float DataObject::getPixelDensity() const
-{ return getDefaultPixelDensity(); }
-
-
-NodeState* DataObject::getNodeState( int idx )
-{
-    return nodestates_.validIdx( idx ) ? nodestates_[idx] : nullptr;
-}
-
-
-osg::StateSet* DataObject::getStateSet()
-{
-    return osgnode_ ? osgnode_->getOrCreateStateSet() : nullptr;
-}
-
-
-void DataObject::setID( const VisID& newid )
+void visBase::DataObject::setID( const VisID& newid )
 {
     if ( id_.isValid() && id_!=newid )
 	DM().updateID( id_, newid );
 
     id_ = newid;
-    updateOsgNodeData();
-}
-
-std::string idstr( sKey::ID() );
-
-VisID DataObject::getID( const osg::Node* node )
-{
-    if ( node )
-    {
-	int objid;
-	if ( node->getUserValue(idstr,objid) && objid>=0 )
-	    return VisID(objid);
-    }
-
-    return VisID::udf();
 }
 
 
-bool DataObject::turnOn( bool yn )
+bool visBase::DataObject::turnOn( bool yn )
 {
     const bool wason = ison_;
 
@@ -201,56 +122,13 @@ bool DataObject::turnOn( bool yn )
 	return wason;
 
     ison_ = yn;
-
-    if ( !osgoffswitch_ )
-    {
-	osgoffswitch_ = new osg::Switch;
-	refOsgPtr( osgoffswitch_ );
-	osgoffswitch_->setAllChildrenOff();
-    }
-
-    if ( ison_ )
-    {
-	osgoffswitch_->removeChildren( 0, osgoffswitch_->getNumChildren() );
-
-	osg::Node::ParentList parents = osgoffswitch_->getParents();
-	for ( unsigned int idx=0; idx<parents.size(); idx++ )
-	{
-	    if ( osgnode_ )
-		parents[idx]->replaceChild( osgoffswitch_, osgnode_ );
-	    else
-		parents[idx]->removeChild( osgoffswitch_ );
-	}
-    }
-    else if ( osgnode_ )
-    {
-	osg::Node::ParentList parents = osgnode_->getParents();
-	for ( unsigned int idx=0; idx<parents.size(); idx++ )
-	    parents[idx]->replaceChild( osgnode_, osgoffswitch_ );
-
-	osgoffswitch_->addChild( osgnode_ );
-
-    }
-
+    updateOffSwitch();
     requestSingleRedraw();
     return wason;
 }
 
 
-void DataObject::updateNodemask()
-{
-    if ( osgnode_ )
-	osgnode_->setNodeMask( enabledmask_ );
-}
-
-
-bool DataObject::isOn() const
-{
-    return ison_;
-}
-
-
-void DataObject::setPickable( bool actively, bool passively )
+void visBase::DataObject::setPickable( bool actively, bool passively )
 {
     enableTraversal( cDraggerIntersecTraversalMask(), actively );
     enableTraversal( cActiveIntersecTraversalMask(), actively );
@@ -258,89 +136,45 @@ void DataObject::setPickable( bool actively, bool passively )
 }
 
 
-bool DataObject::isPickable( bool actively ) const
+bool visBase::DataObject::isPickable( bool actively ) const
 {
     return actively ? isTraversalEnabled( cActiveIntersecTraversalMask() )
 		    : isTraversalEnabled( cPassiveIntersecTraversalMask() );
 }
 
 
-osg::Node* DataObject::osgNode( bool skipswitch )
+void visBase::DataObject::select() const
 {
-    return ison_ || skipswitch ? osgnode_ : osgoffswitch_;
+    DM().selMan().select( id() );
 }
 
 
-const osg::Node* DataObject::osgNode( bool skipswitch ) const
+void visBase::DataObject::deSelect() const
 {
-    return const_cast<DataObject*>(this)->osgNode( skipswitch );
+    DM().selMan().deSelect( id() );
 }
 
 
-void DataObject::setOsgNodeInternal( osg::Node* osgnode )
+void visBase::DataObject::updateSel() const
 {
-    //Do this reverse order as osgnode may be a child of osgnode_
-    refOsgPtr( osgnode );
-    unRefOsgPtr( osgnode_ );
-    osgnode_ = osgnode;
-    updateOsgNodeData();
-
-    if ( osgoffswitch_ )
-    {
-	osgoffswitch_->removeChildren( 0, osgoffswitch_->getNumChildren() );
-	if ( !ison_ && osgnode_ )
-	    osgoffswitch_->addChild( osgnode_ );
-    }
+    DM().selMan().updateSel( id() );
 }
 
 
-void DataObject::updateOsgNodeData()
+bool visBase::DataObject::isSelected() const
 {
-    if ( osgnode_ )
-    {
-	osgnode_->setName( name_ );
-	osgnode_->setUserValue( idstr, id().asInt() );
-    }
-
-    updateNodemask();
+    return selectable() && DM().selMan().selected().isPresent( id());
 }
 
 
-void DataObject::select() const
-{ DM().selMan().select( id() ); }
-
-
-void DataObject::deSelect() const
-{ DM().selMan().deSelect( id() ); }
-
-
-void DataObject::updateSel() const
-{ DM().selMan().updateSel( id() ); }
-
-
-bool DataObject::isSelected() const
-{ return selectable() && DM().selMan().selected().isPresent( id()); }
-
-
-void DataObject::setDisplayTransformation( const mVisTrans* trans )
+void visBase::DataObject::setDisplayTransformation( const mVisTrans* trans )
 {
     if ( trans!=getDisplayTransformation() )
 	{ pErrMsg("Not implemented"); }
 }
 
 
-bool DataObject::serialize( const char* filename, bool binary )
-{
-    if ( !osgNode() )
-	return true;
-
-    FilePath fp( filename );
-    fp.setExtension( ".osg", true );
-    return osgDB::writeNodeFile( *osgNode(), std::string(fp.fullPath()) );
-}
-
-
-bool DataObject::isVisualizationThread()
+bool visBase::DataObject::isVisualizationThread()
 {
     if ( !visualizationthread_ )
     {
@@ -352,7 +186,7 @@ bool DataObject::isVisualizationThread()
 }
 
 
-void DataObject::setVisualizationThread(const void* thread)
+void visBase::DataObject::setVisualizationThread(const void* thread)
 {
     if ( visualizationthread_ )
     {
@@ -362,25 +196,3 @@ void DataObject::setVisualizationThread(const void* thread)
 
     visualizationthread_ = thread;
 }
-
-
-
-void DataObject::setCommonViewer( osgViewer::CompositeViewer* nv )
-{
-    commonviewer_ = nv;
-}
-
-
-osgViewer::CompositeViewer* DataObject::getCommonViewer()
-{
-    return commonviewer_;
-}
-
-
-void DataObject::requestSingleRedraw()
-{
-    if ( commonviewer_ && commonviewer_->getNumViews() )
-        commonviewer_->getView(0)->requestRedraw();
-}
-
-} // namespace visBase

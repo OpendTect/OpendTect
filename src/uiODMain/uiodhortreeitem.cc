@@ -425,7 +425,7 @@ bool uiODHorizonTreeItem::init()
 	if ( !rgba )
 	{
 	    RefMan<visBase::RGBATextureChannel2RGBA> txt2rgba =
-				visBase::RGBATextureChannel2RGBA::create();
+				visBase::RGBATextureChannel2RGBA::create( visserv_->sceneBackendKey(sceneID()) );
 	    if ( !hd->setChannels2RGBA(txt2rgba.ptr()) )
 		return false;
 

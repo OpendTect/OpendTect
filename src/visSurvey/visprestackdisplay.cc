@@ -36,8 +36,8 @@ static const char* sKeyTraceNr()	{ return "TraceNr"; }
 namespace visSurvey
 {
 
-PreStackDisplay::PreStackDisplay()
-    : visBase::VisualObjectImpl(true)
+PreStackDisplay::PreStackDisplay( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, true )
     , draggermoving(this)
     , width_(mDefaultWidth)
     , offsetrange_(0,mDefaultWidth)
@@ -45,8 +45,8 @@ PreStackDisplay::PreStackDisplay()
     , movefinished_(this)
 {
     ref();
-    planedragger_ = visBase::DepthTabPlaneDragger::create();
-    flatviewer_ = visBase::FlatViewer::create();
+    planedragger_ = visBase::DepthTabPlaneDragger::create( backendKey() );
+    flatviewer_ = visBase::FlatViewer::create( backendKey() );
     setMaterial( nullptr );
 
     flatviewer_->enableTraversal( visBase::cDraggerIntersecTraversalMask(),
@@ -57,12 +57,12 @@ PreStackDisplay::PreStackDisplay()
     flatviewer_->getMaterial()->setAmbience( 0.8 );
     flatviewer_->appearance().ddpars_.vd_.mappersetup_.symmidval_ = 0;
     mAttachCB( flatviewer_->dataChanged, PreStackDisplay::dataChangedCB );
-    addChild( flatviewer_->osgNode() );
+    addChild( flatviewer_ );
 
     planedragger_->removeScaleTabs();
     mAttachCB( planedragger_->motion, PreStackDisplay::draggerMotion );
     mAttachCB( planedragger_->finished, PreStackDisplay::finishedCB );
-    addChild( planedragger_->osgNode() );
+    addChild( planedragger_ );
     unRefNoDelete();
 }
 

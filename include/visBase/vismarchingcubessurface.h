@@ -28,7 +28,6 @@ class GeomIndexedShape;
 mExpClass(visBase) MarchingCubesSurface : public VisualObjectImpl
 {
 public:
-    static RefMan<MarchingCubesSurface> create();
 				mCreateDataObj(MarchingCubesSurface);
 
     bool				setSurface(::MarchingCubesSurface&,

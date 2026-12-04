@@ -11,12 +11,8 @@ ________________________________________________________________________
 #include "visbasemod.h"
 
 #include "color.h"
-#include "sets.h"
+#include "factory.h"
 #include "visdatagroup.h"
-
-/*!\brief Open Scene Graph*/
-
-namespace osg { class Group; }
 
 namespace visBase
 {
@@ -32,11 +28,11 @@ namespace visBase
     be common for the whole scene.
 */
 
-mExpClass(visBase) Scene : public DataObjectGroup
+mExpClass(visBase) Scene : public virtual DataObjectGroup
 {
 public:
-    static RefMan<Scene> create();
 			mCreateDataObj(Scene);
+			mDefineFactoryInClass(Scene,factory);
 
     void		addObject(DataObject*) override;
 
@@ -80,11 +76,10 @@ public:
     static const char*	sKeyLight()	{ return "Light"; }
 
 protected:
-			Scene( bool /*internal*/ )
-			    : Scene()		{}
 			~Scene();
 
     RefMan<EventCatcher> events_;
+    RefMan<PolygonOffset> polygonoffset_;
 
     virtual void	runUpdateQueueCB(CallBacker*);
 
@@ -98,11 +93,9 @@ private:
 
     void		mousePickCB(CallBacker*);
 
-    RefMan<PolygonOffset> polygonoffset_;
     RefMan<Light>	light_;
 
     bool		blockmousesel_ = false;
-    osg::Group*		osgsceneroot_ = nullptr;
 
     RefMan<Camera>	camera_;
 };

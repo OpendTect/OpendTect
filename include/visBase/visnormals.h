@@ -28,7 +28,6 @@ namespace visBase
 mExpClass(visBase) Normals : public DataObject
 {
 public:
-    static RefMan<Normals> create();
 			mCreateDataObj(Normals);
 
     void		inverse();

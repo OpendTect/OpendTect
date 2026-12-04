@@ -41,10 +41,9 @@ mExpClass(visSurvey) FaultStickSetDisplay : public visBase::VisualObjectImpl
 					  , public StickSetDisplay
 { mODTextTranslationClass(FaultStickSetDisplay);
 public:
-				FaultStickSetDisplay();
+				explicit FaultStickSetDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, FaultStickSetDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, FaultStickSetDisplay, const char*,
 				    "FaultStickSetDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

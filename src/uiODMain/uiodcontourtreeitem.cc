@@ -454,7 +454,7 @@ bool uiContourTreeItemContourGenerator::doFinish( bool success )
     if ( !success )
 	return false;
 
-    labels_ = visBase::Text2::create();
+    labels_ = visBase::Text2::create( uicitem_->applMgr()->visServer()->sceneBackendKey(uicitem_->sceneID()) );
     labels_->setDisplayTransformation( displaytrans_.ptr() );
     labels_->setPickable( false, false );
 
@@ -1338,7 +1338,7 @@ bool uiContourTreeItem::createPolyLines()
 	return true;
     }
 
-    lines_ = visBase::PolyLine::create();
+    lines_ = visBase::PolyLine::create( applMgr()->visServer()->sceneBackendKey(sceneID()) );
     if ( !lines_ )
 	return false;
 
@@ -1347,13 +1347,13 @@ bool uiContourTreeItem::createPolyLines()
 
     if ( !drawstyle_ )
     {
-	drawstyle_ = visBase::DrawStyle::create();
+	drawstyle_ = visBase::DrawStyle::create( applMgr()->visServer()->sceneBackendKey(sceneID()) );
 	lines_->addNodeState( drawstyle_.ptr() );
     }
 
     if ( !material_ )
     {
-	material_ = visBase::Material::create();
+	material_ = visBase::Material::create( applMgr()->visServer()->sceneBackendKey(sceneID()) );
 	material_->setColor( color_ );
 	lines_->setMaterial( material_.ptr() );
     }

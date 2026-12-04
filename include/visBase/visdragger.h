@@ -47,7 +47,7 @@ public:
 					       const Interval<float>& z);
 
 protected:
-				DraggerBase();
+				explicit DraggerBase(const char* backendkey);
 				~DraggerBase();
 
     friend class DraggerCallbackHandler;
@@ -76,7 +76,6 @@ public:
 mExpClass(visBase) Dragger : public DraggerBase
 {
 public:
-    static RefMan<Dragger>	create();
 				mCreateDataObj(Dragger);
 
     enum Type			{ Translate1D, Translate2D, Translate3D,

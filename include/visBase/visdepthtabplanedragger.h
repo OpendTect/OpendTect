@@ -33,7 +33,6 @@ mExpClass(visBase) DepthTabPlaneDragger : public VisualObjectImpl
     friend class PlaneDraggerCallbackHandler;
 
 public:
-    static RefMan<DepthTabPlaneDragger> create();
 				mCreateDataObj(DepthTabPlaneDragger);
 
     void			removeScaleTabs();

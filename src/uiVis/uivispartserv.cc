@@ -16,12 +16,10 @@ ________________________________________________________________________
 #include "flatview.h"
 #include "ioman.h"
 #include "iopar.h"
-#include "moddepmgr.h"
 #include "mousecursor.h"
 #include "mouseevent.h"
 #include "od_helpids.h"
 #include "oddirs.h"
-#include "plugins.h"
 #include "seisdatapack.h"
 #include "separstr.h"
 #include "survinfo.h"
@@ -46,6 +44,8 @@ ________________________________________________________________________
 #include "uivisslicepos3d.h"
 #include "uiviszstretchdlg.h"
 
+#include "uivisbackend.h"
+#include "visbackend.h"
 #include "visdataman.h"
 #include "visevent.h"
 #include "vishorizondisplay.h"
@@ -95,21 +95,9 @@ static const int cPropertiesIdx = 600;
 static const int cResolutionIdx = 500;
 
 
-static const SharedLibAccess* vsgLibAccess()
-{
-    OD::ModDeps().ensureLoaded( "uiVSG" );
-    return OD::ModDeps().shLibAccess( "uiVSG" );
-}
-
-
 bool isVSGAvailable()
 {
-#ifdef HAS_VSG
-    return true;
-#else
-    return false;
-#endif
-
+    return uiVisBase::hasViewer( visBase::sKeyVSGBackend() );
 }
 
 
@@ -259,41 +247,27 @@ Pos::GeomID uiVisPartServer::getGeomID( const VisID& id ) const
 }
 
 
-typedef visSurvey::Scene* (*VSGSceneCreator)();
-typedef ui3DViewerBase* (*VSGViewerCreator)( uiParent*,const char* );
-
-void* uiVisPartServer::getVSGFunction( const char* fnnm ) const
+SceneID uiVisPartServer::addScene( const char* backendkey,
+				   visSurvey::Scene* newscene )
 {
-    if ( !isVSGAvailable() )
-    {
-	uiMSG().error( tr("The VSG viewer module is not loaded") );
-	return nullptr;
-    }
-
-    const SharedLibAccess* sla = vsgLibAccess();
-    void* funcptr = sla ? sla->getFunction(fnnm) : nullptr;
-
-    if ( !funcptr )
-	uiMSG().error( tr("Cannot find %1 in the VSG module").arg(fnnm) );
-
-    return funcptr;
-}
-
-
-SceneID uiVisPartServer::addScene( bool isvsg, visSurvey::Scene* newscene )
-{
+    const char* key = visBase::backendKeyOrDefault( backendkey );
     RefMan<visSurvey::Scene> scene = newscene;
-    if ( !newscene && isvsg )
+    if ( !newscene )
     {
-	void* funcptr = getVSGFunction( "createVSGScene" );
-	if ( !funcptr )
+	if ( !visBase::hasBackend(key) )
+	{
+	    uiMSG().error( tr("Cannot create a %1 scene").arg(key) );
 	    return SceneID::udf();
+	}
 
-	VSGSceneCreator creator = rCast( VSGSceneCreator, funcptr );
-	scene = creator();
+	scene = visSurvey::Scene::create( key );
     }
-    else if ( !newscene )
-	scene = visSurvey::Scene::create();
+
+    if ( !scene && !newscene )
+    {
+	uiMSG().error( tr("Cannot create a %1 scene").arg(key) );
+	return SceneID::udf();
+    }
 
     if ( !scene )
 	return SceneID::udf();
@@ -310,22 +284,6 @@ SceneID uiVisPartServer::addScene( bool isvsg, visSurvey::Scene* newscene )
     scene = nullptr;
     nrscenesChange.trigger();
     return sceneid;
-}
-
-
-ui3DViewerBase* uiVisPartServer::createVSGViewer( uiParent* parent,
-						  const uiString& nm )
-{
-    void* funcptr = getVSGFunction( "createVSGViewer" );
-    if ( !funcptr )
-	return nullptr;
-
-    BufferString title;
-    if ( nm.isSet() )
-	title = nm.getFullString();
-
-    VSGViewerCreator creator = rCast( VSGViewerCreator, funcptr );
-    return creator( parent, title.buf() );
 }
 
 
@@ -1687,11 +1645,20 @@ bool uiVisPartServer::usePar( const IOPar& par )
 	if ( visBase::DM().getObject(scenevisid) )
 	    continue;
 
-	RefMan<visSurvey::Scene> newscene = visSurvey::Scene::create();
-	newscene->setID( VisID( sceneid.asInt() ) );
-	addScene( false, newscene.ptr() );
-
 	PtrMan<IOPar> scenepar = par.subselect( key.buf() );
+	BufferString backendkey;
+	if ( scenepar )
+	    scenepar->get( "Backend", backendkey );
+
+	RefMan<visSurvey::Scene> newscene = visSurvey::Scene::create(
+				backendkey.isEmpty() ? nullptr : backendkey.buf() );
+	if ( !newscene )
+	    continue;
+
+	newscene->setID( VisID( sceneid.asInt() ) );
+	addScene( backendkey.isEmpty() ? nullptr : backendkey.buf(),
+		  newscene.ptr() );
+
 	if ( !scenepar )
 	    continue;
 
@@ -1942,6 +1909,13 @@ const visSurvey::Scene* uiVisPartServer::getScene( const SceneID& sceneid) const
 }
 
 
+const char* uiVisPartServer::sceneBackendKey( const SceneID& sceneid ) const
+{
+    const visSurvey::Scene* scene = getScene( sceneid );
+    return scene ? scene->backendKey() : visBase::defaultBackendKey();
+}
+
+
 void uiVisPartServer::removeObject( const VisID& id, const SceneID& sceneid )
 {
     RefMan<visSurvey::Scene> scene = getScene( sceneid );
@@ -2139,9 +2113,12 @@ bool uiVisPartServer::writeSceneToFile( const SceneID& sceneid,
     if ( !scene )
 	return false;
 
+    const BufferString ext = scene->serializeExtension();
+    BufferString filter( "*." );
+    filter.add( ext );
     uiFileDialog filedlg( appserv().parent(), false, GetPersonalDir(),
-			"*.osg", dlgtitle );
-    filedlg.setDefaultExtension( "osg" );
+			  filter, dlgtitle );
+    filedlg.setDefaultExtension( ext );
 
     if ( filedlg.go() != uiDialog::Accepted )
 	return false;
@@ -2692,7 +2669,7 @@ void uiVisPartServer::displaySceneColorbar( bool yn )
 {
     for ( auto* scene : scenes_ )
     {
-	visBase::SceneColTab* scenecoltab = scene->getSceneColTab();
+	visBase::SceneColTabBase* scenecoltab = scene->getSceneColTab();
 	if ( scenecoltab )
 	{
 	    scenecoltab->setLegendColor( scene->getAnnotColor() );
@@ -2706,7 +2683,7 @@ bool uiVisPartServer::sceneColorbarDisplayed()
 {
     if ( !scenes_.isEmpty() )
     {
-	visBase::SceneColTab* scenecoltab = scenes_[0]->getSceneColTab();
+	visBase::SceneColTabBase* scenecoltab = scenes_[0]->getSceneColTab();
 	return scenecoltab ? scenecoltab->isOn() : false;
     }
 
@@ -2717,7 +2694,7 @@ bool uiVisPartServer::sceneColorbarDisplayed()
 void uiVisPartServer::manageSceneColorbar( const SceneID& sceneid )
 {
     RefMan<visSurvey::Scene> scene = getScene( sceneid );
-    if ( !scene )
+    if ( !scene || !scene->getSceneColTab() )
 	return;
 
     uiSceneColorbarMgr dlg( appserv().parent(), scene->getSceneColTab() );

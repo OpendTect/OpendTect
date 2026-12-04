@@ -2,7 +2,7 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
@@ -11,6 +11,7 @@ ________________________________________________________________________
 #include "visbasemod.h"
 
 #include "color.h"
+#include "factory.h"
 #include "position.h"
 #include "visdata.h"
 
@@ -19,27 +20,30 @@ namespace osg { class Camera; class RenderInfo; }
 namespace visBase
 {
 
-class DrawCallback;
-
-/*!\brief
-    keep osg camera status and render info
+/*!\brief Camera. Create with the backend key. OSGCamera and VSGCamera are the
+    implementations.
 */
 
-mExpClass(visBase) Camera : public DataObject
+mExpClass(visBase) Camera : public virtual DataObject
 {
 public:
 
-    static RefMan<Camera> create();
-			mCreateDataObj(Camera);
+    static RefMan<Camera>	create(const char* backendkey);
+    static void			initClass();
+    static const char*		getStaticClassName();
+    static const char*		sFactoryKeyword();
+				mDefineFactory1ParamInClass(Camera,const char*,
+							    factory)
 
-    osg::Camera*	osgCamera() const;
-    OD::Color		getBackgroundColor() const;
-    Coord3		getTranslation() const;
-    Coord3		getScale() const;
-    void		getRotation(Coord3& vec,double& angle)const;
-    void		getLookAtMatrix(Coord3&,Coord3&,Coord3&)const;
+    const char*			getClassName() const override;
 
-    void		setBackgroundColor(const OD::Color&);
+    virtual osg::Camera*	osgCamera() const	{ return nullptr; }
+    virtual OD::Color		getBackgroundColor() const;
+    virtual Coord3		getTranslation() const;
+    virtual Coord3		getScale() const;
+    virtual void		getRotation(Coord3& vec,double& angle) const;
+    virtual void		getLookAtMatrix(Coord3&,Coord3&,Coord3&) const;
+    virtual void		setBackgroundColor(const OD::Color&);
 
     Notifier<Camera>		preDraw;
     Notifier<Camera>		postDraw;
@@ -47,19 +51,17 @@ public:
     const osg::RenderInfo*	getRenderInfo() const { return renderinfo_; }
 				//!<Only available during pre/post draw cb
 
-private:
+protected:
+				explicit Camera(const char* backendkey);
 				~Camera();
 
-    friend			class DrawCallback;
+    void			notifyDraw(bool pre,const osg::RenderInfo&);
 
-    void			triggerDrawCallBack(const DrawCallback*,
-						    const osg::RenderInfo&);
+private:
+				mOD_DisableCopy(Camera)
+    static DataObject*		createInternal(const char*);
 
-
-    osg::Camera*		camera_;
     const osg::RenderInfo*	renderinfo_ = nullptr;
-    DrawCallback*		predraw_;
-    DrawCallback*		postdraw_;
 
 };
 

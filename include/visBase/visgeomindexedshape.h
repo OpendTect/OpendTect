@@ -35,7 +35,6 @@ class Transformation;
 mExpClass(visBase) GeomIndexedShape : public VisualObjectImpl
 {
 public:
-    static RefMan<GeomIndexedShape> create();
 				mCreateDataObj(GeomIndexedShape);
 
     void			setDisplayTransformation(
@@ -101,7 +100,7 @@ protected:
     mExpClass(visBase)			ColorHandler
     {
     public:
-					ColorHandler();
+					explicit ColorHandler(const char*);
 					~ColorHandler();
 
 	ColTab::Mapper			mapper_;

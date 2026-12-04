@@ -10,9 +10,9 @@ ________________________________________________________________________
 
 #include "uivismod.h"
 
-#include "ui3dviewer.h"
+#include "ui3dviewerbase.h"
 #include "uidialog.h"
-#include "uiosgutil.h"
+#include "uivisbaseutil.h"
 #include "uistring.h"
 
 #include "color.h"
@@ -34,7 +34,7 @@ mExpClass(uiVis) uiScenePropertyDlg : public uiDialog
 { mODTextTranslationClass(uiScenePropertyDlg);
 public:
 			uiScenePropertyDlg(uiParent*,const
-					   ObjectSet<ui3DViewer>&,int);
+					   ObjectSet<ui3DViewerBase>&,int);
 			~uiScenePropertyDlg();
 
 private:
@@ -47,7 +47,7 @@ private:
     bool		rejectOK(CallBacker*) override;
     bool		acceptOK(CallBacker*) override;
 
-    const ObjectSet<ui3DViewer>&viewers_;
+    const ObjectSet<ui3DViewerBase>& viewers_;
     int				curvwridx_;
     WeakPtr<visSurvey::Scene>	scene_;
     bool			hadsurveybox_	= true;
@@ -64,6 +64,7 @@ private:
     float			oldunits_;
     FontData			oldfont_;
     TrcKeyZSampling		oldscale_;
+    bool			scalechanged_	= false;
     static bool			savestatus_;
 
     uiCheckBox*			annotfld_;

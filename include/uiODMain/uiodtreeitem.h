@@ -16,7 +16,6 @@ ________________________________________________________________________
 class uiTreeView;
 class uiODApplMgr;
 class uiMenu;
-class ui3DViewer;
 class ui3DViewerBase;
 
 
@@ -34,7 +33,7 @@ protected:
 			~uiODTreeItem();
 
     uiODApplMgr*	applMgr();
-    ui3DViewer*		viewer();
+    ui3DViewerBase*	viewer();
 
     bool		init() override;
     virtual const char* iconName() const		{ return nullptr; }

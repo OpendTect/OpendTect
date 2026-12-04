@@ -25,7 +25,6 @@ class ThumbWheelMessenger;
 mExpClass(visBase) ThumbWheel : public DataObject
 {
 public:
-    static RefMan<ThumbWheel>	create();
 				mCreateDataObj(ThumbWheel);
 
     void			setPosition(bool horizontal,

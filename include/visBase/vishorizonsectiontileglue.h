@@ -33,7 +33,8 @@ namespace visBase
 class HorizonSectionTileGlue
 {
 public:
-				HorizonSectionTileGlue();
+				explicit HorizonSectionTileGlue(
+				    const char* backendkey);
 				~HorizonSectionTileGlue();
 
     void			buildGlue(HorizonSectionTile*,

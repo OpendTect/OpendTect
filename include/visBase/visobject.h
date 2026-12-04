@@ -11,6 +11,7 @@ ________________________________________________________________________
 #include "visbasemod.h"
 
 #include "thread.h"
+#include "visbackend.h"
 #include "visdata.h"
 #include "vismaterial.h"
 #include "visosg.h"
@@ -34,6 +35,9 @@ enum RenderMode { RenderBackSide=-1, RenderBothSides, RenderFrontSide };
 mExpClass(visBase) VisualObject : public DataObject
 {
 public:
+    const char*			backendKey() const override
+				{ return sKeyOSGBackend(); }
+
     virtual void		setMaterial(Material*)			= 0;
     virtual Material*		getMaterial()				= 0;
 
@@ -50,7 +54,8 @@ public:
     const EventInfo*		rightClickedEventInfo() const{return rcevinfo;}
 
 protected:
-				VisualObject(bool selectable=false);
+				VisualObject(const char* backendkey,
+					     bool selectable=false);
 				~VisualObject();
 
     void			triggerSel() override
@@ -105,12 +110,26 @@ protected:
 
     int			addChild(osg::Node*);
 			//!<\returns new child index
+    int			addChild(DataObject*);
+    template <class T>
+    int			addChild( RefMan<T>& obj )
+			{ return addChild( static_cast<DataObject*>(obj.ptr()) ); }
     void		insertChild(int pos,osg::Node*);
     void		removeChild(osg::Node*);
+    void		removeChild(DataObject*);
+    template <class T>
+    void		removeChild( RefMan<T>& obj )
+			{ removeChild( static_cast<DataObject*>(obj.ptr()) ); }
     int			childIndex(const osg::Node*) const;
+    int			childIndex(const DataObject*) const;
+    template <class T>
+    int			childIndex( const RefMan<T>& obj ) const
+			{ return childIndex(
+				static_cast<const DataObject*>(obj.ptr()) ); }
 
 
-			VisualObjectImpl(bool selectable);
+			VisualObjectImpl(const char* backendkey,
+					 bool selectable);
     virtual		~VisualObjectImpl();
 
     virtual void	materialChangeCB(CallBacker*);

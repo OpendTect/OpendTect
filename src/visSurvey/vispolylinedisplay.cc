@@ -16,19 +16,19 @@ ________________________________________________________________________
 namespace visSurvey
 {
 
-PolyLineDisplay::PolyLineDisplay()
-    : visBase::VisualObjectImpl(true)
+PolyLineDisplay::PolyLineDisplay( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, true )
 {
     ref();
-    polyline_ = visBase::PolyLine::create();
-    addChild( polyline_->osgNode() );
+    polyline_ = visBase::PolyLine::create( backendKey() );
+    addChild( polyline_ );
     unRefNoDelete();
 }
 
 
 PolyLineDisplay::~PolyLineDisplay()
 {
-    removeChild( polyline_->osgNode() );
+    removeChild( polyline_ );
 }
 
 

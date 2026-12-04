@@ -14,8 +14,8 @@ mCreateFactoryEntry( visBase::Lines );
 namespace visBase
 {
 
-Lines::Lines()
-    : VertexShape(Geometry::PrimitiveSet::Lines,true)
+Lines::Lines( const char* backendkey )
+    : VertexShape( backendkey, Geometry::PrimitiveSet::Lines,true )
 {}
 
 

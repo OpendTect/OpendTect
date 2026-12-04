@@ -60,7 +60,7 @@ public:
     void			fillPar(IOPar&) const;
 
 protected:
-				Shape();
+				explicit Shape(const char* backendkey);
 				~Shape();
 
     RefMan<Material>		material_;
@@ -81,7 +81,6 @@ mExpClass(visBase) VertexShape : public Shape
 
 public:
 
-    static RefMan<VertexShape> create();
 			mCreateDataObj(VertexShape);
 
     void		setPrimitiveType(Geometry::PrimitiveSet::PrimitiveType);
@@ -150,7 +149,8 @@ public:
     void		setAttribAndMode(osg::StateAttribute*);
 
 protected:
-			VertexShape(Geometry::PrimitiveSet::PrimitiveType,
+			VertexShape(const char* backendkey,
+				    Geometry::PrimitiveSet::PrimitiveType,
 				    bool creategeode,bool createnode=true);
 			    /*!<If the derived class is creating osg::Node,
 				then "createnode" should be false, and the

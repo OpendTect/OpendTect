@@ -62,7 +62,7 @@ public:
     int				getTextureHeight() const;
 
 protected:
-				TextureChannel2RGBA();
+				explicit TextureChannel2RGBA(const char*);
 				~TextureChannel2RGBA();
 
     WeakPtr<TextureChannels>	channels_;
@@ -75,7 +75,12 @@ protected:
 
 mExpClass(visBase) MappedTextureDataSet : public DataObject
 {
+protected:
+				explicit MappedTextureDataSet(const char*);
 public:
+    const char*		backendKey() const override
+			{ return nodeBackendKey(); }
+
     virtual int		nrChannels() const			= 0;
     virtual bool	addChannel()				= 0;
     virtual bool	enableNotify(bool)			= 0;
@@ -93,7 +98,6 @@ channel and blends it into an RGBA image. */
 mExpClass(visBase) ColTabTextureChannel2RGBA : public TextureChannel2RGBA
 {
 public:
-    static RefMan<ColTabTextureChannel2RGBA> create();
 				mCreateDataObj(ColTabTextureChannel2RGBA);
 
     void			swapChannels(int ch0,int ch1) override;

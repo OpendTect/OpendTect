@@ -74,6 +74,10 @@ set( OD_FIREWALL_EXECEP_DESC "OpendTect Main Window" )
 set( OD_FIREWALL_TYPE OD )
 
 set( OD_MODULE_GUI_PROGS ${OD_FIREWALL_EXCEPTION_EXEC} )
+if ( UNIX AND NOT APPLE )
+    # visBase method bodies are in the visOSG plugin, loaded at runtime.
+    list( APPEND OD_MODULE_LINK_OPTIONS "-Wl,--allow-shlib-undefined" )
+endif()
 if ( WIN32 )
     set( RC_od_main_DESC "OpendTect" )
 

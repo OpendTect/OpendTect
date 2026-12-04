@@ -52,7 +52,8 @@ namespace visSurvey
 mExpClass(visSurvey) SurveyObject
 {
 public:
-				mDefineFactoryInClass(SurveyObject,factory)
+				mDefineFactory1ParamInClass(SurveyObject,
+							    const char*,factory)
 
     virtual void		set3DSurvGeom(const Survey::Geometry3D*);
     const Survey::Geometry3D*	get3DSurvGeom() const { return s3dgeom_.ptr(); }

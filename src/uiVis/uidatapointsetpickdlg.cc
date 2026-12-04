@@ -132,7 +132,7 @@ static MultiID getMultiID( const SceneID& sceneid )
 
 void uiDataPointSetPickDlg::initPickSet()
 {
-    psd_ = new visSurvey::PickSetDisplay();
+    psd_ = new visSurvey::PickSetDisplay( vispartserv_->sceneBackendKey(sceneid_) );
 
     RefMan<Pick::Set> ps = new Pick::Set( "DPS picks" );
     ps->disp3d().markerstyle_.color_ = OD::Color( 255, 0, 0 );

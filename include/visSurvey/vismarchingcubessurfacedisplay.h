@@ -30,10 +30,9 @@ mExpClass(visSurvey) MarchingCubesDisplay : public visBase::VisualObjectImpl
 					  , public SurveyObject
 { mODTextTranslationClass(MarchingCubesDisplay);
 public:
-			    MarchingCubesDisplay();
+			    explicit MarchingCubesDisplay(const char* backendkey);
 
-			    mDefaultFactoryInstantiation(
-				SurveyObject, MarchingCubesDisplay,
+			    mDefaultFactoryInstantiation1Param( SurveyObject, MarchingCubesDisplay, const char*,
 				"MarchingCubesDisplay",
 				::toUiString(sFactoryKeyword()) )
 
@@ -152,7 +151,8 @@ protected:
 
     struct PlaneIntersectInfo
     {
-						PlaneIntersectInfo();
+						PlaneIntersectInfo(
+						    const char* backendkey);
 						~PlaneIntersectInfo();
 
 	RefMan<visBase::GeomIndexedShape>	visshape_;

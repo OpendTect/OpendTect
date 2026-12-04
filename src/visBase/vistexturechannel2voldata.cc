@@ -7,20 +7,17 @@ ________________________________________________________________________
 
 -*/
 
+
 #include "vistexturechannel2voldata.h"
 #include "envvars.h"
-
+#include <limits.h>
 
 /* OSG-TODO: Port SoTransferFunction* transferfunc_ and SoVolumeData voldata_
    to OSG equivalents if this class is prolongated */
-
-#include <limits.h>
-
 mCreateFactoryEntry( visBase::TextureChannel2VolData );
 
 namespace visBase
 {
-
 #define mNrColors 256
 
 
@@ -81,7 +78,6 @@ class VolumeDataSetImpl : public VolumeDataSet
 {
 public:
 
-static VolumeDataSetImpl* create()
 mCreateDataObj( VolumeDataSetImpl );
 
 int nrChannels() const
@@ -190,12 +186,13 @@ protected:
 mCreateFactoryEntry( VolumeDataSetImpl );
 
 
-VolumeDataSetImpl::VolumeDataSetImpl()
+VolumeDataSetImpl::VolumeDataSetImpl( const char* backendkey )
 {}
 */
 
-TextureChannel2VolData::TextureChannel2VolData()
-    : enabled_ (false)
+TextureChannel2VolData::TextureChannel2VolData( const char* backendkey )
+    : TextureChannel2RGBA( backendkey )
+    , enabled_ (false)
 //    , transferfunc_( 0 )
 {
 }
@@ -210,7 +207,7 @@ TextureChannel2VolData::~TextureChannel2VolData()
 RefMan<MappedTextureDataSet> TextureChannel2VolData::createMappedDataSet() const
 {
     return nullptr;
-//    return VolumeDataSetImpl::create();
+//    return VolumeDataSetImpl::create( backendKey() );
 }
 
 

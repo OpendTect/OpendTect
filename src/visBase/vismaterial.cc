@@ -1,7 +1,7 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
@@ -9,27 +9,21 @@ ________________________________________________________________________
 
 #include "vismaterial.h"
 
-#include "color.h"
 #include "iopar.h"
-#include "paralleltask.h"
-#include "visdata.h"
-#include "visosg.h"
+#include "stringview.h"
 
-#include <osg/Array>
-#include <osg/Geometry>
-#include <osg/Material>
+#include <cmath>
 
-namespace visBase
-{
 
-const char* Material::sKeyColor()		{ return "Color"; }
-const char* Material::sKeyAmbience()		{ return "Ambient Intensity"; }
-const char* Material::sKeyDiffIntensity()	{ return "Diffuse Intensity"; }
-const char* Material::sKeySpectralIntensity()	{ return "Specular Intensity"; }
-const char* Material::sKeyEmmissiveIntensity()	{ return "Emmissive Intensity";}
-const char* Material::sKeyShininess()		{ return "Shininess"; }
-const char* Material::sKeyTransparency()	{ return "Transparency"; }
+mImplFactory( visBase::Material, visBase::Material::factory )
 
+static const char* sKeyColor()			{ return "Color"; }
+static const char* sKeyAmbience()		{ return "Ambient Intensity"; }
+static const char* sKeyDiffIntensity()		{ return "Diffuse Intensity"; }
+static const char* sKeySpectralIntensity()	{ return "Specular Intensity"; }
+static const char* sKeyEmmissiveIntensity()	{ return "Emmissive Intensity";}
+static const char* sKeyShininess()		{ return "Shininess"; }
+static const char* sKeyTransparency()		{ return "Transparency"; }
 
 #define mGetWriteLock(nm) \
     Threads::Locker nm( lock_, Threads::Locker::WriteLock )
@@ -37,45 +31,34 @@ const char* Material::sKeyTransparency()	{ return "Transparency"; }
 #define mGetReadLock(nm) \
     Threads::Locker nm( lock_, Threads::Locker::ReadLock )
 
-RefMan<Material> Material::create()
+
+RefMan<visBase::Material> visBase::Material::create( const char* backendkey )
 {
-    RefMan<Material> ret = new Material();
-    return ret;
+    if ( StringView(backendkey).isEmpty() )
+	return nullptr;
+
+    return factory().create( backendkey );
 }
 
 
-Material::Material()
-    : material_( addAttribute(new osg::Material) )
+visBase::Material::Material()
+    : NodeState()
     , change(this)
-{
-    refOsgPtr( material_ );
-    setColorMode( Off );
-}
+{}
 
 
-Material::~Material()
-{
-    unRefOsgPtr( material_ );
-    unRefOsgPtr( osgcolorarray_ );
-    for ( int idx = 0; idx< attachedgeoms_.size(); idx++ )
-	attachedgeoms_.removeSingle( idx );
-}
+visBase::Material::~Material()
+{}
 
 
 #define mSetProp( prop ) prop = mat.prop
-void Material::setFrom( const Material& mat, bool trigger )
+void visBase::Material::setFrom( const Material& mat, bool trigger )
 {
-    if ( mat.osgcolorarray_ )
-    {
-	setColorArray(
-	mGetOsgVec4Arr(mat.osgcolorarray_->clone(osg::CopyOp::DEEP_COPY_ALL)) );
-    }
-
     setPropertiesFrom( mat, trigger );
 }
 
 
-void Material::setPropertiesFrom( const Material& mat,bool trigger )
+void visBase::Material::setPropertiesFrom( const Material& mat, bool trigger )
 {
     mGetWriteLock( lckr );
     mSetProp( diffuseintensity_ );
@@ -84,208 +67,107 @@ void Material::setPropertiesFrom( const Material& mat,bool trigger )
     mSetProp( emmissiveintensity_ );
     mSetProp( shininess_ );
     mSetProp( color_ );
-    updateOsgMaterial();
-
+    mSetProp( colormode_ );
+    updateMaterial();
     lckr.unlockNow();
 
-    if ( trigger ) change.trigger();
+    if ( trigger )
+	change.trigger();
 }
 
 
-void Material::setColors( const TypeSet<OD::Color>& colors, bool trigger )
+void visBase::Material::setColors( const TypeSet<OD::Color>& colors,
+				   bool trigger )
 {
-    //Loop backwards to allocate the memory at first call
     for ( int idx=colors.size()-1; idx>=0; idx-- )
-        setColor( colors[idx], idx, trigger );
+	setColor( colors[idx], idx, trigger );
 }
 
 
-void Material::setColor( const OD::Color& n, int idx, bool trigger )
+void visBase::Material::setColor( const OD::Color& ncol, int idx, bool trigger )
 {
     mGetWriteLock( lckr );
 
     if ( idx < 0 )
     {
-	color_ = n;
-	updateOsgMaterial();
+	color_ = ncol;
+	updateMaterial();
 	lckr.unlockNow();
-	if ( trigger ) change.trigger();
+	if ( trigger )
+	    change.trigger();
 	return;
-    }
-
-    if ( !osgcolorarray_ )
-	setColorArray( new osg::Vec4Array(idx+1) );
-
-    osg::Vec4Array* colarr = mGetOsgVec4Arr(osgcolorarray_);
-
-    if ( colarr )
-    {
-	if ( colarr->size()<=idx )
-	    colarr->resizeArray( idx+1 );
-
-	(*colarr)[idx] = osg::Vec4f( n.rF(), n.gF(), n.bF(), 1.0f-n.tF() );
     }
 
     lckr.unlockNow();
-    if ( trigger ) change.trigger();
+    if ( trigger )
+	change.trigger();
 }
 
 
-void Material::setColorArray( osg::Array* ptr )
-{
-    unRefOsgPtr( osgcolorarray_ );
-    osgcolorarray_ = ptr;
-    refOsgPtr( osgcolorarray_ );
-
-    for ( int idx=0; idx<attachedgeoms_.size(); idx++ )
-	attachGeometry( attachedgeoms_[idx] );
-}
-
-
-OD::Color Material::getColor( int idx ) const
+OD::Color visBase::Material::getColor( int ) const
 {
     mGetReadLock( lckr );
-
-    if ( !osgcolorarray_ )
-	return color_;
-
-    const osg::Vec4Array* colarr = mGetOsgVec4Arr(osgcolorarray_);
-
-    if ( !colarr || idx >= colarr->size() )
-	return OD::Color( 0, 0, 0 );
-
-    return OD::Color( Conv::to<OD::Color>( (*colarr)[idx] )  );
+    return color_;
 }
 
 
-void Material::removeColor( int idx )
+void visBase::Material::removeColor( int )
+{
+    pErrMsg( "Removing invalid index or last color." );
+}
+
+
+void visBase::Material::setTransparency( float n, int, bool )
 {
     mGetWriteLock( lckr );
-    removeOsgColor( idx );
-}
-
-
-void Material::removeOsgColor( int idx )
-{
-    osg::Vec4Array* colarr = mGetOsgVec4Arr( osgcolorarray_ );
-    if ( !colarr || colarr->size()<=idx )
-    {
-	pErrMsg("Removing invalid index or last color.");
-	return;
-    }
-
-    colarr->erase( colarr->begin() + idx );
-}
-
-
-void Material::setTransparency( float n, int idx, bool update )
-{
-    mGetWriteLock( lckr );
-    if ( !osgcolorarray_ )
-    {
-	color_.setTransparencyF( n );
-	updateOsgMaterial();
-    }
-
-    if ( osgcolorarray_ )
-    {
-	osg::Vec4Array* colarr = mGetOsgVec4Arr(osgcolorarray_);
-	if ( idx >= colarr->size() )
-	    return;
-
-	(*colarr)[idx].a() = 1.0f-n;
-	colarr->dirty();
-
-	if ( update )
-	{
-	    for ( int idy=0; idy<attachedgeoms_.size(); idy++ )
-		attachedgeoms_[idy]->dirtyGLObjects();
-	}
-    }
-
+    color_.setTransparencyF( n );
+    updateMaterial();
     lckr.unlockNow();
     change.trigger();
 }
 
 
-void Material::setAllTransparencies( float n )
+void visBase::Material::setAllTransparencies( float n )
 {
-    if ( !osgcolorarray_ )
-    {
-	setTransparency( n );
-	return;
-    }
-
-    for ( int idx=0; idx<osgcolorarray_->getNumElements(); idx++ )
-	setTransparency( n, idx, true );
-
-    DataObject::requestSingleRedraw();
+    setTransparency( n );
 }
 
 
-void Material::setTransparencies( float n, const Interval<int>& range )
+void visBase::Material::setTransparencies( float n, const Interval<int>& range )
 {
     for ( int idx=range.start_; idx<=range.stop_; idx++ )
 	setTransparency( n, idx, true );
-
-    DataObject::requestSingleRedraw();
 }
 
 
-float Material::getTransparency( int idx ) const
+float visBase::Material::getTransparency( int ) const
 {
-    if ( !osgcolorarray_ )
-	return color_.tF();
-
-    osg::Vec4Array* colarr = mGetOsgVec4Arr( osgcolorarray_ );
-    return idx < colarr->size() ? (1.0f-(*colarr)[idx].a()) : 0.0f;
+    return color_.tF();
 }
 
 
-const TypeSet<OD::Color> Material::getColors()
+const TypeSet<OD::Color> visBase::Material::getColors()
 {
     mGetReadLock( lckr );
-
     TypeSet<OD::Color> colors;
-    if ( osgcolorarray_ )
-    {
-	mDefParallelCalc2Pars( ColorUpdator, tr("Updating colors"),
-			       osg::Vec4Array&, osgclrs,
-			       TypeSet<OD::Color>&, colors )
-	mDefParallelCalcBody
-	(
-	    ,
-		colors_[idx] = Conv::to<OD::Color>( osgclrs_[idx] );
-	    ,
-	)
-
-	osg::Vec4Array* colarr = mGetOsgVec4Arr( osgcolorarray_ );
-	const int sz = colarr->size();
-        colors.setSize( sz );
-	ColorUpdator updator( sz, *colarr, colors );
-	updator.executeParallel( true );
-    }
-    else
-	colors += color_;
-
+    colors += color_;
     return colors;
 }
 
 
 #define mSetGetProperty( Type, func, var ) \
-void Material::set##func( Type n ) \
+void visBase::Material::set##func( Type n ) \
 { \
-    mGetReadLock( lck ); \
+    mGetWriteLock( lck ); \
     var = n; \
-    updateOsgMaterial(); \
-    lck.unlockNow();\
-    change.trigger();\
+    updateMaterial(); \
+    lck.unlockNow(); \
+    change.trigger(); \
 } \
-Type Material::get##func() const \
+Type visBase::Material::get##func() const \
 { \
     return var; \
 }
-
 
 mSetGetProperty( float, Ambience, ambience_ );
 mSetGetProperty( float, DiffIntensity, diffuseintensity_ );
@@ -294,135 +176,67 @@ mSetGetProperty( float, EmmIntensity, emmissiveintensity_ );
 mSetGetProperty( float, Shininess, shininess_ );
 
 
-void Material::rescaleTransparency( float bendpower )
+void visBase::Material::rescaleTransparency( float bendpower )
 {
     transparencybendpower_ = fabs( bendpower );
 }
 
 
-float Material::getRescaledTransparency() const
+float visBase::Material::getRescaledTransparency() const
 {
-   float res = getTransparency( 0 );
-   if ( transparencybendpower_ == 1.0 )
-       return res;
+    const float res = getTransparency( 0 );
+    if ( transparencybendpower_ == 1.0 )
+	return res;
 
-   return pow( res, transparencybendpower_ );
+    return pow( res, transparencybendpower_ );
 }
 
 
-#define mGetOsgCol( col, fac, transp ) \
-    osg::Vec4( col.r()*fac/255, col.g()*fac/255, col.b()*fac/255, 1.0-transp )
-
-void Material::updateOsgMaterial()
+int visBase::Material::nrOfMaterial() const
 {
-    if ( !osgcolorarray_  )
-    {
-	const osg::Vec4 diffuse = mGetOsgCol( color_ , diffuseintensity_,
-					      getRescaledTransparency() );
-
-	const float transparency0 = getRescaledTransparency();
-
-	material_->setAmbient( osg::Material::FRONT_AND_BACK,
-		mGetOsgCol(color_,ambience_,transparency0) );
-	material_->setSpecular( osg::Material::FRONT_AND_BACK,
-		mGetOsgCol(color_,specularintensity_,transparency0) );
-	material_->setEmission( osg::Material::FRONT_AND_BACK,
-		mGetOsgCol(color_,emmissiveintensity_,transparency0) );
-
-	material_->setShininess(osg::Material::FRONT_AND_BACK, shininess_ );
-	material_->setDiffuse(osg::Material::FRONT_AND_BACK, diffuse );
-    }
-
-    DataObject::requestSingleRedraw();
-}
-
-
-int Material::nrOfMaterial() const
-{
-    mGetReadLock( lckr );
-    if ( osgcolorarray_ )
-	return osgcolorarray_->getNumElements();
-
     return 1;
 }
 
 
-void Material::attachGeometry( osg::Geometry* geom )
-{
-    if ( !geom || !osgcolorarray_ || osgcolorarray_->getNumElements() == 0 )
-	return;
-
-    const int pidx = attachedgeoms_.indexOf( geom );
-    if ( pidx == -1 )
-	attachedgeoms_ += geom;
-
-    if ( osgcolorarray_ )
-    {
-	mGetWriteLock( lckr );
-	if ( colorbindtype_ == osg::Geometry::BIND_OVERALL )
-	{
-	    osg::ref_ptr<osg::Vec4Array> colors = new osg::Vec4Array(1);
-	    (*colors)[0] = (*mGetOsgVec4Arr( osgcolorarray_))[0];
-	    geom->setColorArray( colors );
-	}
-	else
-	    geom->setColorArray( osgcolorarray_ );
-
-	geom->setColorBinding((osg::Geometry::AttributeBinding)colorbindtype_ );
-	geom->dirtyBound();
-    }
-}
-
-
-void Material::detachGeometry( osg::Geometry* geom )
-{
-    mGetWriteLock( lckr );
-    const int pidx = attachedgeoms_.indexOf( geom );
-    if ( pidx == -1 ) return;
-    attachedgeoms_[pidx]->setColorArray( 0 );
-}
-
-
-void Material::setColorBindType(unsigned int type)
+void visBase::Material::setColorBindType( unsigned int type )
 {
     colorbindtype_ = type;
 }
 
 
-int Material::usePar( const IOPar& iopar )
+int visBase::Material::usePar( const IOPar& iopar )
 {
-    int r,g,b;
-
-    if ( iopar.get( sKeyColor(), r, g, b ) )
-	setColor( OD::Color( r,g,b ));
+    int red, green, blue;
+    if ( iopar.get(sKeyColor(),red,green,blue) )
+	setColor( OD::Color(red,green,blue) );
 
     float val;
-    if ( iopar.get( sKeyAmbience(), val ))
+    if ( iopar.get(sKeyAmbience(),val) )
 	setAmbience( val );
 
-    if ( iopar.get( sKeyDiffIntensity(), val ))
+    if ( iopar.get(sKeyDiffIntensity(),val) )
 	setDiffIntensity( val );
 
-    if ( iopar.get( sKeySpectralIntensity(), val ))
+    if ( iopar.get(sKeySpectralIntensity(),val) )
 	setSpecIntensity( val );
 
-    if ( iopar.get( sKeyEmmissiveIntensity(), val ))
+    if ( iopar.get(sKeyEmmissiveIntensity(),val) )
 	setEmmIntensity( val );
 
-    if ( iopar.get( sKeyShininess(), val ))
+    if ( iopar.get(sKeyShininess(),val) )
 	setShininess( val );
 
-    if ( iopar.get( sKeyTransparency(), val ))
+    if ( iopar.get(sKeyTransparency(),val) )
 	setTransparency( val );
 
     return 1;
 }
 
 
-void Material::fillPar( IOPar& iopar ) const
+void visBase::Material::fillPar( IOPar& iopar ) const
 {
-    OD::Color tmpcolor = getColor();
-    iopar.set( sKeyColor(), tmpcolor.r(), tmpcolor.g(), tmpcolor.b() ) ;
+    const OD::Color tmpcolor = getColor();
+    iopar.set( sKeyColor(), tmpcolor.r(), tmpcolor.g(), tmpcolor.b() );
     iopar.set( sKeyAmbience(), getAmbience() );
     iopar.set( sKeyDiffIntensity(), getDiffIntensity() );
     iopar.set( sKeySpectralIntensity(), getSpecIntensity() );
@@ -432,54 +246,18 @@ void Material::fillPar( IOPar& iopar ) const
 }
 
 
-void Material::createOsgColorArray( int size )
+void visBase::Material::setColorMode( ColorMode mode )
 {
-    unRefOsgPtr( osgcolorarray_ );
-    osgcolorarray_ = new osg::Vec4Array( size );
-    refOsgPtr( osgcolorarray_ );
+    colormode_ = mode;
+    updateMaterial();
 }
 
 
-void Material::setColorMode( ColorMode mode )
+visBase::Material::ColorMode visBase::Material::getColorMode() const
 {
-    if ( mode == Ambient )
-	material_->setColorMode( osg::Material::AMBIENT );
-    else if ( mode == Diffuse )
-	material_->setColorMode( osg::Material::DIFFUSE );
-    else if ( mode == Specular )
-	material_->setColorMode( osg::Material::SPECULAR );
-    else if ( mode == Emission )
-	material_->setColorMode( osg::Material::EMISSION );
-    else if ( mode == AmbientAndDiffuse )
-	material_->setColorMode( osg::Material::AMBIENT_AND_DIFFUSE );
-    else
-	material_->setColorMode( osg::Material::OFF );
+    return colormode_;
 }
 
 
-Material::ColorMode Material::getColorMode() const
-{
-    if ( material_->getColorMode() == osg::Material::AMBIENT )
-	return Ambient;
-    if ( material_->getColorMode() == osg::Material::DIFFUSE )
-	return Diffuse;
-    if ( material_->getColorMode() == osg::Material::SPECULAR )
-	return Specular;
-    if ( material_->getColorMode() == osg::Material::EMISSION )
-	return Emission;
-    if ( material_->getColorMode() == osg::Material::AMBIENT_AND_DIFFUSE )
-	return AmbientAndDiffuse;
-
-    return Off;
-}
-
-
-void Material::clear()
-{
-    mGetWriteLock( lckr );
-    if ( osgcolorarray_ )
-        mGetOsgVec4Arr( osgcolorarray_ )->clear();
-}
-
-
-} // namespace visBase
+void visBase::Material::clear()
+{}

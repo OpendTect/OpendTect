@@ -47,15 +47,15 @@ const char* FaultSetDisplay::sKeyUseTexture()	{ return "Use texture"; }
 const char* FaultSetDisplay::sKeyLineStyle()	{ return "Linestyle"; }
 const char* FaultSetDisplay::sKeyZValues()		{ return "Z values"; }
 
-FaultSetDisplay::FaultSetDisplay()
-    : MultiTextureSurveyObject()
+FaultSetDisplay::FaultSetDisplay( const char* backendkey )
+    : MultiTextureSurveyObject( backendkey )
     , colorchange(this)
     , displaymodechange(this)
 {
     ref();
     datapacks_.setNullAllowed();
 
-    drawstyle_ = visBase::DrawStyle::create();
+    drawstyle_ = visBase::DrawStyle::create( backendKey() );
     addNodeState( drawstyle_.ptr() );
     drawstyle_->setLineStyle( OD::LineStyle(OD::LineStyle::Solid,2) );
 
@@ -152,9 +152,9 @@ bool FaultSetDisplay::setEMObjectID( const EM::ObjectID& emid )
 	for ( int idx=0; idx<faultset_->nrFaults(); idx++ )
 	{
 	    RefMan<visBase::TextureChannels> channels =
-					visBase::TextureChannels::create();
+					visBase::TextureChannels::create( backendKey() );
 	    RefMan<visBase::ColTabTextureChannel2RGBA> channelsrgba =
-				visBase::ColTabTextureChannel2RGBA::create();
+				visBase::ColTabTextureChannel2RGBA::create( backendKey() );
 	    channels->setChannels2RGBA( channelsrgba.ptr() );
 	    channels->enableTextureInterpolation( true );
 	    channelset_.add( channels.ptr() );
@@ -162,7 +162,7 @@ bool FaultSetDisplay::setEMObjectID( const EM::ObjectID& emid )
 		channels_ = channels;
 
 	    RefMan<visBase::GeomIndexedShape> paneldisplay =
-					visBase::GeomIndexedShape::create();
+					visBase::GeomIndexedShape::create( backendKey() );
 	    paneldisplay->setDisplayTransformation( displaytransform_.ptr() );
 	    paneldisplay->setMaterial( nullptr );
 	    paneldisplay->setSelectable( false );
@@ -172,7 +172,7 @@ bool FaultSetDisplay::setEMObjectID( const EM::ObjectID& emid )
 	    paneldisplay->setRenderMode( visBase::RenderBothSides );
 	    paneldisplay->setTextureChannels( channels.ptr() );
 
-	    addChild( paneldisplay->osgNode() );
+	    addChild( paneldisplay );
 	    paneldisplays_ += paneldisplay.ptr();
 
 	    Geometry::ExplFaultStickSurface* explicitpanel = nullptr;
@@ -191,7 +191,7 @@ bool FaultSetDisplay::setEMObjectID( const EM::ObjectID& emid )
 	    texturedataset_ += arrs;
 
 	    RefMan<visBase::GeomIndexedShape> intersectiondisplay =
-					visBase::GeomIndexedShape::create();
+					visBase::GeomIndexedShape::create( backendKey() );
 	    intersectiondisplay->setDisplayTransformation(
 						displaytransform_.ptr() );
 	    intersectiondisplay->setMaterial( nullptr );
@@ -199,7 +199,7 @@ bool FaultSetDisplay::setEMObjectID( const EM::ObjectID& emid )
 	    intersectiondisplay->setGeometryShapeType(
 					visBase::GeomIndexedShape::PolyLine3D,
 					Geometry::PrimitiveSet::Lines );
-	    addChild( intersectiondisplay->osgNode() );
+	    addChild( intersectiondisplay );
 	    intersectiondisplay->turnOn( false );
 	    intersectiondisplays_ += intersectiondisplay.ptr();
 
@@ -1009,10 +1009,10 @@ void FaultSetDisplay::updateHorizonIntersections( const VisID& whichobj,
 	    activehordisps[idx]->getHorizonSection(sid)->getSurface();
 
 	RefMan<visBase::GeomIndexedShape> line =
-					visBase::GeomIndexedShape::create();
+					visBase::GeomIndexedShape::create( backendKey() );
 	if ( !line->getMaterial() )
 	{
-	    RefMan<visBase::Material> newmat = visBase::Material::create();
+	    RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
 	    line->setMaterial( newmat.ptr() );
 	}
 
@@ -1021,7 +1021,7 @@ void FaultSetDisplay::updateHorizonIntersections( const VisID& whichobj,
 	line->setGeometryShapeType( visBase::GeomIndexedShape::PolyLine3D,
 	    Geometry::PrimitiveSet::LineStrips );
 	line->setDisplayTransformation( displaytransform_.ptr() );
-	addChild( line->osgNode() );
+	addChild( line );
 	line->turnOn( false );
 	Geometry::ExplFaultStickSurface* shape = nullptr;
 	mTryAlloc( shape, Geometry::ExplFaultStickSurface(0,mZScale()) );

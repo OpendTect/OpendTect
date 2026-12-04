@@ -22,7 +22,6 @@ namespace visSurvey
 mExpClass(visSurvey) ScaleBarDisplay : public LocationDisplay
 {
 public:
-    static RefMan<ScaleBarDisplay> create();
 				mCreateDataObj(ScaleBarDisplay);
 
     void			setOnInlCrl(bool);

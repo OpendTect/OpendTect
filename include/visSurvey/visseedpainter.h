@@ -34,7 +34,7 @@ mExpClass(visSurvey) SeedPainter : public visBase::VisualObjectImpl
 {
 
 public:
-			SeedPainter();
+			explicit SeedPainter(const char* backendkey);
 
     void		setSet(Pick::Set*);
     void		setSetMgr(Pick::SetMgr*);

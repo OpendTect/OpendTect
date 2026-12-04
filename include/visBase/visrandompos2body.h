@@ -22,7 +22,8 @@ class VertexShape;
 /*!This class displays the triangulated body based on a set of given points.
    For example
 
-   RefMan<visBase::RandomPos2Body> nb = visBase::RandomPos2Body::create();
+   RefMan<visBase::RandomPos2Body> nb =
+			visBase::RandomPos2Body::create( backendkey );
    nb->setPoints( known_points );
 
    will do the display work after add nb to your scene!
@@ -31,7 +32,6 @@ class VertexShape;
 mExpClass(visBase) RandomPos2Body : public VisualObjectImpl
 {
 public:
-    static RefMan<RandomPos2Body> create();
 				mCreateDataObj(RandomPos2Body);
 
     bool			setPoints(const TypeSet<Coord3>& pts,

@@ -35,7 +35,6 @@ class Sower;
 mExpClass(visSurvey) MPEEditor : public visBase::VisualObjectImpl
 {
 public:
-    static RefMan<MPEEditor> create();
 			mCreateDataObj(MPEEditor);
 
     void		setEditor(MPE::ObjectEditor*);

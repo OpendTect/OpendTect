@@ -47,10 +47,9 @@ mExpClass(visSurvey) VolumeDisplay : public visBase::VisualObjectImpl
 				   , public SurveyObject
 {
 public:
-				VolumeDisplay();
+				explicit VolumeDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, VolumeDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, VolumeDisplay, const char*,
 				    "VolumeDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

@@ -209,7 +209,7 @@ bool uiODFaultSetTreeItem::init()
 {
     if ( !displayid_.isValid() )
     {
-	RefMan<visSurvey::FaultSetDisplay> fd = new visSurvey::FaultSetDisplay;
+	RefMan<visSurvey::FaultSetDisplay> fd = new visSurvey::FaultSetDisplay( visserv_->sceneBackendKey(sceneID()) );
 	displayid_ = fd->id();
 	{ // TODO Should not be needed yet
 	    ConstRefMan<visSurvey::Scene> scene =

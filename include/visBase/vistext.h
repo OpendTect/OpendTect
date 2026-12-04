@@ -96,7 +96,6 @@ protected:
 mExpClass(visBase) Text2 : public VisualObjectImpl
 {
 public:
-    static RefMan<Text2>	create();
 				mCreateDataObj(Text2);
 
     int				nrTexts() const		{return texts_.size();}

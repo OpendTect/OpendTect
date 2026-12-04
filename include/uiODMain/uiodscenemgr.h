@@ -13,7 +13,7 @@ ________________________________________________________________________
 #include "emposid.h"
 #include "flatview.h"
 
-#include "ui3dviewer.h"
+#include "ui3dviewerbase.h"
 #include "uiodapplmgr.h"
 #include "uisettings.h"
 #include "uitreeitemmanager.h"
@@ -30,7 +30,7 @@ class uiMdiArea;
 class uiMdiAreaWindow;
 class uiODDisplayTreeItem;
 class uiODTreeTop;
-class ui3DViewer;
+class ui3DViewerBase;
 class uiTreeFactorySet;
 class uiTreeItem;
 class uiTreeView;
@@ -54,8 +54,10 @@ public:
     SceneID			addScene(bool maximized,
 					 ZAxisTransform* =nullptr,
 					 const uiString& nm=uiString::empty(),
-					 bool isvsg=false);
-    SceneID			addScene(bool maximized,bool isvsg);
+					 const char* backendkey=nullptr);
+			/*!<An empty or null backendkey selects the default.
+			    Pass "OSG" or "VSG" to select one. */
+    SceneID			addScene(bool maximized,const char* backendkey);
 
     SceneID			addDefaultScene();
 
@@ -116,9 +118,9 @@ public:
     void			dWheelMoved(CallBacker*);
 
     SceneID			askSelectScene() const; // returns sceneid
-    const ui3DViewer*		get3DViewer(const SceneID&) const;
-    ui3DViewer*			get3DViewer(const SceneID&);
-    void			get3DViewers(ObjectSet<ui3DViewer>&);
+    const ui3DViewerBase*		get3DViewer(const SceneID&) const;
+    ui3DViewerBase*			get3DViewer(const SceneID&);
+    void			get3DViewers(ObjectSet<ui3DViewerBase>&);
     void			getSceneNames(uiStringSet&,int& act) const;
     void			setActiveScene(int idx);
     void			setActiveScene(const SceneID&);
@@ -197,7 +199,7 @@ public:
     static int			cColorColumn()		{ return 1; }
     void			setViewSelectMode(int);
     void			setViewSelectMode(const SceneID&,
-						  ui3DViewer::PlaneType);
+						  ui3DViewerBase::PlaneType);
 
     float			getHeadOnLightIntensity(int) const;
     void			setHeadOnLightIntensity(int,float);
@@ -263,7 +265,7 @@ protected:
     };
 
     ObjectSet<SceneBundle>	scenes_;
-    SceneBundle&		mkNewScene(bool isvsg=false);
+    SceneBundle&		mkNewScene(const char* backendkey=nullptr);
     void			removeScene(SceneBundle&);
     void			removeSceneCB(CallBacker*);
     void			initTree(SceneBundle&,int);

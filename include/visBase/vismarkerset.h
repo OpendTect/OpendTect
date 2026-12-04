@@ -44,7 +44,6 @@ public:
 	ROTATE_TO_AXIS
     };
 
-    static RefMan<MarkerSet> create();
 			mCreateDataObj(MarkerSet);
 
     Coordinates*	getCoordinates()	 { return coords_.ptr(); }

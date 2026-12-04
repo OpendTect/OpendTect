@@ -171,7 +171,7 @@ void MeasureToolMan::sceneAdded( CallBacker* cb )
 
 void MeasureToolMan::addScene( const SceneID& sceneid )
 {
-    RefMan<visSurvey::PickSetDisplay> psd = new visSurvey::PickSetDisplay();
+    RefMan<visSurvey::PickSetDisplay> psd = new visSurvey::PickSetDisplay( appl_.applMgr().visServer()->sceneBackendKey(sceneid) );
     psd->allowDoubleClick( false );
 
     RefMan<Pick::Set> ps = new Pick::Set( "Measure picks", true );

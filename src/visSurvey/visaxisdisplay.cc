@@ -12,8 +12,8 @@ ________________________________________________________________________
 namespace visSurvey
 {
 
-AxisDisplay::AxisDisplay()
-    : Axes(true)
+AxisDisplay::AxisDisplay( const char* backendkey )
+    : Axes( backendkey )
 {
 }
 

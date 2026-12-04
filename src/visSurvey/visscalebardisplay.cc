@@ -27,11 +27,12 @@ static const char* sKeyLength()		{ return "Length"; }
 namespace visSurvey
 {
 // ScaleBarDisplay
-ScaleBarDisplay::ScaleBarDisplay()
+ScaleBarDisplay::ScaleBarDisplay( const char* backendkey )
+    : LocationDisplay( backendkey )
 {
     ref();
-    group_ = visBase::DataObjectGroup::create();
-    addChild( group_->osgNode() );
+    group_ = visBase::DataObjectGroup::create( backendKey() );
+    addChild( group_ );
     unRefNoDelete();
 }
 
@@ -140,7 +141,7 @@ void ScaleBarDisplay::dispChg( CallBacker* cb )
 
 RefMan<visBase::VisualObject> ScaleBarDisplay::createLocation() const
 {
-    RefMan<visBase::ScaleBar> sb = visBase::ScaleBar::create();
+    RefMan<visBase::ScaleBar> sb = visBase::ScaleBar::create( backendKey() );
     sb->setOnInlCrl( oninlcrl_ );
     sb->setLineWidth( linewidth_ );
     sb->setLength( length_ );

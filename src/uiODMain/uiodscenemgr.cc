@@ -11,7 +11,9 @@ ________________________________________________________________________
 #include "uiodscenemgr.h"
 #include "scene.xpm"
 
-#include "ui3dviewer.h"
+#include "ui3dviewerbase.h"
+#include "uivisbackend.h"
+#include "visbackend.h"
 #include "uiaction.h"
 #include "uiattribpartserv.h"
 #include "uibutton.h"
@@ -27,9 +29,8 @@ ________________________________________________________________________
 #include "uiodapplmgr.h"
 #include "uiodmenumgr.h"
 #include "uiodviewer2dmgr.h"
-#include "uiosgutil.h"
+#include "uivisbaseutil.h"
 #include "uipickpartserv.h"
-#include "uiprintscenedlg.h"
 #include "uiscenepropdlg.h"
 #include "uisettings.h"
 #include "uistatusbar.h"
@@ -51,7 +52,7 @@ ________________________________________________________________________
 #include "envvars.h"
 #include "ioman.h"
 #include "ioobj.h"
-#include "uiosgutil.h"
+#include "uivisbaseutil.h"
 #include "pickset.h"
 #include "ptrman.h"
 #include "sorting.h"
@@ -197,13 +198,17 @@ void uiODSceneMgr::cleanUp( bool startnew )
 }
 
 
-uiODSceneMgr::SceneBundle& uiODSceneMgr::mkNewScene( bool isvsg )
+uiODSceneMgr::SceneBundle& uiODSceneMgr::mkNewScene( const char* backendkey )
 {
+    const bool isvsg = visBase::isVSGBackend( backendkey );
     SceneBundle* scn = nullptr;
     if ( isvsg )
     {
 	scn = new uiODSceneMgr::VSGSceneBundle( mdiarea_ );
-	scn->vwr3d_ = visServ().createVSGViewer( scn->mdiwin_ );
+	scn->vwr3d_ = uiVisBase::createViewer( scn->mdiwin_,
+					     visBase::backendKeyOrDefault(
+								backendkey),
+					     "ui3DViewer" );
     }
     else
 	scn = new uiODSceneMgr::OSGSceneBundle( mdiarea_ );
@@ -230,13 +235,17 @@ uiODSceneMgr::SceneBundle& uiODSceneMgr::mkNewScene( bool isvsg )
 
 
 SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
-				 const uiString& nm, bool isvsg )
+				 const uiString& nm, const char* backendkey )
 {
+    if ( backendkey && !*backendkey )
+	backendkey = nullptr;
+
+    const bool isvsg = visBase::isVSGBackend( backendkey );
     if ( !canAddSceneAtStartup() )
 	return SceneID::udf();
 
-    SceneBundle& scn = mkNewScene( isvsg );
-    const SceneID sceneid = scn.vwr3d_ ? visServ().addScene( isvsg )
+    SceneBundle& scn = mkNewScene( backendkey );
+    const SceneID sceneid = scn.vwr3d_ ? visServ().addScene( backendkey )
 				       : SceneID::udf();
     if ( !sceneid.isValid() )
     {
@@ -272,6 +281,7 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
 
     if ( !isvsg )
 	treeToBeAdded.trigger( sceneid );
+
     initTree( scn, vwridx_ );
     if ( !isvsg )
 	treeAdded.trigger( sceneid );
@@ -281,14 +291,17 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
 
     visServ().turnSelectionModeOn( visServ().isSelectionModeOn() );
 
+    mAttachCB( scn.vwr3d_->viewmodechanged, uiODSceneMgr::viewModeChgCB );
+    mAttachCB( scn.vwr3d_->pageupdown, uiODSceneMgr::pageUpDownPressedCB );
+
+    if ( scenes_.size() > 1 )
+	visServ().displaySceneColorbar( visServ().sceneColorbarDisplayed() );
+
     if ( isvsg )
     {
 	scn.vwr3d_->setStartupView();
 	return sceneid;
     }
-
-    mAttachCB( scn.vwr3d_->viewmodechanged, uiODSceneMgr::viewModeChgCB );
-    mAttachCB( scn.vwr3d_->pageupdown, uiODSceneMgr::pageUpDownPressedCB );
 
     SceneBundle* firstscene = nullptr;
     int nrodscenes = 0;
@@ -309,7 +322,6 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
 	scn.vwr3d_->showRotAxis( firstscene->vwr3d_->rotAxisShown() );
 	if ( !firstscene->vwr3d_->isCameraPerspective() )
 	    scn.vwr3d_->toggleCameraType();
-	visServ().displaySceneColorbar( visServ().sceneColorbarDisplayed() );
     }
     else if ( firstscene && firstscene->vwr3d_ )
     {
@@ -320,6 +332,7 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
 	    appl_.menuMgr().setCameraPixmap( isperspective );
 	    appl_.menuMgr().updateAxisMode( true );
 	}
+
 	scn.vwr3d_->showRotAxis( true );
     }
 
@@ -329,9 +342,9 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
     return sceneid;
 }
 
-SceneID uiODSceneMgr::addScene( bool maximized, bool isvsg )
+SceneID uiODSceneMgr::addScene( bool maximized, const char* backendkey )
 {
-    return addScene( maximized, nullptr, uiString::empty(), isvsg );
+    return addScene( maximized, nullptr, uiString::empty(), backendkey );
 }
 
 uiODSceneMgr::SceneBundle* uiODSceneMgr::getScene( const SceneID& sceneid )
@@ -369,7 +382,7 @@ SceneID uiODSceneMgr::addDefaultScene()
 	return SceneID::udf();
 
     if ( useVSGDefaultScene() )
-	return addScene( true, true );
+	return addScene( true, visBase::sKeyVSGBackend() );
 
     return addScene( true );
 }
@@ -551,7 +564,7 @@ void uiODSceneMgr::useScenePars( const IOPar& sessionpar )
 	treeAdded.trigger( sceneid );
     }
 
-    ObjectSet<ui3DViewer> vwrs;
+    ObjectSet<ui3DViewerBase> vwrs;
     get3DViewers( vwrs );
     if ( appl_.menuMgrAvailable() && !vwrs.isEmpty() && vwrs[0] )
     {
@@ -566,7 +579,7 @@ void uiODSceneMgr::useScenePars( const IOPar& sessionpar )
 
 void uiODSceneMgr::setSceneProperties()
 {
-    ObjectSet<ui3DViewer> vwrs;
+    ObjectSet<ui3DViewerBase> vwrs;
     get3DViewers( vwrs );
     if ( vwrs.isEmpty() )
     {
@@ -578,7 +591,7 @@ void uiODSceneMgr::setSceneProperties()
     if ( vwrs.size() > 1 )
     {
 	const SceneID sceneid = askSelectScene();
-	const ui3DViewer* vwr = get3DViewer( sceneid );
+	const ui3DViewerBase* vwr = get3DViewer( sceneid );
 	if ( !vwr )
 	    return;
 
@@ -840,26 +853,26 @@ void uiODSceneMgr::align( CallBacker* )
 { mDoAllScenes(vwr3d_,align,); }
 
 void uiODSceneMgr::viewX( CallBacker* )
-{ mDoAllScenes(vwr3d_,viewPlane,ui3DViewer::X); }
+{ mDoAllScenes(vwr3d_,viewPlane,ui3DViewerBase::X); }
 void uiODSceneMgr::viewY( CallBacker* )
-{ mDoAllScenes(vwr3d_,viewPlane,ui3DViewer::Y); }
+{ mDoAllScenes(vwr3d_,viewPlane,ui3DViewerBase::Y); }
 void uiODSceneMgr::viewZ( CallBacker* )
-{ mDoAllScenes(vwr3d_,viewPlane,ui3DViewer::Z); }
+{ mDoAllScenes(vwr3d_,viewPlane,ui3DViewerBase::Z); }
 void uiODSceneMgr::viewInl( CallBacker* )
-{ mDoAllScenes(vwr3d_,viewPlane,ui3DViewer::Inl); }
+{ mDoAllScenes(vwr3d_,viewPlane,ui3DViewerBase::Inl); }
 void uiODSceneMgr::viewCrl( CallBacker* )
-{ mDoAllScenes(vwr3d_,viewPlane,ui3DViewer::Crl); }
+{ mDoAllScenes(vwr3d_,viewPlane,ui3DViewerBase::Crl); }
 
 void uiODSceneMgr::setViewSelectMode( int md )
 {
-    mDoAllScenes(vwr3d_,viewPlane, sCast(ui3DViewer::PlaneType,md) );
+    mDoAllScenes(vwr3d_,viewPlane, sCast(ui3DViewerBase::PlaneType,md) );
 }
 
 
 void uiODSceneMgr::setViewSelectMode( const SceneID& sceneid,
-				      ui3DViewer::PlaneType type )
+				      ui3DViewerBase::PlaneType type )
 {
-    ui3DViewer* vwr = get3DViewer( sceneid );
+    ui3DViewerBase* vwr = get3DViewer( sceneid );
     if ( !vwr )
 	return;
 
@@ -925,13 +938,12 @@ void uiODSceneMgr::mkSnapshot( CallBacker* )
     if ( snapdlg.getSnapshotType() == uiSnapshotDlg::Scene )
     {
 
-	ObjectSet<ui3DViewer> viewers;
+	ObjectSet<ui3DViewerBase> viewers;
 	get3DViewers( viewers );
 	if ( viewers.size() == 0 )
 	    return;
 
-	uiPrintSceneDlg printdlg( &appl_, viewers );
-	printdlg.go();
+	uiVisBase::showPrintSceneDlg( &appl_, viewers );
     }
     else
     {
@@ -968,7 +980,7 @@ void uiODSceneMgr::soloMode( CallBacker* )
 
 void uiODSceneMgr::switchCameraType( CallBacker* )
 {
-    ObjectSet<ui3DViewer> vwrs;
+    ObjectSet<ui3DViewerBase> vwrs;
     get3DViewers( vwrs );
     if ( vwrs.isEmpty() )
 	return;
@@ -1005,28 +1017,25 @@ SceneID uiODSceneMgr::askSelectScene() const
 }
 
 
-void uiODSceneMgr::get3DViewers( ObjectSet<ui3DViewer>& vwrs )
+void uiODSceneMgr::get3DViewers( ObjectSet<ui3DViewerBase>& vwrs )
 {
     vwrs.erase();
     for ( auto* bundle : scenes_ )
-    {
-	if ( !bundle->isVSG() )
-	    vwrs += dCast(ui3DViewer*,bundle->vwr3d_);
-    }
+	vwrs += dCast(ui3DViewerBase*,bundle->vwr3d_);
 }
 
 
-const ui3DViewer* uiODSceneMgr::get3DViewer( const SceneID& sceneid ) const
+const ui3DViewerBase* uiODSceneMgr::get3DViewer( const SceneID& sceneid ) const
 {
     const SceneBundle* scene = getScene( sceneid );
-    return scene ? dCast(ui3DViewer*,scene->vwr3d_) : nullptr;
+    return scene ? dCast(ui3DViewerBase*,scene->vwr3d_) : nullptr;
 }
 
 
-ui3DViewer* uiODSceneMgr::get3DViewer( const SceneID& sceneid )
+ui3DViewerBase* uiODSceneMgr::get3DViewer( const SceneID& sceneid )
 {
     const SceneBundle* scene = getScene( sceneid );
-    return scene ? dCast(ui3DViewer*,scene->vwr3d_) : nullptr;
+    return scene ? dCast(ui3DViewerBase*,scene->vwr3d_) : nullptr;
 }
 
 
@@ -1945,10 +1954,14 @@ uiODSceneMgr::OSGSceneBundle::OSGSceneBundle( uiMdiArea* mdiarea )
 
     mdiwin_ = new uiMdiAreaWindow( *mdiarea, toUiString("MDI Area Window") );
     mdiwin_->setIcon( scene_xpm_data );
-    vwr3d_ = new ui3DViewer( mdiwin_ );
-    vwr3d_->setPrefWidth( 400 );
-    vwr3d_->setPrefHeight( 400 );
     mdiarea->addWindow( mdiwin_ );
+    vwr3d_ = uiVisBase::createViewer( mdiwin_, visBase::defaultBackendKey(),
+				      "ui3DViewer" );
+    if ( vwr3d_ )
+    {
+	vwr3d_->setPrefWidth( 400 );
+	vwr3d_->setPrefHeight( 400 );
+    }
 }
 
 
@@ -1966,7 +1979,7 @@ uiKeyBindingSettingsGroup::uiKeyBindingSettingsGroup( uiParent* p, Settings& s )
     if ( ODMainWin()->applMgr().visServer() )
 	ODMainWin()->applMgr().visServer()->getSceneIds( sceneids );
 
-    const ui3DViewer* viewer = sceneids.size()
+    const ui3DViewerBase* viewer = sceneids.size()
 	? ODMainWin()->sceneMgr().get3DViewer( sceneids[0] )
 	: nullptr;
 
@@ -1978,7 +1991,7 @@ uiKeyBindingSettingsGroup::uiKeyBindingSettingsGroup( uiParent* p, Settings& s )
 	keybindingfld_ = new uiGenInput( this, tr("3D Mouse Controls"),
 					 StringListInpSpec( keyset ) );
 
-	setts_.get( ui3DViewer::sKeyBindingSettingsKey(), initialkeybinding_ );
+	setts_.get( ui3DViewerBase::sKeyBindingSettingsKey(), initialkeybinding_ );
 	keybindingfld_->setText( viewer->getCurrentKeyBindings() );
 
 	setts_.getYN( SettingsAccess::sKeyMouseWheelReversal(),
@@ -2032,9 +2045,8 @@ bool uiKeyBindingSettingsGroup::acceptOK()
 
     for ( int idx=0; idx<sceneids.size(); idx++ )
     {
-	ui3DViewer* viewer = ODMainWin()->sceneMgr().get3DViewer(sceneids[idx]);
+	ui3DViewerBase* viewer = ODMainWin()->sceneMgr().get3DViewer(sceneids[idx]);
 	viewer->setKeyBindings( keybinding );
-
 	viewer->setReversedMouseWheelDirection( reversedwheel );
     }
 
@@ -2053,10 +2065,10 @@ bool uiKeyBindingSettingsGroup::acceptOK()
 	    ? MouseEvent::getDefaultTrackpadZoomFactor()
 	    : MouseEvent::getDefaultMouseWheelZoomFactor();
 
-	for ( int idx=0; idx<sceneids.size(); idx++ )
+	for ( const auto& sceneid : sceneids )
 	{
-	    ui3DViewer* viewer =
-		ODMainWin()->sceneMgr().get3DViewer(sceneids[idx]);
+	    ui3DViewerBase* viewer =
+		ODMainWin()->sceneMgr().get3DViewer( sceneid );
 	    viewer->setMouseWheelZoomFactor(zoomfactor);
 	}
 	/*TODO: It was not easy to find a good handling of the mouse events,
@@ -2073,7 +2085,7 @@ bool uiKeyBindingSettingsGroup::acceptOK()
     }
 
     updateSettings( initialkeybinding_, keybinding,
-		   ui3DViewer::sKeyBindingSettingsKey() );
+		   ui3DViewerBase::sKeyBindingSettingsKey() );
 
     updateSettings( initialmousewheelreversal_, reversedwheel,
 		   SettingsAccess::sKeyMouseWheelReversal() );

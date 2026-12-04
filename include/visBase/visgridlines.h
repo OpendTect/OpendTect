@@ -27,7 +27,6 @@ namespace visBase
 mExpClass(visBase) GridLines : public VisualObjectImpl
 {
 public:
-    static RefMan<GridLines>	create();
 				mCreateDataObj(GridLines);
 
     void			setDisplayTransformation(

@@ -408,7 +408,7 @@ uiVisDataPointSetDisplayMgr::addDisplay( const TypeSet<ParentID>& parents,
 	    continue;
 
 	RefMan<visSurvey::PointSetDisplay> display =
-					    new visSurvey::PointSetDisplay;
+					    new visSurvey::PointSetDisplay( scene->backendKey() );
 	if ( !display )
 	    continue;
 
@@ -463,7 +463,7 @@ bool uiVisDataPointSetDisplayMgr::addDisplays( const TypeSet<ParentID>& parents,
 		continue;
 
 	    RefMan<visSurvey::PointSetDisplay> display =
-						new visSurvey::PointSetDisplay;
+						new visSurvey::PointSetDisplay( scene->backendKey() );
 	    if ( !display )
 		continue;
 
@@ -577,7 +577,7 @@ void uiVisDataPointSetDisplayMgr::updateDisplay( const DispID& id,
 	    continue;
 
 	RefMan<visSurvey::PointSetDisplay> display =
-					new visSurvey::PointSetDisplay;
+					new visSurvey::PointSetDisplay( scene->backendKey() );
 	if ( !display )
 	    continue;
 

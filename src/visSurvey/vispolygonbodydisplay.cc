@@ -27,20 +27,20 @@ ________________________________________________________________________
 namespace visSurvey
 {
 
-PolygonBodyDisplay::PolygonBodyDisplay()
-    : visBase::VisualObjectImpl(true)
+PolygonBodyDisplay::PolygonBodyDisplay( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, true )
 {
     ref();
-    nearestpolygonmarker_ = visBase::PolyLine3D::create();
-    drawstyle_ = visBase::DrawStyle::create();
-    intsurf_ = visBase::TriangleStripSet::create();
+    nearestpolygonmarker_ = visBase::PolyLine3D::create( backendKey() );
+    drawstyle_ = visBase::DrawStyle::create( backendKey() );
+    intsurf_ = visBase::TriangleStripSet::create( backendKey() );
     if ( !nearestpolygonmarker_->getMaterial() )
     {
-	RefMan<visBase::Material> newmat = visBase::Material::create();
+	RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
 	nearestpolygonmarker_->setMaterial( newmat.ptr() );
     }
 
-    addChild( nearestpolygonmarker_->osgNode() );
+    addChild( nearestpolygonmarker_ );
     getMaterial()->setAmbience( 0.2 );
 
     nearestpolygonmarker_->setPrimitiveType(Geometry::PrimitiveSet::LineStrips);
@@ -52,10 +52,10 @@ PolygonBodyDisplay::PolygonBodyDisplay()
     intsurf_->setColorBindType( visBase::VertexShape::BIND_OVERALL );
     intsurf_->setRenderMode( visBase::RenderBothSides );
 
-    addChild( intsurf_->osgNode() );
+    addChild( intsurf_ );
 
     RefMan<visBase::PolygonOffset> polyoffset =
-					      visBase::PolygonOffset::create();
+					      visBase::PolygonOffset::create( backendKey() );
     polyoffset->setFactor( -1.0f );
     polyoffset->setUnits( 1.0f );
     nearestpolygonmarker_->addNodeState( polyoffset.ptr() );
@@ -79,7 +79,7 @@ PolygonBodyDisplay::~PolygonBodyDisplay()
     delete explicitbody_;
     delete explicitpolygons_;
     delete explicitintersections_;
-    removeChild( intsurf_->osgNode() );
+    removeChild( intsurf_ );
 }
 
 
@@ -209,7 +209,7 @@ bool PolygonBodyDisplay::setEMID( const EM::ObjectID& emid )
 
     if ( !bodydisplay_ )
     {
-	bodydisplay_ = visBase::GeomIndexedShape::create();
+	bodydisplay_ = visBase::GeomIndexedShape::create( backendKey() );
 	bodydisplay_->setGeometryShapeType( visBase::GeomIndexedShape::Triangle,
 					    Geometry::PrimitiveSet::Triangles );
 	bodydisplay_->setDisplayTransformation( displaytransform_.ptr() );
@@ -217,12 +217,12 @@ bool PolygonBodyDisplay::setEMID( const EM::ObjectID& emid )
 	bodydisplay_->setSelectable( false );
 	bodydisplay_->setNormalBindType(visBase::VertexShape::BIND_PER_VERTEX);
 	bodydisplay_->useOsgNormal( true );
-	addChild( bodydisplay_->osgNode() );
+	addChild( bodydisplay_ );
     }
 
     if ( !intersectiondisplay_ )
     {
-	intersectiondisplay_ = visBase::GeomIndexedShape::create();
+	intersectiondisplay_ = visBase::GeomIndexedShape::create( backendKey() );
 	intersectiondisplay_->setDisplayTransformation(
 					displaytransform_.ptr() );
 	bodydisplay_->setMaterial( nullptr );
@@ -230,21 +230,21 @@ bool PolygonBodyDisplay::setEMID( const EM::ObjectID& emid )
 	intersectiondisplay_->setGeometryShapeType(
 					visBase::GeomIndexedShape::PolyLine3D,
 					Geometry::PrimitiveSet::LineStrips );
-	addChild( intersectiondisplay_->osgNode() );
+	addChild( intersectiondisplay_ );
 	intersectiondisplay_->turnOn( false );
 	setLineRadius( intersectiondisplay_.ptr() );
     }
 
     if ( !polygondisplay_ )
     {
-	polygondisplay_ = visBase::GeomIndexedShape::create();
+	polygondisplay_ = visBase::GeomIndexedShape::create( backendKey() );
 	polygondisplay_->setDisplayTransformation( displaytransform_.ptr() );
 	polygondisplay_->setMaterial( getMaterial() );
 	polygondisplay_->setSelectable( false );
 	polygondisplay_->setGeometryShapeType(
 					visBase::GeomIndexedShape::PolyLine3D,
 					Geometry::PrimitiveSet::LineStrips );
-	addChild( polygondisplay_->osgNode() );
+	addChild( polygondisplay_ );
 	setLineRadius( polygondisplay_.ptr() );
     }
 
@@ -281,11 +281,11 @@ bool PolygonBodyDisplay::setEMID( const EM::ObjectID& emid )
 
     if ( !viseditor_ )
     {
-	viseditor_ = MPEEditor::create();
+	viseditor_ = MPEEditor::create( backendKey() );
 	viseditor_->setSceneEventCatcher( eventcatcher_.ptr() );
 	viseditor_->setDisplayTransformation( displaytransform_.ptr() );
 	viseditor_->sower().alternateSowingOrder();
-	addChild( viseditor_->osgNode() );
+	addChild( viseditor_ );
     }
 
     RefMan<MPE::ObjectEditor> polygonsurfeditor = getMPEEditor( true );

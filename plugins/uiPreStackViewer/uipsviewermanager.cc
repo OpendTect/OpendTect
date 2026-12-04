@@ -30,7 +30,7 @@ ________________________________________________________________________
 #include "uipsviewersettingdlg.h"
 #include "uipsviewer2dmainwin.h"
 #include "uiseispartserv.h"
-#include "ui3dviewer.h"
+#include "ui3dviewerbase.h"
 #include "uivispartserv.h"
 #include "visflatviewer.h"
 #include "visplanedatadisplay.h"
@@ -310,7 +310,7 @@ bool uiViewer3DMgr::add3DViewer( const uiMenuHandler* menu,
     if ( !pdd && !s2d )
 	mErrReturn( tr("Display panel is not set.") )
 
-    RefMan<visSurvey::PreStackDisplay> viewer = new visSurvey::PreStackDisplay;
+    RefMan<visSurvey::PreStackDisplay> viewer = new visSurvey::PreStackDisplay( visserv_->sceneBackendKey( sceneid ) );
     viewer->setMultiID( ioobj->key() );
     visserv_->addObject( viewer.ptr(), sceneid, true );
 
@@ -354,7 +354,8 @@ bool uiViewer3DMgr::add3DViewer( const uiMenuHandler* menu,
 	viewer->flatViewer()->setResolution( res );
 
     //set viewer angle.
-    const ui3DViewer*  sovwr = ODMainWin()->sceneMgr().get3DViewer( sceneid );
+    const ui3DViewerBase* sovwr =
+			ODMainWin()->sceneMgr().get3DViewer( sceneid );
     Coord3 campos = sovwr->getCameraPosition();
 	viewer->getScene()->getUTM2DisplayTransform()->transformBack( campos );
     const BinID dir0 = SI().transform(campos)-SI().transform(pickedpos);

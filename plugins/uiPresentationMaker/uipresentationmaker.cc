@@ -29,7 +29,8 @@ ________________________________________________________________________
 #include "uitable.h"
 #include "uitoolbutton.h"
 #include "uivispartserv.h"
-#include "ui3dviewer.h"
+#include "ui3dviewerbase.h"
+#include "uivisbackend.h"
 
 #include "attribsel.h"
 #include "file.h"
@@ -415,13 +416,13 @@ void uiPresentationMakerDlg::addCB( CallBacker* )
     if ( grabscene )
     {
 	const int selitm = scenefld_->currentItem();
-	ObjectSet<ui3DViewer> vwrs;
+	ObjectSet<ui3DViewerBase> vwrs;
 	ODMainWin()->sceneMgr().get3DViewers( vwrs );
-	if ( !vwrs.validIdx(selitm) )
+	if ( !vwrs.validIdx(selitm) || !vwrs[selitm] )
 	    return;
 
-	ui3DViewer2Image vwr2image( *vwrs[selitm], imagefnm.buf() );
-	grabresult = vwr2image.create();
+	grabresult = uiVisBase::grabViewerImage( *vwrs[selitm],
+						 imagefnm.buf() );
 
 	createSlideName( slidename );
 	if ( slidename.isEmpty() )

@@ -20,6 +20,7 @@ ________________________________________________________________________
 #include "sectionadjuster.h"
 #include "sectiontracker.h"
 #include "survinfo.h"
+#include "stringview.h"
 #include "timer.h"
 
 #include "uimenu.h"
@@ -951,6 +952,26 @@ void uiMPEMan::turnSeedPickingOn( bool yn )
 
 void uiMPEMan::updateClickCatcher( bool create )
 {
+    const TypeSet<VisID>& selectedids = visBase::DM().selMan().selected();
+    if ( selectedids.size() != 1 )
+	return;
+
+    const SceneID newsceneid = visserv_->getSceneID( selectedids[0] );
+    if ( !newsceneid.isValid() )
+	return;
+
+    const char* backendkey = visserv_->sceneBackendKey( newsceneid );
+    if ( clickcatcher_ && StringView(clickcatcher_->backendKey())!=backendkey )
+    {
+	if ( clickablesceneid_.isValid() )
+	    visserv_->removeObject( clickcatcher_->id(), clickablesceneid_ );
+
+	mDetachCB( clickcatcher_->click, uiMPEMan::seedClick );
+	clickcatcher_->setEditor( nullptr );
+	clickcatcher_ = nullptr;
+	clickablesceneid_ = SceneID::udf();
+    }
+
     if ( !clickcatcher_ && !create )
 	return;
 
@@ -959,15 +980,22 @@ void uiMPEMan::updateClickCatcher( bool create )
 	TypeSet<VisID> catcherids;
 	visserv_->findObject( typeid(visSurvey::MPEClickCatcher),
 			     catcherids );
-	if ( catcherids.size() )
+	for ( const auto& catcherid : catcherids )
 	{
-	    visBase::DataObject* dobj = visserv_->getObject( catcherids[0] );
-	    clickcatcher_ = reinterpret_cast<visSurvey::MPEClickCatcher*>(dobj);
+	    visBase::DataObject* dobj = visserv_->getObject( catcherid );
+	    if ( !dobj || StringView(dobj->backendKey())!=backendkey )
+		continue;
+
+	    clickcatcher_ =
+		reinterpret_cast<visSurvey::MPEClickCatcher*>( dobj );
+	    break;
 	}
-	else
-	{
-	    clickcatcher_ = visSurvey::MPEClickCatcher::create();
-	}
+
+	if ( !clickcatcher_ )
+	    clickcatcher_ = visSurvey::MPEClickCatcher::create( backendkey );
+
+	if ( !clickcatcher_ )
+	    return;
 
 	mAttachCB( clickcatcher_->click, uiMPEMan::seedClick );
 	clickcatcher_->turnOn( false );
@@ -975,20 +1003,15 @@ void uiMPEMan::updateClickCatcher( bool create )
 	mAttachCB( clickcatcher_->sowing, uiMPEMan::sowingModeCB );
     }
 
-    const TypeSet<VisID>& selectedids = visBase::DM().selMan().selected();
-    if ( selectedids.size() != 1 )
-	return;
-
     mDynamicCastGet(visSurvey::EMObjectDisplay*,
 		    surface,visserv_->getObject(selectedids[0]));
     clickcatcher_->setEditor( surface ? surface->getEditor() : nullptr );
 
-    const SceneID newsceneid = visserv_->getSceneID( selectedids[0] );
-    if ( !newsceneid.isValid() || newsceneid == clickablesceneid_ )
+    if ( newsceneid == clickablesceneid_ )
 	return;
 
     visserv_->removeObject( clickcatcher_->id(), clickablesceneid_ );
-    visserv_->addObject( clickcatcher_.ptr(), newsceneid, false);
+    visserv_->addObject( clickcatcher_.ptr(), newsceneid, false );
     clickablesceneid_ = newsceneid;
 }
 

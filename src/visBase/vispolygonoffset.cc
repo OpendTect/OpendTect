@@ -7,63 +7,21 @@ ________________________________________________________________________
 
 -*/
 
+
 #include "vispolygonoffset.h"
-
-#include <osg/PolygonOffset>
-
+#include "visbackend.h"
 
 namespace visBase
 {
-
-RefMan<PolygonOffset> PolygonOffset::create()
-{
-    RefMan<PolygonOffset> ret = new PolygonOffset();
-    return ret;
-}
-
-
 PolygonOffset::PolygonOffset()
-    : offset_(addAttribute(new osg::PolygonOffset))
 {
-    refOsgPtr( offset_ );
-    mode_ = (unsigned int) ( On );
+    mode_ = (unsigned int)On;
 }
 
 
-PolygonOffset::~PolygonOffset()
+const char* PolygonOffset::backendKey() const
 {
-    unRefOsgPtr( offset_ );
-}
-
-
-void PolygonOffset::setFactor( float f )
-{
-    offset_->setFactor( f );
-}
-
-
-float PolygonOffset::getFactor() const
-{
-    return offset_->getFactor();
-}
-
-
-void PolygonOffset::setUnits( float f )
-{
-    offset_->setUnits( f );
-}
-
-
-float PolygonOffset::getUnits() const
-{
-    return offset_->getUnits();
-}
-
-void PolygonOffset::applyAttribute( osg::StateSet* ns,
-    osg::StateAttribute* attr)
-{
-    osg::StateAttribute::GLMode mvalue = (osg::StateAttribute::GLMode)mode_;
-    ns->setAttributeAndModes( attr, mvalue );
+    return sKeyOSGBackend();
 }
 
 

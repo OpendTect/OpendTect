@@ -10,15 +10,11 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
+#include "sharedobject.h"
 #include "uistring.h"
 #include "visdataman.h"
-#include "visnodestate.h"
 
 class SoNode;
-class BufferString;
-
-namespace osg { class Node; class StateSet; class Switch; }
-namespace osgViewer { class CompositeViewer; }
 
 
 #define mVisTrans visBase::Transformation
@@ -33,7 +29,7 @@ class SelectionManager;
 class Transformation;
 
 
-// OSG traversal bitmasks defined by OpendTect
+// Visualization traversal bitmasks defined by OpendTect
 inline unsigned int cNoTraversalMask()			{ return 0; }
 inline unsigned int cAllTraversalMask()			{ return 0xFFFFFFFF; }
 inline unsigned int cEventTraversalMask()		{ return 0x00000001; }
@@ -62,29 +58,27 @@ public:
     virtual bool		isOK() const		{ return true; }
 
     VisID			id() const		{ return id_; }
+    virtual const char*		backendKey() const			= 0;
 
-    void			setID(const VisID&);
-    static VisID		getID(const osg::Node*);
+    virtual void		setID(const VisID&);
 
     BufferString		getName() const override;
     const StringBase&		name() const override;
-    void			setName(const char*) override;
+    virtual void		setName(const char*) override;
     uiString			uiName() const;
-    void			setUiName(const uiString&);
+    virtual void		setUiName(const uiString&);
     mDeprecated("Use setUiName") void setName( const uiString& uistr )
 				{ setUiName(uistr); }
 
-    osg::Node*			osgNode(bool skipswitch=false);
-    const osg::Node*		osgNode(bool skipswitch=false) const;
-
-    void			enableTraversal(unsigned int mask,bool yn=true);
+    virtual void		enableTraversal(unsigned int mask,bool yn=true);
     bool			isTraversalEnabled(unsigned int mask) const;
 
     inline SoNode*		getInventorNode()	{ return nullptr; }
     inline const SoNode*	getInventorNode() const	{ return nullptr; }
 
     virtual bool		turnOn(bool yn);
-    virtual bool		isOn() const;
+    virtual bool		isOn() const		{ return ison_; }
+    virtual void		requestSingleRedraw()			{}
 
     bool			isPickable(bool actively=true) const;
     void			setPickable(bool actively,bool passively=true);
@@ -137,37 +131,40 @@ public:
     static void			setDefaultPixelDensity(float);
 				/* Will only affect objects to be created */
 
-    virtual void		setPixelDensity(float dpi);
+    virtual void		setPixelDensity( float dpi )	{}
     virtual float		getPixelDensity() const;
 
     virtual const char*		errMsg() const	{ return nullptr; }
 
-    bool			serialize(const char* filename,
-					  bool binary=false);
-
-    template <class T> T*	addNodeState( T* ns )
-				{ doAddNodeState(ns); return ns; }
-    NodeState*			removeNodeState(NodeState*);
-    NodeState*			getNodeState( int idx );
+    virtual bool		serialize( const char* filename,
+					   bool binary=false )
+				{ return false; }
+    virtual const char*		serializeExtension() const
+				{ return "osg"; }
 
     static void			setVisualizationThread(const void*);
 				//!<Call only once from initialization
     static bool			isVisualizationThread();
 
-    static void			requestSingleRedraw();
-
-    static void			setCommonViewer(osgViewer::CompositeViewer*);
-    static osgViewer::CompositeViewer* getCommonViewer();
+    /* A DataObjectGroup method cannot be cast to CallBacker::* because
+       DataObject is a virtual base. This one can: CallBacker is a
+       non-virtual base of DataObject, and the relay recovers the real
+       object. Each method gets its own function, so detach still matches. */
+    template <class T, void (T::*M)(CallBacker*)>
+    static CallBackFunction	visCBFn()
+				{
+				    return static_cast<CallBackFunction>(
+					&DataObject::template dispatchVisCB<T,M> );
+				}
 
 protected:
-				DataObject();
+				explicit DataObject(const char* backendkey=nullptr);
 				~DataObject();
-
-    virtual osg::StateSet*	getStateSet();
-    void			doAddNodeState(NodeState*);
 
     friend class		SelectionManager;
     friend class		Scene;
+
+    unsigned int		enabledmask_;
     virtual void		triggerSel()				{}
 				/*!<Is called everytime object is selected.*/
     virtual void		triggerDeSel()				{}
@@ -175,47 +172,68 @@ protected:
     virtual void		triggerRightClick(const EventInfo* =nullptr)
 				{}
 
-    template <class T>
-    T*				setOsgNode( T* t )
-				{
-				    setOsgNodeInternal( (osg::Node*) t );
-				    return t;
-				}
-				//!<Must be called during construction.
-
-    void			updateNodemask();
-
 private:
-    void			setOsgNodeInternal(osg::Node*);
-    void			updateOsgNodeData();
 
-    RefObjectSet<NodeState>		nodestates_;
-    osg::Node*				osgnode_ = nullptr;
-    osg::Switch*			osgoffswitch_ = nullptr;
-    VisID				id_;
-    bool				ison_	= true;
-    uiString				uiname_;
-    unsigned int			enabledmask_;
-    static const void*			visualizationthread_;
-    static osgViewer::CompositeViewer*	commonviewer_;
+    template <class T, void (T::*M)(CallBacker*)>
+    void			dispatchVisCB( CallBacker* sender )
+				{
+				    if ( T* self = dynamic_cast<T*>(this) )
+					(self->*M)( sender );
+				}
+
+    virtual void		updateOffSwitch()			{}
+
+    VisID			id_;
+    bool			ison_			= true;
+    uiString			uiname_;
+    static const void*		visualizationthread_;
 };
+
+template <class T> struct VisCBClass		{ using Type = T; };
+template <class T> struct VisCBClass<T&>	{ using Type = T; };
 
 } // namespace visBase
 
+/* Same arguments as mAttachCB / mDetachCB / mCB. Use these when the method
+   belongs to a class that inherits DataObject virtually. */
+#define mVisCB( method ) \
+    CallBack( static_cast<CallBacker*>(this), \
+	::visBase::DataObject::visCBFn< \
+	    ::visBase::VisCBClass<decltype(*this)>::Type,&method>() )
+
+#define mAttachVisCB( notifier, method ) \
+    attachCB( (notifier), mVisCB(method), false )
+
+#define mDetachVisCB( notifier, method ) \
+    detachCB( (notifier), mVisCB(method) )
+
 #define mCreateDataObjImpl(clss)				\
-RefMan<clss> clss::create()					\
+RefMan<clss> clss::create( const char* backendkey )		\
 {								\
-    RefMan<clss> ret = new clss;				\
-    return ret;							\
+    return RefMan<clss>( dynamic_cast<clss*>(			\
+			    clss::createInternal(backendkey)) ); \
+}								\
+visBase::DataObject* clss::createInternal( const char* backendkey ) \
+{								\
+    if ( StringView(backendkey).isEmpty() )			\
+	return nullptr;						\
+								\
+    RefMan<clss> ret = new clss( backendkey );			\
+    if ( !ret )							\
+	return nullptr;						\
+								\
+    ret.setNoDelete( true );					\
+    return ret.ptr();						\
 }								\
 
 #define mCreateDataObj(clss)					\
 private:							\
-				clss();				\
 				mOD_DisableCopy(clss);		\
-    static visBase::DataObject* createInternal()		\
-				{ return new clss; }		\
+    static visBase::DataObject* createInternal(const char*);	\
+protected:							\
+				explicit clss(const char*);	\
 public:								\
+    static RefMan<clss>		create(const char* backendkey);	\
     static void			initClass();			\
     static const char*		getStaticClassName();		\
     static const char*		sFactoryKeyword();		\

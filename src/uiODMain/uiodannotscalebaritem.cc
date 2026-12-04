@@ -175,7 +175,7 @@ bool ScaleBarSubItem::init()
     if ( !displayid_.isValid() )
     {
 	RefMan<visSurvey::ScaleBarDisplay> sbdisp =
-				visSurvey::ScaleBarDisplay::create();
+				visSurvey::ScaleBarDisplay::create( visserv_->sceneBackendKey(sceneID()) );
 	visserv_->addObject( sbdisp.ptr(), sceneID(), true );
 	visserv_->setViewMode( false );
 	displayid_ = sbdisp->id();

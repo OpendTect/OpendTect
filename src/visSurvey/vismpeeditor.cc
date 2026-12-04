@@ -18,21 +18,21 @@ mCreateFactoryEntry( visSurvey::MPEEditor )
 namespace visSurvey
 {
 
-MPEEditor::MPEEditor()
-    : visBase::VisualObjectImpl(false)
+MPEEditor::MPEEditor( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, false )
     , nodeRightClick(this)
     , activedragger_(EM::PosID::udf())
     , draggingStarted(this)
 {
     ref();
-    nodematerial_ = visBase::Material::create();
+    nodematerial_ = visBase::Material::create( backendKey() );
     nodematerial_->setColor( OD::Color(255,255,0) );
 
-    activenodematerial_ = visBase::Material::create();
+    activenodematerial_ = visBase::Material::create( backendKey() );
     activenodematerial_->setColor( OD::Color(255,0,0) );
 
     sower_ = new Sower( this );
-    addChild( sower_->osgNode() );
+    addChild( sower_ );
     markerstyle_ = MarkerStyle3D::Cube;
     markerstyle_.size_ = (int)markersize_;
     unRefNoDelete();
@@ -47,7 +47,7 @@ MPEEditor::~MPEEditor()
     while ( !draggers_.isEmpty() )
 	removeDragger( 0 );
 
-    removeChild( sower_->osgNode() );
+    removeChild( sower_ );
 }
 
 
@@ -69,18 +69,18 @@ void MPEEditor::setupPatchDisplay()
 
     if ( !patchmarkers_ )
     {
-	patchmarkers_ = visBase::MarkerSet::create();
+	patchmarkers_ = visBase::MarkerSet::create( backendKey() );
 	patchmarkers_->setScreenSize(markersize_);
-	addChild(patchmarkers_->osgNode());
+	addChild( patchmarkers_ );
 	patchmarkers_->setDisplayTransformation( transformation_.ptr() );
     }
 
     if ( !patchline_ )
     {
-	patchline_ = visBase::PolyLine::create();
-	RefMan<visBase::Material> newmat = visBase::Material::create();
+	patchline_ = visBase::PolyLine::create( backendKey() );
+	RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
 	patchline_->setMaterial( newmat.ptr() );
-	addChild( patchline_->osgNode() );
+	addChild( patchline_ );
 	patchline_->setDisplayTransformation( transformation_.ptr() );
     }
 
@@ -282,7 +282,7 @@ void MPEEditor::removeDragger( int idx )
     draggers_[idx]->started.remove(mCB(this,MPEEditor,dragStart));
     draggers_[idx]->motion.remove(mCB(this,MPEEditor,dragMotion));
     draggers_[idx]->finished.remove(mCB(this,MPEEditor,dragStop));
-    removeChild( draggers_[idx]->osgNode() );
+    removeChild( draggers_[idx] );
 
     draggers_.removeSingle(idx,false);
     posids_.removeSingle(idx,false);
@@ -306,7 +306,7 @@ void MPEEditor::addDragger( const EM::PosID& pid )
     if ( !translate1D && !translate2D && !translate3D )
 	return;
 
-    RefMan<visBase::Dragger> dragger = visBase::Dragger::create();
+    RefMan<visBase::Dragger> dragger = visBase::Dragger::create( backendKey() );
     dragger->setDisplayTransformation( transformation_.ptr() );
 
     dragger->started.notify(mCB(this,MPEEditor,dragStart));
@@ -350,7 +350,7 @@ void MPEEditor::addDragger( const EM::PosID& pid )
 	dragger->setRotation( axis, angle );
     }
 
-    RefMan<visBase::MarkerSet> marker = visBase::MarkerSet::create();
+    RefMan<visBase::MarkerSet> marker = visBase::MarkerSet::create( backendKey() );
     marker->setMarkersSingleColor( nodematerial_->getColor() );
     marker->setMarkerHeightRatio( 1.0f );
     marker->setMarkerStyle( markerstyle_ );
@@ -363,7 +363,7 @@ void MPEEditor::addDragger( const EM::PosID& pid )
 
     dragger->setPos( emeditor->getPosition(pid) );
 
-    addChild( dragger->osgNode() );
+    addChild( dragger );
 
     draggers_ += dragger.ptr();
     draggermarkers_ += marker.ptr();

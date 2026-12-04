@@ -7,7 +7,11 @@ ________________________________________________________________________
 
 -*/
 
+#include "stringview.h"
+#include "visdataman.h"
 #include "vissurvscene.h"
+
+#include "visbackend.h"
 
 #include "color.h"
 #include "fontdata.h"
@@ -22,7 +26,6 @@ ________________________________________________________________________
 #include "uistrings.h"
 #include "zdomain.h"
 
-#include "visdataman.h"
 #include "visevent.h"
 #include "visfaultdisplay.h"
 #include "vismaterial.h"
@@ -33,7 +36,52 @@ ________________________________________________________________________
 #include "visvolumedisplay.h"
 
 
-mCreateFactoryEntry( visSurvey::Scene )
+mImplFactory( visSurvey::Scene, visSurvey::Scene::factory )
+
+RefMan<visSurvey::Scene> visSurvey::Scene::create( const char* backendkey )
+{
+    return RefMan<Scene>( dynamic_cast<Scene*>(createInternal(backendkey)) );
+}
+
+
+visBase::DataObject* visSurvey::Scene::createInternal( const char* backendkey )
+{
+    if ( StringView(backendkey).isEmpty() )
+	return nullptr;
+
+    RefMan<Scene> ret = factory().create( backendkey );
+    if ( !ret )
+	return nullptr;
+
+    ret.setNoDelete( true );
+    return ret.ptr();
+}
+
+
+const char* visSurvey::Scene::getStaticClassName()
+{
+    return "visSurvey::Scene";
+}
+
+
+const char* visSurvey::Scene::getClassName() const
+{
+    return getStaticClassName();
+}
+
+
+const char* visSurvey::Scene::sFactoryKeyword()
+{
+    return getStaticClassName();
+}
+
+
+void visSurvey::Scene::initClass()
+{
+    visBase::DataManager::factory().addCreator( createInternal,
+						getStaticClassName() );
+}
+
 
 namespace visSurvey {
 
@@ -60,23 +108,36 @@ static const char* sKeyBottomImage()	{ return "BottomImage"; }
 static const char* sKeyZScale()		{ return "Z Scale"; }
 
 
-Scene::Scene()
-    : visBase::Scene(true)
+Scene::Scene( const char* backendkey )
+    : visBase::DataObject(backendkey)
+    , visBase::DataObjectGroup(backendkey)
+    , visBase::Scene(backendkey)
     , mouseposchange(this)
     , mousecursorchange(this)
     , keypressed(this)
     , mouseclicked(this)
     , sceneboundingboxupdated(this)
+    , workareachanged(this)
     , infopar_(*new IOPar)
     , zdomaininfo_(&SI().zDomainInfo())
     , zscale_( SI().zScale(false) )
 {
     ref();
-    mAttachCB( events_->eventhappened, Scene::mouseCB );
-    mAttachCB( events_->eventhappened, Scene::mouseCursorCB );
-    mAttachCB( events_->eventhappened, Scene::keyPressCB );
-    mAttachCB( events_->nothandled, Scene::mouseCursorCB );
-    mAttachCB( visBase::DM().selMan().selnotifier, Scene::selChangeCB );
+    if ( visBase::isVSGBackend(backendkey) )
+    {
+	unRefNoDelete();
+	return;
+    }
+
+    if ( events_ )
+    {
+	mAttachVisCB( events_->eventhappened, Scene::mouseCB );
+	mAttachVisCB( events_->eventhappened, Scene::mouseCursorCB );
+	mAttachVisCB( events_->eventhappened, Scene::keyPressCB );
+	mAttachVisCB( events_->nothandled, Scene::mouseCursorCB );
+    }
+
+    mAttachVisCB( visBase::DM().selMan().selnotifier, Scene::selChangeCB );
 
     setCameraAmbientLight( 1 );
     setup();
@@ -152,7 +213,7 @@ void Scene::updateAnnotationText()
 
 void Scene::setup()
 {
-    annot_ = visBase::Annotation::create();
+    annot_ = visBase::Annotation::create( backendKey() );
     annot_->setScene( this );
 
     const Settings& setts = Settings::common();
@@ -208,12 +269,12 @@ void Scene::updateTransforms( const TrcKeyZSampling& tkzs )
 {
     if ( !tempzstretchtrans_ )
     {
-	tempzstretchtrans_ = mVisTrans::create();
+	tempzstretchtrans_ = mVisTrans::create( backendKey() );
 	visBase::DataObjectGroup::addObject( tempzstretchtrans_.ptr() );
     }
 
-    RefMan<mVisTrans> newinlcrlrotation = mVisTrans::create();
-    RefMan<mVisTrans> newinlcrlscale = mVisTrans::create();
+    RefMan<mVisTrans> newinlcrlrotation = mVisTrans::create( backendKey() );
+    RefMan<mVisTrans> newinlcrlscale = mVisTrans::create( backendKey() );
 
     float zfactor = -1 * zscale_ * curzstretch_;
     if ( zDomainInfo().isTime() )
@@ -247,7 +308,7 @@ void Scene::updateTransforms( const TrcKeyZSampling& tkzs )
 	oldinlcrlrotation->removeAll();
     }
 
-    RefMan<mVisTrans> newutm2disptransform = mVisTrans::create();
+    RefMan<mVisTrans> newutm2disptransform = mVisTrans::create( backendKey() );
     SceneTransformManager::computeUTM2DisplayTransform(
 		    *s3dgeom.ptr(), zfactor, tkzs.zsamp_.center(),
                     newutm2disptransform.ptr() );
@@ -349,7 +410,10 @@ void Scene::setTrcKeyZSampling( const TrcKeyZSampling& tkzs, bool workarea )
 	annot_->setTrcKeyZSampling( tkzs );
 
     if ( workarea )
+    {
 	updateWorkArea();
+	workareachanged.trigger();
+    }
 }
 
 
@@ -479,7 +543,7 @@ void Scene::addObject( visBase::DataObject* obj )
     {
 	ConstRefMan<Survey::Geometry3D> s3dgeom = SI().get3DGeometry( true );
 	so->set3DSurvGeom( s3dgeom.ptr() );
-	mAttachCB( so->getMovementNotifier(), Scene::objectMoved );
+	mAttachVisCB( so->getMovementNotifier(), Scene::objectMoved );
 
 	so->setScene( this );
 	STM().setCurrentScene( this );
@@ -516,7 +580,7 @@ void Scene::removeObject( int idx )
     mDynamicCastGet(SurveyObject*,so,obj)
     if ( so )
     {
-	mDetachCB( so->getMovementNotifier(), Scene::objectMoved );
+	mDetachVisCB( so->getMovementNotifier(), Scene::objectMoved );
 	hoveredposmodemanipobjids_ -= obj->id();
     }
 
@@ -1151,7 +1215,7 @@ void Scene::setMarkerPos( const TrcKeyValue& trkv, const SceneID& sceneid )
 
 RefMan<visBase::MarkerSet> Scene::createMarkerSet() const
 {
-    RefMan<visBase::MarkerSet> markerset = visBase::MarkerSet::create();
+    RefMan<visBase::MarkerSet> markerset = visBase::MarkerSet::create( backendKey() );
     markerset->setType( MarkerStyle3D::Cross );
     markerset->setMarkersSingleColor( cDefaultMarkerColor() );
     markerset->setScreenSize( 6 );
@@ -1214,6 +1278,7 @@ const OD::Color& Scene::cDefaultMarkerColor()
 
 void Scene::fillPar( IOPar& par ) const
 {
+    par.set( "Backend", backendKey() );
     par.setYN( sKeyShowAnnot(), isAnnotTextShown() );
     par.setYN( sKeyShowScale(), isAnnotScaleShown() );
     par.setYN( sKeyShowGrid(), isAnnotGridShown() );
@@ -1243,7 +1308,9 @@ void Scene::fillPar( IOPar& par ) const
     if ( topimg_ )
     {
 	IOPar topimgpar;
-	topimgpar.set( sKeyTopImageID(), topimg_->id() );
+	mDynamicCastGet(const visBase::DataObject*,topobj,topimg_)
+	if ( topobj )
+	    topimgpar.set( sKeyTopImageID(), topobj->id() );
 	topimg_->fillPar( topimgpar );
 	par.mergeComp( topimgpar, sKeyTopImage() );
     }
@@ -1251,7 +1318,9 @@ void Scene::fillPar( IOPar& par ) const
     if ( botimg_ )
     {
 	IOPar botimgpar;
-	botimgpar.set( sKeyBotImageID(), botimg_->id() );
+	mDynamicCastGet(const visBase::DataObject*,botobj,botimg_)
+	if ( botobj )
+	    botimgpar.set( sKeyBotImageID(), botobj->id() );
 	botimg_->fillPar( botimgpar );
 	par.mergeComp( botimgpar, sKeyBottomImage() );
     }
@@ -1377,7 +1446,8 @@ bool Scene::usePar( const IOPar& par )
 		continue;
 	}
 
-	SurveyObject* survobj = SurveyObject::factory().create( surobjtype );
+	SurveyObject* survobj = SurveyObject::factory().create(
+						surobjtype, backendKey() );
 	if ( !survobj )
 	    continue;
 
@@ -1475,29 +1545,88 @@ int Scene::getImageFromPar( const IOPar& par, const char* key,
 }
 
 
+void Scene::setTopBotImage( bool istop, visBase::TopBotImageBase* img )
+{
+    RefMan<SharedObject> ref = dCast( SharedObject*, img );
+    if ( istop )
+    {
+	topimg_ = img;
+	topimgref_ = ref;
+    }
+    else
+    {
+	botimg_ = img;
+	botimgref_ = ref;
+    }
+}
+
+
 void Scene::createTopBotImage( bool istop )
 {
-    if ( istop && !topimg_ )
-    {
-	topimg_ = visBase::TopBotImage::create();
-	topimg_->setUiName( toUiString("TopImage") );
-	addUTMObject( topimg_.ptr() );
-	topimg_->turnOn( false );
-    }
+    if ( getTopBotImageBase(istop) )
+	return;
 
-    if ( !istop && !botimg_ )
-    {
-	botimg_ = visBase::TopBotImage::create();
-	botimg_->setUiName( toUiString("BottomImage") );
-	addUTMObject( botimg_.ptr() );
-	botimg_->turnOn( false );
-    }
+    RefMan<visBase::TopBotImage> img =
+			visBase::TopBotImage::create( backendKey() );
+    if ( !img )
+	return;
+
+    img->setUiName( istop ? toUiString("TopImage")
+			  : toUiString("BottomImage") );
+    img->turnOn( false );
+    setTopBotImage( istop, img.ptr() );
+    addUTMObject( img.ptr() );
 }
 
 
 visBase::TopBotImage* Scene::getTopBotImage( bool istop )
 {
-    return istop ? topimg_.ptr() : botimg_.ptr();
+    return dCast( visBase::TopBotImage*, getTopBotImageBase(istop) );
+}
+
+
+bool Scene::getWorkAreaDisplayBox( Coord3& minpos, Coord3& maxpos ) const
+{
+    if ( !inlcrlscale_ || !inlcrlrotation_ || !tempzstretchtrans_ )
+	return false;
+
+    const TrcKeyZSampling& tkzs = getTrcKeyZSampling( true );
+    if ( !tkzs.isDefined() )
+	return false;
+
+    const int inl[2] = { tkzs.hsamp_.start_.inl(), tkzs.hsamp_.stop_.inl() };
+    const int crl[2] = { tkzs.hsamp_.start_.crl(), tkzs.hsamp_.stop_.crl() };
+    const float z[2] = { tkzs.zsamp_.start_, tkzs.zsamp_.stop_ };
+
+    bool any = false;
+    for ( int iidx=0; iidx<2; iidx++ )
+    {
+	for ( int cidx=0; cidx<2; cidx++ )
+	{
+	    for ( int zidx=0; zidx<2; zidx++ )
+	    {
+		Coord3 pos( inl[iidx], crl[cidx], z[zidx] );
+		tempzstretchtrans_->transform( pos );
+		inlcrlrotation_->transform( pos );
+		inlcrlscale_->transform( pos );
+		if ( !any )
+		{
+		    minpos = maxpos = pos;
+		    any = true;
+		    continue;
+		}
+
+		minpos.x_ = mMIN( minpos.x_, pos.x_ );
+		minpos.y_ = mMIN( minpos.y_, pos.y_ );
+		minpos.z_ = mMIN( minpos.z_, pos.z_ );
+		maxpos.x_ = mMAX( maxpos.x_, pos.x_ );
+		maxpos.y_ = mMAX( maxpos.y_, pos.y_ );
+		maxpos.z_ = mMAX( maxpos.z_, pos.z_ );
+	    }
+	}
+    }
+
+    return any;
 }
 
 
@@ -1520,15 +1649,10 @@ void Scene::setPolygonSelector( visBase::PolygonSelection* ps )
 }
 
 
-visBase::SceneColTab* Scene::getSceneColTab()
-{
-    return scenecoltab_.ptr();
-}
-
-
-void Scene::setSceneColTab( visBase::SceneColTab* sct )
+void Scene::setSceneColTab( visBase::SceneColTabBase* sct )
 {
     scenecoltab_ = sct;
+    scenecoltabref_ = dCast( SharedObject*, sct );
     if ( usepar_ && scenecoltab_ )
     {
 	scenecoltab_->turnOn( ctshownusepar_ );

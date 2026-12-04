@@ -20,8 +20,9 @@ mCreateFactoryEntry( visBase::Image );
 namespace visBase
 {
 
-Image::Image()
-    : texture_(new SoTexture2)
+Image::Image( const char* backendkey )
+    : DataObject( backendkey )
+    , texture_(new SoTexture2)
 {
     refOsgPtr( texture_ );
 

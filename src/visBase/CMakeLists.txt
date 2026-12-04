@@ -7,12 +7,12 @@
 
 set( OD_MODULE_DEPS Geometry )
 set( OD_FOLDER "Visualization (3D)" )
-set( OD_USEOSG TRUE )
 
 set( OD_MODULE_SOURCES
 	initvisbase.cc
 	visannot.cc
 	visaxes.cc
+	visbackend.cc
 	visboxdragger.cc
 	viscamera.cc
 	viscoord.cc
@@ -28,12 +28,6 @@ set( OD_MODULE_SOURCES
 	visgridlines.cc
 	vishordatahandler.cc
 	vishorizonsection.cc
-	vishorizonsectiontile.cc
-	vishorizonsectiontileglue.cc
-	vishorizontexturehandler.cc
-	vishorthreadworks.cc
-	vishortileresolutiondata.cc
-	vishortilescreatorandupdator.cc
 	visimagerect.cc
 	vislight.cc
 	vislines.cc
@@ -43,7 +37,6 @@ set( OD_MODULE_SOURCES
 	visnodestate.cc
 	visnormals.cc
 	visobject.cc
-	visosg.cc
 	vispointset.cc
 	vispolygonoffset.cc
 	vispolygonselection.cc
@@ -59,11 +52,9 @@ set( OD_MODULE_SOURCES
 	vistext.cc
 	vistexturechannel2rgba.cc
 	vistexturechannel2voldata.cc
-	vistexturechannels.cc
 	vistexturecoords.cc
 	vistexturepanelstrip.cc
 	vistexturerect.cc
-	visthumbwheel.cc
 	vistopbotimage.cc
 	vistransform.cc
 	vistristripset.cc
@@ -73,6 +64,3 @@ set( OD_MODULE_SOURCES
 )
 
 OD_INIT_MODULE()
-if ( OD_ENABLE_BREAKPAD AND EXISTS "${BREAKPAD_DUMPSYMS_EXECUTABLE}" )
-    OD_OSGGEO_COPYSYMBOLS( ${OD_MODULE_NAME} )
-endif()

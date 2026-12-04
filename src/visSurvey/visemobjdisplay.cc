@@ -38,8 +38,8 @@ const char* EMObjectDisplay::sKeySections()	{ return "Displayed Sections"; }
 const char* EMObjectDisplay::sKeyPosAttrShown() { return "Pos Attribs shown"; }
 
 
-EMObjectDisplay::EMObjectDisplay()
-    : visBase::VisualObjectImpl(true)
+EMObjectDisplay::EMObjectDisplay( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, true )
     , changedisplay(this)
     , hasmoved(this)
     , locknotifier(this)
@@ -47,7 +47,7 @@ EMObjectDisplay::EMObjectDisplay()
     , zdominfo_(&SI().zDomainInfo())
 {
     ref();
-    drawstyle_ = visBase::DrawStyle::create();
+    drawstyle_ = visBase::DrawStyle::create( backendKey() );
     addNodeState( drawstyle_.ptr() );
 
     OD::LineStyle defls; defls.width_ = 4;
@@ -75,7 +75,7 @@ EMObjectDisplay::~EMObjectDisplay()
     }
 
     for ( auto* posattribmarker : posattribmarkers_ )
-	removeChild( posattribmarker->osgNode() );
+	removeChild( posattribmarker );
 
     posattribmarkers_.erase();
     clearSelections();
@@ -216,12 +216,12 @@ void EMObjectDisplay::removeEMStuff()
 {
     posattribs_.erase();
     for ( auto* posattribmarker : posattribmarkers_ )
-	removeChild( posattribmarker->osgNode() );
+	removeChild( posattribmarker );
     posattribmarkers_.erase();
 
     if ( editor_ )
     {
-	removeChild( editor_->osgNode() );
+	removeChild( editor_ );
 	editor_ = nullptr;
     }
 
@@ -356,9 +356,9 @@ void EMObjectDisplay::showPosAttrib( int attr, bool yn )
 	if ( attribindex==-1 )
 	{
 	    posattribs_ += attr;
-	    RefMan<visBase::MarkerSet> markerset = visBase::MarkerSet::create();
+	    RefMan<visBase::MarkerSet> markerset = visBase::MarkerSet::create( backendKey() );
 	    markerset->setMarkersSingleColor( OD::Color::White() );
-	    addChild( markerset->osgNode() );
+	    addChild( markerset );
 	    posattribmarkers_ += markerset.ptr();
 	    markerset->setMaterial( nullptr );
 	    markerset->setScreenSize( mDefaultSize );
@@ -375,7 +375,7 @@ void EMObjectDisplay::showPosAttrib( int attr, bool yn )
     else if ( attribindex!=-1 && !yn )
     {
 	posattribs_ -= attr;
-	removeChild(posattribmarkers_[attribindex]->osgNode());
+	removeChild( posattribmarkers_[attribindex] );
 	posattribmarkers_.removeSingle( attribindex );
     }
 }
@@ -464,13 +464,13 @@ void EMObjectDisplay::enableEditing( bool yn )
 	    return;
 
 	mpeeditor->addUser();
-	editor_ = MPEEditor::create();
+	editor_ = MPEEditor::create( backendKey() );
 	editor_->setSceneEventCatcher( eventcatcher_.ptr() );
 	editor_->setDisplayTransformation( transformation_.ptr() );
 	editor_->sower().intersow();
 	editor_->sower().reverseSowingOrder();
 	editor_->setEditor( mpeeditor.ptr() );
-	addChild( editor_->osgNode() );
+	addChild( editor_ );
     }
     else if ( !yn )
     {

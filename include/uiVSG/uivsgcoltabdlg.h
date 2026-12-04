@@ -12,7 +12,6 @@ ________________________________________________________________________
 
 #include "uidialog.h"
 
-#include "visvsgsurvscene.h"
 #include "visvsgtexturechannels.h"
 
 class uiColorTableGroup;
@@ -27,7 +26,7 @@ class uiColorTableGroup;
 mExpClass(uiVSG) uiVSGColTabDlg : public uiDialog
 { mODTextTranslationClass(uiVSGColTabDlg);
 public:
-			uiVSGColTabDlg(uiParent*,ODVsg::Scene&);
+			uiVSGColTabDlg(uiParent*);
 			~uiVSGColTabDlg();
 
 private:
@@ -37,7 +36,6 @@ private:
     void		channelsCB(CallBacker*);
     void		bind();
 
-    RefMan<ODVsg::Scene>		scene_;
     RefMan<ODVsg::TextureChannels>	channels_;
     uiColorTableGroup*			coltab_;
 };

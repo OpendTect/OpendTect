@@ -32,10 +32,9 @@ class Seis2DDisplay;
 mExpClass(visSurvey) Horizon2DDisplay : public EMObjectDisplay
 { mODTextTranslationClass(Horizon2DDisplay);
 public:
-				Horizon2DDisplay();
+				explicit Horizon2DDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, Horizon2DDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, Horizon2DDisplay, const char*,
 				    "Horizon2DDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

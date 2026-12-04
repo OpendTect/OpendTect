@@ -26,20 +26,20 @@ mCreateFactoryEntry( visBase::ScaleBar );
 namespace visBase
 {
 
-ScaleBar::ScaleBar()
-    : VisualObjectImpl(true)
+ScaleBar::ScaleBar( const char* backendkey )
+    : VisualObjectImpl( backendkey, true )
     , firstloc_(*new Pick::Location(Coord3::udf()))
 {
     ref();
-    markers_ = MarkerSet::create();
-    lines_ = Lines::create();
+    markers_ = MarkerSet::create( backendKey() );
+    lines_ = Lines::create( backendKey() );
     firstloc_.setPos( Coord3::udf() );
 
     markers_->setMaterial( nullptr );
     markers_->setMarkerStyle( MarkerStyle3D::Sphere );
     markers_->setScreenSize( 2.5f );
     markers_->setMarkersSingleColor( getMaterial()->getColor() );
-    addChild( markers_->osgNode() );
+    addChild( markers_.ptr() );
 
     RefMan<Geometry::RangePrimitiveSet> ps =
 					Geometry::RangePrimitiveSet::create();
@@ -47,9 +47,9 @@ ScaleBar::ScaleBar()
 
     lines_->addPrimitiveSet( ps.ptr() );
     lines_->setMaterial( nullptr );
-    addChild( lines_->osgNode() );
+    addChild( lines_.ptr() );
 
-    RefMan<DrawStyle> drawstyle = DrawStyle::create();
+    RefMan<DrawStyle> drawstyle = DrawStyle::create( backendKey() );
     linestyle_ = lines_->addNodeState( drawstyle.ptr() );
     setLineWidth( 2 );
     unRefNoDelete();

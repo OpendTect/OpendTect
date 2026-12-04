@@ -10,10 +10,58 @@ ________________________________________________________________________
 #include "viscoord.h"
 
 #include "paralleltask.h"
+#include "stringview.h"
+#include "visdataman.h"
 
-#include <osg/Array>
 
-mCreateFactoryEntry( visBase::Coordinates );
+mImplFactory( visBase::Coordinates, visBase::Coordinates::factory )
+
+RefMan<visBase::Coordinates> visBase::Coordinates::create(
+						const char* backendkey )
+{
+    return RefMan<Coordinates>(
+		dynamic_cast<Coordinates*>(createInternal(backendkey)) );
+}
+
+
+visBase::DataObject* visBase::Coordinates::createInternal(
+						const char* backendkey )
+{
+    if ( StringView(backendkey).isEmpty() )
+	return nullptr;
+
+    RefMan<Coordinates> ret = factory().create( backendkey );
+    if ( !ret )
+	return nullptr;
+
+    ret.setNoDelete( true );
+    return ret.ptr();
+}
+
+
+const char* visBase::Coordinates::getStaticClassName()
+{
+    return "visBase::Coordinates";
+}
+
+
+const char* visBase::Coordinates::getClassName() const
+{
+    return getStaticClassName();
+}
+
+
+const char* visBase::Coordinates::sFactoryKeyword()
+{
+    return getStaticClassName();
+}
+
+
+void visBase::Coordinates::initClass()
+{
+    DataManager::factory().addCreator( createInternal, getStaticClassName() );
+}
+
 
 namespace visBase
 {
@@ -61,8 +109,8 @@ SetOrGetCoordinates::SetOrGetCoordinates( Coordinates* p, const od_int64 size,
     , scenespace_( scenespace )
 {
     if ( outpositions ) outpositions->setSize( size, Coord3::udf() );
-    if ( (startidx_+size)>= p->size() )
-	mGetOsgVec3Arr(p->osgArray())->resize( startidx_+size );
+    if ( (startidx_+size)>=p->size() )
+	p->resizeArray( startidx_+size );
 }
 
 
@@ -90,17 +138,15 @@ bool SetOrGetCoordinates::doWork(od_int64 start,od_int64 stop,int)
 }
 
 
-Coordinates::Coordinates()
-    : osgcoords_(new osg::Vec3Array)
+Coordinates::Coordinates( const char* backendkey )
+    : DataObject( backendkey )
     , change(this)
 {
-    refOsgPtr( mGetOsgVec3Arr(osgcoords_) );
 }
 
 
 Coordinates::~Coordinates()
 {
-    unRefOsgPtr( mGetOsgVec3Arr(osgcoords_) );
 }
 
 
@@ -109,15 +155,71 @@ void Coordinates::copyFrom( const Coordinates& nc )
     Threads::MutexLocker lock( mutex_ );
     Threads::MutexLocker nclock( nc.mutex_ );
 
-    *mGetOsgVec3Arr(osgcoords_) = *mGetOsgVec3Arr(nc.osgcoords_);
-
+    copyArrayFrom( nc );
     unusedcoords_ = nc.unusedcoords_;
 }
 
 
 int Coordinates::arraySize() const
 {
-    return sCast(osg::Vec3Array*,osgcoords_)->size();
+    return 0;
+}
+
+
+void Coordinates::resizeArray( int )
+{
+}
+
+
+void Coordinates::clearArray()
+{
+}
+
+
+void Coordinates::pushArray( const Coord3& )
+{
+}
+
+
+void Coordinates::insertArray( int, const Coord3& )
+{
+}
+
+
+void Coordinates::setArrayPos( int, const Coord3& )
+{
+}
+
+
+Coord3 Coordinates::getArrayPos( int ) const
+{
+    return Coord3::udf();
+}
+
+
+bool Coordinates::isArrayPosDefined( int ) const
+{
+    return false;
+}
+
+
+void Coordinates::eraseArray( int )
+{
+}
+
+
+void Coordinates::dirtyArray() const
+{
+}
+
+
+void Coordinates::copyArrayFrom( const Coordinates& )
+{
+}
+
+
+void Coordinates::setArrayAllZ( const float*, int, float, float, bool )
+{
 }
 
 
@@ -155,7 +257,7 @@ void Coordinates::setEmpty()
     Threads::MutexLocker lock( mutex_ );
 
     unusedcoords_.erase();
-    mGetOsgVec3Arr(osgcoords_)->clear();
+    clearArray();
 
     change.trigger();
 
@@ -196,10 +298,10 @@ int Coordinates::addPos( const Coord3& pos )
     if ( postoset.isDefined() )
 	Transformation::transform( transformation_.ptr(), postoset );
 
-    mGetOsgVec3Arr(osgcoords_)->push_back( Conv::to<osg::Vec3>(postoset) );
-    change.trigger();
+    pushArray( postoset );
 
-    return  mGetOsgVec3Arr(osgcoords_)->size()-1;
+    change.trigger();
+    return arraySize()-1;
 }
 
 
@@ -207,16 +309,14 @@ void Coordinates::insertPos( int idx, const Coord3& pos )
 {
     Threads::MutexLocker lock( mutex_ );
 
-    if ( unusedcoords_.isPresent(idx) ||
-	mGetOsgVec3Arr(osgcoords_)->size()<idx )
+    if ( unusedcoords_.isPresent(idx) || arraySize()<idx )
 	return;
 
     Coord3 postoset = pos;
     if ( postoset.isDefined() && transformation_ )
 	transformation_->transform(postoset);
 
-    mGetOsgVec3Arr(osgcoords_)->insert(
-	mGetOsgVec3Arr(osgcoords_)->begin()+idx,Conv::to<osg::Vec3f>(postoset));
+    insertArray( idx, postoset );
 
     for ( int idy = unusedcoords_.size()-1; idy>=0; idy-- )
     {
@@ -224,7 +324,7 @@ void Coordinates::insertPos( int idx, const Coord3& pos )
 	    unusedcoords_[idy]++;
     }
 
-    osgcoords_->dirty();
+    dirtyArray();
 
 }
 
@@ -234,12 +334,7 @@ Coord3 Coordinates::getPos( int idx, bool scenespace ) const
     if ( idx >= arraySize() )
 	return Coord3::udf();
 
-    const osg::Vec3* allpos =
-		sCast(const osg::Vec3*,osgcoords_->getDataPointer());
-    const float* scenepos = allpos[idx].ptr();
-
-    Coord3 res = scenepos ? Coord3( scenepos[0], scenepos[1], scenepos[2] )
-			  : Coord3::udf();
+    Coord3 res = getArrayPos( idx );
     if ( res.isDefined() )
     {
 	if ( transformation_ && !scenespace )
@@ -257,9 +352,7 @@ bool Coordinates::isDefined( int idx ) const
 	 unusedcoords_.isPresent( idx ) )
 	return false;
 
-    const float* coord = (*mGetOsgVec3Arr(osgcoords_))[idx].ptr();
-
-    return !mIsUdf(coord[2]) && !mIsUdf(coord[1]) && !mIsUdf(coord[0]);
+    return isArrayPosDefined( idx );
 }
 
 
@@ -284,11 +377,7 @@ void Coordinates::setPosWithoutLock( int idx, const Coord3& pos,
     if ( !scenespace && postoset.isDefined() && transformation_ )
 	transformation_->transform( postoset );
 
-    if ( idx>=mGetOsgVec3Arr(osgcoords_)->size() )
-	mGetOsgVec3Arr(osgcoords_)->resize( idx+1 );
-
-    (*mGetOsgVec3Arr(osgcoords_))[idx] = Conv::to<osg::Vec3f>( postoset );
-    osgcoords_->dirty();
+    setArrayPos( idx, postoset );
 
     const int unusedidx = unusedcoords_.indexOf(idx);
     if ( unusedidx!=-1 )
@@ -309,7 +398,7 @@ void Coordinates::removePos( int idx, bool keepidxafter )
 
     if ( idx==nrcoords-1 )
     {
-	mGetOsgVec3Arr(osgcoords_)->resize( idx );
+	resizeArray( idx );
 
 	unusedcoords_ -= idx;
     }
@@ -317,11 +406,9 @@ void Coordinates::removePos( int idx, bool keepidxafter )
 	unusedcoords_ += idx;
     else
     {
-	if ( idx < mGetOsgVec3Arr(osgcoords_)->size()  )
+	if ( idx<arraySize() )
 	{
-	    mGetOsgVec3Arr(osgcoords_)->erase(
-		mGetOsgVec3Arr(osgcoords_)->begin() + idx );
-	    osgcoords_->dirty();
+	    eraseArray( idx );
 
 	    for ( int idy=unusedcoords_.size()-1; idy>=0; idy-- )
 	    {
@@ -341,7 +428,7 @@ void Coordinates::removeAfter( int idx )
     if ( idx<-1 || idx>=arraySize()-1 )
 	return;
 
-    mGetOsgVec3Arr(osgcoords_)->resize( idx+1 );
+    resizeArray( idx+1 );
 
     for ( int idy=0; idy<unusedcoords_.size(); idy++ )
     {
@@ -359,23 +446,10 @@ void Coordinates::removeAfter( int idx )
 void Coordinates::setAllZ( const float* vals, int sz, bool dotransf )
 {
     Threads::MutexLocker lock( mutex_ );
-    if ( sz != arraySize() )
-	mGetOsgVec3Arr(osgcoords_)->resize( sz );
-
-    auto* czvals = sCast(const float*,osgcoords_->getDataPointer())+2;
-    float* zvals = cCast(float*,czvals);
-    float* stopptr = zvals + sz*3;
-    while ( zvals<stopptr )
-    {
-	if ( dotransf && transformation_ && !mIsUdf(*vals) )
-            *zvals = *vals*transformation_->getScale().z_+
-                     transformation_->getTranslation().z_;
-	else
-	    *zvals = *vals;
-
-	zvals += 3;
-	vals++;
-    }
+    const float scale = transformation_ ? transformation_->getScale().z_ : 1.f;
+    const float trans = transformation_ ? transformation_->getTranslation().z_
+					: 0.f;
+    setArrayAllZ( vals, sz, scale, trans, dotransf && transformation_ );
 }
 
 
@@ -424,8 +498,7 @@ void Coordinates::setAllPositions( const Coord3& pos, int sz, int start )
 
 void Coordinates::dirty() const
 {
-    if ( osgcoords_  )
-	osgcoords_->dirty();
+    dirtyArray();
 }
 
 

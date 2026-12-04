@@ -85,7 +85,6 @@ mExpClass(visBase) EventCatcher : public DataObject
 
 public:
 
-    static RefMan<EventCatcher> create();
 				mCreateDataObj(EventCatcher);
 
     void			setEventType(EventType);

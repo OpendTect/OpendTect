@@ -41,19 +41,19 @@ mDefineEnumUtils( PSEventDisplay, DisplayMode, "Display Mode" )
 };
 
 
-PSEventDisplay::PSEventDisplay()
-    : visBase::VisualObjectImpl(false)
+PSEventDisplay::PSEventDisplay( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, false )
     , qualityrange_(0,1)
 {
     ref();
-    linestyle_ = visBase::DrawStyle::create();
-    eventmarkerset_ = visBase::MarkerSet::create();
+    linestyle_ = visBase::DrawStyle::create( backendKey() );
+    eventmarkerset_ = visBase::MarkerSet::create( backendKey() );
     setLockable();
     addNodeState( linestyle_.ptr() );
     eventmarkerset_->setMarkerStyle( markerstyle_ );
     eventmarkerset_->setMaterial( getMaterial() );
 
-    addChild( eventmarkerset_->osgNode() );
+    addChild( eventmarkerset_ );
     ctabmapper_.setup_.type( ColTab::MapperSetup::Auto );
     unRefNoDelete();
 }
@@ -68,7 +68,7 @@ PSEventDisplay::~PSEventDisplay()
     eventman_ = nullptr;
     linestyle_ = nullptr;
 
-    removeChild( eventmarkerset_->osgNode() );
+    removeChild( eventmarkerset_ );
 }
 
 
@@ -77,7 +77,7 @@ void PSEventDisplay::clearAll()
     for ( int idx=parentattached_.size()-1; idx>=0; idx-- )
     {
 	ParentAttachedObject* pao = parentattached_[idx];
-	removeChild( pao->objectgroup_->osgNode() );
+	removeChild( pao->objectgroup_ );
     }
 
     deepErase( parentattached_ );
@@ -271,7 +271,7 @@ void PSEventDisplay::updateDisplay()
 
 
 #define mRemoveParAttached( obj ) \
-    removeChild( obj->objectgroup_->osgNode() ); \
+    removeChild( obj->objectgroup_ ); \
     delete obj; \
     parentattached_ -= obj
 
@@ -338,8 +338,8 @@ void PSEventDisplay::otherObjectsMoved(
 		mRemoveParAttached( parentattached_[idy] );
 	    }
 
-	    pao = new ParentAttachedObject( newparentsid[idx] );
-	    addChild( pao->objectgroup_->osgNode() );
+	    pao = new ParentAttachedObject( backendKey(), newparentsid[idx] );
+	    addChild( pao->objectgroup_ );
 	    parentattached_ += pao;
 	    pao->objectgroup_->setDisplayTransformation(
 						displaytransform_.ptr() );
@@ -504,7 +504,7 @@ void PSEventDisplay::updateDisplay( ParentAttachedObject* pao )
 
     if ( fullevent && !pao->lines_ )
     {
-	pao->lines_ = visBase::PolyLine3D::create();
+	pao->lines_ = visBase::PolyLine3D::create( backendKey() );
 	pao->lines_->setLineStyle( linestyle_->lineStyle() );
 	pao->objectgroup_->addObject( pao->lines_.ptr() );
 	pao->lines_->setDisplayTransformation( displaytransform_.ptr() );
@@ -539,7 +539,7 @@ void PSEventDisplay::updateDisplay( ParentAttachedObject* pao )
 	{
 	    if ( !pao->markerset_->getMaterial() )
 	    {
-		RefMan<visBase::Material> newmat = visBase::Material::create();
+		RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
 		pao->markerset_->setMaterial( newmat.ptr() );
 	    }
 	}
@@ -739,8 +739,8 @@ void PSEventDisplay::retriveParents()
 	return;
 
 #define mCreatPao \
-    auto* pao = new ParentAttachedObject( parentid ); \
-    addChild( pao->objectgroup_->osgNode() ); \
+    auto* pao = new ParentAttachedObject( backendKey(), parentid ); \
+    addChild( pao->objectgroup_ ); \
     parentattached_ += pao; \
     pao->objectgroup_->setDisplayTransformation( displaytransform_.ptr() ); \
     updateDisplay( pao );
@@ -777,10 +777,11 @@ void PSEventDisplay::retriveParents()
 
 // PSEventDisplay::ParentAttachedObject
 
-PSEventDisplay::ParentAttachedObject::ParentAttachedObject( const VisID& parent)
+PSEventDisplay::ParentAttachedObject::ParentAttachedObject(
+	const char* backendkey, const VisID& parent )
     : parentid_(parent)
-    , objectgroup_(visBase::DataObjectGroup::create())
-    , markerset_(visBase::MarkerSet::create())
+    , objectgroup_(visBase::DataObjectGroup::create( backendkey ))
+    , markerset_(visBase::MarkerSet::create( backendkey ))
 {
     objectgroup_->addObject( markerset_.ptr() );
 }

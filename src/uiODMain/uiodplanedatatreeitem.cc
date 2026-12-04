@@ -143,17 +143,24 @@ bool uiODPlaneDataTreeItem::init()
 {
     if ( !displayid_.isValid() )
     {
+	const char* backendkey = visserv_->sceneBackendKey( sceneID() );
 	RefMan<visSurvey::PlaneDataDisplay> pdd =
-					    new visSurvey::PlaneDataDisplay;
+			    visSurvey::PlaneDataDisplay::create( backendkey );
+	if ( !pdd )
+	    return false;
+
 	displayid_ = pdd->id();
 	if ( type_ == RGBA )
 	{
 	    RefMan<visBase::RGBATextureChannel2RGBA> text2rgba =
-			    visBase::RGBATextureChannel2RGBA::create();
-	    pdd->setChannels2RGBA( text2rgba.ptr() );
-	    pdd->addAttrib();
-	    pdd->addAttrib();
-	    pdd->addAttrib();
+		    visBase::RGBATextureChannel2RGBA::create( backendkey );
+	    if ( text2rgba )
+	    {
+		pdd->setChannels2RGBA( text2rgba.ptr() );
+		pdd->addAttrib();
+		pdd->addAttrib();
+		pdd->addAttrib();
+	    }
 	}
 
 	pdd->setOrientation( orient_);

@@ -18,18 +18,18 @@ mCreateFactoryEntry( visBase::PointSet );
 namespace visBase
 {
 
-PointSet::PointSet()
-    : VertexShape(Geometry::PrimitiveSet::Points,true)
+PointSet::PointSet( const char* backendkey )
+    : VertexShape( backendkey, Geometry::PrimitiveSet::Points,true )
 {
     ref();
-    RefMan<DrawStyle> drawstyle = DrawStyle::create();
+    RefMan<DrawStyle> drawstyle = DrawStyle::create( backendKey() );
     drawstyle_ = addNodeState( drawstyle.ptr() );
     // drawstyle_->setDrawStyle( DrawStyle::Points ); Gives pErrMsg
     drawstyle_->setPointSize( 5.0 );
 
-    RefMan<Material> newmat = Material::create();
+    RefMan<Material> newmat = Material::create( backendKey() );
     setMaterial( newmat.ptr() );
-    getMaterial()->setColorMode( Material::Diffuse );
+    getMaterial()->setColorMode( Material::ColorMode::Diffuse );
     setColorBindType( VertexShape::BIND_PER_VERTEX );
     unRefNoDelete();
 }

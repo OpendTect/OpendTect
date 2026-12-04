@@ -7,56 +7,42 @@ ________________________________________________________________________
 
 -*/
 
-#include "visgeomindexedshape.h"
 
+#include "visgeomindexedshape.h"
 #include "coltab.h"
 #include "datacoldef.h"
 #include "datapointset.h"
 #include "indexedshape.h"
 #include "posvecdataset.h"
 #include "survinfo.h"
-
 #include "viscoord.h"
 #include "visnormals.h"
 #include "vispolygonoffset.h"
 #include "vispolyline.h"
 #include "vistexturecoords.h"
 
-#include <osg/Geometry>
-#include <osg/Geode>
-#include <osg/UserDataContainer>
-#include <osg/LightModel>
-
-
-#define mNrMaterials		256
-#define mNrMaterialSteps	255
-#define mUndefMaterial		255
-
-mCreateFactoryEntry( visBase::GeomIndexedShape );
-
 namespace visBase
 {
-
-GeomIndexedShape::GeomIndexedShape()
-    : VisualObjectImpl(true)
-    , colorhandler_(new ColorHandler)
+GeomIndexedShape::GeomIndexedShape( const char* backendkey )
+    : VisualObjectImpl( backendkey, true )
+    , colorhandler_(new ColorHandler(backendkey))
     , linestyle_(OD::LineStyle::Solid,2,OD::Color(0,255,0))
 {
     ref();
-    singlematerial_ = Material::create();
-    coltabmaterial_ = Material::create();
-    vtexshape_ = VertexShape::create();
-    addChild( vtexshape_->osgNode() );
+    singlematerial_ = Material::create( backendKey() );
+    coltabmaterial_ = Material::create( backendKey() );
+    vtexshape_ = VertexShape::create( backendKey() );
+    addChild( vtexshape_.ptr() );
 
     vtexshape_->setMaterial( singlematerial_.ptr() );
-    singlematerial_->setColorMode( Material::Off );
-    coltabmaterial_->setColorMode( Material::Diffuse );
+    singlematerial_->setColorMode( Material::ColorMode::Off );
+    coltabmaterial_->setColorMode( Material::ColorMode::Diffuse );
     vtexshape_->setPrimitiveType( Geometry::PrimitiveSet::Triangles );
     vtexshape_->enableCoordinatesChangedCB( false );
 
     setRenderMode( RenderBothSides );
 
-    RefMan<Material> newmat = Material::create();
+    RefMan<Material> newmat = Material::create( backendKey() );
     setMaterial( newmat.ptr() );
     setDataSequence( ColTab::Sequence(ColTab::defSeqName()) );
     unRefNoDelete();
@@ -67,13 +53,6 @@ GeomIndexedShape::~GeomIndexedShape()
 {
     detachAllNotifiers();
     delete colorhandler_;
-}
-
-
-GeomIndexedShape::ColorHandler::ColorHandler()
-    : attributecache_(0)
-{
-    material_ = Material::create();
 }
 
 
@@ -88,56 +67,11 @@ void GeomIndexedShape::setRenderMode( RenderMode mode )
 }
 
 
-void GeomIndexedShape::setMaterial( Material* mat )
-{
-    if ( !vtexshape_ )
-	return;
-
-    if ( material_ )
-	mDetachCB( material_->change, GeomIndexedShape::matChangeCB );
-
-    if ( !mat )
-	return;
-
-    VisualObjectImpl::setMaterial( mat );
-    if ( material_ )
-	mAttachCB( material_->change, GeomIndexedShape::matChangeCB );
-
-    colorhandler_->material_->setPropertiesFrom( *mat );
-}
-
-
-void GeomIndexedShape::updateMaterialFrom( const Material* mat )
-{
-    if ( !mat ) return;
-
-    singlematerial_->setFrom( *mat );
-
-    if ( isColTabEnabled() && colorhandler_ )
-    {
-	colorhandler_->material_->setPropertiesFrom( *mat );
-	mapAttributeToColorTableMaterial();
-    }
-    enableColTab( colortableenabled_ );
-}
-
-
 void GeomIndexedShape::matChangeCB( CallBacker* )
 {
     updateMaterialFrom( getMaterial() );
 }
 
-
-void GeomIndexedShape::updateGeometryMaterial()
-{
-    if ( getMaterial() )
-    {
-	colorhandler_->material_->setPropertiesFrom( *getMaterial() );
-	mapAttributeToColorTableMaterial();
-	vtexshape_->setColorBindType( VertexShape::BIND_PER_VERTEX );
-	vtexshape_->setMaterial( coltabmaterial_.ptr() );
-    }
-}
 
 void GeomIndexedShape::setNormalBindType( VertexShape::BindType type )
 {
@@ -206,28 +140,6 @@ const ColTab::MapperSetup* GeomIndexedShape::getDataMapper() const
 }
 
 
-void GeomIndexedShape::setDataSequence( const ColTab::Sequence& seq )
-{
-    if ( seq!=colorhandler_->sequence_ )
-    {
-	colorhandler_->sequence_ = seq;
-	TypeSet<OD::Color> colors;
-	for ( int idx=0; idx<mNrMaterialSteps; idx++ )
-	{
-	    const float val = ( (float) idx )/( mNrMaterialSteps-1 );
-	    const OD::Color col = seq.color( val );
-	    colors += col;
-	}
-
-	colors += seq.undefColor();
-	colorhandler_->material_->setColors( colors, false );
-    }
-
-   if ( isColTabEnabled() )
-	updateGeometryMaterial();
-}
-
-
 const ColTab::Sequence* GeomIndexedShape::getDataSequence() const
 {
     return colorhandler_ ? &colorhandler_->sequence_ : 0;
@@ -274,9 +186,9 @@ bool GeomIndexedShape::touch( bool forall, bool createnew, TaskRunner* tr )
     RefMan<TextureCoords> texturecoords;
     if ( createnew )
     {
-	coords = Coordinates::create();
-	normals = Normals::create();
-	texturecoords = TextureCoords::create();
+	coords = Coordinates::create( backendKey() );
+	normals = Normals::create( backendKey() );
+	texturecoords = TextureCoords::create( backendKey() );
 	shape_->setCoordList( new CoordListAdapter(*coords),
 	    new NormalListAdapter( *normals ),
 	    new TextureCoordListAdapter( *texturecoords ),createnew );
@@ -436,27 +348,6 @@ void GeomIndexedShape::setAttribData( const DataPointSet& set,
 }
 
 
-void GeomIndexedShape::mapAttributeToColorTableMaterial()
-{
-    if ( !colorhandler_ || colorhandler_->attributecache_.size()<=0 )
-	return;
-
-    TypeSet<OD::Color> colors;
-
-    for ( int idx=0; idx<vtexshape_->getCoordinates()->size(); idx++ )
-    {
-	const int coloridx = ColTab::Mapper::snappedPosition(
-	    &colorhandler_->mapper_,colorhandler_->attributecache_[idx],
-	    mNrMaterialSteps, mUndefMaterial );
-
-	colors.add( colorhandler_->material_->getColor(coloridx ) );
-    }
-
-    coltabmaterial_->setColors( colors, false );
-    coltabmaterial_->setPropertiesFrom( *colorhandler_->material_ );
-}
-
-
 void GeomIndexedShape::reClip()
 {
     colorhandler_->mapper_.setData( colorhandler_->attributecache_ );
@@ -483,19 +374,19 @@ void GeomIndexedShape::setGeometryShapeType( GeomShapeType shapetype,
     if ( shapetype == geomshapetype_ )
 	return;
 
-    removeChild( vtexshape_->osgNode() );
+    removeChild( vtexshape_.ptr() );
     if ( shapetype == PolyLine )
-	vtexshape_ = PolyLine::create();
+	vtexshape_ = PolyLine::create( backendKey() );
     else if ( shapetype == PolyLine3D )
-	vtexshape_ = PolyLine3D::create();
+	vtexshape_ = PolyLine3D::create( backendKey() );
     else
-	vtexshape_ = VertexShape::create();
+	vtexshape_ = VertexShape::create( backendKey() );
 
     vtexshape_->setMaterial( singlematerial_.ptr() );
     vtexshape_->setPrimitiveType( pstype );
     if ( shapetype==PolyLine || shapetype==PolyLine3D )
     {
-	RefMan<PolygonOffset> offset = PolygonOffset::create();
+	RefMan<PolygonOffset> offset = PolygonOffset::create( backendKey() );
 	offset->setFactor( -1.0f );
 	offset->setUnits( 1.0f );
 
@@ -504,7 +395,7 @@ void GeomIndexedShape::setGeometryShapeType( GeomShapeType shapetype,
 	vtexshape_->addNodeState( offset.ptr() );
     }
 
-    addChild( vtexshape_->osgNode() );
+    addChild( vtexshape_.ptr() );
 
     geomshapetype_ = shapetype;
 

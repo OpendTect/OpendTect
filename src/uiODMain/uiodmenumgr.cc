@@ -9,7 +9,7 @@ ________________________________________________________________________
 
 #include "uiodmenumgr.h"
 
-#include "ui3dviewer.h"
+#include "ui3dviewerbase.h"
 #include "uicrdevenv.h"
 #include "uidatapackmon.h"
 #include "uifirewallprocsetterdlg.h"
@@ -36,6 +36,7 @@ ________________________________________________________________________
 #include "uiwellpartserv.h"
 
 #include "envvars.h"
+#include "visbackend.h"
 #include "file.h"
 #include "ioman.h"
 #include "measuretoolman.h"
@@ -1313,7 +1314,7 @@ void uiODMenuMgr::fillCoinTB( uiODSceneMgr* scenemgr )
 			tr("Switch to Orthographic Camera"),
 			mCB(this,uiODMenuMgr,handleViewClick), false );
 
-    curviewmode_ = ui3DViewer::Inl;
+    curviewmode_ = ui3DViewerBase::Inl;
     bool separateviewbuttons = false;
     Settings::common().getYN( "dTect.SeparateViewButtons", separateviewbuttons);
     if ( !separateviewbuttons )
@@ -1402,7 +1403,7 @@ void uiODMenuMgr::handleViewClick( CallBacker* cb )
 	return;
 
     const SceneID sceneid = sceneMgr().getActiveSceneID();
-    ui3DViewer* vwr = sceneMgr().get3DViewer( sceneid );
+    ui3DViewerBase* vwr = sceneMgr().get3DViewer( sceneid );
 
     const int itmid = itm->getID();
     if ( itmid==viewselectid_ )
@@ -1411,7 +1412,7 @@ void uiODMenuMgr::handleViewClick( CallBacker* cb )
 	    sceneMgr().setViewSelectMode( curviewmode_ );
 	else
 	    sceneMgr().setViewSelectMode( sceneid,
-					  ui3DViewer::PlaneType(curviewmode_) );
+					  ui3DViewerBase::PlaneType(curviewmode_) );
 	return;
     }
 
@@ -1445,17 +1446,17 @@ void uiODMenuMgr::handleViewClick( CallBacker* cb )
 
     BufferString pm( "cube_inl" );
     uiString dir = uiStrings::sInline();
-    curviewmode_ = ui3DViewer::Inl;
+    curviewmode_ = ui3DViewerBase::Inl;
     switch( itmid )
     {
     case 1: pm = "cube_crl"; dir = uiStrings::sCrossline();
-		curviewmode_ = ui3DViewer::Crl; break;
+		curviewmode_ = ui3DViewerBase::Crl; break;
     case 2: pm = "cube_z"; dir = uiStrings::sZ();
-		curviewmode_ = ui3DViewer::Z; break;
+		curviewmode_ = ui3DViewerBase::Z; break;
     case 3: pm = "view_N"; dir = uiStrings::sNorth(false);
-		curviewmode_ = ui3DViewer::Y; break;
+		curviewmode_ = ui3DViewerBase::Y; break;
     case 4: pm = "view_NZ"; dir = mJoinUiStrs(sNorth(false),sZ());
-		curviewmode_ = ui3DViewer::YZ; break;
+		curviewmode_ = ui3DViewerBase::YZ; break;
     }
 
     viewtb_->setIcon( viewselectid_, pm );
@@ -1465,7 +1466,7 @@ void uiODMenuMgr::handleViewClick( CallBacker* cb )
 	sceneMgr().setViewSelectMode( curviewmode_ );
     else
 	sceneMgr().setViewSelectMode( sceneid,
-				      ui3DViewer::PlaneType(curviewmode_) );
+				      ui3DViewerBase::PlaneType(curviewmode_) );
 }
 
 
@@ -1686,7 +1687,8 @@ void uiODMenuMgr::handleClick( CallBacker* cb )
     case mAddSceneMnuItm:	sceneMgr().tile(); // leave this, or --> crash!
 				sceneMgr().addScene(true); break;
     case mAddVSGSceneMnuItm:	sceneMgr().tile();
-				sceneMgr().addScene( true, true ); break;
+				sceneMgr().addScene( true,
+					visBase::sKeyVSGBackend() ); break;
     case mAddTimeDepth2DMnuItm: applMgr().addTimeDepthScene(true); break;
     case mAddTimeDepth3DMnuItm: applMgr().addTimeDepthScene(false); break;
     case mAddHorFlat2DMnuItm:	applMgr().addHorFlatScene(true); break;
@@ -1717,7 +1719,7 @@ void uiODMenuMgr::handleClick( CallBacker* cb )
 	sceneMgr().tile();
 	const SceneID sceneid = sceneMgr().addScene( true, nullptr,
 				tr("Map View") );
-	ui3DViewer* vwr = sceneMgr().get3DViewer( sceneid );
+	ui3DViewerBase* vwr = sceneMgr().get3DViewer( sceneid );
 	if ( vwr )
 	    vwr->setMapView( true );
     } break;

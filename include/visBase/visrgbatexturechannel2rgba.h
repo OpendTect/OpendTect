@@ -25,7 +25,6 @@ Does also handle enable/disable of the channels. */
 mExpClass(visBase) RGBATextureChannel2RGBA : public TextureChannel2RGBA
 {
 public:
-    static RefMan<RGBATextureChannel2RGBA> create();
 				mCreateDataObj(RGBATextureChannel2RGBA);
 
     const ColTab::Sequence*	getSequence(int ch) const override;

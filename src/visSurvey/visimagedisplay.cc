@@ -20,19 +20,20 @@ namespace visSurvey
 mCreateFactoryEntry( ImageDisplay );
 
 // ImageDisplay
-ImageDisplay::ImageDisplay()
-    : needFileName(this)
+ImageDisplay::ImageDisplay( const char* backendkey )
+    : LocationDisplay( backendkey )
+    , needFileName(this)
 {
     ref();
-    group_ = visBase::DataObjectGroup::create();
-    addChild( group_->osgNode() );
+    group_ = visBase::DataObjectGroup::create( backendKey() );
+    addChild( group_ );
     unRefNoDelete();
 }
 
 
 ImageDisplay::~ImageDisplay()
 {
-    removeChild( group_->osgNode() );
+    removeChild( group_ );
     delete rgbimage_;
 }
 
@@ -107,7 +108,7 @@ RefMan<visBase::VisualObject> ImageDisplay::createLocation() const
     if ( fnm.isEmpty() )
 	getNonConst(*this).needFileName.trigger();
 
-    RefMan<visBase::ImageRect> imagerct = visBase::ImageRect::create();
+    RefMan<visBase::ImageRect> imagerct = visBase::ImageRect::create( backendKey() );
     imagerct->setDisplayTransformation( displaytransform_.ptr() );
     return imagerct;
 }

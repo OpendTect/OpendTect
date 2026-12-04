@@ -32,10 +32,9 @@ mExpClass(visSurvey) PickSetDisplay : public LocationDisplay
 { mODTextTranslationClass(PickSetDisplay)
 public:
 
-				PickSetDisplay();
+				explicit PickSetDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, PickSetDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, PickSetDisplay, const char*,
 				    "PickSetDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

@@ -270,7 +270,7 @@ bool uiODBodyDisplayTreeItem::init()
 	if ( emplg )
 	{
 	    RefMan<visSurvey::PolygonBodyDisplay> plg =
-					    new visSurvey::PolygonBodyDisplay;
+					    new visSurvey::PolygonBodyDisplay( visserv_->sceneBackendKey(sceneID()) );
 	    if ( !plg->setEMID(emid_) )
 		return false;
 
@@ -280,7 +280,7 @@ bool uiODBodyDisplayTreeItem::init()
 	else if ( emmcs )
 	{
 	    RefMan<visSurvey::MarchingCubesDisplay> mcd =
-					new visSurvey::MarchingCubesDisplay;
+					new visSurvey::MarchingCubesDisplay( visserv_->sceneBackendKey(sceneID()) );
 	    uiTaskRunner taskrunner( getUiParent() );
 	    if ( !mcd->setEMID(emid_,&taskrunner) )
 		return false;
@@ -291,7 +291,7 @@ bool uiODBodyDisplayTreeItem::init()
 	else if ( emrpb )
 	{
 	    RefMan<visSurvey::RandomPosBodyDisplay> rpb =
-					new visSurvey::RandomPosBodyDisplay;
+					new visSurvey::RandomPosBodyDisplay( visserv_->sceneBackendKey(sceneID()) );
 	    if ( !rpb->setEMID(emid_) )
 		return false;
 

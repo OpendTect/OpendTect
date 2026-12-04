@@ -13,7 +13,7 @@ ________________________________________________________________________
 #include "positionlist.h"
 #include "thread.h"
 #include "visdata.h"
-#include "visosg.h"
+#include "factory.h"
 #include "vistransform.h"
 
 
@@ -21,13 +21,9 @@ class UTMPosition;
 
 namespace Geometry { class PosIdHolder; }
 
-namespace osg { class Array; }
-
 
 namespace visBase
 {
-
-class CoordinatesOsgImpl;
 
 /*!\brief
 A set of coordinates. The coordinates will be transformed by the
@@ -41,8 +37,8 @@ mExpClass(visBase) Coordinates : public DataObject
 {
 public:
 
-    static RefMan<Coordinates> create();
 			mCreateDataObj(Coordinates);
+			mDefineFactoryInClass(Coordinates,factory);
 
     friend		class CoordinatesBuilder;
     friend		class CoordListAdapter;
@@ -74,9 +70,6 @@ public:
 
     void		setAllZ(const float*,int sz,bool dotransf);
 
-    osg::Array*		osgArray() { return osgcoords_; }
-    const osg::Array*	osgArray() const { return osgcoords_; }
-
     void		setEmpty();
     bool		isEmpty() const { return size()==0; }
     void		dirty() const;
@@ -93,12 +86,24 @@ protected:
 
     int			getFreeIdx();
 			/*!< Object should be locked when calling */
-    int			arraySize() const;
+
+    virtual int		arraySize() const;
+    virtual void	resizeArray(int);
+    virtual void	clearArray();
+    virtual void	pushArray(const Coord3&);
+    virtual void	insertArray(int,const Coord3&);
+    virtual void	setArrayPos(int,const Coord3&);
+    virtual Coord3	getArrayPos(int) const;
+    virtual bool	isArrayPosDefined(int) const;
+    virtual void	eraseArray(int);
+    virtual void	dirtyArray() const;
+    virtual void	copyArrayFrom(const Coordinates&);
+    virtual void	setArrayAllZ(const float*,int sz,float scale,
+				     float trans,bool dotransf);
 
     TypeSet<int>		unusedcoords_;
     mutable Threads::Mutex	mutex_;
     ConstRefMan<mVisTrans>	transformation_;
-    osg::Array*			osgcoords_;
 
     friend class SetOrGetCoordinates;
 };

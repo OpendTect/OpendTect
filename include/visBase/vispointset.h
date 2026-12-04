@@ -23,7 +23,6 @@ class DrawStyle;
 mExpClass(visBase) PointSet : public VertexShape
 {
 public:
-    static RefMan<PointSet> create();
 			mCreateDataObj(PointSet);
 
     void		setPointSize(int);

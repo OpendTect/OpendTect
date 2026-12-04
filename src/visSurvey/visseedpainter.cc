@@ -83,16 +83,16 @@ void SeedPainter::mkCircle()
 }
 
 
-SeedPainter::SeedPainter()
-    : visBase::VisualObjectImpl(false)
+SeedPainter::SeedPainter( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, false )
 {
     ref();
-    circle_ = visBase::PolyLine::create();
-    RefMan<visBase::Material> newmat = visBase::Material::create();
+    circle_ = visBase::PolyLine::create( backendKey() );
+    RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
     circle_->setMaterial( newmat.ptr() );
     circle_->setLineStyle( OD::LineStyle(OD::LineStyle::Solid,3) );
     circle_->setPickable( false, false );
-    addChild( circle_->osgNode() );
+    addChild( circle_ );
     unRefNoDelete();
 }
 
@@ -100,7 +100,7 @@ SeedPainter::SeedPainter()
 SeedPainter::~SeedPainter()
 {
     detachAllNotifiers();
-    removeChild( circle_->osgNode() );
+    removeChild( circle_ );
     delete prevev_;
 }
 

@@ -20,15 +20,15 @@ ________________________________________________________________________
 namespace visSurvey {
 
 
-PointSetDisplay::PointSetDisplay()
-    : visBase::VisualObjectImpl(true)
+PointSetDisplay::PointSetDisplay( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, true )
 {
     ref();
-    pointset_ = visBase::PointSet::create();
+    pointset_ = visBase::PointSet::create( backendKey() );
     RefMan<Geometry::RangePrimitiveSet> range =
 					Geometry::RangePrimitiveSet::create();
     pointset_->addPrimitiveSet( range.ptr() );
-    addChild( pointset_->osgNode());
+    addChild( pointset_ );
     unRefNoDelete();
 }
 

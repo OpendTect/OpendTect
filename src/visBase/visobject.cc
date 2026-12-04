@@ -7,20 +7,16 @@ ________________________________________________________________________
 
 -*/
 
-#include "visobject.h"
 
+#include "visobject.h"
 #include "iopar.h"
 #include "keystrs.h"
 #include "visevent.h"
 #include "vismaterial.h"
 #include "vistransform.h"
 
-#include <osg/Group>
-#include <osg/BlendFunc>
-
 namespace visBase
 {
-
 const char* VisualObjectImpl::sKeyMaterialID()	{ return "Material ID"; }
 const char* VisualObjectImpl::sKeyMaterial()    { return "Material"; }
 const char* VisualObjectImpl::sKeyIsOn()	{ return "Is on"; }
@@ -28,8 +24,9 @@ const char* VisualObjectImpl::sKeyIsOn()	{ return "Is on"; }
 
 // VisualObject
 
-VisualObject::VisualObject( bool issel )
-    : isselectable(issel)
+VisualObject::VisualObject( const char* backendkey, bool issel )
+    : DataObject( backendkey )
+    , isselectable(issel)
     , selnotifier(this)
     , deselnotifier(this)
     , rightClick(this)
@@ -39,16 +36,6 @@ VisualObject::VisualObject( bool issel )
 VisualObject::~VisualObject()
 {
     detachAllNotifiers();
-}
-
-
-// VisualObjectImpl
-
-VisualObjectImpl::VisualObjectImpl( bool issel )
-    : VisualObject( issel )
-    , osgroot_( new osg::Group )
-{
-    setOsgNode( osgroot_ );
 }
 
 
@@ -95,168 +82,36 @@ bool VisualObjectImpl::tryWriteLock()
 }
 
 
-void VisualObjectImpl::setMaterial( Material* mt )
-{
-    osg::StateSet* ss = osgroot_->getOrCreateStateSet();
-    if ( material_ )
-    {
-	removeNodeState( material_.ptr() );
-	mDetachCB( material_->change, VisualObjectImpl::materialChangeCB );
-    }
-
-    material_ = mt;
-
-    if ( material_ )
-    {
-	mAttachCB( material_->change, VisualObjectImpl::materialChangeCB );
-	ss->setDataVariance( osg::Object::DYNAMIC );
-	addNodeState( material_.ptr() );
-    }
-}
-
-
-void VisualObjectImpl::materialChangeCB( CallBacker* )
-{
-    osg::StateSet* ss = osgroot_->getOrCreateStateSet();
-
-    const bool transparent = getMaterial()->getTransparency() > 0.0;
-
-    if ( transparent && ss->getRenderingHint()!=osg::StateSet::TRANSPARENT_BIN )
-    {
-	osg::ref_ptr<osg::BlendFunc> blendFunc = new osg::BlendFunc;
-	blendFunc->setFunction( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
-	ss->setAttributeAndModes( blendFunc );
-	ss->setRenderingHint( osg::StateSet::TRANSPARENT_BIN );
-    }
-
-    if ( !transparent && ss->getRenderingHint()!=osg::StateSet::OPAQUE_BIN )
-    {
-	ss->removeAttribute( osg::StateAttribute::BLENDFUNC );
-	ss->setRenderingHint( osg::StateSet::OPAQUE_BIN );
-    }
-}
-
-
-Material* VisualObjectImpl::getMaterial()
-{
-    if ( !material_ )
-    {
-	RefMan<Material> newmt = Material::create();
-	setMaterial( newmt.ptr() );
-    }
-
-    return material_.ptr();
-}
-
-
-
 NotifierAccess* VisualObjectImpl::materialChange()
 {
     return getMaterial() ? &getMaterial()->change : nullptr;
 }
 
 
-void VisualObjectImpl::setGroupNode( osg::Group* grpnode )
+int VisualObjectImpl::addChild( DataObject* obj )
 {
-    if ( !grpnode || osgroot_ == grpnode )
-	return;
-
-    osg::ref_ptr<osg::Group> newgroup = grpnode;
-
-    for ( int idx=0; idx<osgroot_->getNumChildren(); idx++ )
-	grpnode->addChild( osgroot_->getChild(idx) );
-
-    if ( osgroot_->getStateSet() )
-    grpnode->setStateSet( osgroot_->getStateSet() );
-
-    setOsgNode( grpnode );
-    osgroot_ = grpnode;
-}
-
-
-void VisualObjectImpl::setGroupNode( DataObject* dobj )
-{
-    if ( !dobj )
-	return;
-
-    osg::Node* node = dobj->osgNode();
-    mDynamicCastGet(osg::Group*,grp,node)
-    setGroupNode( grp );
-}
-
-
-int VisualObjectImpl::addChild( osg::Node* nn )
-{
-    if ( !nn )
+    if ( !obj )
 	return -1;
 
-    const int res = osgroot_->addChild( nn );
-    requestSingleRedraw();
-    return res;
+    return addChild( obj );
 }
 
 
-void VisualObjectImpl::insertChild( int pos, osg::Node* nn )
+void VisualObjectImpl::removeChild( DataObject* obj )
 {
-    osgroot_->insertChild( pos, nn );
-    requestSingleRedraw();
+    if ( !obj )
+	return;
+
+    removeChild( obj );
 }
 
 
-void VisualObjectImpl::removeChild( osg::Node* nn )
+int VisualObjectImpl::childIndex( const DataObject* obj ) const
 {
-    osgroot_->removeChild( nn );
-    requestSingleRedraw();
-}
-
-
-int VisualObjectImpl::childIndex( const osg::Node* nn ) const
-{
-    const int idx = osgroot_->getChildIndex(nn);
-    if ( idx==osgroot_->getNumChildren() )
+    if ( !obj )
 	return -1;
-    return idx;
-}
 
-
-bool VisualObjectImpl::usePar( const IOPar& iopar )
-{
-    if ( material_ )
-    {
-	PtrMan<IOPar> matpar = iopar.subselect( sKeyMaterial() );
-	if ( matpar )
-	    material_->usePar( *matpar );
-    }
-
-    bool isonsw;
-    if ( iopar.getYN(sKeyIsOn(),isonsw) )
-	turnOn( isonsw );
-
-    const BufferString nm = iopar.find( sKey::Name() );
-
-    if ( !nm.isEmpty() )
-	setName( nm );
-
-    return true;
-}
-
-
-void VisualObjectImpl::fillPar( IOPar& iopar ) const
-{
-    if ( material_ )
-    {
-	IOPar materialpar;
-	material_->fillPar( materialpar );
-	iopar.mergeComp( materialpar, sKeyMaterial() );
-
-    }
-
-    iopar.setYN( sKeyIsOn(), isOn() );
-
-  /*  const StringView nm = name();
-    if ( !nm.isEmpty() )
-	iopar.set( sKey::Name(),nm );*/
-
+    return childIndex( obj );
 }
 
 

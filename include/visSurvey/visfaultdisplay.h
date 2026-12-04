@@ -49,10 +49,9 @@ mExpClass(visSurvey) FaultDisplay : public MultiTextureSurveyObject
 				  , public StickSetDisplay
 { mODTextTranslationClass(FaultDisplay);
 public:
-				FaultDisplay();
+				explicit FaultDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				SurveyObject, FaultDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, FaultDisplay, const char*,
 				"FaultDisplay",
 				::toUiString(sFactoryKeyword()) )
 

@@ -22,7 +22,6 @@ namespace visBase
 mExpClass(visBase) Axes : public DataObject
 {
 public:
-    static RefMan<Axes>		create();
 				mCreateDataObj(Axes);
 
     void			setRadius(float);
@@ -39,8 +38,6 @@ public:
     void			setPixelDensity(float dpi) override;
 
 protected:
-				Axes( bool /*internal*/ )
-				    : Axes()		{}
 				~Axes();
 
     osgGeo::AxesNode*		axesnode_;

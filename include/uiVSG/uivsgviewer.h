@@ -13,6 +13,7 @@ ________________________________________________________________________
 
 #include "uivsgmod.h"
 #include "ui3dviewerbase.h"
+#include "vissurvscene.h"
 #include "visvsgscenecoltab.h"
 #include "ptrman.h"
 #include "uistringset.h"
@@ -24,7 +25,7 @@ class dGBVSGWindow;
 class uiVSGWindowHandler;
 struct VSGMouseStatus;
 namespace ODVsg
-{ class Axes; class Camera; class DataObjectGroup; class Scene;
+{ class Axes; class Camera; class DataObjectGroup;
   class TextureChannels; class ThumbWheel; }
 namespace vsgGeo
 { class AxesHandler; class GradientBackground; class NearFar;
@@ -58,10 +59,9 @@ public:
     void		setAnnotationColor(const OD::Color&) override;
     OD::Color		getAnnotationColor() const override;
 
-    enum class WheelMode	{ Never, Always, OnHover };
-    void		setWheelDisplayMode(WheelMode);
-    WheelMode		getWheelDisplayMode() const;
-    static WheelMode	startWheelMode();
+    void		setWheelDisplayMode(OD::WheelMode) override;
+    OD::WheelMode	getWheelDisplayMode() const override;
+    static OD::WheelMode startWheelMode();
     void		setWheelsGrowOnHover(bool);
     bool		isWheelsGrowOnHover() const;
     void		setGlassWheels(bool);
@@ -78,14 +78,14 @@ public:
     bool		maxCaptureSize(uint32_t& maxwidth,
 				       uint32_t& maxheight) const;
 
-    ODVsg::Scene*	getScene();
-    const ODVsg::Scene*	getScene() const;
+    visSurvey::Scene*	getScene() override;
+    const visSurvey::Scene* getScene() const override;
     SceneID		sceneID() const override;
     void		setScene(visBase::Scene*) override;
-			//!<Needs an ODVsg::Scene. Only before the viewer is
-			//!<first shown; without it the viewer makes its own
+			//!<Only before the viewer is first shown; without a
+			//!<scene the viewer creates a VSG visSurvey::Scene
     ODVsg::TextureChannels* textureChannels();
-			/*!<The data of the test plane, null without it. */
+			/*!<No test plane; always null. */
 
     void		setViewMode(bool yn) override;
 			/*!<True: left button orbits. False: left button
@@ -96,7 +96,7 @@ public:
 			// Not available in VSG yet: these do nothing
     void		viewPlane(PlaneType) override;
     visBase::PolygonSelection* getPolygonSelector() override;
-    visBase::SceneColTab* getSceneColTab() override;
+    visBase::SceneColTabBase* getSceneColTab() override;
     bool		setStereoType(OD::StereoType) override;
     OD::StereoType	getStereoType() const override;
     void		setStereoOffset(float) override;
@@ -117,7 +117,6 @@ private:
 
     class		SceneBoundsWatch;
     class		WheelLink;
-    class		ColTabLink;
 
     uiObjectBody&	mkBody(uiParent*,const char* nm);
 
@@ -134,6 +133,12 @@ private:
     void		syncCameraViewport();
     void		windowShownCB(CallBacker*);
     void		windowResizedCB(CallBacker*);
+    void		workAreaChangedCB(CallBacker*);
+    void		viewModeToggledCB(CallBacker*);
+    void		pageUpDownCB(CallBacker*);
+    void		fitToBox(const vsg::dbox&,bool animate);
+			/*!<Same viewing direction and up, new center and
+			    distance so the box fits. */
     void		updateCursor();
 			/*!<Forwards to uiVSGWindowHandler. */
 
@@ -147,7 +152,10 @@ private:
     vsg::ref_ptr<vsgGeo::NearFar>	nearfar_;
     PtrMan<SceneBoundsWatch>		boundswatch_;
     vsg::ref_ptr<vsg::Group>		root_;
-    RefMan<ODVsg::Scene>		scene_;
+    RefMan<visSurvey::Scene>		scene_;
+    OD::Color				annotcolor_	= OD::Color::White();
+    OD::Color				bgcolor_	= OD::Color::Anthracite();
+    bool				gradient_	= false;
     RefMan<ODVsg::Camera>		viscamera_;
     RefMan<ODVsg::Camera>		vishudcamera_;
     RefMan<ODVsg::DataObjectGroup>	hudscene_;
@@ -163,8 +171,7 @@ private:
     vsg::ref_ptr<vsgGeo::AxesHandler>	axeshandler_;
     vsg::ref_ptr<vsgGeo::Trackball>	trackball_;
     PtrMan<WheelLink>			wheellink_;
-    PtrMan<ColTabLink>			coltablink_;
-    WheelMode				wheelmode_ = WheelMode::OnHover;
+    OD::WheelMode			wheelmode_ = OD::WheelMode::OnHover;
     bool				wheelsgrow_ = true;
     bool				wheelsglass_ = true;
     vsg::ref_ptr<vsg::Orthographic>	hudprojection_;

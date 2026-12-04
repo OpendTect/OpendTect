@@ -24,7 +24,6 @@ namespace visSurvey
 mExpClass(visSurvey) ArrowDisplay : public LocationDisplay
 {
 public:
-    static RefMan<ArrowDisplay> create();
 				mCreateDataObj(ArrowDisplay);
 
     void			setScene(Scene*) override;

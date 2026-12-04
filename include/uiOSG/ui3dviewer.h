@@ -30,26 +30,26 @@ public:
 				   const char* nm="ui3DViewer");
 			~ui3DViewer();
 
-    void		setMapView(bool yn);
-    bool		isMapView() const;
+    void		setMapView(bool yn) override;
+    bool		isMapView() const override;
 
     void		setScene(visBase::Scene*) override;
-    visBase::Scene*	getScene();
-    const visBase::Scene* getScene() const;
+    visBase::Scene*	getScene() override;
+    const visBase::Scene* getScene() const override;
     SceneID		sceneID() const override;
 
     void		setViewMode(bool) override;
     bool		isViewMode() const override;
 
-    void		enableAnimation(bool);
-    bool		isAnimationEnabled() const;
+    void		enableAnimation(bool) override;
+    bool		isAnimationEnabled() const override;
 
     void		rotateH(float angle);
     void		rotateV(float angle);
     void		dolly(float rel); // relative size
     void		setCameraZoom(float);
     float		getCameraZoom();
-    const Coord3	getCameraPosition() const;
+    Coord3		getCameraPosition() const override;
 
     void		viewPlane(PlaneType) override;
     void		align() override;
@@ -59,13 +59,13 @@ public:
     void		setStereoOffset(float) override;
     float		getStereoOffset() const override;
 
-    void		setMouseWheelZoomFactor(float);
+    void		setMouseWheelZoomFactor(float) override;
 			/*!<Always positive, direction is set by
 			    setReversedMouseWheelDirection() */
-    float		getMouseWheelZoomFactor() const;
+    float		getMouseWheelZoomFactor() const override;
 
-    void		setReversedMouseWheelDirection(bool);
-    bool		getReversedMouseWheelDirection() const;
+    void		setReversedMouseWheelDirection(bool) override;
+    bool		getReversedMouseWheelDirection() const override;
 
     void		setStartupView() override;
     void		viewAll(bool animate=true) override;
@@ -83,8 +83,8 @@ public:
     bool		isCameraPerspective() const override;
     void		setCameraPerspective(bool yn);
 
-    void		setWheelDisplayMode(OD::WheelMode);
-    OD::WheelMode	getWheelDisplayMode() const;
+    void		setWheelDisplayMode(OD::WheelMode) override;
+    OD::WheelMode	getWheelDisplayMode() const override;
 
     void		setBackgroundColor(const OD::Color&) override;
     OD::Color		getBackgroundColor() const override;
@@ -94,9 +94,9 @@ public:
     Notifier<ui3DViewer> destroyed;
     CallBack*		vmcb;
 
-    void		setKeyBindings(const char* keybindname);
-    void		getAllKeyBindings(BufferStringSet&) const;
-    const char*		getCurrentKeyBindings() const;
+    void		setKeyBindings(const char* keybindname) override;
+    void		getAllKeyBindings(BufferStringSet&) const override;
+    const char*		getCurrentKeyBindings() const override;
 
     visBase::PolygonSelection*	getPolygonSelector() override;
     visBase::SceneColTab*	getSceneColTab() override;
@@ -107,9 +107,7 @@ public:
 
     void		fillPar(IOPar&) const override;
     bool		usePar(const IOPar&) override;
-    void		savePropertySettings() const;
-
-    static StringView	sKeyBindingSettingsKey();
+    void		savePropertySettings() const override;
 
 private:
 

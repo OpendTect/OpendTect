@@ -107,7 +107,7 @@ public:
     Coord3			convertCoords(const Coord3&,bool disptoworld);
 
 protected:
-				LocationDisplay();
+				explicit LocationDisplay(const char* backendkey);
     virtual void		setPosition(int idx,const Pick::Location&,
 					    bool add=false);
     virtual void		removePosition(int);

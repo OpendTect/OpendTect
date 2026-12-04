@@ -28,7 +28,6 @@ mExpClass(visBase) BoxDragger : public VisualObjectImpl
 public:
     friend class BoxDraggerCallbackHandler;
 
-    static RefMan<BoxDragger>	create();
 				mCreateDataObj(BoxDragger);
 
     void			setCenter(const Coord3&);

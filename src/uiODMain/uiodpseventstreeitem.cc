@@ -247,7 +247,7 @@ void uiODPSEventsTreeItem::updateDisplay()
     if ( !displayid_.isValid() )
     {
 	RefMan<visSurvey::PSEventDisplay> eventdisplay =
-						new visSurvey::PSEventDisplay;
+						new visSurvey::PSEventDisplay( visserv_->sceneBackendKey(sceneID()) );
 	visserv_->addObject( eventdisplay.ptr(), sceneID(), false);
 	displayid_ = eventdisplay->id();
 	eventdisplay->setName( eventname_ );

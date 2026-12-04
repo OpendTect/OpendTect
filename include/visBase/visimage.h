@@ -26,7 +26,6 @@ namespace visBase
 mExpClass(visBase) Image : public DataObject
 {
 public:
-    static RefMan<Image> create();
 			mCreateDataObj( Image );
 
     bool		replacesMaterial() const;

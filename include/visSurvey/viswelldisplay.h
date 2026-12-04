@@ -44,10 +44,9 @@ mExpClass(visSurvey) WellDisplay : public visBase::VisualObjectImpl
 				 , public SurveyObject
 { mODTextTranslationClass(WellDisplay)
 public:
-				WellDisplay();
+				explicit WellDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, WellDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, WellDisplay, const char*,
 				    "WellDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

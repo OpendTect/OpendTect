@@ -331,7 +331,7 @@ bool uiODFaultTreeItem::init()
 {
     if ( !displayid_.isValid() )
     {
-	RefMan<visSurvey::FaultDisplay> fd = new visSurvey::FaultDisplay;
+	RefMan<visSurvey::FaultDisplay> fd = new visSurvey::FaultDisplay( visserv_->sceneBackendKey(sceneID()) );
 	displayid_ = fd->id();
 	{ // TODO Should not be needed yet
 	    ConstRefMan<visSurvey::Scene> scene =
@@ -668,7 +668,7 @@ bool uiODFaultStickSetTreeItem::init()
     if ( !displayid_.isValid() )
     {
 	RefMan<visSurvey::FaultStickSetDisplay> fsd =
-				    new visSurvey::FaultStickSetDisplay;
+				    new visSurvey::FaultStickSetDisplay( visserv_->sceneBackendKey(sceneID()) );
 	displayid_ = fsd->id();
 	{ // TODO Should not be needed yet
 	    ConstRefMan<visSurvey::Scene> scene =

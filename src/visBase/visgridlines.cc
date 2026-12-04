@@ -25,13 +25,13 @@ const char* GridLines::sKeyInlShown()   { return "Inlines shown"; }
 const char* GridLines::sKeyCrlShown()   { return "Crosslines shown"; }
 const char* GridLines::sKeyZShown()     { return "Zlines shown"; }
 
-GridLines::GridLines()
-    : VisualObjectImpl(false)
+GridLines::GridLines( const char* backendkey )
+    : VisualObjectImpl( backendkey, false )
     , gridcs_(false)
 {
     ref();
-    drawstyle_ = DrawStyle::create();
-    linematerial_ = Material::create();
+    drawstyle_ = DrawStyle::create( backendKey() );
+    linematerial_ = Material::create( backendKey() );
     setMaterial( linematerial_.ptr() );
     unRefNoDelete();
 }
@@ -40,7 +40,7 @@ GridLines::GridLines()
 GridLines::~GridLines()
 {
     for ( auto* line : polylineset_ )
-	removeChild( line->osgNode() );
+	removeChild( line );
 }
 
 
@@ -178,13 +178,13 @@ void GridLines::addLine( PolyLine& lines, const Coord3& start,
 
 RefMan<PolyLine> GridLines::addLineSet()
 {
-    RefMan<PolyLine> polyline = PolyLine::create();
+    RefMan<PolyLine> polyline = PolyLine::create( backendKey() );
     polyline->setMaterial( linematerial_.ptr() );
     polyline->removeAllPrimitiveSets();
     polyline->addNodeState( drawstyle_.ptr() );
     polyline->setDisplayTransformation( transformation_.ptr() );
     polylineset_.add( polyline.ptr() );
-    addChild( polyline->osgNode() );
+    addChild( polyline.ptr() );
 
     return polyline;
 }

@@ -17,7 +17,6 @@ namespace visBase
 mExpClass(visBase) TriangleStripSet : public VertexShape
 {
 public:
-    static RefMan<TriangleStripSet> create();
 				mCreateDataObj(TriangleStripSet);
 
 protected:

@@ -2,63 +2,56 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
+#include "visbasemod.h"
+
 #include "color.h"
+#include "factory.h"
+#include "notify.h"
 #include "visnodestate.h"
 #include "uistring.h"
-
-namespace osg {
-    class Material;
-    class Array;
-    class Geometry;
-    class StateSet;
-    class StateAttribute;
-};
 
 class IOPar;
 
 namespace visBase
 {
-/*!\brief
 
-
+/*!\brief Surface material. Create with the backend key. OSGMaterial and
+    VSGMaterial are the implementations.
 */
 
-mExpClass(visBase) Material : public NodeState
+mExpClass(visBase) Material : public virtual NodeState
 { mODTextTranslationClass(Material);
 public:
 
-    static RefMan<Material> create();
+    static RefMan<Material>	create(const char* backendkey);
+				mDefineFactoryInClass(Material,factory)
 
-    Notifier<Material>	change;
+    Notifier<Material>		change;
 
-    void		setFrom(const Material&, bool trigger= false);
-
-    void		setPropertiesFrom(const Material&, bool trigger= false);
+    virtual void	setFrom(const Material&,bool trigger=false);
+    void		setPropertiesFrom(const Material&,bool trigger=false);
 			/*!< set materials by input material's properties */
     void		setColors(const TypeSet<OD::Color>&,
-				  bool trigger = true);
+				  bool trigger=true);
 			/*!< set material's od colors by input colors. */
 
+    enum class ColorMode	{ Ambient, Diffuse, Specular, Emission, Off };
 
-    enum ColorMode	{ Ambient, Diffuse, Specular, Emission,
-			  AmbientAndDiffuse, Off };
-
-    void		setColorMode( ColorMode );
+    void		setColorMode(ColorMode);
     ColorMode		getColorMode() const;
 
-    void		setColor(const OD::Color&,int=-1,bool trigger=true);
+    virtual void	setColor(const OD::Color&,int idx=-1,bool trigger=true);
 			/*!< set material's od colors by input colors.
-			using setColors() to instead of this calling
-			if having to setColor many times. */
-    OD::Color		getColor(int matnr=0) const;
-
-    void		removeColor(int idx);
+			     using setColors() to instead of this calling
+			     if having to setColor many times. */
+    virtual OD::Color	getColor(int matnr=0) const;
+    virtual void	removeColor(int idx);
 
     void		setDiffIntensity(float);
 			/*!< Should be between 0 and 1 */
@@ -80,70 +73,43 @@ public:
 			/*!< Should be between 0 and 1 */
     float		getShininess() const;
 
-    void		setTransparency(float,int idx=0,bool updt=false);
+    virtual void	setTransparency(float,int idx=0,bool updt=false);
 			/*!< Should be between 0 and 1 */
-    void		setAllTransparencies( float n );
+    virtual void	setAllTransparencies(float);
 			/*!< Should be between 0 and 1 */
-
     void		setTransparencies(float,const Interval<int>& range);
-
-    float		getTransparency(int idx=0) const;
-
+    virtual float	getTransparency(int idx=0) const;
     void		rescaleTransparency(float bendpower);
 
     int			usePar(const IOPar&);
     void		fillPar(IOPar&) const;
 
-    int			nrOfMaterial() const;
-
-    void		clear();
-
-    void		attachGeometry(osg::Geometry*);
-    void		detachGeometry(osg::Geometry*);
+    virtual int	nrOfMaterial() const;
+    virtual void	clear();
+    virtual const TypeSet<OD::Color> getColors();
 
     void		setColorBindType(unsigned int);
 
-    const TypeSet<OD::Color> getColors();
-
-private:
+protected:
 			Material();
 			~Material();
 
-			//!Used when no array is present
-   void			updateOsgMaterial();
-
-    void		createOsgColorArray(int);
-    void		setColorArray(osg::Array*);
-    void		removeOsgColor(int);
-			//!Assumes object is write-locked
+    virtual void	updateMaterial()			{}
     float		getRescaledTransparency() const;
 
-    static const char*	sKeyColor();
-    static const char*	sKeyAmbience();
-    static const char*	sKeyDiffIntensity();
-    static const char*	sKeySpectralIntensity();
-    static const char*	sKeyEmmissiveIntensity();
-    static const char*	sKeyShininess();
-    static const char*	sKeyTransparency();
-
-    friend class	OsgColorArrayUpdator;
-
-    osg::Material*	material_;
-
     OD::Color		color_;
-    float		ambience_		= 0.8f;
-    float		specularintensity_	= 0.f;
-    float		emmissiveintensity_	= 0.f;
-    float		shininess_		= 0.f;
-    float		diffuseintensity_	= 0.8f;
-
-    unsigned int	colorbindtype_		= 1;
-
+    ColorMode		colormode_			= ColorMode::Off;
+    float		ambience_			= 0.8f;
+    float		specularintensity_		= 0.f;
+    float		emmissiveintensity_		= 0.f;
+    float		shininess_			= 0.f;
+    float		diffuseintensity_		= 0.8f;
+    unsigned int	colorbindtype_			= 1;
     mutable Threads::Lock lock_;
-    /*!< the lock will protect below variables */
-    osg::Array*			osgcolorarray_ = nullptr;
-    ObjectSet<osg::Geometry>	attachedgeoms_;
-    float			transparencybendpower_	= 1.f;
+    float		transparencybendpower_		= 1.f;
+
+private:
+			mOD_DisableCopy(Material)
 };
 
 } // namespace visBase

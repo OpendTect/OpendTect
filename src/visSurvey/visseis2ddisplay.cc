@@ -39,8 +39,9 @@ const char* Seis2DDisplay::sKeyTextureID()	{ return "Texture ID"; }
 const char* Seis2DDisplay::sKeyShowPanel()	{ return "Show panel"; }
 const char* Seis2DDisplay::sKeyShowPolyLine()	{ return "Show polyline"; }
 
-Seis2DDisplay::Seis2DDisplay()
-    : geometry_(*new PosInfo::Line2DData)
+Seis2DDisplay::Seis2DDisplay( const char* backendkey )
+    : MultiTextureSurveyObject( backendkey )
+    , geometry_(*new PosInfo::Line2DData)
     , maxtrcnrrg_(0,mUdf(int),1)
     , pixeldensity_( getDefaultPixelDensity() )
     , geomchanged_(this)
@@ -52,25 +53,25 @@ Seis2DDisplay::Seis2DDisplay()
 
     geometry_.setZRange( ZSampling(mUdf(float),mUdf(float),1.f) );
 
-    RefMan<visBase::Material> newmat = visBase::Material::create();
-    polyline_ = visBase::PolyLine::create();
+    RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
+    polyline_ = visBase::PolyLine::create( backendKey() );
     polyline_->setMaterial( newmat.ptr() );
-    addChild( polyline_->osgNode() );
+    addChild( polyline_ );
 
-    RefMan<visBase::DrawStyle> newstyle = visBase::DrawStyle::create();
+    RefMan<visBase::DrawStyle> newstyle = visBase::DrawStyle::create( backendKey() );
     polylineds_ = polyline_->addNodeState( newstyle.ptr() );
     polylineds_->setLineStyle(
 		    OD::LineStyle(OD::LineStyle::Solid,3,OD::Color::White()) );
     setColor( OD::Color::White() );
 
-    panelstrip_ = visBase::TexturePanelStrip::create();
-    addChild( panelstrip_->osgNode() );
+    panelstrip_ = visBase::TexturePanelStrip::create( backendKey() );
+    addChild( panelstrip_ );
     panelstrip_->setTextureChannels( channels_.ptr() );
     panelstrip_->swapTextureAxes();
     panelstrip_->smoothNormals();
 
-    linename_ = visBase::Text2::create();
-    addChild( linename_->osgNode() );
+    linename_ = visBase::Text2::create( backendKey() );
+    addChild( linename_ );
     linename_->addText();
 
     setColor( OD::Color(0,150,75) );
@@ -83,7 +84,7 @@ Seis2DDisplay::Seis2DDisplay()
 
 Seis2DDisplay::~Seis2DDisplay()
 {
-    removeChild( linename_->osgNode() );
+    removeChild( linename_ );
     linename_ = nullptr;
     delete &geometry_;
 
@@ -672,7 +673,7 @@ void Seis2DDisplay::updateLineNamePos()
 
 SurveyObject* Seis2DDisplay::duplicate( TaskRunner* taskr ) const
 {
-    auto* s2dd = new Seis2DDisplay;
+    auto* s2dd = new Seis2DDisplay( backendKey() );
     s2dd->setGeometry( geometry_ );
     s2dd->setZRange( trcdisplayinfo_.zrg_ );
     s2dd->setTraceNrRange( getTraceNrRange() );

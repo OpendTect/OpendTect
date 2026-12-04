@@ -48,7 +48,6 @@ mExpClass(visBase) TextureChannels : public DataObject
     class TextureCallbackHandler;
 
 public:
-    static RefMan<TextureChannels> create();
 				mCreateDataObj(TextureChannels);
 
     bool			turnOn(bool yn) override;

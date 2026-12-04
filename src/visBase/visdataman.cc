@@ -7,20 +7,18 @@ ________________________________________________________________________
 
 -*/
 
-#include "visdataman.h"
 
+#include "visdataman.h"
 #include "iopar.h"
 #include "ptrman.h"
 #include "visdata.h"
 #include "visselman.h"
-
 #include <iostream>
 #include <typeinfo>
 
 namespace visBase
 {
-
-mImplFactory( DataObject, DataManager::factory );
+mImplFactory1Param( DataObject, const char*, DataManager::factory );
 
 const char* DataManager::sKeyFreeID()		{ return "Free ID"; }
 const char* DataManager::sKeySelManPrefix()	{ return "SelMan"; }
@@ -126,24 +124,6 @@ bool DataManager::usePar( const IOPar& par )
 {
     Threads::Locker locker( lock_ );
     return par.get( sKeyFreeID(), freeid_ );
-}
-
-
-VisID DataManager::getID( const osg::Node* node ) const
-{
-    if ( !node )
-	return VisID::udf();
-
-    Threads::Locker locker( lock_ );
-    const int sz = nrObjects();
-    for ( int idx=0; idx<sz; idx++ )
-    {
-	ConstRefMan<DataObject> dataobj = objects_[idx];
-	if ( dataobj->osgNode(true) == node )
-	    return dataobj->id();
-    }
-
-    return VisID::udf();
 }
 
 

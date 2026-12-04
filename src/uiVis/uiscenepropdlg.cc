@@ -9,7 +9,7 @@ ________________________________________________________________________
 
 #include "uiscenepropdlg.h"
 
-#include "ui3dviewer.h"
+#include "ui3dviewerbase.h"
 #include "uibutton.h"
 #include "uicolor.h"
 #include "uifont.h"
@@ -30,7 +30,7 @@ ________________________________________________________________________
 bool uiScenePropertyDlg::savestatus_ = true;
 
 uiScenePropertyDlg::uiScenePropertyDlg( uiParent* p,
-		const ObjectSet<ui3DViewer>& viewers, int curvwridx )
+		const ObjectSet<ui3DViewerBase>& viewers, int curvwridx )
     : uiDialog(p,Setup(tr("Scene properties"),
 		       mODHelpKey(mScenePropertyDlgHelpID)))
     , viewers_(viewers)
@@ -39,7 +39,7 @@ uiScenePropertyDlg::uiScenePropertyDlg( uiParent* p,
     enableSaveButton( tr("Apply to all") );
     setSaveButtonChecked( savestatus_ );
 
-    const ui3DViewer* viewer = viewers_[curvwridx_];
+    const ui3DViewerBase* viewer = viewers_[curvwridx_];
     if ( viewer )
     {
 	oldbgcolor_ = viewer->getBackgroundColor();
@@ -154,7 +154,7 @@ void uiScenePropertyDlg::selAnnotFontCB( CallBacker* )
     if ( selectFont(fontdata,this) )
 	scene->setAnnotFont( fontdata );
 
-    auto* vwr = const_cast<ui3DViewer*>( viewers_[curvwridx_] );
+    auto* vwr = const_cast<ui3DViewerBase*>( viewers_[curvwridx_] );
     if ( vwr )
 	vwr->setAnnotationFont( fontdata );
 }
@@ -225,6 +225,7 @@ void uiScenePropertyDlg::setAnnotScaleCB( CallBacker* )
     }
 
     scene->setAnnotScale( newscale, zscalefacset.arr(), zscalefacset.size() );
+    scalechanged_ = true;
 }
 
 
@@ -234,7 +235,7 @@ void uiScenePropertyDlg::updateCB( CallBacker* )
     if ( scene )
 	updateScene( scene.ptr() );
 
-    auto* vwr = const_cast<ui3DViewer*>( viewers_[curvwridx_] );
+    auto* vwr = const_cast<ui3DViewerBase*>( viewers_[curvwridx_] );
     if ( vwr )
     {
 	vwr->setBackgroundColor( bgcolfld_->color() );
@@ -282,7 +283,8 @@ bool uiScenePropertyDlg::rejectOK( CallBacker* )
 	scene->setAnnotFont( oldfont_ );
 	scene->showAnnotText( hadannot_ );
 	scene->showAnnotGrid( hadannotgrid_ );
-	scene->setAnnotScale( oldscale_ );
+	if ( scalechanged_ )
+	    scene->setAnnotScale( oldscale_ );
 	scene->setMarkerSize( oldmarkersize_ );
 	scene->setMarkerColor( oldmarkercolor_ );
 	scene->setAnnotColor( annotcolor_ );
@@ -291,7 +293,7 @@ bool uiScenePropertyDlg::rejectOK( CallBacker* )
 	scene->getPolygonOffset()->setFactor( oldfactor_ );
     }
 
-    auto* vwr = const_cast<ui3DViewer*>( viewers_[curvwridx_] );
+    auto* vwr = const_cast<ui3DViewerBase*>( viewers_[curvwridx_] );
     if ( vwr )
     {
 	vwr->setBackgroundColor( oldbgcolor_ );
@@ -367,7 +369,7 @@ bool uiScenePropertyDlg::acceptOK( CallBacker* )
 
     for ( int idx=0; idx<viewers_.size(); idx++ )
     {
-	auto* vwr = const_cast<ui3DViewer*>( viewers_[idx] );
+	auto* vwr = const_cast<ui3DViewerBase*>( viewers_[idx] );
 	if ( !vwr )
 	    break;
 

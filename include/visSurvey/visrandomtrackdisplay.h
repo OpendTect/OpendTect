@@ -42,10 +42,9 @@ mExpClass(visSurvey) RandomTrackDisplay : public MultiTextureSurveyObject
 { mODTextTranslationClass(RandomTrackDisplay);
 public:
 
-				RandomTrackDisplay();
+				explicit RandomTrackDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject,RandomTrackDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, RandomTrackDisplay, const char*,
 				    "RandomTrackDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

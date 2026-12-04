@@ -17,7 +17,6 @@ namespace visBase
 mExpClass(visBase) Lines : public VertexShape
 {
 public:
-    static RefMan<Lines>	create();
 				mCreateDataObj(Lines);
 
 protected:

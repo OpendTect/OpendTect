@@ -14,8 +14,8 @@ mCreateFactoryEntry( visBase::TriangleStripSet );
 namespace visBase
 {
 
-TriangleStripSet::TriangleStripSet()
-    : VertexShape( Geometry::PrimitiveSet::TriangleStrip, true )
+TriangleStripSet::TriangleStripSet( const char* backendkey )
+    : VertexShape( backendkey, Geometry::PrimitiveSet::TriangleStrip, true )
 {}
 
 

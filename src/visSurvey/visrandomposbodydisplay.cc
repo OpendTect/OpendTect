@@ -20,8 +20,8 @@ ________________________________________________________________________
 namespace visSurvey
 {
 
-RandomPosBodyDisplay::RandomPosBodyDisplay()
-    : visBase::VisualObjectImpl(true)
+RandomPosBodyDisplay::RandomPosBodyDisplay( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, true )
 {
     ref();
     getMaterial()->setAmbience( 0.5 );
@@ -33,7 +33,7 @@ RandomPosBodyDisplay::RandomPosBodyDisplay()
 RandomPosBodyDisplay::~RandomPosBodyDisplay()
 {
     if ( displaybody_ )
-	removeChild( displaybody_->osgNode() );
+	removeChild( displaybody_ );
 }
 
 
@@ -43,7 +43,7 @@ bool RandomPosBodyDisplay::setVisBody( visBase::RandomPos2Body* body )
 	return false;
 
     if ( displaybody_ )
-	removeChild( displaybody_->osgNode() );
+	removeChild( displaybody_ );
 
     displaybody_ = nullptr;
     embody_ = new EM::RandomPosBody( EM::EMM() );
@@ -59,7 +59,7 @@ bool RandomPosBodyDisplay::setVisBody( visBase::RandomPos2Body* body )
     displaybody_ = body;
     displaybody_->setDisplayTransformation( transform_.ptr() );
     displaybody_->setSelectable( false );
-    addChild( displaybody_->osgNode() );
+    addChild( displaybody_ );
 
     if ( displaybody_->getMaterial() )
 	getMaterial()->setFrom( *displaybody_->getMaterial() );
@@ -105,16 +105,16 @@ bool RandomPosBodyDisplay::updateVisFromEM()
 
     if ( !displaybody_ )
     {
-	displaybody_ = visBase::RandomPos2Body::create();
+	displaybody_ = visBase::RandomPos2Body::create( backendKey() );
 	displaybody_->setDisplayTransformation( transform_.ptr() );
 	displaybody_->setMaterial( nullptr );
 	displaybody_->setSelectable( false );
-	addChild( displaybody_->osgNode() );
+	addChild( displaybody_ );
     }
 
     if ( !displaybody_->setPoints(embody_->getPositions()) )
     {
-	removeChild( displaybody_->osgNode() );
+	removeChild( displaybody_ );
 	displaybody_ = nullptr;
 	return false;
     }

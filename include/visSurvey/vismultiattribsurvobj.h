@@ -120,7 +120,8 @@ public:
     const char*			errMsg() const override { return errmsg_.str();}
 
 protected:
-				MultiTextureSurveyObject();
+				explicit MultiTextureSurveyObject(
+				    const char* backendkey);
 				~MultiTextureSurveyObject();
 
     void			getValueString(const Coord3&,

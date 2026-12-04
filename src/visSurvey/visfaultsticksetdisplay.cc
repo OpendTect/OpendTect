@@ -40,34 +40,34 @@ const char* FaultStickSetDisplay::sKeyDisplayOnlyAtSections()
 #define mDefaultMarkerSize 3
 #define mSceneIdx (scene_ ? scene_->fixedIdx() : -1)
 
-FaultStickSetDisplay::FaultStickSetDisplay()
-    : visBase::VisualObjectImpl(true)
+FaultStickSetDisplay::FaultStickSetDisplay( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, true )
     , StickSetDisplay(true)
     , colorchange(this)
     , displaymodechange(this)
 {
     ref();
-    sticks_ = visBase::Lines::create();
-    activestick_ = visBase::Lines::create();
+    sticks_ = visBase::Lines::create( backendKey() );
+    activestick_ = visBase::Lines::create( backendKey() );
 
-    RefMan<visBase::DrawStyle> drawstyle = visBase::DrawStyle::create();
+    RefMan<visBase::DrawStyle> drawstyle = visBase::DrawStyle::create( backendKey() );
     stickdrawstyle_ = sticks_->addNodeState( drawstyle.ptr() );
 
     OD::LineStyle stickls( OD::LineStyle::Solid, 3 );
     stickdrawstyle_->setLineStyle( stickls );
-    addChild( sticks_->osgNode() );
+    addChild( sticks_ );
 
-    RefMan<visBase::DrawStyle> actdrawstyle = visBase::DrawStyle::create();
+    RefMan<visBase::DrawStyle> actdrawstyle = visBase::DrawStyle::create( backendKey() );
     activestickdrawstyle_ = activestick_->addNodeState( actdrawstyle.ptr() );
 
     stickls.width_ += 2;
     activestickdrawstyle_->setLineStyle( stickls );
-    addChild( activestick_->osgNode() );
+    addChild( activestick_ );
 
     for ( int idx=0; idx<3; idx++ )
     {
-	RefMan<visBase::MarkerSet> markerset = visBase::MarkerSet::create();
-	addChild( markerset->osgNode() );
+	RefMan<visBase::MarkerSet> markerset = visBase::MarkerSet::create( backendKey() );
+	addChild( markerset );
 	markerset->setMarkersSingleColor( idx ? OD::Color(0,255,0) :
 						OD::Color(255,0,255) );
 	knotmarkersets_ += markerset.ptr();
@@ -238,12 +238,12 @@ bool FaultStickSetDisplay::setEMObjectID( const EM::ObjectID& emid )
 
     if ( !viseditor_ )
     {
-	viseditor_ = MPEEditor::create();
+	viseditor_ = MPEEditor::create( backendKey() );
 	viseditor_->setSceneEventCatcher( eventcatcher_.ptr() );
 	viseditor_->setDisplayTransformation( displaytransform_.ptr() );
 	viseditor_->sower().alternateSowingOrder();
 	viseditor_->sower().setIfDragInvertMask();
-	addChild( viseditor_->osgNode() );
+	addChild( viseditor_ );
 	mAttachCB( viseditor_->draggingStarted,
 				    FaultStickSetDisplay::draggingStartedCB );
     }

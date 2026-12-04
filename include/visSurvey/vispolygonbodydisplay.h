@@ -40,10 +40,9 @@ mExpClass(visSurvey) PolygonBodyDisplay : public visBase::VisualObjectImpl
 					, public SurveyObject
 {
 public:
-				PolygonBodyDisplay();
+				explicit PolygonBodyDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, PolygonBodyDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, PolygonBodyDisplay, const char*,
 				    "PolygonBodyDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

@@ -57,8 +57,8 @@ const char* FaultDisplay::sKeyUseTexture()	{ return "Use texture"; }
 const char* FaultDisplay::sKeyLineStyle()	{ return "Linestyle"; }
 const char* FaultDisplay::sKeyZValues()		{ return "Z values"; }
 
-FaultDisplay::FaultDisplay()
-    : MultiTextureSurveyObject()
+FaultDisplay::FaultDisplay( const char* backendkey )
+    : MultiTextureSurveyObject( backendkey )
     , StickSetDisplay(false)
     , colorchange(this)
     , displaymodechange(this)
@@ -67,24 +67,24 @@ FaultDisplay::FaultDisplay()
     datapacks_.setNullAllowed();
     texuredatas_.setNullAllowed();
 
-    drawstyle_ = visBase::DrawStyle::create();
+    drawstyle_ = visBase::DrawStyle::create( backendKey() );
 
-    activestickmarker_ = visBase::PolyLine3D::create();
+    activestickmarker_ = visBase::PolyLine3D::create( backendKey() );
     activestickmarker_->setPickable( false, false );
     if ( !activestickmarker_->getMaterial() )
     {
-	RefMan<visBase::Material> newmat = visBase::Material::create();
+	RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
 	activestickmarker_->setMaterial( newmat.ptr() );
     }
 
-    addChild( activestickmarker_->osgNode() );
+    addChild( activestickmarker_ );
 
     getMaterial()->setAmbience( 0.8 );
 
     for ( int idx=0; idx<3; idx++ )
     {
-	RefMan<visBase::MarkerSet> markerset = visBase::MarkerSet::create();
-	addChild( markerset->osgNode() );
+	RefMan<visBase::MarkerSet> markerset = visBase::MarkerSet::create( backendKey() );
+	addChild( markerset );
 	knotmarkersets_ += markerset.ptr();
 	markerset->setMarkersSingleColor(
 			    idx ? OD::Color(0,255,0) : OD::Color(255,0,255) );
@@ -232,7 +232,7 @@ bool FaultDisplay::setEMObjectID( const EM::ObjectID& emid )
 
     if ( !paneldisplay_ )
     {
-	paneldisplay_ = visBase::GeomIndexedShape::create();
+	paneldisplay_ = visBase::GeomIndexedShape::create( backendKey() );
 	paneldisplay_->setDisplayTransformation( displaytransform_.ptr() );
 	paneldisplay_->setMaterial( nullptr );
 	paneldisplay_->setSelectable( false );
@@ -242,12 +242,12 @@ bool FaultDisplay::setEMObjectID( const EM::ObjectID& emid )
 	paneldisplay_->setRenderMode( visBase::RenderBothSides );
 	paneldisplay_->setTextureChannels( channels_.ptr() );
 
-	addChild( paneldisplay_->osgNode() );
+	addChild( paneldisplay_ );
     }
 
     if ( !intersectiondisplay_ )
     {
-	intersectiondisplay_ = visBase::GeomIndexedShape::create();
+	intersectiondisplay_ = visBase::GeomIndexedShape::create( backendKey() );
 	intersectiondisplay_->setDisplayTransformation(
 					displaytransform_.ptr() );
 	intersectiondisplay_->setMaterial( nullptr );
@@ -255,17 +255,17 @@ bool FaultDisplay::setEMObjectID( const EM::ObjectID& emid )
 	intersectiondisplay_->setGeometryShapeType(
 					visBase::GeomIndexedShape::PolyLine3D,
 					Geometry::PrimitiveSet::Lines );
-	addChild( intersectiondisplay_->osgNode() );
+	addChild( intersectiondisplay_ );
 	intersectiondisplay_->turnOn( false );
     }
 
     if ( !stickdisplay_ )
     {
-	stickdisplay_ = visBase::GeomIndexedShape::create();
+	stickdisplay_ = visBase::GeomIndexedShape::create( backendKey() );
 	stickdisplay_->setDisplayTransformation( displaytransform_.ptr() );
 	if ( !stickdisplay_->getMaterial() )
 	{
-	    RefMan<visBase::Material> newmat = visBase::Material::create();
+	    RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
 	    stickdisplay_->setMaterial( newmat.ptr() );
 	}
 
@@ -273,7 +273,7 @@ bool FaultDisplay::setEMObjectID( const EM::ObjectID& emid )
 	stickdisplay_->setGeometryShapeType(
 					visBase::GeomIndexedShape::PolyLine3D,
 					Geometry::PrimitiveSet::LineStrips );
-	addChild( stickdisplay_->osgNode() );
+	addChild( stickdisplay_ );
     }
 
     if ( !explicitpanels_ )
@@ -321,12 +321,12 @@ bool FaultDisplay::setEMObjectID( const EM::ObjectID& emid )
     {
 	if ( !viseditor_ )
 	{
-	    viseditor_ = MPEEditor::create();
+	    viseditor_ = MPEEditor::create( backendKey() );
 	    viseditor_->setSceneEventCatcher( eventcatcher_.ptr() );
 	    viseditor_->setDisplayTransformation( displaytransform_.ptr() );
 	    viseditor_->sower().alternateSowingOrder();
 	    viseditor_->sower().setIfDragInvertMask();
-	    addChild( viseditor_->osgNode() );
+	    addChild( viseditor_ );
 	}
 
 	RefMan<MPE::ObjectEditor> faulteditor = getMPEEditor( true );
@@ -1521,10 +1521,10 @@ void FaultDisplay::updateHorizonIntersections( const VisID& whichobj,
 	    activehordisps[idx]->getHorizonSection()->getSurface();
 
 	RefMan<visBase::GeomIndexedShape> line =
-				visBase::GeomIndexedShape::create();
+				visBase::GeomIndexedShape::create( backendKey() );
 	if ( !line->getMaterial() )
 	{
-	    RefMan<visBase::Material> newmat = visBase::Material::create();
+	    RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
 	    line->setMaterial( newmat.ptr() );
 	}
 
@@ -1533,7 +1533,7 @@ void FaultDisplay::updateHorizonIntersections( const VisID& whichobj,
 	line->setGeometryShapeType( visBase::GeomIndexedShape::PolyLine3D,
 				    Geometry::PrimitiveSet::LineStrips );
 	line->setDisplayTransformation( displaytransform_.ptr() );
-	addChild( line->osgNode() );
+	addChild( line );
 	line->turnOn( false );
 	Geometry::ExplFaultStickSurface* shape = nullptr;
 	mTryAlloc( shape, Geometry::ExplFaultStickSurface(0,mZScale()) );

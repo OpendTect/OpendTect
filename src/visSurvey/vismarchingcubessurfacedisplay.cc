@@ -34,8 +34,8 @@ ________________________________________________________________________
 namespace visSurvey
 {
 
-MarchingCubesDisplay::MarchingCubesDisplay()
-    : visBase::VisualObjectImpl(true)
+MarchingCubesDisplay::MarchingCubesDisplay( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, true )
     , selspecs_(1,Attrib::SelSpec())
 {
     ref();
@@ -86,7 +86,7 @@ bool MarchingCubesDisplay::setVisSurface(visBase::MarchingCubesSurface* surface)
 {
     if ( displaysurface_ )
     {
-	removeChild( displaysurface_->osgNode() );
+	removeChild( displaysurface_ );
 	displaysurface_ = nullptr;
     }
 
@@ -127,7 +127,7 @@ bool MarchingCubesDisplay::setVisSurface(visBase::MarchingCubesSurface* surface)
 
     displaysurface_ = surface;
     displaysurface_->setSelectable( false );
-    addChild( displaysurface_->osgNode() );
+    addChild( displaysurface_ );
 
     if ( displaysurface_->getMaterial() )
 	getMaterial()->setFrom( *displaysurface_->getMaterial() );
@@ -362,7 +362,7 @@ bool MarchingCubesDisplay::getRandomPos( DataPointSet& dpset,
     SamplingData<float> zsampling = emsurface_->zSampling();
 
     RefMan<visBase::Transformation> toincrltransf =
-					visBase::Transformation::create();
+					visBase::Transformation::create( backendKey() );
     toincrltransf->setScale( Coord3(inlinesampling.step_,
 				    crlinesampling.step_, zsampling.step_));
     toincrltransf->setTranslation( Coord3(inlinesampling.start_,
@@ -525,11 +525,11 @@ bool MarchingCubesDisplay::updateVisFromEM( bool onlyshape, TaskRunner* runner )
 
 	if ( !displaysurface_ )
 	{
-	    displaysurface_ = visBase::MarchingCubesSurface::create();
+	    displaysurface_ = visBase::MarchingCubesSurface::create( backendKey() );
 	    displaysurface_->setMaterial( nullptr );
 	    displaysurface_->setSelectable( false );
 	    displaysurface_->setRightHandSystem( righthandsystem_ );
-	    addChild( displaysurface_->osgNode() );
+	    addChild( displaysurface_ );
 	    materialChangeCB( nullptr );
 	}
 
@@ -540,7 +540,7 @@ bool MarchingCubesDisplay::updateVisFromEM( bool onlyshape, TaskRunner* runner )
 
 	if ( !displaysurface_->setSurface(emsurface_->surface(),runner) )
 	{
-	    removeChild( displaysurface_->osgNode() );
+	    removeChild( displaysurface_ );
 	    displaysurface_ = nullptr;
 	    return false;
 	}
@@ -681,7 +681,7 @@ void MarchingCubesDisplay::setDisplayTransformation( const mVisTrans* nt)
 	SamplingData<float> crlinesampling = emsurface_->crlSampling();
 	SamplingData<float> zsampling = emsurface_->zSampling();
 
-	model2displayspacetransform_ = visBase::Transformation::create();
+	model2displayspacetransform_ = visBase::Transformation::create( backendKey() );
 	model2displayspacetransform_->setScale(
 		    Coord3( inlinesampling.step_, crlinesampling.step_,
 			    zsampling.step_));
@@ -811,7 +811,7 @@ void MarchingCubesDisplay::otherObjectsMoved(
 	     (!whichobj.isValid() && activepids.isPresent(ipid)) )
 	    continue;
 
-	removeChild( intsinfo_[idx]->visshape_->osgNode() );
+	removeChild( intsinfo_[idx]->visshape_ );
 	delete intsinfo_.removeSingle( idx );
     }
 
@@ -829,10 +829,10 @@ void MarchingCubesDisplay::otherObjectsMoved(
 
 	if ( planepresent ) continue;
 
-	auto* pi = new PlaneIntersectInfo();
+	auto* pi = new PlaneIntersectInfo( backendKey() );
 	pi->visshape_->updateMaterialFrom( getMaterial() );
 	pi->visshape_->turnOn( displayintersections_ );
-	addChild( pi->visshape_->osgNode() );
+	addChild( pi->visshape_ );
 
 	TrcKeyZSampling cs =
 	    activeplanes[idx]->getTrcKeyZSampling(true,true,-1);
@@ -928,16 +928,18 @@ bool MarchingCubesDisplay::isAttribEnabled( int attrib ) const
 
 // MarchingCubesDisplay::PlaneIntersectInfo
 
-MarchingCubesDisplay::PlaneIntersectInfo::PlaneIntersectInfo()
+MarchingCubesDisplay::PlaneIntersectInfo::PlaneIntersectInfo(
+						const char* backendkey )
 {
     planeid_.setUdf();
-    RefMan<visBase::PolygonOffset> offset = visBase::PolygonOffset::create();
+    RefMan<visBase::PolygonOffset> offset =
+			    visBase::PolygonOffset::create( backendkey );
     offset->setFactor( -1.0f );
     offset->setUnits( 1.0f );
     offset->setMode(
 	visBase::PolygonOffset::Protected | visBase::PolygonOffset::On  );
 
-    visshape_ = visBase::GeomIndexedShape::create();
+    visshape_ = visBase::GeomIndexedShape::create( backendkey );
     visshape_->setSelectable( false );
     shape_ = new Geometry::ExplicitIndexedShape();
 

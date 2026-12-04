@@ -7,8 +7,8 @@ ________________________________________________________________________
 
 -*/
 
-#include "vismarchingcubessurface.h"
 
+#include "vismarchingcubessurface.h"
 #include "explicitmarchingcubes.h"
 #include "marchingcubes.h"
 #include "samplingdata.h"
@@ -20,9 +20,8 @@ mCreateFactoryEntry( visBase::MarchingCubesSurface );
 
 namespace visBase
 {
-
-MarchingCubesSurface::MarchingCubesSurface()
-    : VisualObjectImpl(true)
+MarchingCubesSurface::MarchingCubesSurface( const char* backendkey )
+    : VisualObjectImpl( backendkey, true )
     , surface_(new ExplicitMarchingCubesSurface(0))
     , sectionlocation_( mUdf(float) )
     , xrg_( mUdf(float), mUdf(float), 0 )
@@ -30,8 +29,8 @@ MarchingCubesSurface::MarchingCubesSurface()
     , zrg_( mUdf(float), mUdf(float), 0 )
 {
     ref();
-    shape_ = GeomIndexedShape::create();
-    addChild( shape_->osgNode() );
+    shape_ = GeomIndexedShape::create( backendKey() );
+    addChild( shape_.ptr() );
     shape_->setSelectable( false );
     shape_->setMaterial( nullptr );
     shape_->useOsgNormal( true );

@@ -24,12 +24,12 @@ mCreateFactoryEntry( visBase::RandomPos2Body );
 namespace visBase
 {
 
-RandomPos2Body::RandomPos2Body()
-    : VisualObjectImpl(false)
+RandomPos2Body::RandomPos2Body( const char* backendkey )
+    : VisualObjectImpl( backendkey, false )
 {
     ref();
-    vtxshape_ = VertexShape::create();
-    addChild( vtxshape_->osgNode() );
+    vtxshape_ = VertexShape::create( backendKey() );
+    addChild( vtxshape_.ptr() );
     vtxshape_->setPrimitiveType( Geometry::PrimitiveSet::Triangles );
     vtxshape_->setNormalBindType( VertexShape::BIND_PER_VERTEX );
     vtxshape_->useOsgAutoNormalComputation( true );

@@ -1,7 +1,7 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
@@ -9,156 +9,110 @@ ________________________________________________________________________
 
 #include "viscamera.h"
 
-#include "iopar.h"
-#include "keystrs.h"
-#include "visosg.h"
-
-#include <osg/Camera>
+#include "stringview.h"
+#include "visdataman.h"
 
 
-mCreateFactoryEntry( visBase::Camera );
+mImplFactory1Param( visBase::Camera, const char*, visBase::Camera::factory )
 
-namespace visBase
+RefMan<visBase::Camera> visBase::Camera::create( const char* backendkey )
 {
+    DataObject* created = createInternal( backendkey );
+    return RefMan<Camera>( dynamic_cast<Camera*>(created) );
+}
 
-class DrawCallback : public osg::Camera::DrawCallback
+
+visBase::DataObject* visBase::Camera::createInternal( const char* backendkey )
 {
-public:
-    DrawCallback( Camera& cam )
-        : camera_( cam )
-    {}
+    if ( StringView(backendkey).isEmpty() )
+	return nullptr;
 
-    void operator () (osg::RenderInfo& renderInfo) const override
-    {
-        camera_.triggerDrawCallBack( this, renderInfo );
-    }
+    RefMan<Camera> ret = factory().create( backendkey, backendkey );
+    if ( !ret )
+	return nullptr;
 
-    //Just to avoid warning
-    void operator () (const osg::Camera&) const override
-    {}
-
-private:
-    Camera&	camera_;
-};
+    ret.setNoDelete( true );
+    return ret.ptr();
+}
 
 
-Camera::Camera()
-    : camera_(new osg::Camera)
+const char* visBase::Camera::getStaticClassName()
+{
+    return "visBase::Camera";
+}
+
+
+const char* visBase::Camera::getClassName() const
+{
+    return getStaticClassName();
+}
+
+
+const char* visBase::Camera::sFactoryKeyword()
+{
+    return getStaticClassName();
+}
+
+
+void visBase::Camera::initClass()
+{
+    DataManager::factory().addCreator( createInternal, getStaticClassName() );
+}
+
+
+visBase::Camera::Camera( const char* backendkey )
+    : DataObject(backendkey)
     , preDraw(this)
     , postDraw(this)
-    , postdraw_(new DrawCallback(*this))
-    , predraw_(new DrawCallback(*this))
 {
-    ref();
-    refOsgPtr( predraw_ );
-    refOsgPtr( postdraw_ );
-
-    camera_->getOrCreateStateSet()->setGlobalDefaults();
-    camera_->setProjectionResizePolicy( osg::Camera::FIXED );
-
-    camera_->setPreDrawCallback( predraw_ );
-    camera_->setPostDrawCallback( postdraw_ );
-    setOsgNode( camera_ );
-    unRefNoDelete();
 }
 
 
-Camera::~Camera()
+visBase::Camera::~Camera()
 {
-    unRefOsgPtr( predraw_ );
-    unRefOsgPtr( postdraw_ );
 }
 
 
-osg::Camera* Camera::osgCamera() const
+OD::Color visBase::Camera::getBackgroundColor() const
 {
-    return camera_;
+    return OD::Color::NoColor();
 }
 
 
-void Camera::triggerDrawCallBack( const DrawCallback* src,
-                                  const osg::RenderInfo& ri )
+Coord3 visBase::Camera::getTranslation() const
+{
+    return Coord3::udf();
+}
+
+
+Coord3 visBase::Camera::getScale() const
+{
+    return Coord3::udf();
+}
+
+
+void visBase::Camera::getRotation( Coord3&, double& ) const
+{
+}
+
+
+void visBase::Camera::getLookAtMatrix( Coord3&, Coord3&, Coord3& ) const
+{
+}
+
+
+void visBase::Camera::setBackgroundColor( const OD::Color& )
+{
+}
+
+
+void visBase::Camera::notifyDraw( bool pre, const osg::RenderInfo& ri )
 {
     renderinfo_ = &ri;
-    if ( src==predraw_ )
-    {
-        preDraw.trigger();
-    }
-    else if ( src==postdraw_ )
-    {
-        postDraw.trigger();
-    }
+    if ( pre )
+	preDraw.trigger();
+    else
+	postDraw.trigger();
 
     renderinfo_ = nullptr;
 }
-
-
-#define col2f(rgb) float(col.rgb())/255
-
-void Camera::setBackgroundColor( const OD::Color& col )
-{
-    if ( !camera_ )
-	return;
-
-    const osg::Vec4 osgcol( col2f(r), col2f(g), col2f(b), 1.0 );
-    camera_->setClearColor( osgcol );
-}
-
-
-OD::Color Camera::getBackgroundColor() const
-{
-    if ( !camera_ )
-	return OD::Color::NoColor();
-
-    const osg::Vec4 col = camera_->getClearColor();
-    return OD::Color( mNINT32(col.r()*255), mNINT32(col.g()*255),
-		      mNINT32(col.b()*255) );
-}
-
-
-Coord3 Camera::getTranslation() const
-{
-    osg::Vec3d	curscale;
-    osg::Vec3d	curtrans;
-    osg::Quat	currot;
-    osg::Quat	curso;
-    camera_->getViewMatrix().decompose( curtrans, currot, curscale, curso );
-    return Conv::to<Coord3>( curtrans );
-}
-
-
-Coord3 Camera::getScale() const
-{
-    osg::Vec3d	curscale;
-    osg::Vec3d	curtrans;
-    osg::Quat	currot;
-    osg::Quat	curso;
-    camera_->getViewMatrix().decompose( curtrans, currot, curscale, curso );
-    return Conv::to<Coord3>( curscale );
-}
-
-
-void Camera::getRotation( Coord3& vec, double& angle ) const
-{
-    osg::Vec3d	curscale;
-    osg::Vec3d	curtrans;
-    osg::Quat	currot;
-    osg::Quat	curso;
-    camera_->getViewMatrix().decompose( curtrans, currot, curscale, curso );
-    osg::Vec3d osgvec;
-    currot.getRotate( angle, osgvec );
-    vec = Conv::to<Coord3>( osgvec );
-}
-
-
-void Camera::getLookAtMatrix( Coord3& eye, Coord3& center, Coord3& up ) const
-{
-    osg::Vec3d osgeye,osgcenter,osgup;
-    camera_->getViewMatrixAsLookAt( osgeye, osgcenter, osgup );
-    eye = Conv::to<Coord3>(osgeye);
-    center = Conv::to<Coord3>(osgcenter);
-    up = Conv::to<Coord3>(osgup);
-}
-
-
-} // namespace visBase

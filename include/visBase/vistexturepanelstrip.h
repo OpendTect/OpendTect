@@ -29,7 +29,6 @@ class TextureChannels;
 mExpClass(visBase) TexturePanelStrip : public VisualObjectImpl
 {
 public:
-    static RefMan<TexturePanelStrip> create();
 				mCreateDataObj(TexturePanelStrip);
 
     void			setTextureChannels(visBase::TextureChannels*);

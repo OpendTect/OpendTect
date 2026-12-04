@@ -53,12 +53,12 @@ uiVisEMObject::uiVisEMObject( uiParent* uip, const EM::ObjectID& emid,
     if ( hor3d )
     {
 	checkHorizonSize( hor3d );
-	emobjdisplay = new visSurvey::HorizonDisplay;
+	emobjdisplay = new visSurvey::HorizonDisplay( visserv_->sceneBackendKey( sceneid_ ) );
     }
 
     mDynamicCastGet(const EM::Horizon2D*,hor2d,emobj.ptr());
     if ( hor2d )
-	emobjdisplay = new visSurvey::Horizon2DDisplay;
+	emobjdisplay = new visSurvey::Horizon2DDisplay( visserv_->sceneBackendKey( sceneid_ ) );
 
     if ( !emobjdisplay )
     {

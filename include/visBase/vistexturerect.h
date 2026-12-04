@@ -30,7 +30,6 @@ class TextureChannels;
 mExpClass(visBase) TextureRectangle : public VisualObjectImpl
 {
 public:
-    static RefMan<TextureRectangle> create();
 				mCreateDataObj(TextureRectangle);
 
     void			setTextureChannels(visBase::TextureChannels*);

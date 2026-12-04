@@ -25,11 +25,15 @@ Class for all lights. More options are available in osg, but only what we
  currently need is implemented.
 
 */
-mExpClass(visBase) Light : public NodeState
+mExpClass(visBase) Light : public virtual NodeState
 {
 public:
 
-    static RefMan<Light> create();
+    static RefMan<Light> create(const char* backendkey);
+
+    const char*		backendKey() const;
+    void		attach(DataObject*);
+    void		detach(DataObject*);
 
     void		setLightNum(int);
     int			getLightNum() const;
@@ -62,17 +66,13 @@ protected:
     bool		ison_		= true;
     float		ambient_	= 0.2f;
     float		diffuse_	= 0.8f;
-    osg::Light*		light_;
+    osg::Light*		light_		= nullptr;
 
     static const char*	sKeyIsOn();
     static const char*	sKeyAmbient();
     static const char*	sKeyDiffuse();
     static const char*	sKeyLightNum();
     static const char*	sKeyDirection();
-
-private:
-    void		applyAttribute(osg::StateSet*,
-				       osg::StateAttribute*) override;
 };
 
 } // namespace visBase

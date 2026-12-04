@@ -17,6 +17,7 @@ ________________________________________________________________________
 #include "trckeyvalue.h"
 #include "trckeyzsampling.h"
 #include "visannot.h"
+#include "visbackend.h"
 #include "vismarkerset.h"
 #include "vispolygonselection.h"
 #include "visscene.h"
@@ -31,7 +32,6 @@ class TaskRunner;
 template <class T> class Selector;
 
 namespace ZDomain { class Info; }
-namespace ODVsg { class Scene; }
 
 namespace visBase
 {
@@ -70,12 +70,11 @@ inl/crl/t to display coords, so the objects does not need any own transform.
 
 */
 
-mExpClass(visSurvey) Scene : public visBase::Scene
+mExpClass(visSurvey) Scene : public virtual visBase::Scene
 {
 public:
-    static RefMan<Scene>	create();
 				mCreateDataObj(Scene);
-    friend class		ODVsg::Scene;
+    static ::Factory<Scene>&	factory();
 
     void			removeAll() override;
     void			addObject(visBase::DataObject*) override;
@@ -96,7 +95,8 @@ public:
     void			addUTMObject(visBase::VisualObject*);
     void			addInlCrlZObject(visBase::DataObject*);
     void			removeObject(int idx) override;
-    virtual  bool		isVSGScene() const { return false; }
+    virtual  bool		isVSGScene() const
+				{ return visBase::isVSGBackend(backendKey()); }
     virtual void		setTrcKeyZSampling(const TrcKeyZSampling&);
     const TrcKeyZSampling&	getTrcKeyZSampling() const { return tkzs_; }
     virtual void		setTrcKeyZSampling(const TrcKeyZSampling&,
@@ -123,14 +123,17 @@ public:
     visBase::PolygonSelection*	getPolySelection();
     void			setPolygonSelector(visBase::PolygonSelection*);
     const Selector<Coord3>*	getSelector() const;	/*! May be NULL */
-    visBase::SceneColTab*	getSceneColTab();
-    void			setSceneColTab(visBase::SceneColTab*);
+    visBase::SceneColTabBase*	getSceneColTab()	{ return scenecoltab_; }
+    void			setSceneColTab(visBase::SceneColTabBase*);
+				/*!<The viewer's color bar, OSG or VSG. The
+				    scene keeps it alive. */
 
     Notifier<Scene>		mouseposchange;
     Notifier<Scene>		mousecursorchange;
     Notifier<Scene>		keypressed;
     Notifier<Scene>		mouseclicked;
     Notifier<Scene>		sceneboundingboxupdated;
+    Notifier<Scene>		workareachanged;
     Coord3			getMousePos(bool displayspace) const;
     virtual TrcKeyValue		getMousePos() const;
     BufferString		getMousePosValue() const;
@@ -195,8 +198,12 @@ public:
     const OD::Color&		getMarkerColor() const;
     void			setMarkerColor(const OD::Color&);
 
-    void			createTopBotImage(bool istop);
+    virtual void		createTopBotImage(bool istop);
     visBase::TopBotImage*	getTopBotImage(bool istop);
+    visBase::TopBotImageBase*	getTopBotImageBase(bool istop)
+				{ return istop ? topimg_ : botimg_; }
+    bool			getWorkAreaDisplayBox(Coord3& minpos,
+						      Coord3& maxpos) const;
 
     void			fillPar(IOPar&) const;
     virtual bool		usePar(const IOPar&);
@@ -210,6 +217,9 @@ protected:
     void			updateAnnotationText();
     void			updateTransforms(const TrcKeyZSampling&);
     void			updateWorkArea();
+
+    void			setTopBotImage(bool istop,
+					       visBase::TopBotImageBase*);
 
     void			mouseCB(CallBacker*);
     void			keyPressCB(CallBacker*);
@@ -236,10 +246,13 @@ protected:
     RefMan<visBase::MarkerSet>	markerset_;
     RefMan<visBase::PolygonSelection> polyselector_;
     Selector<Coord3>*		coordselector_ = nullptr;
-    RefMan<visBase::SceneColTab> scenecoltab_;
+    visBase::SceneColTabBase*	scenecoltab_ = nullptr;
+    RefMan<SharedObject>	scenecoltabref_;
 
-    RefMan<visBase::TopBotImage> topimg_;
-    RefMan<visBase::TopBotImage> botimg_;
+    visBase::TopBotImageBase*	topimg_ = nullptr;
+    visBase::TopBotImageBase*	botimg_ = nullptr;
+    RefMan<SharedObject>	topimgref_;
+    RefMan<SharedObject>	botimgref_;
     int				getImageFromPar(const IOPar&,const char*,
 						visBase::TopBotImage*&);
 

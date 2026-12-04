@@ -36,14 +36,14 @@ const char* PickSetDisplay::sKeyDisplayBody()	{ return "Show Body"; }
 
 #define mCheckReadyOnly(set) { if (set->isReadOnly()) return; }
 
-PickSetDisplay::PickSetDisplay()
-    : LocationDisplay()
+PickSetDisplay::PickSetDisplay( const char* backendkey )
+    : LocationDisplay( backendkey )
     , color_(OD::Color::White())
 {
     ref();
-    markerset_ = visBase::MarkerSet::create();
+    markerset_ = visBase::MarkerSet::create( backendKey() );
     markerset_->applyRotationToAllMarkers( false );
-    addChild( markerset_->osgNode() );
+    addChild( markerset_ );
     pickselstatus_.setEmpty();
     unRefNoDelete();
 }
@@ -53,11 +53,11 @@ PickSetDisplay::~PickSetDisplay()
 {
     dragger_ = nullptr;
     bodydisplay_ = nullptr;
-    removeChild( markerset_->osgNode() );
+    removeChild( markerset_ );
     markerset_ = nullptr;
     if ( polylines_ )
     {
-	removeChild( polylines_->osgNode() );
+	removeChild( polylines_ );
 	polylines_ = nullptr;
     }
 
@@ -96,12 +96,12 @@ void PickSetDisplay::setSet( Pick::Set* newset )
 	scene_->objectMoved( nullptr );
 
     RefMan<visBase::MarkerSet> marker = createOneMarker();
-    dragger_= visBase::Dragger::create();
+    dragger_= visBase::Dragger::create( backendKey() );
     dragger_->setDisplayTransformation( transformation_.ptr() );
     dragger_->setDraggerType( visBase::Dragger::Translate2D );
     dragger_->setSize( (float)markerstyle.size_ );
     dragger_->setOwnShape( marker.ptr(), false );
-    addChild( dragger_->osgNode() );
+    addChild( dragger_ );
     dragger_->turnOn( false );
 
     const bool dodispbody = set_->isPolygon() &&
@@ -415,7 +415,7 @@ void PickSetDisplay::removeAll()
     {
 	polylines_->removeAllPrimitiveSets();
 	polylines_->getCoordinates()->setEmpty();
-	removeChild( polylines_->osgNode() );
+	removeChild( polylines_ );
 	polylines_ = nullptr;
     }
 }
@@ -426,11 +426,11 @@ void PickSetDisplay::createLine()
      if ( polylines_ || !set_ )
 	return;
 
-    polylines_ = visBase::PolyLine::create();
+    polylines_ = visBase::PolyLine::create( backendKey() );
 
-    addChild( polylines_->osgNode() );
+    addChild( polylines_ );
     polylines_->setDisplayTransformation( transformation_.ptr() );
-    RefMan<visBase::Material> newmat = visBase::Material::create();
+    RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
     polylines_->setMaterial( newmat.ptr() );
 
     updateLineStyle();
@@ -572,14 +572,14 @@ bool PickSetDisplay::setBodyDisplay()
 
     if ( !bodydisplay_ )
     {
-	bodydisplay_ = visBase::RandomPos2Body::create();
-	addChild( bodydisplay_->osgNode() );
+	bodydisplay_ = visBase::RandomPos2Body::create( backendKey() );
+	addChild( bodydisplay_ );
 	bodydisplay_->setPixelDensity( getPixelDensity() );
     }
 
     if ( !bodydisplay_->getMaterial() )
     {
-	RefMan<visBase::Material> newmat = visBase::Material::create();
+	RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
 	bodydisplay_->setMaterial( newmat.ptr() );
     }
 
@@ -606,7 +606,7 @@ bool PickSetDisplay::setBodyDisplay()
 
 RefMan<visBase::MarkerSet> PickSetDisplay::createOneMarker() const
 {
-    RefMan<visBase::MarkerSet> marker = visBase::MarkerSet::create();
+    RefMan<visBase::MarkerSet> marker = visBase::MarkerSet::create( backendKey() );
     MarkerStyle3D markerstyle;
     markerstyle.size_ = set_->disp3d().size();
     markerstyle.type_ = sCast(MarkerStyle3D::Type,set_->disp3d().type());
@@ -828,7 +828,7 @@ void PickSetDisplay::setColor( OD::Color nc )
 
     if ( !bodydisplay_->getMaterial() )
     {
-	RefMan<visBase::Material> newmat = visBase::Material::create();
+	RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
 	bodydisplay_->setMaterial( newmat.ptr() );
     }
 

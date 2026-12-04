@@ -9,46 +9,14 @@ ________________________________________________________________________
 -*/
 
 #include "visbasemod.h"
-#include "visdatagroup.h"
-#include "position.h"
 
-namespace osg { class MatrixTransform; class Vec3d; class Vec3f; class Quat; }
+#include "coord.h"
+#include "factory.h"
+#include "visdatagroup.h"
 
 
 namespace visBase
 {
-#define mDefTransType( func, tp ) \
-    void func( tp& ) const; \
-    void func( const tp& f, tp& t ) const; \
-    static void func( const Transformation* tr, tp& v ) \
-    { if ( tr ) tr->func( v ); } \
-    static void func( const Transformation* tr, const tp& f, tp& t );
-
-#define mDefTrans( tp ) \
-mDefTransType( transform, tp ); \
-mDefTransType( transformBack, tp ); \
-mDefTransType( transformDir, tp ); \
-mDefTransType( transformBackDir, tp ); \
-mDefTransType( transformSize, tp ); \
-mDefTransType( transformBackSize, tp ); \
-mDefTransType( transformNormal, tp ); \
-mDefTransType( transformBackNormal, tp );
-
-
-#define mDefConvTransType( func, frtp, totp ) \
-void func( const frtp&, totp& ) const; \
-static void func( const Transformation* tr, const frtp& f, totp& t);
-
-#define mDefConvTrans( frtp, totp ) \
-mDefConvTransType( transform, frtp, totp ); \
-mDefConvTransType( transformBack, frtp, totp ); \
-mDefConvTransType( transformDir, frtp, totp ); \
-mDefConvTransType( transformBackDir, frtp, totp ); \
-mDefConvTransType( transformSize, frtp, totp ); \
-mDefConvTransType( transformBackSize, frtp, totp ); \
-mDefConvTransType( transformNormal, frtp, totp ); \
-mDefConvTransType( transformBackNormal, frtp, totp );
-
 
 /*! \brief
 The Transformation is an object that transforms everything following the
@@ -64,61 +32,154 @@ can be calculated by:
 
 x' = x''/m; y' = y''/m; z'=z''/m;
 
+The one-argument forms update the Coord3 in place. The two-argument forms
+read the first coordinate and write the second. A static call with a null
+pointer leaves an in-place value unchanged and copies the input to the
+output. transform() and transformBack() include translation. Directions,
+sizes and normals do not.
 */
 
 
-mExpClass(visBase) Transformation : public DataObjectGroup
+mExpClass(visBase) Transformation : public virtual DataObjectGroup
 {
 public:
-    static RefMan<Transformation> create();
 			mCreateDataObj(Transformation);
+			mDefineFactoryInClass(Transformation,factory);
 
-    void		reset();
+    virtual void	reset()					= 0;
 
-    void		setA(double a11,double a12,double a13,double a14,
+    virtual void	setA(double a11,double a12,double a13,double a14,
 			     double a21,double a22,double a23,double a24,
 			     double a31,double a32,double a33,double a34,
-			     double a41,double a42,double a43,double a44 );
+			     double a41,double a42,double a43,double a44 ) = 0;
 
-    void		setMatrix(const Coord3& trans,
+    virtual void	setMatrix(const Coord3& trans,
 				  const Coord3& rotvec,double rotangle,
-				  const Coord3& scale);
+				  const Coord3& scale)		= 0;
 
-    void		setTranslation(const Coord3&);
-    void		setRotation(const Coord3& vec,double angle);
-    void		setScale(const Coord3&);
-    void		setScaleOrientation(const Coord3& vec,double angle);
+    virtual void	setTranslation(const Coord3&)		= 0;
+    virtual void	setRotation(const Coord3& vec,double angle) = 0;
+    virtual void	setScale(const Coord3&)			= 0;
+    virtual void	setScaleOrientation(const Coord3& vec,
+					    double angle)	= 0;
 
-    Coord3		getTranslation() const;
-    Coord3		getScale() const;
-    void		getRotation(Coord3& vec,double& angle) const;
+    virtual Coord3	getTranslation() const			= 0;
+    virtual Coord3	getScale() const			= 0;
+    virtual void	getRotation(Coord3& vec,double& angle) const = 0;
 
+    virtual void	setAbsoluteReferenceFrame()		= 0;
 
-    void		setAbsoluteReferenceFrame();
-    const osg::MatrixTransform* getTransformNode() const { return node_; };
+    /*! \brief Position, including translation. */
+    virtual void	transform(Coord3&) const		= 0;
 
-			mDefTrans( Coord3 );
-			mDefTrans( osg::Vec3d );
-			mDefTrans( osg::Vec3f );
-			mDefConvTrans( Coord3, osg::Vec3d );
-			mDefConvTrans( Coord3, osg::Vec3f );
-			mDefConvTrans( osg::Vec3d, Coord3 );
-			mDefConvTrans( osg::Vec3f, Coord3 );
+    /*! \overload */
+    virtual void	transform(const Coord3&,Coord3&) const	= 0;
 
-    Transformation&     operator*=(const Transformation&);
+    /*! \overload */
+    static void		transform(const Transformation*,Coord3&);
 
-private:
+    /*! \overload */
+    static void		transform(const Transformation*,
+				  const Coord3& from,Coord3& to);
+
+    /*! \brief Inverse of transform(). */
+    virtual void	transformBack(Coord3&) const		= 0;
+
+    /*! \overload */
+    virtual void	transformBack(const Coord3&,Coord3&) const = 0;
+
+    /*! \overload */
+    static void		transformBack(const Transformation*,Coord3&);
+
+    /*! \overload */
+    static void		transformBack(const Transformation*,
+				      const Coord3& from,Coord3& to);
+
+    /*! \brief Direction or offset. Rotation and scale apply. */
+    virtual void	transformDir(Coord3&) const		= 0;
+
+    /*! \overload */
+    virtual void	transformDir(const Coord3&,Coord3&) const = 0;
+
+    /*! \overload */
+    static void		transformDir(const Transformation*,Coord3&);
+
+    /*! \overload */
+    static void		transformDir(const Transformation*,
+				     const Coord3& from,Coord3& to);
+
+    /*! \brief Inverse of transformDir(). */
+    virtual void	transformBackDir(Coord3&) const		= 0;
+
+    /*! \overload */
+    virtual void	transformBackDir(const Coord3&,Coord3&) const = 0;
+
+    /*! \overload */
+    static void		transformBackDir(const Transformation*,Coord3&);
+
+    /*! \overload */
+    static void		transformBackDir(const Transformation*,
+					 const Coord3& from,Coord3& to);
+
+    /*! \brief Extent. Same as transformDir(), then each component is positive.
+        Use this for a width, which has no direction. */
+    virtual void	transformSize(Coord3&) const		= 0;
+
+    /*! \overload */
+    virtual void	transformSize(const Coord3&,Coord3&) const = 0;
+
+    /*! \overload */
+    static void		transformSize(const Transformation*,Coord3&);
+
+    /*! \overload */
+    static void		transformSize(const Transformation*,
+				      const Coord3& from,Coord3& to);
+
+    /*! \brief Inverse of transformSize(). Components are positive. */
+    virtual void	transformBackSize(Coord3&) const	= 0;
+
+    /*! \overload */
+    virtual void	transformBackSize(const Coord3&,Coord3&) const = 0;
+
+    /*! \overload */
+    static void		transformBackSize(const Transformation*,Coord3&);
+
+    /*! \overload */
+    static void		transformBackSize(const Transformation*,
+					  const Coord3& from,Coord3& to);
+
+    /*! \brief Surface normal. Uses the inverse matrix, without translation,
+        so the normal stays perpendicular to a transformed surface. */
+    virtual void	transformNormal(Coord3&) const		= 0;
+
+    /*! \overload */
+    virtual void	transformNormal(const Coord3&,Coord3&) const = 0;
+
+    /*! \overload */
+    static void		transformNormal(const Transformation*,Coord3&);
+
+    /*! \overload */
+    static void		transformNormal(const Transformation*,
+					const Coord3& from,Coord3& to);
+
+    /*! \brief Inverse of transformNormal(). Uses the forward matrix,
+        without translation. */
+    virtual void	transformBackNormal(Coord3&) const	= 0;
+
+    /*! \overload */
+    virtual void	transformBackNormal(const Coord3&,Coord3&) const = 0;
+
+    /*! \overload */
+    static void		transformBackNormal(const Transformation*,Coord3&);
+
+    /*! \overload */
+    static void		transformBackNormal(const Transformation*,
+					    const Coord3& from,Coord3& to);
+
+    virtual Transformation& operator*=(const Transformation&)	= 0;
+
+protected:
 			~Transformation();
-
-    void		updateMatrix();
-    void		updateNormalizationMode();
-
-    osg::MatrixTransform* node_ = nullptr;
-
-    osg::Vec3d&		curscale_;
-    osg::Vec3d&		curtrans_;
-    osg::Quat&		currot_;
-    osg::Quat&		curso_;
 };
 
 } // namespace visBase

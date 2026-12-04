@@ -30,18 +30,20 @@ namespace visSurvey
 {
 
 Sower::Sower( visBase::VisualObjectImpl* editobj )
-    : visBase::VisualObjectImpl(false)
+    : visBase::VisualObjectImpl(
+		editobj ? editobj->backendKey() : visBase::defaultBackendKey(),
+		false )
     , editobject_(editobj)
     , sowingend(this)
     , sowing(this)
 {
     ref();
-    sowingline_ = visBase::PolyLine::create();
-    RefMan<visBase::Material> newmat = visBase::Material::create();
+    sowingline_ = visBase::PolyLine::create( backendKey() );
+    RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
     sowingline_->setMaterial( newmat.ptr() );
     sowingline_->setLineStyle( OD::LineStyle(OD::LineStyle::Solid,1) );
     sowingline_->setPickable( false, false );
-    addChild( sowingline_->osgNode() );
+    addChild( sowingline_ );
     reInitSettings();
     unRefNoDelete();
 }
@@ -49,7 +51,7 @@ Sower::Sower( visBase::VisualObjectImpl* editobj )
 
 Sower::~Sower()
 {
-    removeChild( sowingline_->osgNode() );
+    removeChild( sowingline_ );
     deepErase( eventlist_ );
     delete workrange_;
 }

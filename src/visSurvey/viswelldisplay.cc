@@ -50,8 +50,8 @@ static Well::LoadReqs defReqs()
 const char* WellDisplay::sKeyEarthModelID	= "EarthModel ID";
 const char* WellDisplay::sKeyWellID		= "Well ID";
 
-WellDisplay::WellDisplay()
-    : visBase::VisualObjectImpl(true)
+WellDisplay::WellDisplay( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, true )
     , changed_(this)
     , trackDataRequest_(this)
     , zistime_(SI().zIsTime())
@@ -59,7 +59,7 @@ WellDisplay::WellDisplay()
 {
     ref();
     setMaterial( nullptr );
-    RefMan<visBase::Well> viswell = visBase::Well::create();
+    RefMan<visBase::Well> viswell = visBase::Well::create( backendKey() );
     setWell( viswell.ptr() );
     unRefNoDelete();
 }
@@ -68,7 +68,7 @@ WellDisplay::WellDisplay()
 WellDisplay::~WellDisplay()
 {
     detachAllNotifiers();
-    removeChild( well_->osgNode() );
+    removeChild( well_ );
     well_ = nullptr;
     delete dispprop_;
     delete pseudotrack_;
@@ -154,11 +154,11 @@ void WellDisplay::restoreDispProp()
 void WellDisplay::setWell( visBase::Well* well )
 {
     if ( well_ )
-	removeChild( well_->osgNode() );
+	removeChild( well_ );
 
     well_ = well;
     if ( well_ )
-	addChild( well_->osgNode() );
+	addChild( well_ );
 }
 
 
@@ -949,10 +949,10 @@ void WellDisplay::setupPicking( bool yn )
     picksallowed_ = yn;
     if ( !markerset_ )
     {
-	markerset_ = visBase::MarkerSet::create();
+	markerset_ = visBase::MarkerSet::create( backendKey() );
 	setDisplayTransformForPicks( transformation_.ptr() );
-	addChild( markerset_->osgNode() );
-	RefMan<visBase::Material> newmat = visBase::Material::create();
+	addChild( markerset_ );
+	RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
 	markerset_->setMaterial( newmat.ptr() );
 	MarkerStyle3D markerstyle;
 	markerstyle.size_ = mPickSz;

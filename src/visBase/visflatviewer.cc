@@ -33,17 +33,17 @@ mCreateFactoryEntry( visBase::FlatViewer );
 namespace visBase
 {
 
-FlatViewer::FlatViewer()
-    : VisualObjectImpl(false)
+FlatViewer::FlatViewer( const char* backendkey )
+    : VisualObjectImpl( backendkey, false )
     , dataChanged(this)
     , dispParsChanged(this)
 {
     ref();
-    channels_ = TextureChannels::create();
-    channel2rgba_ = ColTabTextureChannel2RGBA::create();
-    rectangle_ = TextureRectangle::create();
-    x1gridlines_ = PolyLine::create();
-    x2gridlines_ = PolyLine::create();
+    channels_ = TextureChannels::create( backendKey() );
+    channel2rgba_ = ColTabTextureChannel2RGBA::create( backendKey() );
+    rectangle_ = TextureRectangle::create( backendKey() );
+    x1gridlines_ = PolyLine::create( backendKey() );
+    x2gridlines_ = PolyLine::create( backendKey() );
     resolution_ = SettingsAccess().getDefaultTexResFactor( nrResolutions() );
 
     channel2rgba_->allowShading( true );
@@ -56,16 +56,16 @@ FlatViewer::FlatViewer()
 
     rectangle_->setMaterial( nullptr );
     rectangle_->setTextureChannels( channels_.ptr() );
-    addChild( rectangle_->osgNode() );
+    addChild( rectangle_.ptr() );
 
-    RefMan<Material> gridlinematerial = Material::create();
+    RefMan<Material> gridlinematerial = Material::create( backendKey() );
     gridlinematerial->setColor( OD::Color(0,0,0) );
 
     x1gridlines_->setMaterial( gridlinematerial.ptr() );
-    addChild( x1gridlines_->osgNode() );
+    addChild( x1gridlines_.ptr() );
 
     x2gridlines_->setMaterial( gridlinematerial.ptr() );
-    addChild( x2gridlines_->osgNode() );
+    addChild( x2gridlines_.ptr() );
     unRefNoDelete();
 }
 
@@ -284,7 +284,7 @@ void FlatViewer::replaceChannels( TextureChannels* nt )
 	return;
 
     if ( channels_ )
-	removeChild( channels_->osgNode() );
+	removeChild( channels_.ptr() );
 
     channels_ = nt;
 }

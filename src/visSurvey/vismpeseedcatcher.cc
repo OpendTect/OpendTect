@@ -36,8 +36,8 @@ mCreateFactoryEntry( visSurvey::MPEClickCatcher )
 namespace visSurvey
 {
 
-MPEClickCatcher::MPEClickCatcher()
-    : visBase::VisualObjectImpl(false)
+MPEClickCatcher::MPEClickCatcher( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, false )
     , click(this)
     , endSowing(this)
     , sowing(this)

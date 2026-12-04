@@ -44,10 +44,10 @@ public:
     typedef OD::SliceType	SliceType;
 				mDeclareEnumUtils(SliceType);
 
-				PlaneDataDisplay();
+				explicit PlaneDataDisplay(const char* backendkey);
+    static RefMan<PlaneDataDisplay> create(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, PlaneDataDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, PlaneDataDisplay, const char*,
 				    "PlaneDataDisplay",
 				     ::toUiString(sFactoryKeyword()) )
 

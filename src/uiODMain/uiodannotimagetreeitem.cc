@@ -38,7 +38,7 @@ bool ImageSubItem::init()
 {
     if (  !displayid_.isValid() )
     {
-	RefMan<visSurvey::ImageDisplay> id = visSurvey::ImageDisplay::create();
+	RefMan<visSurvey::ImageDisplay> id = visSurvey::ImageDisplay::create( visserv_->sceneBackendKey(sceneID()) );
 	visserv_->addObject( id.ptr(), sceneID(), true );
 	displayid_ = id->id();
 	id->setUiName( name_ );

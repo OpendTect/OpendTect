@@ -7,32 +7,29 @@ ________________________________________________________________________
 
 -*/
 
-#include "visvolorthoslice.h"
 
+#include "visvolorthoslice.h"
 #include "iopar.h"
 #include "visdepthtabplanedragger.h"
 #include "vistexturechannels.h"
 #include "vistexturerect.h"
 
-#include <osgGeo/LayeredTexture>
-
 mCreateFactoryEntry( visBase::OrthogonalSlice );
 
 namespace visBase
 {
-
-OrthogonalSlice::OrthogonalSlice()
-    : VisualObjectImpl(false)
+OrthogonalSlice::OrthogonalSlice( const char* backendkey )
+    : VisualObjectImpl( backendkey, false )
     , motion(this)
 {
     ref();
-    slice_ = TextureRectangle::create();
-    dragger_ = DepthTabPlaneDragger::create();
+    slice_ = TextureRectangle::create( backendKey() );
+    dragger_ = DepthTabPlaneDragger::create( backendKey() );
     dragger_->setMaterial( nullptr );
     dragger_->removeScaleTabs();
     mAttachCB( dragger_->motion, OrthogonalSlice::draggerMovementCB );
-    addChild( dragger_->osgNode() );
-    addChild( slice_->osgNode() );
+    addChild( dragger_.ptr() );
+    addChild( slice_.ptr() );
 
     slice_->swapTextureAxes();
     slice_->setPickable( false );
@@ -91,35 +88,6 @@ int OrthogonalSlice::getDim() const
 { return curdim_; }
 
 
-void OrthogonalSlice::setDim( int dim )
-{
-    if ( dim<0 || dim>2 )
-	return;
-
-    TextureChannels* channels = slice_->getTextureChannels();
-    if ( channels )
-    {
-	const osgGeo::ImageDataOrder dataorder = dim==2 ? osgGeo::TRS :
-						 dim==1 ? osgGeo::SRT :
-						 osgGeo::STR;
-
-	osgGeo::LayeredTexture* laytex = channels->getOsgTexture();
-
-	for ( int channel=0; channel<channels->nrChannels(); channel++ )
-	{
-	    const TypeSet<int>& osgids = *channels->getOsgIDs( channel );
-	    for ( int idx=0; laytex && idx<osgids.size(); idx++ )
-		laytex->setDataLayerImageOrder( osgids[idx], dataorder );
-	}
-    }
-
-    curdim_ = dim;
-
-    dragger_->setDim( dim );
-    draggerMovementCB(0);
-}
-
-
 float OrthogonalSlice::getPosition() const
 {
     int nrslices;
@@ -128,28 +96,6 @@ float OrthogonalSlice::getPosition() const
 
     if ( !nrslices ) return range.center();
     return (float)getSliceNr()/nrslices*range.width()+range.start_;
-}
-
-
-void OrthogonalSlice::setSliceNr( int nr, int dim )
-{
-    if ( dim<0 || dim>2 )
-	dim = curdim_;
-
-    TextureChannels* channels = slice_->getTextureChannels();
-    if ( channels && dim==curdim_ )
-    {
-	osgGeo::LayeredTexture* laytex = channels->getOsgTexture();
-
-	for ( int channel=0; channel<channels->nrChannels(); channel++ )
-	{
-	    const TypeSet<int>& osgids = *channels->getOsgIDs( channel );
-	    for ( int idx=0; laytex && idx<osgids.size(); idx++ )
-		laytex->setDataLayerSliceNr( osgids[idx], nr );
-	}
-    }
-
-    slicenr_[dim] = nr;
 }
 
 
@@ -221,7 +167,7 @@ void OrthogonalSlice::removeDragger()
     if ( dragger_ )
     {
 	mDetachCB( dragger_->motion, OrthogonalSlice::draggerMovementCB );
-	removeChild( dragger_->osgNode() );
+	removeChild( dragger_.ptr() );
 	dragger_ = nullptr;
     }
 }

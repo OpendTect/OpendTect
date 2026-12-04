@@ -19,6 +19,7 @@ ________________________________________________________________________
 #include "settings.h"
 #include "uistrings.h"
 
+#include "visbackend.h"
 #include "vismaterial.h"
 #include "vistexturechannels.h"
 #include "zaxistransformutils.h"
@@ -62,8 +63,17 @@ mDefineEnumUtils(PlaneDataDisplay,SliceType,"Orientation")
 
 
 //PlaneDataDisplay
-PlaneDataDisplay::PlaneDataDisplay()
-    : MultiTextureSurveyObject()
+RefMan<PlaneDataDisplay> PlaneDataDisplay::create( const char* backendkey )
+{
+    if ( !backendkey || !*backendkey )
+	return nullptr;
+
+    return new PlaneDataDisplay( backendkey );
+}
+
+
+PlaneDataDisplay::PlaneDataDisplay( const char* backendkey )
+    : MultiTextureSurveyObject( backendkey )
     , curicstep_(s3dgeom_->inlStep(),s3dgeom_->crlStep())
     , csfromsession_(false)
     , undo_(*new Undo())
@@ -75,13 +85,13 @@ PlaneDataDisplay::PlaneDataDisplay()
     datapacks_.setNullAllowed();
     transformedpacks_.setNullAllowed();
 
-    texturerect_ = visBase::TextureRectangle::create();
-    addChild( texturerect_->osgNode() );
+    texturerect_ = visBase::TextureRectangle::create( backendKey() );
+    addChild( texturerect_ );
 
     texturerect_->setTextureChannels( channels_.ptr() );
 
-    dragger_ = visBase::DepthTabPlaneDragger::create();
-    addChild( dragger_->osgNode() );
+    dragger_ = visBase::DepthTabPlaneDragger::create( backendKey() );
+    addChild( dragger_ );
 
     rposcache_.setNullAllowed();
 
@@ -97,8 +107,8 @@ PlaneDataDisplay::PlaneDataDisplay()
 
     material_->setColor( OD::Color::White() );
 
-    gridlines_ = visBase::GridLines::create();
-    addChild( gridlines_->osgNode() );
+    gridlines_ = visBase::GridLines::create( backendKey() );
+    addChild( gridlines_ );
 
     updateRanges( true, true );
 
@@ -1138,7 +1148,7 @@ PlaneDataDisplay* PlaneDataDisplay::createTransverseSection( const Coord3& pos,
 	    newtkzs.hsamp_.setLineRange( mytkzs.hsamp_.lineRange() );
     }
 
-    auto newpdd = new PlaneDataDisplay;
+    auto newpdd = new PlaneDataDisplay( backendKey() );
     newpdd->setOrientation( slicetype );
     newpdd->setTrcKeyZSampling( newtkzs );
     newpdd->setZAxisTransform( datatransform_.getNonConstPtr(), nullptr );
@@ -1168,7 +1178,7 @@ PlaneDataDisplay* PlaneDataDisplay::createTransverseSection( const Coord3& pos,
 
 SurveyObject* PlaneDataDisplay::duplicate( TaskRunner* taskr ) const
 {
-    auto* pdd = new PlaneDataDisplay();
+    auto* pdd = new PlaneDataDisplay( backendKey() );
     pdd->setOrientation( orientation_ );
     pdd->setTrcKeyZSampling( getTrcKeyZSampling(false,true,0) );
     pdd->setZAxisTransform( datatransform_.getNonConstPtr(), taskr );

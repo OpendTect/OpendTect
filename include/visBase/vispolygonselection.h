@@ -39,7 +39,6 @@ inside or outside the polygon.
 mExpClass(visBase) PolygonSelection : public VisualObjectImpl
 {
 public:
-    static RefMan<PolygonSelection> create();
 				mCreateDataObj(PolygonSelection);
 
     enum			SelectionType { Off, Rectangle, Polygon };
@@ -83,7 +82,7 @@ public:
     PolygonSelection*		copy() const;
 
 protected:
-				PolygonSelection(
+				PolygonSelection(const char* backendkey,
 				    const osgGeo::PolygonSelection*);
 				~PolygonSelection();
 

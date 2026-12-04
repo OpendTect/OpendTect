@@ -12,8 +12,6 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
-#include "refcount.h"
-
 class Coord3;
 
 namespace osg { class Vec3f; class Array; class Referenced; }
@@ -24,9 +22,8 @@ namespace osg { class Vec3f; class Array; class Referenced; }
 #define mGetOsgVec3Arr(ptr) sCast(osg::Vec3Array*,ptr)
 #define mGetOsgVec4Arr(ptr) sCast(osg::Vec4Array*,ptr)
 
-#if defined(visBase_EXPORTS) || defined(VISBASE_EXPORTS) || \
-defined(uiOSG_EXPORTS) || defined(UIOSG_EXPORTS)
-//Only available in visBase
+#if defined(visOSG_EXPORTS) || defined(uiOSG_EXPORTS)
+// OpenSceneGraph headers for the OSG plugins. visBase does not include them.
 #include <osg/Vec3>
 #include <osg/Vec3d>
 #include <position.h>

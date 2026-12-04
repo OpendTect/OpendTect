@@ -13,7 +13,7 @@ ________________________________________________________________________
 #include "settings.h"
 #include "vissurvscene.h"
 
-#include "ui3dviewer.h"
+#include "ui3dviewerbase.h"
 #include "uimenu.h"
 #include "uimsg.h"
 #include "uiodapplmgr.h"
@@ -148,12 +148,11 @@ uiODApplMgr* uiODTreeItem::applMgr()
 }
 
 
-ui3DViewer* uiODTreeItem::viewer()
+ui3DViewerBase* uiODTreeItem::viewer()
 {
     void* res = nullptr;
     getPropertyPtr( uiODTreeTop::viewerptr(), res );
-    auto* basevwr = sCast(ui3DViewerBase*, res);
-    return dCast(ui3DViewer*, basevwr);
+    return sCast(ui3DViewerBase*, res);
 }
 
 
@@ -451,7 +450,7 @@ void uiODSceneTreeItem::handleMenuCB( CallBacker* cb )
     uiVisPartServer* visserv = applMgr()->visServer();
     if ( mnuid==propitem_.id )
     {
-	ObjectSet<ui3DViewer> viewers;
+	ObjectSet<ui3DViewerBase> viewers;
 	ODMainWin()->sceneMgr().get3DViewers( viewers );
 	uiScenePropertyDlg dlg( getUiParent(), viewers,
 				viewers.indexOf(viewer()) );

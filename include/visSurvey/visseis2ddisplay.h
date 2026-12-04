@@ -31,10 +31,9 @@ namespace visSurvey
 mExpClass(visSurvey) Seis2DDisplay : public MultiTextureSurveyObject
 { mODTextTranslationClass(Seis2DDisplay);
 public:
-				Seis2DDisplay();
+				explicit Seis2DDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, Seis2DDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, Seis2DDisplay, const char*,
 				    "Seis2DDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

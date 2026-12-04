@@ -26,10 +26,9 @@ mExpClass(visSurvey) PolyLineDisplay : public visBase::VisualObjectImpl
 				     , public SurveyObject
 { mODTextTranslationClass(PolyLineDisplay);
 public:
-				PolyLineDisplay();
+				explicit PolyLineDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, PolyLineDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, PolyLineDisplay, const char*,
 				    "PolyLineDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

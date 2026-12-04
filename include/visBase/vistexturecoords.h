@@ -22,7 +22,6 @@ namespace visBase
 mExpClass(visBase) TextureCoords : public DataObject
 {
 public:
-    static RefMan<TextureCoords> create();
 				mCreateDataObj(TextureCoords);
 
     void			copyFrom(const TextureCoords&);

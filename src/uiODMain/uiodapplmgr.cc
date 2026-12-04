@@ -377,7 +377,7 @@ void uiODApplMgr::createMultiAttribVol( CallBacker* )
 
 void uiODApplMgr::setStereoOffset()
 {
-    ObjectSet<ui3DViewer> vwrs;
+    ObjectSet<ui3DViewerBase> vwrs;
     sceneMgr().get3DViewers( vwrs );
     uiStereoDlg dlg( &appl_, vwrs );
     dlg.go();
@@ -1881,7 +1881,7 @@ void uiODApplMgr::setupRdmLinePreview(const TypeSet<Coord>& coords)
     for ( const auto& sceneid : sceneids )
     {
 	RefMan<visSurvey::Scene> scene = visserv_->getScene( sceneid );
-	auto* pl = new visSurvey::PolyLineDisplay;
+	auto* pl = new visSurvey::PolyLineDisplay( scene->backendKey() );
 	pl->fillPolyLine( coords );
 	pl->setColor( scene->getAnnotColor() );
 	visserv_->addObject( pl, sceneid, true );

@@ -39,26 +39,32 @@ if ( NOT OD_NO_QPRINTSUPPORT )
 endif()
 
 if ( NOT OD_NO_OSG )
-    list( APPEND OD_PLUGINS
-	uiCmdDriverMgr
-        uiCOLOP
-        uiCrashMe
-        uiDPSDemo
-        uiExpAttribs
-        uiGLCM
-        uiGMT
-        uiHello
-        uiImpGPR
-        uiMadagascar
-        uiMATLABLink
-        uiPresentationMaker
-        uiPreStackViewer
-        uiQtApp
-        uiSEGY
-        uiTut
-        uiTutMadagascar
-    )
+    list( APPEND OD_PLUGINS visOSG uiOSG )
 endif()
+
+if ( NOT OD_NO_VSG )
+    list( APPEND OD_PLUGINS visVSG uiVSG )
+endif()
+
+list( APPEND OD_PLUGINS
+    uiCmdDriverMgr
+    uiCOLOP
+    uiCrashMe
+    uiDPSDemo
+    uiExpAttribs
+    uiGLCM
+    uiGMT
+    uiHello
+    uiImpGPR
+    uiMadagascar
+    uiMATLABLink
+    uiPresentationMaker
+    uiPreStackViewer
+    uiQtApp
+    uiSEGY
+    uiTut
+    uiTutMadagascar
+)
 
 INCLUDE ( ODdGBPlugins.cmake OPTIONAL )
 

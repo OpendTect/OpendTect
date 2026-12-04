@@ -32,10 +32,9 @@ mExpClass(visSurvey) PSEventDisplay : public visBase::VisualObjectImpl
 				    , public SurveyObject
 {
 public:
-				PSEventDisplay();
+				explicit PSEventDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, PSEventDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, PSEventDisplay, const char*,
 				    "PSEventDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 
@@ -105,7 +104,8 @@ protected:
     //TypeSet<TrcKeySampling>	sectionranges_;
     struct ParentAttachedObject
     {
-					ParentAttachedObject(const VisID&);
+					ParentAttachedObject(
+					    const char* backendkey,const VisID&);
 					~ParentAttachedObject();
 
 	RefMan<visBase::DataObjectGroup> objectgroup_;

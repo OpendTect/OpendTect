@@ -26,11 +26,15 @@ namespace visBase
 */
 
 
-mExpClass(visBase) DrawStyle : public NodeState
+mExpClass(visBase) DrawStyle : public virtual NodeState
 {
 public:
 
-    static RefMan<DrawStyle> create();
+    static RefMan<DrawStyle> create(const char* backendkey);
+
+    const char*		backendKey() const;
+    void		attach(DataObject*);
+    void		detach(DataObject*);
 
     enum Style		{ Filled, Lines, Points, Invisible };
 

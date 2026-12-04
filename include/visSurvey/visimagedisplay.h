@@ -23,7 +23,6 @@ namespace visSurvey
 mExpClass(visSurvey) ImageDisplay : public LocationDisplay
 {
 public:
-    static RefMan<ImageDisplay> create();
 				mCreateDataObj(ImageDisplay);
 
     bool			setFileName(const char*);

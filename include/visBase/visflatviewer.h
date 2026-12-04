@@ -26,7 +26,6 @@ class TextureRectangle;
 mExpClass(visBase) FlatViewer : public FlatView::Viewer, public VisualObjectImpl
 {
 public:
-    static RefMan<FlatViewer>	create();
 				mCreateDataObj(FlatViewer);
 
     Notifier<FlatViewer>       dataChanged;

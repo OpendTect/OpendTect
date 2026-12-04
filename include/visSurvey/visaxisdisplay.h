@@ -21,10 +21,9 @@ mExpClass(visSurvey) AxisDisplay : public visBase::Axes
 				 , public SurveyObject
 { mODTextTranslationClass(AxisDisplay)
 public:
-				AxisDisplay();
+				explicit AxisDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, AxisDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, AxisDisplay, const char*,
 				    "AxisDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

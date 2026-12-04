@@ -104,14 +104,12 @@ public:
 
     void		removeSelection();
 
-    SceneID		addScene(bool isvsg=false,
+    SceneID		addScene(const char* backendkey=nullptr,
 				 visSurvey::Scene* newscene=nullptr);
 			/*!<Creates and registers a scene, no viewer.
-			    Pass a scene to register that one instead. */
-    ui3DViewerBase*	createVSGViewer(uiParent* =nullptr,
-					const uiString& nm=uiString::empty());
-			/*!<Without a scene: give it one with setScene
-			    before it is first shown */
+			    Pass a scene to register that one instead.
+			    An empty or null backendkey selects the default. */
+    const char*		sceneBackendKey(const SceneID&) const;
 
     void		removeScene(const SceneID&);
     int			nrScenes() const;
@@ -505,8 +503,6 @@ protected:
     visBase::PolygonSelection::SelectionType seltype_
 					= visBase::PolygonSelection::Off;
     SelectionMode		selectionmode_			= Polygon;
-
-    void*			getVSGFunction(const char* fnnm) const;
 
     void			mouseCursorCB(CallBacker*);
     void			rightClickCB(CallBacker*);

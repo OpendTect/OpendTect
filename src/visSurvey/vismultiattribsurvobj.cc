@@ -34,13 +34,13 @@ const char* MultiTextureSurveyObject::sKeyMapper()	{ return "Mapper"; }
 const char* MultiTextureSurveyObject::sKeyInterpolate() { return "Interpolate";}
 
 
-MultiTextureSurveyObject::MultiTextureSurveyObject()
-    : visBase::VisualObjectImpl(true)
+MultiTextureSurveyObject::MultiTextureSurveyObject( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, true )
 {
     ref();
-    channels_ = visBase::TextureChannels::create();
+    channels_ = visBase::TextureChannels::create( backendKey() );
     RefMan<visBase::ColTabTextureChannel2RGBA> channels2rgba =
-				visBase::ColTabTextureChannel2RGBA::create();
+				visBase::ColTabTextureChannel2RGBA::create( backendKey() );
     channels_->setChannels2RGBA( channels2rgba.ptr() );
     channels_->enableTextureInterpolation( enabletextureinterp_ );
 

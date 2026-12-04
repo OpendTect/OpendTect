@@ -40,8 +40,8 @@ const char* RandomTrackDisplay::sKeyLockGeometry()  { return "Lock geometry"; }
 
 
 
-RandomTrackDisplay::RandomTrackDisplay()
-    : MultiTextureSurveyObject()
+RandomTrackDisplay::RandomTrackDisplay( const char* backendkey )
+    : MultiTextureSurveyObject( backendkey )
     , moving_(this)
     , nodemoving_(this)
     , depthrg_(SI().zRange(true))
@@ -75,8 +75,8 @@ RandomTrackDisplay::RandomTrackDisplay()
     namenr_ = highestnamenr+1;
     setUiName( tr( "%1 %2" ).arg( uiStrings::sRandomLine() ).arg( namenr_ ) );
 
-    dragger_ = visBase::RandomTrackDragger::create();
-    addChild( dragger_->osgNode() );
+    dragger_ = visBase::RandomTrackDragger::create( backendKey() );
+    addChild( dragger_ );
 
     mAttachCB( dragger_->motion, RandomTrackDisplay::nodeMoved );
     mAttachCB( dragger_->movefinished,RandomTrackDisplay::draggerMoveFinished );
@@ -92,20 +92,20 @@ RandomTrackDisplay::RandomTrackDisplay()
     mSettUse( get, "dTect.MouseInteraction", sKeyPanelRotateKey(), dragkey );
     dragger_->setTransDragKeys( true, dragkey, 1 );
 
-    panelstrip_ = visBase::TexturePanelStrip::create();
-    addChild( panelstrip_->osgNode() );
+    panelstrip_ = visBase::TexturePanelStrip::create( backendKey() );
+    addChild( panelstrip_ );
     panelstrip_->setTextureChannels( channels_.ptr() );
     panelstrip_->swapTextureAxes();
 
-    polyline_ = visBase::PolyLine::create();
-    addChild( polyline_->osgNode() );
-    RefMan<visBase::Material> newmat = visBase::Material::create();
+    polyline_ = visBase::PolyLine::create( backendKey() );
+    addChild( polyline_ );
+    RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
     polyline_->setMaterial( newmat.ptr() );
     polyline_->setLineStyle( OD::LineStyle(OD::LineStyle::Solid,1) );
     polyline_->setPickable( false, false );
 
-    markerset_ = visBase::MarkerSet::create();
-    addChild( markerset_->osgNode() );
+    markerset_ = visBase::MarkerSet::create( backendKey() );
+    addChild( markerset_ );
     markerset_->setMarkersSingleColor( polyline_->getMaterial()->getColor() );
 
     const ZSampling survinterval = SI().zRange(true);
@@ -151,10 +151,10 @@ RandomTrackDisplay::~RandomTrackDisplay()
     setSceneEventCatcher( nullptr );
     panelstrip_ = nullptr;
     dragger_ = nullptr;
-    removeChild( polyline_->osgNode() );
+    removeChild( polyline_ );
     polyline_ = nullptr;
 
-    removeChild( markerset_->osgNode() );
+    removeChild( markerset_ );
     markerset_ = nullptr;
 
     rl_ = nullptr;
@@ -1490,7 +1490,7 @@ bool RandomTrackDisplay::isGeometryLocked() const
 
 SurveyObject* RandomTrackDisplay::duplicate( TaskRunner* taskr ) const
 {
-    auto* rtd = new RandomTrackDisplay;
+    auto* rtd = new RandomTrackDisplay( backendKey() );
     rtd->setDepthInterval( getDataTraceRange() );
     TypeSet<BinID> positions;
     for ( int idx=0; idx<nrNodes(); idx++ )

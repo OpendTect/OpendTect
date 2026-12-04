@@ -57,7 +57,7 @@ public:
 
     Notifier<DataManager> removeallnotify;
 
-    mDefineFactoryInClass( DataObject, factory );
+    mDefineFactory1ParamInClass( DataObject, const char*, factory );
 
 private:
 

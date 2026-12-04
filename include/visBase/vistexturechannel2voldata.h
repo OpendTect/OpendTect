@@ -24,7 +24,6 @@ namespace visBase
 mExpClass(visBase) TextureChannel2VolData : public TextureChannel2RGBA
 {
 public:
-    static RefMan<TextureChannel2VolData> create();
 			mCreateDataObj(TextureChannel2VolData);
 
     const osg::Image*	createRGBA() const override	{ return nullptr; }

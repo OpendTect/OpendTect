@@ -68,7 +68,7 @@ bool ArrowSubItem::init()
 {
     if ( !displayid_.isValid() )
     {
-	RefMan<visSurvey::ArrowDisplay> ad = visSurvey::ArrowDisplay::create();
+	RefMan<visSurvey::ArrowDisplay> ad = visSurvey::ArrowDisplay::create( visserv_->sceneBackendKey(sceneID()) );
 	visserv_->addObject( ad.ptr(), sceneID(), true);
 	displayid_ = ad->id();
 	ad->setUiName( name_ );

@@ -35,7 +35,6 @@ namespace visBase
 mExpClass(visBase) VolumeRenderScalarField : public DataObject
 {
 public:
-    static RefMan<VolumeRenderScalarField> create();
 				mCreateDataObj(VolumeRenderScalarField);
 
     void			setScalarField(int attr,const Array3D<float>*,

@@ -8,37 +8,28 @@ ________________________________________________________________________
 -*/
 
 #include "visdatagroup.h"
-#include "visdataman.h"
-#include "iopar.h"
 
-#include <osg/Group>
 
-mCreateFactoryEntry( visBase::DataObjectGroup );
-
-namespace visBase
-{
-
-DataObjectGroup::DataObjectGroup()
-    : osggroup_(new osg::Group)
+visBase::DataObjectGroup::DataObjectGroup( const char* backendkey )
+    : DataObject( backendkey )
     , pixeldensity_(getDefaultPixelDensity())
     , change(this)
 {
-    setOsgNode( osggroup_ );
 }
 
 
-DataObjectGroup::~DataObjectGroup()
+visBase::DataObjectGroup::~DataObjectGroup()
 {
 }
 
 
-int DataObjectGroup::size() const
+int visBase::DataObjectGroup::size() const
 {
     return objects_.size();
 }
 
 
-void DataObjectGroup::handleNewObj( DataObject* no )
+void visBase::DataObjectGroup::handleNewObj( visBase::DataObject* no )
 {
     no->setRightHandSystem( isRightHandSystem() );
     no->setPixelDensity( getPixelDensity() );
@@ -47,25 +38,40 @@ void DataObjectGroup::handleNewObj( DataObject* no )
 }
 
 
-void DataObjectGroup::addObject( DataObject* no )
+void visBase::DataObjectGroup::attachNode( visBase::DataObject* )
 {
+}
+
+
+void visBase::DataObjectGroup::insertNode( int, visBase::DataObject* )
+{
+}
+
+
+void visBase::DataObjectGroup::detachNode( visBase::DataObject* )
+{
+}
+
+
+void visBase::DataObjectGroup::addObject( visBase::DataObject* no )
+{
+    if ( !no )
+	return;
+
     objects_.add( no );
-
-    if ( osggroup_ && no->osgNode() )
-	osggroup_->addChild( no->osgNode() );
-
+    attachNode( no );
     handleNewObj( no );
 }
 
 
-void DataObjectGroup::setDisplayTransformation( const mVisTrans* nt )
+void visBase::DataObjectGroup::setDisplayTransformation( const mVisTrans* nt )
 {
     for ( auto* obj : objects_ )
 	obj->setDisplayTransformation( nt );
 }
 
 
-const mVisTrans* DataObjectGroup::getDisplayTransformation() const
+const mVisTrans* visBase::DataObjectGroup::getDisplayTransformation() const
 {
     for ( const auto* obj : objects_ )
 	if ( obj->getDisplayTransformation() )
@@ -75,7 +81,7 @@ const mVisTrans* DataObjectGroup::getDisplayTransformation() const
 }
 
 
-void DataObjectGroup::setRightHandSystem( bool yn )
+void visBase::DataObjectGroup::setRightHandSystem( bool yn )
 {
     righthandsystem_ = yn;
 
@@ -86,7 +92,7 @@ void DataObjectGroup::setRightHandSystem( bool yn )
 }
 
 
-void DataObjectGroup::setPixelDensity( float dpi )
+void visBase::DataObjectGroup::setPixelDensity( float dpi )
 {
     DataObject::setPixelDensity( dpi );
 
@@ -96,13 +102,13 @@ void DataObjectGroup::setPixelDensity( float dpi )
 }
 
 
-bool DataObjectGroup::isRightHandSystem() const
+bool visBase::DataObjectGroup::isRightHandSystem() const
 {
     return righthandsystem_;
 }
 
 
-void DataObjectGroup::addObject( const VisID& nid )
+void visBase::DataObjectGroup::addObject( const VisID& nid )
 {
     mDynamicCastGet(DataObject*,no,DM().getObject(nid));
     if ( !no )
@@ -112,21 +118,22 @@ void DataObjectGroup::addObject( const VisID& nid )
 }
 
 
-void DataObjectGroup::insertObject( int insertpos, DataObject* no )
+void visBase::DataObjectGroup::insertObject( int insertpos,
+					     visBase::DataObject* no )
 {
+    if ( !no )
+	return;
+
     if ( insertpos>=size() )
 	return addObject( no );
 
     objects_.insertAt( no, insertpos );
-
-    if ( no->osgNode() )
-	osggroup_->insertChild( insertpos, no->osgNode() );
-
+    insertNode( insertpos, no );
     handleNewObj( no );
 }
 
 
-int DataObjectGroup::getFirstIdx( const VisID& nid ) const
+int visBase::DataObjectGroup::getFirstIdx( const VisID& nid ) const
 {
     const DataObject* sceneobj =
 	(const DataObject*) DM().getObject(nid);
@@ -138,19 +145,20 @@ int DataObjectGroup::getFirstIdx( const VisID& nid ) const
 }
 
 
-int DataObjectGroup::getFirstIdx( const DataObject* sceneobj ) const
+int visBase::DataObjectGroup::getFirstIdx(
+				const visBase::DataObject* sceneobj ) const
 {
     return objects_.indexOf( sceneobj );
 }
 
 
-void DataObjectGroup::removeObject( int idx )
+void visBase::DataObjectGroup::removeObject( int idx )
 {
     if ( !objects_.validIdx(idx) )
 	return;
 
     DataObject* sceneobject = objects_[idx];
-    osggroup_->removeChild( sceneobject->osgNode() );
+    detachNode( sceneobject );
     objects_.removeSingle( idx );
 
     change.trigger();
@@ -158,22 +166,20 @@ void DataObjectGroup::removeObject( int idx )
 }
 
 
-void DataObjectGroup::removeAll()
+void visBase::DataObjectGroup::removeAll()
 {
     while ( size() )
 	removeObject( 0 );
 }
 
 
-DataObject* DataObjectGroup::getObject( int idx )
+visBase::DataObject* visBase::DataObjectGroup::getObject( int idx )
 {
     return objects_.validIdx( idx ) ? objects_.get( idx ) : nullptr;
 }
 
 
-const DataObject* DataObjectGroup::getObject( int idx ) const
+const visBase::DataObject* visBase::DataObjectGroup::getObject( int idx ) const
 {
     return getNonConst(*this).getObject( idx );
 }
-
-} // namespace visBase

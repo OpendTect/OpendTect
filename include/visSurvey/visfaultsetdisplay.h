@@ -36,10 +36,9 @@ namespace visSurvey
 mExpClass(visSurvey) FaultSetDisplay : public MultiTextureSurveyObject
 { mODTextTranslationClass(FaultSetDisplay);
 public:
-				FaultSetDisplay();
+				explicit FaultSetDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				SurveyObject, FaultSetDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, FaultSetDisplay, const char*,
 				"FaultSetDisplay",
 				::toUiString(sFactoryKeyword()) )
 

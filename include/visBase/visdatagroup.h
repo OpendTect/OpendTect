@@ -10,23 +10,15 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
-#include "sets.h"
+#include "refcount.h"
 #include "visdata.h"
-
-class SoGroup;
-class SoSeparator;
-
-namespace osg { class Group; }
 
 namespace visBase
 {
 
-mExpClass(visBase) DataObjectGroup : public DataObject
+mExpClass(visBase) DataObjectGroup : public virtual DataObject
 {
 public:
-
-    static RefMan<DataObjectGroup> create();
-				mCreateDataObj(DataObjectGroup);
 
     void			setSeparate( bool yn=true ) { separate_=yn; }
 				/*! Set directly after creation, othersize
@@ -71,16 +63,19 @@ public:
     Notifier<DataObjectGroup>	change; //triggers on add/insert/remove
 
 protected:
-				DataObjectGroup( bool /* internal */ )
-				    : DataObjectGroup() {}
+				DataObjectGroup(const char* backendkey);
 				~DataObjectGroup();
 
-    osg::Group*			osggroup_;
+    virtual void		attachNode(DataObject*);
+    virtual void		insertNode(int idx,DataObject*);
+    virtual void		detachNode(DataObject*);
 
     bool			righthandsystem_ = true;
     float			pixeldensity_;
 
 private:
+
+				mOD_DisableCopy(DataObjectGroup);
 
     void			handleNewObj(DataObject*);
 

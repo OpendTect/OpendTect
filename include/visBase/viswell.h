@@ -44,7 +44,6 @@ public:
 
     typedef std::pair<Coord3,float> Coord3Value;
 
-    static RefMan<Well>		create();
 				mCreateDataObj(Well);
 
     enum			Side { Left=0, Right, Center };

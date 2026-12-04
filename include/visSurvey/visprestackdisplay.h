@@ -39,10 +39,9 @@ mExpClass(visSurvey) PreStackDisplay : public visBase::VisualObjectImpl
 				     , public SurveyObject
 { mODTextTranslationClass(PreStackDisplay)
 public:
-				PreStackDisplay();
+				explicit PreStackDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, PreStackDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, PreStackDisplay, const char*,
 				    "PreStackDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

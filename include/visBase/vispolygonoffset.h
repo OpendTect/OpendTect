@@ -11,17 +11,26 @@ ________________________________________________________________________
 #include "visbasemod.h"
 #include "visnodestate.h"
 
-namespace osg { class PolygonOffset; }
+namespace osg { class PolygonOffset; class StateSet; }
 
 namespace visBase
 {
+
+class DataObject;
+
 /*!Class that manipulates the zbuffer. See coin for details. */
 
-mExpClass(visBase) PolygonOffset : public NodeState
+mExpClass(visBase) PolygonOffset : public virtual NodeState
 {
 public:
 
-    static RefMan<PolygonOffset> create();
+    static RefMan<PolygonOffset> create(const char* backendkey);
+
+    const char*			backendKey() const;
+    void			attach(DataObject*);
+    void			detach(DataObject*);
+    void			attachStateSet(osg::StateSet*);
+    void			detachStateSet(osg::StateSet*);
 
     void			setFactor(float);
     float			getFactor() const;
@@ -41,13 +50,8 @@ protected:
 				PolygonOffset();
 				~PolygonOffset();
 
-    osg::PolygonOffset*		offset_;
-    unsigned int		mode_;
-
-private:
-    void			applyAttribute(osg::StateSet*,
-					       osg::StateAttribute*) override;
-
+    osg::PolygonOffset*		offset_		= nullptr;
+    unsigned int		mode_		= 0;
 };
 
 } // namespace visBase

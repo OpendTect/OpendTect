@@ -50,16 +50,16 @@ static float findDistance( Coord3 p1, Coord3 p2, Coord3 p )
 }
 
 
-LocationDisplay::LocationDisplay()
-    : visBase::VisualObjectImpl(true)
+LocationDisplay::LocationDisplay( const char* backendkey )
+    : visBase::VisualObjectImpl( backendkey, true )
     , manip_(this)
 {
     ref();
     sower_ = new Sower( this );
-    addChild( sower_->osgNode() );
+    addChild( sower_ );
 
-    painter_ = new SeedPainter;
-    addChild( painter_->osgNode() );
+    painter_ = new SeedPainter( backendkey );
+    addChild( painter_ );
 
     setSetMgr( &Pick::Mgr() );
     unRefNoDelete();
@@ -73,8 +73,8 @@ LocationDisplay::~LocationDisplay()
     setSetMgr( nullptr );
     transformation_ = nullptr;
 
-    removeChild( sower_->osgNode() );
-    removeChild( painter_->osgNode() );
+    removeChild( sower_ );
+    removeChild( painter_ );
 }
 
 

@@ -30,10 +30,9 @@ mExpClass(visSurvey) RandomPosBodyDisplay : public visBase::VisualObjectImpl
 					  , public SurveyObject
 { mODTextTranslationClass(RandomPosBodyDisplay);
 public:
-				RandomPosBodyDisplay();
+				explicit RandomPosBodyDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, RandomPosBodyDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, RandomPosBodyDisplay, const char*,
 				    "RandomPosBodyDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

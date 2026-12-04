@@ -486,12 +486,12 @@ bool uiODRandomLineTreeItem::init()
     if ( !displayid_.isValid() )
     {
 	RefMan<visSurvey::RandomTrackDisplay> rtd =
-					new visSurvey::RandomTrackDisplay;
+					new visSurvey::RandomTrackDisplay( visserv_->sceneBackendKey(sceneID()) );
 	displayid_ = rtd->id();
 	if ( type_ == RGBA )
 	{
 	    RefMan<visBase::RGBATextureChannel2RGBA> text2rgba =
-				visBase::RGBATextureChannel2RGBA::create();
+				visBase::RGBATextureChannel2RGBA::create( visserv_->sceneBackendKey(sceneID()) );
 	    rtd->setChannels2RGBA( text2rgba.ptr() );
 	    rtd->addAttrib();
 	    rtd->addAttrib();

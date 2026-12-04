@@ -21,12 +21,13 @@ mCreateFactoryEntry( visSurvey::ArrowDisplay );
 namespace visSurvey
 {
 
-ArrowDisplay::ArrowDisplay()
+ArrowDisplay::ArrowDisplay( const char* backendkey )
+    : LocationDisplay( backendkey )
 {
     ref();
-    group_ = visBase::DataObjectGroup::create();
-    linestyle_ = visBase::DrawStyle::create();
-    addChild( group_->osgNode() );
+    group_ = visBase::DataObjectGroup::create( backendKey() );
+    linestyle_ = visBase::DrawStyle::create( backendKey() );
+    addChild( group_ );
     setLineWidth( 2 );
     unRefNoDelete();
 }
@@ -100,7 +101,7 @@ void ArrowDisplay::dispChg( CallBacker* cb )
 
 RefMan<visBase::VisualObject> ArrowDisplay::createLocation() const
 {
-    RefMan<visBase::Lines> lines = visBase::Lines::create();
+    RefMan<visBase::Lines> lines = visBase::Lines::create( backendKey() );
     lines->setMaterial( nullptr );
     lines->setSelectable( true );
     lines->setDisplayTransformation( displaytransform_.ptr() );

@@ -27,10 +27,9 @@ mExpClass(visSurvey) PointSetDisplay : public visBase::VisualObjectImpl
 				     , public SurveyObject
 { mODTextTranslationClass(PointSetDisplay)
 public:
-				PointSetDisplay();
+				explicit PointSetDisplay(const char* backendkey);
 
-				mDefaultFactoryInstantiation(
-				    SurveyObject, PointSetDisplay,
+				mDefaultFactoryInstantiation1Param( SurveyObject, PointSetDisplay, const char*,
 				    "PointSetDisplay",
 				    ::toUiString(sFactoryKeyword()) )
 

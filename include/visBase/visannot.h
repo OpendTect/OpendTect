@@ -50,7 +50,6 @@ class Text2;
 mExpClass(visBase) Annotation : public VisualObjectImpl
 {
 public:
-    static RefMan<Annotation> create();
 			mCreateDataObj(Annotation);
 
     void		showText(bool yn);
@@ -93,6 +92,7 @@ private:
 
     void		firstTraversal(CallBacker*);
     void		initGridLines();
+    void		updateAutoScale();
     void		updateGridLines();
     void		updateTextPos();
     void		updateTextColor(CallBacker*);
@@ -104,13 +104,14 @@ private:
     TrcKeyZSampling		tkzs_;
     TrcKeyZSampling		tkzsdefaultscale_;
     TrcKeyZSampling		scale_;
+    bool			autoscale_		= true;
     osg::Geometry*		box_;
     osg::Array*			gridlinecoords_;
     osg::Geode*			geode_;
     osgGeo::OneSideRender*	gridlines_;
     RefMan<Text2>		axisnames_;
     RefMan<Text2>		axisannot_;
-    WeakPtr<Scene>		scene_;
+    WeakPtr<DataObject>		scene_;
 
     ConstRefMan<mVisTrans>	displaytrans_;
 

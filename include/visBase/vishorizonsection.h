@@ -50,7 +50,6 @@ mExpClass(visBase) HorizonSection : public VisualObjectImpl
     class NodeCallbackHandler;
 
 public:
-    static RefMan<HorizonSection> create();
 				mCreateDataObj(HorizonSection);
 
     void			setDisplayTransformation(

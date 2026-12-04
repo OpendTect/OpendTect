@@ -556,14 +556,14 @@ bool uiOD2DLineTreeItem::init()
     bool newdisplay = false;
     if ( !displayid_.isValid() )
     {
-	RefMan<visSurvey::Seis2DDisplay> s2d = new visSurvey::Seis2DDisplay;
+	RefMan<visSurvey::Seis2DDisplay> s2d = new visSurvey::Seis2DDisplay( visserv_->sceneBackendKey(sceneID()) );
 	displayid_ = s2d->id();
 	s2d->setGeomID( geomid_ );
 	s2d->turnOn( true );
 	if ( rgba_ )
 	{
 	    RefMan<visBase::RGBATextureChannel2RGBA> text2rgba =
-				visBase::RGBATextureChannel2RGBA::create();
+				visBase::RGBATextureChannel2RGBA::create( visserv_->sceneBackendKey(sceneID()) );
 	    s2d->setChannels2RGBA( text2rgba.ptr() );
 	    s2d->addAttrib();
 	    s2d->addAttrib();

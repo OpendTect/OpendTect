@@ -9,7 +9,6 @@ ________________________________________________________________________
 
 #include "uiodwelltreeitem.h"
 
-#include "ui3dviewer.h"
 #include "uiattribpartserv.h"
 #include "uicreateattriblogdlg.h"
 #include "uigisexp.h"
@@ -192,7 +191,8 @@ bool uiODWellParentTreeItem::handleSubMenu( int mnuid )
     }
     else if ( mnuid == cNewWellIdx )
     {
-	RefMan<visSurvey::WellDisplay> welldisplay = new visSurvey::WellDisplay;
+	RefMan<visSurvey::WellDisplay> welldisplay =
+		new visSurvey::WellDisplay( visserv->sceneBackendKey(sceneID()) );
 	welldisplay->setupPicking( true );
 	BufferString wellname;
 	OD::Color color;
@@ -331,7 +331,7 @@ bool uiODWellTreeItem::init()
 {
     if ( !displayid_.isValid() )
     {
-	RefMan<visSurvey::WellDisplay> vwd = new visSurvey::WellDisplay;
+	RefMan<visSurvey::WellDisplay> vwd = new visSurvey::WellDisplay( visserv_->sceneBackendKey(sceneID()) );
 	displayid_ = vwd->id();
 	{ //TODO: Should not be needed yet
 	    RefMan<visSurvey::Scene> scene = visserv_->getScene( sceneID() );

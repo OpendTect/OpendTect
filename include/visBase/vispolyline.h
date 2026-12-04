@@ -31,7 +31,6 @@ class DrawStyle;
 mExpClass(visBase) PolyLine : public VertexShape
 {
 public:
-    static RefMan<PolyLine> create();
 			mCreateDataObj(PolyLine);
 
     int			size() const;
@@ -60,7 +59,6 @@ protected:
 mExpClass(visBase) PolyLine3D : public VertexShape
 {
 public:
-    static RefMan<PolyLine3D>	create();
 			mCreateDataObj(PolyLine3D);
 
     void		setLineStyle(const OD::LineStyle&) override;

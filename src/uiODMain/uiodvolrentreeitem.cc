@@ -176,12 +176,12 @@ bool uiODVolrenTreeItem::init()
 {
     if ( !displayid_.isValid() )
     {
-	RefMan<visSurvey::VolumeDisplay> voldisp = new visSurvey::VolumeDisplay;
+	RefMan<visSurvey::VolumeDisplay> voldisp = new visSurvey::VolumeDisplay( visserv_->sceneBackendKey(sceneID()) );
 	displayid_ = voldisp->id();
 	if ( rgba_ )
 	{
 	    RefMan<visBase::RGBATextureChannel2RGBA> text2rgba =
-				visBase::RGBATextureChannel2RGBA::create();
+				visBase::RGBATextureChannel2RGBA::create( visserv_->sceneBackendKey(sceneID()) );
 	    if ( voldisp->setChannels2RGBA(text2rgba.ptr()) )
 	    {
 		voldisp->addAttrib();
@@ -372,7 +372,7 @@ void uiODVolrenAttribTreeItem::handleMenuCB( CallBacker* cb )
 	}
 
 	RefMan<visSurvey::MarchingCubesDisplay> mcdisplay =
-	    new visSurvey::MarchingCubesDisplay;
+	    new visSurvey::MarchingCubesDisplay( visserv_->sceneBackendKey(sceneID()) );
 
 	uiString newname = tr( "Iso %1").arg( vd->isoValue( mcs ) );
 	mcdisplay->setUiName( newname );
@@ -572,7 +572,7 @@ void uiODVolrenSubTreeItem::handleMenuCB( CallBacker* cb )
 	isosurface->ref();
 
 	RefMan<visSurvey::MarchingCubesDisplay> mcdisplay =
-	    new visSurvey::MarchingCubesDisplay;
+	    new visSurvey::MarchingCubesDisplay( visserv_->sceneBackendKey(sceneID()) );
 
 	uiString newname = tr( "Iso %1").arg( vd->isoValue( isosurface ) );
 	mcdisplay->setUiName( newname );

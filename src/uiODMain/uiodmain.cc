@@ -16,7 +16,7 @@ ________________________________________________________________________
 #include "uicolortable.h"
 #include "uidockwin.h"
 #include "uiempartserv.h"
-#include "uiglinfo.h"
+#include "uivisbackend.h"
 #include "uiioobjseldlg.h"
 #include "uimain.h"
 #include "uimpepartserv.h"
@@ -898,7 +898,7 @@ void uiODMain::go()
     if ( uiMain::reqOpenGL() )
     {
         IOPar& graphicspar = const_cast<IOPar&>( System::graphicsInformation());
-        uiGLI().createAndShowMessage( true, &graphicspar, "dTect.Last GL info");
+	uiVisBase::showGLInfo( true, &graphicspar, "dTect.Last GL info" );
     }
 
     mAttachCB( autoloadsessiontimer_.tick, uiODMain::autoloadSessionCB );

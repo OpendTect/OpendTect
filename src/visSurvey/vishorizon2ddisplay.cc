@@ -29,19 +29,20 @@ ________________________________________________________________________
 namespace visSurvey
 {
 
-Horizon2DDisplay::Horizon2DDisplay()
+Horizon2DDisplay::Horizon2DDisplay( const char* backendkey )
+    : EMObjectDisplay( backendkey )
 {
     ref();
     points_.setNullAllowed();
 
-    translation_ = visBase::Transformation::create();
+    translation_ = visBase::Transformation::create( backendKey() );
     setGroupNode( translation_.ptr() );
 
     EMObjectDisplay::setLineStyle( OD::LineStyle(OD::LineStyle::Solid,5 ) );
 
-    intersectmkset_ = visBase::MarkerSet::create();
-    addChild( intersectmkset_->osgNode() );
-    RefMan<visBase::Material> newmat = visBase::Material::create();
+    intersectmkset_ = visBase::MarkerSet::create( backendKey() );
+    addChild( intersectmkset_ );
+    RefMan<visBase::Material> newmat = visBase::Material::create( backendKey() );
     intersectmkset_->setMaterial( newmat.ptr() );
     intersectmkset_->setMarkerStyle( MarkerStyle3D::Sphere );
     intersectmkset_->setScreenSize( 4.0 );
@@ -169,11 +170,11 @@ void Horizon2DDisplay::setLineStyle( const OD::LineStyle& lst )
 
 bool Horizon2DDisplay::addSection( const EM::SectionID& sid, TaskRunner* )
 {
-    RefMan<visBase::PolyLine3D> pl = visBase::PolyLine3D::create();
+    RefMan<visBase::PolyLine3D> pl = visBase::PolyLine3D::create( backendKey() );
     pl->setDisplayTransformation( transformation_.ptr() );
     pl->setUiName( tr("PolyLine3D") );
     pl->setLineStyle( drawstyle_->lineStyle() );
-    addChild( pl->osgNode() );
+    addChild( pl );
     lines_ += pl.ptr();
     points_ += nullptr;
     sids_ += sid;
@@ -190,9 +191,9 @@ void Horizon2DDisplay::removeSectionDisplay( const EM::SectionID& sid )
     if ( idx<0 )
 	return;
 
-    removeChild( lines_[idx]->osgNode() );
+    removeChild( lines_[idx] );
     if ( points_[idx] )
-	removeChild( points_[idx]->osgNode() );
+	removeChild( points_[idx] );
 
     points_.removeSingle( idx );
     lines_.removeSingle( idx );
@@ -417,11 +418,11 @@ void Horizon2DDisplay::updateSection( int idx, const LineRanges* lineranges )
 
     if ( !ps )
     {
-	ps = visBase::PointSet::create();
+	ps = visBase::PointSet::create( backendKey() );
 	ps->removeAllPoints();
 	ps->setDisplayTransformation( transformation_.ptr() );
 	points_.replace( idx, ps.ptr() );
-	addChild( ps->osgNode() );
+	addChild( ps );
     }
 
     mDynamicCastGet(const EM::Horizon2D*,h2d,emobject_.ptr());
@@ -901,11 +902,11 @@ void Horizon2DDisplay::initSelectionDisplay( bool erase )
     mDynamicCastGet( const EM::Horizon2D*, h2d, emobject_.ptr() );
     if ( !selections_ )
     {
-	selections_ = visBase::PointSet::create();
+	selections_ = visBase::PointSet::create( backendKey() );
 	if ( h2d && selections_->getMaterial() )
 	    selections_->getMaterial()->setColor( h2d->getSelectionColor() );
 
-	addChild( selections_->osgNode() );
+	addChild( selections_ );
 	selections_->setDisplayTransformation( transformation_.ptr() );
     }
     else if ( erase )

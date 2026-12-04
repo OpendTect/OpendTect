@@ -164,7 +164,7 @@ public:
 				{ return displayedOnlyAtSections(); }
 
 protected:
-				EMObjectDisplay();
+				explicit EMObjectDisplay(const char* backendkey);
 				~EMObjectDisplay();
 
     virtual void		removeEMStuff();

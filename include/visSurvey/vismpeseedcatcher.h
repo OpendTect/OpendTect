@@ -122,7 +122,6 @@ public:
 mExpClass(visSurvey) MPEClickCatcher : public visBase::VisualObjectImpl
 {
 public:
-    static RefMan<MPEClickCatcher> create();
 				mCreateDataObj(MPEClickCatcher);
 
     void			setSceneEventCatcher(
