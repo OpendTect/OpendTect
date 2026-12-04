@@ -193,20 +193,6 @@ void RandomTrackDragger::doSetKnot( int knotidx, const Coord& pos )
 }
 
 
-void RandomTrackDragger::setKnot( int knotidx, const Coord& pos )
-{
-    for ( int idx=knotidx-1; idx<=knotidx; idx++ )
-    {
-	if ( !planedraghandlers_.validIdx(idx) )
-	    continue;
-	if ( planedraghandlers_[idx]->isMoving() )
-	    return;
-    }
-
-    doSetKnot( knotidx, pos );
-}
-
-
 void RandomTrackDragger::insertKnot( int knotidx, const Coord& pos )
 {
     if ( knotidx<0 || 4*knotidx>draggers_.size() )
@@ -269,7 +255,7 @@ void RandomTrackDragger::removeAllKnots()
 {
     for ( auto* dragger : draggers_ )
     {
-	removeChild( dragger.ptr() );
+	removeChild( dragger );
 	mDetachCB( dragger->started, RandomTrackDragger::startCB );
 	mDetachCB( dragger->motion, RandomTrackDragger::moveCB );
 	mDetachCB( dragger->finished, RandomTrackDragger::finishCB );
@@ -548,16 +534,6 @@ int RandomTrackDragger::getDragControlIdx( bool trans1d, int groupidx ) const
 {
     return const_cast<RandomTrackDragger*>(this)->getDragControlIdx(
 						    trans1d, groupidx, false );
-}
-
-
-void RandomTrackDragger::handleEvents( bool yn )
-{
-    for ( int idx=0; idx<draggers_.size(); idx++ )
-	draggers_[idx]->handleEvents( yn );
-
-    for ( int idx=0; idx<planedraghandlers_.size(); idx++ )
-	planedraghandlers_[idx]->osgDragger().setHandleEvents( yn );
 }
 
 

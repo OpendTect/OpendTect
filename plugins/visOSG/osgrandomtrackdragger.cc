@@ -977,4 +977,28 @@ int RandomTrackDragger::getTransDragKeys( bool trans1d, int groupidx ) const
 }
 
 
+void RandomTrackDragger::setKnot( int knotidx, const Coord& pos )
+{
+    for ( int idx=knotidx-1; idx<=knotidx; idx++ )
+    {
+	if ( !planedraghandlers_.validIdx(idx) )
+	    continue;
+	if ( planedraghandlers_[idx]->isMoving() )
+	    return;
+    }
+
+    doSetKnot( knotidx, pos );
+}
+
+
+void RandomTrackDragger::handleEvents( bool yn )
+{
+    for ( int idx=0; idx<draggers_.size(); idx++ )
+	draggers_[idx]->handleEvents( yn );
+
+    for ( int idx=0; idx<planedraghandlers_.size(); idx++ )
+	planedraghandlers_[idx]->osgDragger().setHandleEvents( yn );
+}
+
+
 } // namespace visBase

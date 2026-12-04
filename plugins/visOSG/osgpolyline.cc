@@ -24,6 +24,28 @@ mCreateFactoryEntry( visBase::PolyLine3D );
 
 namespace visBase
 {
+
+void PolyLine::setLineStyle( const OD::LineStyle& lst )
+{
+    if ( !drawstyle_ )
+    {
+	RefMan<DrawStyle> drawstyle = DrawStyle::create( backendKey() );
+	drawstyle_ = addNodeState( drawstyle.ptr() );
+    }
+
+    drawstyle_->setLineStyle( lst );
+    if ( getMaterial() )
+	getMaterial()->setColor( lst.color_ );
+
+    setAttribAndMode( drawstyle_->getLineStipple() );
+
+    if ( lst.width_ == 0 )
+	turnOn( false );
+    else
+	turnOn( true );
+}
+
+
 PolyLine3D::PolyLine3D( const char* backendkey )
     : VertexShape( backendkey, Geometry::PrimitiveSet::Other, false, false )
     , pixeldensity_( getDefaultPixelDensity() )

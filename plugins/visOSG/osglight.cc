@@ -68,19 +68,17 @@ Light::~Light()
 
 void Light::attach( DataObject* obj )
 {
-    mDynamicCastGet(OSGDataObject*,dataobj,obj)
     mDynamicCastGet(OSGNodeState*,ns,this)
-    if ( dataobj && ns )
-	dataobj->addNodeState( ns );
+    if ( obj && ns )
+	obj->addNodeState( ns );
 }
 
 
 void Light::detach( DataObject* obj )
 {
-    mDynamicCastGet(OSGDataObject*,dataobj,obj)
     mDynamicCastGet(OSGNodeState*,ns,this)
-    if ( dataobj && ns )
-	dataobj->removeNodeState( ns );
+    if ( obj && ns )
+	obj->removeNodeState( ns );
 }
 
 

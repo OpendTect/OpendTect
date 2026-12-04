@@ -110,6 +110,7 @@ mDefODInitPlugin(visOSG)
     visBase::registerBackend( visBase::sKeyOSGBackend() );
 
     visBase::OSGCoordinates::initClass();
+    visBase::OSGGroup::initClass();
     visBase::OSGScene::initClass();
     visSurvey::OSGScene::initClass();
     visBase::OSGTransformation::initClass();

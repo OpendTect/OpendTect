@@ -385,9 +385,8 @@ OSGScene::OSGScene()
     if ( osg::Node* curnode = node() )
 	osgsceneroot_->addChild( curnode );
 
-    mDynamicCastGet(OSGDataObject*,eventobj,events_.ptr())
-    if ( eventobj && eventobj->node() )
-	osgsceneroot_->addChild( eventobj->node() );
+    if ( events_ && OSGDataObject::node(*events_) )
+	osgsceneroot_->addChild( OSGDataObject::node(*events_) );
 
     refOsgPtr( osgsceneroot_ );
     setGroup( osgsceneroot_ );

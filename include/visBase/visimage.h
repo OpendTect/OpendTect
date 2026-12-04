@@ -9,6 +9,7 @@ ________________________________________________________________________
 -*/
 
 #include "visbasemod.h"
+#include "visbackend.h"
 #include "visdata.h"
 #include "odimage.h"
 
@@ -27,6 +28,9 @@ mExpClass(visBase) Image : public DataObject
 {
 public:
 			mCreateDataObj( Image );
+
+    const char*		backendKey() const override
+				{ return sKeyOSGBackend(); }
 
     bool		replacesMaterial() const;
     void		replaceMaterial(bool yn);

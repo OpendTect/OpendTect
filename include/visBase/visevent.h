@@ -13,6 +13,7 @@ ________________________________________________________________________
 #include "keyenum.h"
 #include "position.h"
 #include "trigonometry.h"
+#include "visbackend.h"
 #include "visdata.h"
 #include "visosg.h"
 #include "vistransform.h"
@@ -86,6 +87,9 @@ mExpClass(visBase) EventCatcher : public DataObject
 public:
 
 				mCreateDataObj(EventCatcher);
+
+    const char*		backendKey() const override
+				{ return sKeyOSGBackend(); }
 
     void			setEventType(EventType);
     EventType			eventType() const { return type_; }

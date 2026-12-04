@@ -11,6 +11,7 @@ ________________________________________________________________________
 #include "visbasemod.h"
 
 #include "position.h"
+#include "visbackend.h"
 #include "visobject.h"
 #include "visosg.h"
 #include "vistransform.h"
@@ -33,6 +34,9 @@ class DraggerCallbackHandler;
 mExpClass(visBase) DraggerBase : public DataObject
 {
 public:
+    const char*		backendKey() const override
+				{ return sKeyOSGBackend(); }
+
 
     Notifier<DraggerBase>	started;
     Notifier<DraggerBase>	motion;

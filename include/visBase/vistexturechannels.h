@@ -11,6 +11,7 @@ ________________________________________________________________________
 #include "visbasemod.h"
 
 #include "odmemory.h"
+#include "visbackend.h"
 #include "visdata.h"
 
 class SbImagei32;
@@ -49,6 +50,9 @@ mExpClass(visBase) TextureChannels : public DataObject
 
 public:
 				mCreateDataObj(TextureChannels);
+
+    const char*		backendKey() const override
+				{ return sKeyOSGBackend(); }
 
     bool			turnOn(bool yn) override;
     bool			isOn() const override;

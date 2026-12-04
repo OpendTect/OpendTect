@@ -15,6 +15,7 @@ ________________________________________________________________________
 #include "coltabsequence.h"
 #include "ranges.h"
 #include "trckeyzsampling.h"
+#include "visbackend.h"
 #include "visdata.h"
 #include "vismaterial.h"
 #include "visosg.h"
@@ -36,6 +37,9 @@ mExpClass(visBase) VolumeRenderScalarField : public DataObject
 {
 public:
 				mCreateDataObj(VolumeRenderScalarField);
+
+    const char*		backendKey() const override
+				{ return sKeyOSGBackend(); }
 
     void			setScalarField(int attr,const Array3D<float>*,
 					       bool mine,const TrcKeyZSampling&,

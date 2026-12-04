@@ -38,6 +38,19 @@ OSGDataObjectGroup::~OSGDataObjectGroup()
 }
 
 
+OSGGroup::OSGGroup()
+    : DataObject(sKeyOSGBackend())
+    , DataObjectGroup(sKeyOSGBackend())
+    , OSGDataObjectGroup(sKeyOSGBackend())
+{
+}
+
+
+OSGGroup::~OSGGroup()
+{
+}
+
+
 void OSGDataObjectGroup::setPixelDensity( float dpi )
 {
     OSGDataObject::setPixelDensity( dpi );
@@ -47,8 +60,7 @@ void OSGDataObjectGroup::setPixelDensity( float dpi )
 
 static osg::Node* childNode( DataObject* no )
 {
-    mDynamicCastGet(OSGDataObject*,osgobj,no)
-    return osgobj ? osgobj->node() : nullptr;
+    return no ? OSGDataObject::node( *no ) : nullptr;
 }
 
 

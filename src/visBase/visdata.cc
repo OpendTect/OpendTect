@@ -11,6 +11,7 @@ ________________________________________________________________________
 
 #include "thread.h"
 #include "visdataman.h"
+#include "visnodepart.h"
 #include "visselman.h"
 
 #if __win__
@@ -27,6 +28,8 @@ void visBase::DataObject::enableTraversal( unsigned int tt, bool yn )
     enabledmask_ = yn
 	? (enabledmask_ | tt )
 	: (enabledmask_ & ~tt );
+    if ( nodepart_ )
+	nodepart_->updateNodeData();
 }
 
 
@@ -62,6 +65,8 @@ void visBase::DataObject::setUiName( const uiString& uinm )
 {
     NamedCallBacker::setName( BufferString::empty() );
     uiname_ = uinm;
+    if ( nodepart_ )
+	nodepart_->updateNodeData();
 }
 
 
@@ -69,6 +74,8 @@ void visBase::DataObject::setName( const char* nm )
 {
     uiname_.setEmpty();
     NamedCallBacker::setName( nm );
+    if ( nodepart_ )
+	nodepart_->updateNodeData();
 }
 
 
@@ -84,6 +91,43 @@ visBase::DataObject::DataObject( const char* )
 visBase::DataObject::~DataObject()
 {
     DM().removeObject( this );
+    delete nodepart_;
+}
+
+
+void visBase::DataObject::setNodePart( NodePart* part )
+{
+    if ( part == nodepart_ )
+	return;
+
+    delete nodepart_;
+    nodepart_ = part;
+}
+
+
+void visBase::DataObject::doAddNodeState( NodeState* ns )
+{
+    if ( !nodepart_ )
+    {
+	pErrMsg("Node state added before the object has a node");
+	return;
+    }
+
+    nodepart_->addNodeState( ns );
+}
+
+
+void visBase::DataObject::removeNodeState( NodeState* ns )
+{
+    if ( nodepart_ )
+	nodepart_->removeNodeState( ns );
+}
+
+
+void visBase::DataObject::updateOffSwitch()
+{
+    if ( nodepart_ )
+	nodepart_->updateOffSwitch();
 }
 
 
@@ -111,6 +155,8 @@ void visBase::DataObject::setID( const VisID& newid )
 	DM().updateID( id_, newid );
 
     id_ = newid;
+    if ( nodepart_ )
+	nodepart_->updateNodeData();
 }
 
 

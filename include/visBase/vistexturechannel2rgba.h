@@ -10,6 +10,7 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
+#include "visbackend.h"
 #include "visdata.h"
 #include "vistexturechannels.h"
 
@@ -29,6 +30,9 @@ with shaders. There should always be a non-shading way to fall back on.
 mExpClass(visBase) TextureChannel2RGBA : public DataObject
 { mODTextTranslationClass(TextureChannel2RGBA);
 public:
+    const char*		backendKey() const override
+			{ return sKeyOSGBackend(); }
+
     virtual RefMan<MappedTextureDataSet> createMappedDataSet() const;
 
     virtual void		setChannels(TextureChannels*);
@@ -79,7 +83,7 @@ protected:
 				explicit MappedTextureDataSet(const char*);
 public:
     const char*		backendKey() const override
-			{ return nodeBackendKey(); }
+			{ return sKeyOSGBackend(); }
 
     virtual int		nrChannels() const			= 0;
     virtual bool	addChannel()				= 0;
