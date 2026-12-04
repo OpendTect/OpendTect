@@ -196,7 +196,7 @@ void visBase::OSGDataObject::setNodeOf( DataObject& obj, osg::Node* nd )
     mDynamicCastGet(OSGDataObject*,osgobj,&obj)
     if ( !osgobj )
     {
-	pErrMsg("Node set on an object that is not an OSGDataObject");
+	pFreeFnErrMsg("Node set on an object that is not an OSGDataObject");
 	return;
     }
 

@@ -68,6 +68,10 @@ public:
 				sKeyOSGBackend(), ::toUiString("OSG") )
 
     void		setName(const char*) override;
+    void		setCameraAmbientLight(float) override;
+    float		getCameraAmbientLight() const override;
+    void		setCameraLightIntensity(float) override;
+    float		getCameraLightIntensity() const override;
 
     osg::Group*		sceneRoot()		{ return osgsceneroot_; }
     const osg::Group*	sceneRoot() const	{ return osgsceneroot_; }

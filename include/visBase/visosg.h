@@ -24,6 +24,8 @@ namespace osg { class Vec3f; class Array; class Referenced; }
 
 #if defined(visOSG_EXPORTS) || defined(uiOSG_EXPORTS)
 // OpenSceneGraph headers for the OSG plugins. visBase does not include them.
+// What is declared here is implemented in visOSG (osg.cc).
+#include "visosgmod.h"
 #include <osg/Vec3>
 #include <osg/Vec3d>
 #include <position.h>
@@ -35,8 +37,8 @@ namespace osg { class Vec3f; class Array; class Referenced; }
 
 namespace visBase
 {
-    mGlobal(visBase) void refOsgPtr(const osg::Referenced*);
-    mGlobal(visBase) void unRefOsgPtr(osg::Referenced*);
+    mGlobal(visOSG) void refOsgPtr(const osg::Referenced*);
+    mGlobal(visOSG) void unRefOsgPtr(osg::Referenced*);
 
     template <class T> inline
     void unRefAndNullOsgPtr( T*& ptr )
@@ -162,7 +164,7 @@ namespace Values
     of its scale can make it become a victim of small feature culling
     for as long as the user does not extremely zoom in on it. */
 
-mExpClass(visBase) OneFrameCullDisabler : public osg::NodeCallback
+mExpClass(visOSG) OneFrameCullDisabler : public osg::NodeCallback
 {
 public:
 			OneFrameCullDisabler(osg::Node*);

@@ -10,6 +10,7 @@ ________________________________________________________________________
 
 #include "visosgmod.h"
 
+#include "osgnodestate.h"
 #include "visdata.h"
 
 namespace osg { class Node; class StateSet; class Switch; }
@@ -18,8 +19,6 @@ namespace osgViewer { class CompositeViewer; }
 
 namespace visBase
 {
-
-class OSGNodeState;
 
 /*!\brief OSG half of a visual. Owns the scene-graph node. The destructor
     detaches every node state and empties the set, because ~DataObject runs

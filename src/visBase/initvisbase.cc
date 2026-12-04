@@ -11,6 +11,7 @@ ________________________________________________________________________
 
 #include "visbackend.h"
 #include "viscamera.h"
+#include "visevent.h"
 #include "visscene.h"
 #include "vistransform.h"
 
@@ -21,6 +22,7 @@ mDefModInitFn(visBase)
 
     visBase::Camera::initClass();
     visBase::DataObjectGroup::initClass();
+    visBase::EventCatcher::initClass();
     visBase::Scene::initClass();
     visBase::Transformation::initClass();
 

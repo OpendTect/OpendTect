@@ -16,6 +16,7 @@ ________________________________________________________________________
 #include "legal.h"
 #include "osgcoord.h"
 #include "osgdatagroup.h"
+#include "osgevent.h"
 #include "osglight.h"
 #include "osgpolygonoffset.h"
 #include "osgsurvscene.h"
@@ -112,6 +113,7 @@ mDefODInitPlugin(visOSG)
     visBase::registerBackend( visBase::sKeyOSGBackend() );
 
     visBase::OSGCoordinates::initClass();
+    visBase::OSGEventCatcher::initClass();
     visBase::OSGGroup::initClass();
     visBase::OSGLight::initClass();
     visBase::OSGPolygonOffset::initClass();

@@ -10,6 +10,7 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
+#include "factory.h"
 #include "keyenum.h"
 #include "position.h"
 #include "trigonometry.h"
@@ -20,8 +21,6 @@ ________________________________________________________________________
 
 class TabletInfo;
 class Timer;
-
-namespace osg { class Node; }
 
 
 namespace visBase
@@ -80,16 +79,14 @@ public:
 };
 
 
-mExpClass(visBase) EventCatcher : public DataObject
+mExpClass(visBase) EventCatcher : public virtual DataObject
 {
     friend class EventCatchHandler;
 
 public:
 
 				mCreateDataObj(EventCatcher);
-
-    const char*		backendKey() const override
-				{ return sKeyOSGBackend(); }
+				mDefineFactoryInClass(EventCatcher,factory);
 
     void			setEventType(EventType);
     EventType			eventType() const { return type_; }
@@ -122,9 +119,6 @@ protected:
     bool			rehandling_	= false;
     bool			rehandled_	= false;
     bool			isreleasing_	= false;
-
-    osg::Node*			osgnode_	= nullptr;
-    EventCatchHandler*		eventcatchhandler_ = nullptr;
 
     ObjectSet<EventInfo>	eventqueue_;
     Threads::Lock		eventqueuelock_;
