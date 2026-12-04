@@ -20,6 +20,7 @@ ________________________________________________________________________
 #include "visvsgtopbotimage.h"
 #include "visvsgtransform.h"
 
+#include "filepath.h"
 #include "iopar.h"
 #include "keyenum.h"
 #include "notify.h"
@@ -34,6 +35,7 @@ ________________________________________________________________________
 #include "zdomain.h"
 
 #include <vsg/io/Options.h>
+#include <vsg/io/write.h>
 #include <vsg/maths/transform.h>
 #include <vsg/nodes/Group.h>
 #include <vsg/nodes/StateGroup.h>
@@ -474,6 +476,19 @@ void Scene::createTopBotImage( bool istop )
     addUTMObject( img.ptr() );
     img->turnOn( false );
     setTopBotImage( istop, img.ptr() );
+}
+
+
+bool Scene::serialize( const char* filename, bool /* binary */ )
+{
+    vsg::Node* root = group_ ? group_->vsgNode() : nullptr;
+    if ( !root )
+	return true;
+
+    FilePath fp( filename );
+    fp.setExtension( serializeExtension(), true );
+    return vsg::write( vsg::ref_ptr<vsg::Node>(root),
+		       std::string(fp.fullPath()) );
 }
 
 

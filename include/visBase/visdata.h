@@ -142,8 +142,10 @@ public:
 
     virtual const char*		errMsg() const	{ return nullptr; }
 
-    bool			serialize(const char* filename,
+    virtual bool		serialize(const char* filename,
 					  bool binary=false);
+    virtual const char*		serializeExtension() const
+				{ return "osg"; }
 
     template <class T> T*	addNodeState( T* ns )
 				{ doAddNodeState(ns); return ns; }

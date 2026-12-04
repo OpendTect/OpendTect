@@ -2113,9 +2113,12 @@ bool uiVisPartServer::writeSceneToFile( const SceneID& sceneid,
     if ( !scene )
 	return false;
 
+    const BufferString ext = scene->serializeExtension();
+    BufferString filter( "*." );
+    filter.add( ext );
     uiFileDialog filedlg( appserv().parent(), false, GetPersonalDir(),
-			"*.osg", dlgtitle );
-    filedlg.setDefaultExtension( "osg" );
+			  filter, dlgtitle );
+    filedlg.setDefaultExtension( ext );
 
     if ( filedlg.go() != uiDialog::Accepted )
 	return false;
