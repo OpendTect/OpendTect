@@ -1,6 +1,5 @@
 import pytest
 import json
-import warnings
 import numpy as np
 import odbind.pytest_helper as pytest_helper
 from odbind.well import Well
@@ -197,10 +196,12 @@ def test_Well_put_log(survey):
     logval = np.array([0.0, 1.0, 2.0, 3.0], dtype=np.float32)
     well.put_log(lognm, dep, logval, 'g/cc', None)
 
-    # overwrite=False and the log exists: nothing is written, no error
-    well.put_log(lognm, dep, logval+10.0, 'g/cc', None)
-    assert well.isok
+    # overwrite=False and the log exists: nothing is written, a ValueError is raised
+    with pytest.raises(ValueError, match='pytest already exists and overwrite is disabled'):
+        well.put_log(lognm, dep, logval+10.0, 'g/cc', None)
+    assert not well.isok
     logs, _ = well.logs([lognm], zstep=500.0, upscale=False)
+    assert well.isok
     assert np.allclose(logs[lognm], logval, equal_nan=True)
 
     # overwrite=True replaces the log and its unit of measure
@@ -209,9 +210,9 @@ def test_Well_put_log(survey):
     assert np.allclose(logs[lognm], logval+10.0, equal_nan=True)
     assert uom[lognm] == 'us/ft'
 
-    # a unit of measure OpendTect does not recognise is not stored
+    # a unit of measure OpendTect does not recognise is stored as given
     well.put_log(lognm, dep, logval, 'no-such-unit', None, True)
-    assert well.log_info([lognm])[0]['uom'] == ''
+    assert well.log_info([lognm])[0]['uom'] == 'no-such-unit'
 
     well.delete_logs([lognm])
 
@@ -233,28 +234,23 @@ def test_Well_put_log_undefined_ends(survey):
 
     well.delete_logs([lognm])
 
-def test_Well_put_log_warnings(survey):
+def test_Well_put_log_mnemonic(survey):
     well = Well(survey, 'F03-4')
     lognm = 'pytest'
     if lognm in well.log_names:
         well.delete_logs([lognm])
     dep = np.array([0.0, 500.0, 1000.0, 1500.0], dtype=np.float32)
     logval = np.array([0.0, 1.0, 2.0, 3.0], dtype=np.float32)
-    with warnings.catch_warnings():
-        warnings.simplefilter('error')
-        well.put_log(lognm, dep, logval, 'g/cc', None)
 
-    # overwrite=False and the log exists: nothing is written, a warning says so
-    with pytest.warns(UserWarning, match='pytest already exists'):
-        well.put_log(lognm, dep, logval+10.0, 'g/cc', None)
-    assert well.isok
-    logs, _ = well.logs([lognm], zstep=500.0, upscale=False)
-    assert np.allclose(logs[lognm], logval, equal_nan=True)
-
-    # a unit of measure OpendTect does not recognise is not stored, a warning says so
-    with pytest.warns(UserWarning, match='not recognised: no-such-unit'):
-        well.put_log(lognm, dep, logval, 'no-such-unit', None, True)
+    # the mnemonic is set when no unit of measure is given
+    well.put_log(lognm, dep, logval, None, 'GR')
+    assert well.log_info([lognm])[0]['mnemonic'] == 'GR'
     assert well.log_info([lognm])[0]['uom'] == ''
+
+    # and when a unit of measure is given
+    well.put_log(lognm, dep, logval, 'g/cc', 'RHOB', True)
+    assert well.log_info([lognm])[0]['mnemonic'] == 'RHOB'
+    assert well.log_info([lognm])[0]['uom'] == 'g/cc'
 
     well.delete_logs([lognm])
 

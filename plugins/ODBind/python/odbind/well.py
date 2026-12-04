@@ -1,5 +1,4 @@
 import re
-import warnings
 import numpy as np
 import ctypes as ct
 from odbind import wrap_function, LIBODB, makestrlist, NumpyAllocator, pyjsonstr, pystr, pystrlist, stringset_del 
@@ -410,29 +409,21 @@ class Well(_SurveyObject):
             1D float32 numpy array with the log data, NaN for undefined values. Leading and trailing
             undefined values are not stored, so once reloaded the log starts and ends at a defined value
         uom : str
-            the unit of measure of the new log, a unit OpendTect does not recognise is not stored
-            and the log has no unit of measure, a UserWarning says so
+            the unit of measure of the new log, a unit OpendTect does not recognise is stored as given
         mnem : str
             the Mnemonic of the new log
         overwrite : bool=False
             whether to overwrite if lognm already exists in the well. If False and lognm exists, nothing
-            is written and a UserWarning says so. If True the existing log is deleted before the new log is written
+            is written and a ValueError is raised. If True the existing log is deleted before the new log is written
 
         """
         if dah.size!=logdata.size:
             raise ValueError("dah and logdata must be the same size")
 
-        exists = not overwrite and lognm in self.log_names
         self._putlog(self._handle, lognm.encode(), dah, logdata, dah.size, uom.encode() if uom else None, 
                      mnem.encode() if mnem else None, overwrite)
         if not self.isok:
             raise ValueError(self.errmsg)
-        if exists:
-            warnings.warn(f"{lognm} already exists and overwrite is disabled, the log is not written", stacklevel=2)
-            return
-        loginfo = self.log_info([lognm]) if uom else None
-        if loginfo and not loginfo[0]['uom']:
-            warnings.warn(f"unit of measure not recognised: {uom}, the log is written without a unit of measure", stacklevel=2)
 
     def delete_logs(self, lognms: list[str]=[]):
         """Delete the listed log names from the well
