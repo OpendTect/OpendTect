@@ -30,8 +30,8 @@ public:
 			mDefineFactory1ParamInClass(Light,const char*,factory)
 
     const char*		backendKey() const;
-    void		attach(DataObject*);
-    void		detach(DataObject*);
+    virtual void	attach(DataObject*)			= 0;
+    virtual void	detach(DataObject*)			= 0;
 
     virtual void	setLightNum(int)			= 0;
     virtual int		getLightNum() const			= 0;

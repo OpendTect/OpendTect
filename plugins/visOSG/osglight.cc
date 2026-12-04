@@ -40,6 +40,22 @@ void OSGLight::applyAttribute( osg::StateSet* ns, osg::StateAttribute* attr )
 }
 
 
+void OSGLight::attach( DataObject* obj )
+{
+    mDynamicCastGet(OSGDataObject*,osgobj,obj)
+    if ( osgobj )
+	osgobj->addNodeState( this );
+}
+
+
+void OSGLight::detach( DataObject* obj )
+{
+    mDynamicCastGet(OSGDataObject*,osgobj,obj)
+    if ( osgobj )
+	osgobj->removeNodeState( this );
+}
+
+
 void OSGLight::initLight()
 {
     if ( !light_ )

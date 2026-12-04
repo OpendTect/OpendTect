@@ -25,6 +25,8 @@ public:
 				OSGPolygonOffset, const char*,
 				sKeyOSGBackend(), ::toUiString("OSG") )
 
+    void		attach(DataObject*) override;
+    void		detach(DataObject*) override;
     void		attachStateSet(osg::StateSet*) override;
     void		detachStateSet(osg::StateSet*) override;
 

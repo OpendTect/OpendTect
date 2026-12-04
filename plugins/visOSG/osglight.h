@@ -27,6 +27,8 @@ public:
 				OSGLight, const char*, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
+    void		attach(DataObject*) override;
+    void		detach(DataObject*) override;
     void		setLightNum(int) override;
     int			getLightNum() const override;
     void		setDirection(float x,float y,float z) override;

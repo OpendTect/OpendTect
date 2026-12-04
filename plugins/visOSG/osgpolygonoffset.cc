@@ -9,6 +9,7 @@ ________________________________________________________________________
 
 
 #include "osgpolygonoffset.h"
+#include "osgdataobject.h"
 #include "visosg.h"
 #include <osg/PolygonOffset>
 #include <osg/StateSet>
@@ -37,6 +38,22 @@ void OSGPolygonOffset::applyAttribute( osg::StateSet* ns,
     const osg::StateAttribute::GLMode mvalue =
 				(osg::StateAttribute::GLMode)getMode();
     ns->setAttributeAndModes( attr, mvalue );
+}
+
+
+void OSGPolygonOffset::attach( DataObject* obj )
+{
+    mDynamicCastGet(OSGDataObject*,osgobj,obj)
+    if ( osgobj )
+	osgobj->addNodeState( this );
+}
+
+
+void OSGPolygonOffset::detach( DataObject* obj )
+{
+    mDynamicCastGet(OSGDataObject*,osgobj,obj)
+    if ( osgobj )
+	osgobj->removeNodeState( this );
 }
 
 

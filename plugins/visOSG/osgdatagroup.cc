@@ -60,7 +60,8 @@ void OSGDataObjectGroup::setPixelDensity( float dpi )
 
 static osg::Node* childNode( DataObject* no )
 {
-    return no ? OSGDataObject::node( *no ) : nullptr;
+    mDynamicCastGet(OSGDataObject*,osgobj,no)
+    return osgobj ? osgobj->node() : nullptr;
 }
 
 

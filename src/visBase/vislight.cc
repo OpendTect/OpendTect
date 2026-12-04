@@ -51,20 +51,6 @@ const char* Light::backendKey() const
 }
 
 
-void Light::attach( DataObject* obj )
-{
-    if ( obj )
-	obj->addNodeState( this );
-}
-
-
-void Light::detach( DataObject* obj )
-{
-    if ( obj )
-	obj->removeNodeState( this );
-}
-
-
 void Light::setAmbient( float n )
 {
     ambient_ = n;

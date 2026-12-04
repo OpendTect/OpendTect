@@ -39,17 +39,19 @@ RefMan<DrawStyle> DrawStyle::create( const char* )
 
 void DrawStyle::attach( DataObject* obj )
 {
+    mDynamicCastGet(OSGDataObject*,dataobj,obj)
     mDynamicCastGet(OSGNodeState*,ns,this)
-    if ( obj && ns )
-	obj->addNodeState( ns );
+    if ( dataobj && ns )
+	dataobj->addNodeState( ns );
 }
 
 
 void DrawStyle::detach( DataObject* obj )
 {
+    mDynamicCastGet(OSGDataObject*,dataobj,obj)
     mDynamicCastGet(OSGNodeState*,ns,this)
-    if ( obj && ns )
-	obj->removeNodeState( ns );
+    if ( dataobj && ns )
+	dataobj->removeNodeState( ns );
 }
 
 

@@ -24,8 +24,6 @@ namespace visBase
 
 class DataManager;
 class EventInfo;
-class NodePart;
-class NodeState;
 class Scene;
 class SelectionManager;
 class Transformation;
@@ -74,7 +72,6 @@ public:
 
     virtual void		enableTraversal(unsigned int mask,bool yn=true);
     bool			isTraversalEnabled(unsigned int mask) const;
-    unsigned int		traversalMask() const	{ return enabledmask_; }
 
     inline SoNode*		getInventorNode()	{ return nullptr; }
     inline const SoNode*	getInventorNode() const	{ return nullptr; }
@@ -139,16 +136,6 @@ public:
 
     virtual const char*		errMsg() const	{ return nullptr; }
 
-    template <class T> T*	addNodeState( T* ns )
-				{ doAddNodeState( ns ); return ns; }
-    void			removeNodeState(NodeState*);
-
-    NodePart*			nodePart()		{ return nodepart_; }
-    const NodePart*		nodePart() const	{ return nodepart_; }
-    void			setNodePart(NodePart*);
-				/*!<Becomes mine. For the backend, which
-				    creates it with the object's first node. */
-
     virtual bool		serialize( const char* filename,
 					   bool binary=false )
 				{ return false; }
@@ -194,11 +181,9 @@ private:
 					(self->*M)( sender );
 				}
 
-    virtual void		updateOffSwitch();
-    void			doAddNodeState(NodeState*);
+    virtual void		updateOffSwitch()			{}
 
     VisID			id_;
-    NodePart*			nodepart_		= nullptr;
     bool			ison_			= true;
     uiString			uiname_;
     static const void*		visualizationthread_;

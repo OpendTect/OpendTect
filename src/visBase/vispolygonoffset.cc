@@ -11,7 +11,6 @@ ________________________________________________________________________
 #include "vispolygonoffset.h"
 #include "stringview.h"
 #include "visbackend.h"
-#include "visdata.h"
 
 mImplFactory1Param( visBase::PolygonOffset, const char*,
 		    visBase::PolygonOffset::factory )
@@ -43,20 +42,6 @@ PolygonOffset::~PolygonOffset()
 const char* PolygonOffset::backendKey() const
 {
     return backendkey_.buf();
-}
-
-
-void PolygonOffset::attach( DataObject* obj )
-{
-    if ( obj )
-	obj->addNodeState( this );
-}
-
-
-void PolygonOffset::detach( DataObject* obj )
-{
-    if ( obj )
-	obj->removeNodeState( this );
 }
 
 

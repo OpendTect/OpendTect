@@ -29,7 +29,8 @@ VisID DataManager::getID( const osg::Node* node ) const
     for ( int idx=0; idx<sz; idx++ )
     {
 	ConstRefMan<DataObject> dataobj = objects_[idx];
-	if ( dataobj && OSGDataObject::node(*dataobj,true) == node )
+	mDynamicCastGet(const OSGDataObject*,osgobj,dataobj.ptr())
+	if ( osgobj && osgobj->node(true) == node )
 	    return dataobj->id();
     }
 

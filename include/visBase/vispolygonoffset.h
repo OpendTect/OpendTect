@@ -31,8 +31,8 @@ public:
 							    const char*,factory)
 
     const char*			backendKey() const;
-    void			attach(DataObject*);
-    void			detach(DataObject*);
+    virtual void		attach(DataObject*)		= 0;
+    virtual void		detach(DataObject*)		= 0;
     virtual void		attachStateSet(osg::StateSet*)	{}
     virtual void		detachStateSet(osg::StateSet*)	{}
 

@@ -35,17 +35,15 @@ namespace visBase
 
 
 
-// OSGNodePart
-
-visBase::OSGNodePart::OSGNodePart( DataObject& obj )
-    : obj_(obj)
+visBase::OSGDataObject::OSGDataObject()
+    : DataObject(backendKey())
 {
 }
 
 
-visBase::OSGNodePart::~OSGNodePart()
+visBase::OSGDataObject::~OSGDataObject()
 {
-    osg::ref_ptr<osg::StateSet> stateset = stateSet();
+    osg::ref_ptr<osg::StateSet> stateset = getStateSet();
     for ( auto* nodestate : nodestates_ )
 	nodestate->detachStateSet( stateset );
 
@@ -55,92 +53,92 @@ visBase::OSGNodePart::~OSGNodePart()
 }
 
 
-void visBase::OSGNodePart::setNode( osg::Node* nd )
+void visBase::OSGDataObject::enableTraversal( unsigned int mask,
+					      bool yn )
 {
-    // Do this reverse order as osgnode may be a child of node_
-    refOsgPtr( nd );
-    unRefOsgPtr( node_ );
-    node_ = nd;
-    updateNodeData();
-
-    if ( offswitch_ )
-    {
-	offswitch_->removeChildren( 0, offswitch_->getNumChildren() );
-	if ( !obj_.isOn() && node_ )
-	    offswitch_->addChild( node_ );
-    }
+    DataObject::enableTraversal( mask, yn );
+    updateNodemask();
 }
 
 
-osg::Node* visBase::OSGNodePart::node( bool skipswitch )
-{
-    return obj_.isOn() || skipswitch ? node_ : offswitch_;
-}
-
-
-osg::StateSet* visBase::OSGNodePart::stateSet()
+osg::StateSet* visBase::OSGDataObject::getStateSet()
 {
     return node_ ? node_->getOrCreateStateSet() : nullptr;
 }
 
 
-void visBase::OSGNodePart::addNodeState( NodeState* ns )
+void visBase::OSGDataObject::setID( const VisID& newid )
 {
-    mDynamicCastGet(OSGNodeState*,osgns,ns)
-    if ( !osgns )
+    DataObject::setID( newid );
+    updateNodeData();
+}
+
+
+osg::Node* visBase::OSGDataObject::node( bool skipswitch )
+{
+    return isOn() || skipswitch  ? node_ : offswitch_;
+}
+
+
+const osg::Node* visBase::OSGDataObject::node( bool skipswitch ) const
+{
+    return getNonConst(this)->node( skipswitch );
+}
+
+
+void visBase::OSGDataObject::setName( const char* nm )
+{
+    DataObject::setName( nm );
+    if ( node_ )
+	node_->setName( nm );
+}
+
+
+void visBase::OSGDataObject::setUiName( const uiString& uinm )
+{
+    DataObject::setUiName( uinm );
+    if ( node_ )
+	node_->setName( ::toString(uinm) );
+}
+
+
+void visBase::OSGDataObject::setNodeInternal( osg::Node* node )
+{
+    // Do this reverse order as osgnode may be a child of node_
+    refOsgPtr( node );
+    unRefOsgPtr( node_ );
+    node_ = node;
+    updateNodeData();
+
+    if ( offswitch_ )
     {
-	pErrMsg("Node state is not an OSG node state");
-	return;
+	offswitch_->removeChildren( 0, offswitch_->getNumChildren() );
+	if ( !isOn() && node_ )
+	    offswitch_->addChild( node_ );
+    }
+}
+
+
+void visBase::OSGDataObject::updateNodeData()
+{
+    if ( node_ )
+    {
+	node_->setName( name_ );
+	node_->setUserValue( visBase::idstr, id().asInt() );
     }
 
-    nodestates_ += osgns;
-    osg::ref_ptr<osg::StateSet> stateset = stateSet();
-    if ( !stateset )
-    {
-	pErrMsg("Setting nodestate on class without stateset.");
-	return;
-    }
-
-    osgns->attachStateSet( stateset );
+    updateNodemask();
 }
 
 
-void visBase::OSGNodePart::removeNodeState( NodeState* ns )
+void visBase::OSGDataObject::updateNodemask()
 {
-    mDynamicCastGet(OSGNodeState*,osgns,ns)
-    if ( !osgns || !nodestates_.isPresent(osgns) )
-	return;
-
-    osgns->detachStateSet( stateSet() );
-    nodestates_ -= osgns;
+    if ( node_ )
+	node_->setNodeMask( enabledmask_ );
 }
 
 
-visBase::OSGNodeState* visBase::OSGNodePart::getNodeState( int idx )
-{
-    return nodestates_.validIdx( idx ) ? nodestates_[idx] : nullptr;
-}
-
-
-void visBase::OSGNodePart::setPixelDensity( float dpi )
-{
-    for ( auto* nodestate : nodestates_ )
-	nodestate->setPixelDensity( dpi );
-}
-
-
-void visBase::OSGNodePart::updateNodeData()
-{
-    if ( !node_ )
-	return;
-
-    node_->setName( obj_.getName().buf() );
-    node_->setUserValue( visBase::idstr, obj_.id().asInt() );
-    node_->setNodeMask( obj_.traversalMask() );
-}
-
-
-void visBase::OSGNodePart::updateOffSwitch()
+void visBase::OSGDataObject::updateOffSwitch()
 {
     if ( !offswitch_ )
     {
@@ -149,7 +147,7 @@ void visBase::OSGNodePart::updateOffSwitch()
 	offswitch_->setAllChildrenOff();
     }
 
-    if ( obj_.isOn() )
+    if ( isOn() )
     {
 	offswitch_->removeChildren( 0, offswitch_->getNumChildren() );
 	const osg::Node::ParentList parents = offswitch_->getParents();
@@ -172,43 +170,10 @@ void visBase::OSGNodePart::updateOffSwitch()
 }
 
 
-// OSGDataObject
-
-visBase::OSGDataObject::OSGDataObject()
-    : DataObject(backendKey())
-{
-}
-
-
-visBase::OSGDataObject::~OSGDataObject()
-{
-}
-
-
-visBase::OSGNodePart* visBase::OSGDataObject::nodePartOf( DataObject& obj,
-							  bool create )
-{
-    mDynamicCastGet(OSGNodePart*,part,obj.nodePart())
-    if ( !part && create )
-    {
-	part = new OSGNodePart( obj );
-	obj.setNodePart( part );
-    }
-
-    return part;
-}
-
-
-void visBase::OSGDataObject::setNodeOf( DataObject& obj, osg::Node* nd )
-{
-    nodePartOf( obj, true )->setNode( nd );
-}
-
-
 osg::Node* visBase::OSGDataObject::node( DataObject& obj, bool skipswitch )
 {
-    OSGNodePart* part = nodePartOf( obj, false );
-    return part ? part->node( skipswitch ) : nullptr;
+    mDynamicCastGet(OSGDataObject*,osgobj,&obj)
+    return osgobj ? osgobj->node( skipswitch ) : nullptr;
 }
 
 
@@ -221,33 +186,57 @@ const osg::Node* visBase::OSGDataObject::node( const DataObject& obj,
 
 osg::StateSet* visBase::OSGDataObject::stateSet( DataObject& obj )
 {
-    OSGNodePart* part = nodePartOf( obj, false );
-    return part ? part->stateSet() : nullptr;
+    mDynamicCastGet(OSGDataObject*,osgobj,&obj)
+    return osgobj ? osgobj->getStateSet() : nullptr;
 }
 
 
-osg::Node* visBase::OSGDataObject::node( bool skipswitch )
+void visBase::OSGDataObject::setNodeOf( DataObject& obj, osg::Node* nd )
 {
-    return node( *this, skipswitch );
+    mDynamicCastGet(OSGDataObject*,osgobj,&obj)
+    if ( !osgobj )
+    {
+	pErrMsg("Node set on an object that is not an OSGDataObject");
+	return;
+    }
+
+    osgobj->setNodeInternal( nd );
 }
 
 
-const osg::Node* visBase::OSGDataObject::node( bool skipswitch ) const
+void visBase::OSGDataObject::doAddNodeState( OSGNodeState* ns )
 {
-    return node( *this, skipswitch );
+    if ( !ns )
+	return;
+
+    nodestates_ += ns;
+    osg::ref_ptr<osg::StateSet> stateset = getStateSet();
+    if ( !stateset )
+    {
+	pErrMsg("Setting nodestate on class without stateset.");
+	return;
+    }
+
+    ns->attachStateSet( stateset );
 }
 
 
-osg::StateSet* visBase::OSGDataObject::getStateSet()
+visBase::OSGNodeState* visBase::OSGDataObject::removeNodeState( OSGNodeState* ns )
 {
-    return stateSet( *this );
+    const int idx = nodestates_.indexOf( (OSGNodeState*)ns );
+    if ( nodestates_.validIdx(idx) )
+    {
+	ns->detachStateSet( getStateSet() );
+	nodestates_ -= ns;
+    }
+
+    return ns;
 }
 
 
 visBase::OSGNodeState* visBase::OSGDataObject::getNodeState( int idx )
 {
-    OSGNodePart* part = nodePartOf( *this, false );
-    return part ? part->getNodeState( idx ) : nullptr;
+    return nodestates_.validIdx( idx ) ? nodestates_[idx] : nullptr;
 }
 
 
@@ -266,8 +255,8 @@ VisID visBase::OSGDataObject::getID( const osg::Node* node )
 
 void visBase::OSGDataObject::setPixelDensity( float dpi )
 {
-    if ( OSGNodePart* part = nodePartOf(*this,false) )
-	part->setPixelDensity( dpi );
+    for ( int idx=0; idx<nodestates_.size(); idx++ )
+	nodestates_[idx]->setPixelDensity( dpi );
 }
 
 
