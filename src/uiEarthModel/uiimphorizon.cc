@@ -848,7 +848,7 @@ void uiImpHorFromZMap::inputChgd( CallBacker* )
 }
 
 
-EM::Horizon3D* uiImpHorFromZMap::createHor() const
+RefMan<EM::Horizon3D> uiImpHorFromZMap::createHor() const
 {
     const char* horizonnm = outputfld_->getInput();
     EM::EMManager& em = EM::EMM();
@@ -863,7 +863,6 @@ EM::Horizon3D* uiImpHorFromZMap::createHor() const
 
     horizon->change.disable();
     horizon->setMultiID( mid );
-    horizon->ref();
     return horizon;
 }
 
