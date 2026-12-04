@@ -57,18 +57,6 @@ void OSGPolygonOffset::detach( DataObject* obj )
 }
 
 
-void OSGPolygonOffset::attachStateSet( osg::StateSet* ns )
-{
-    OSGNodeState::attachStateSet( ns );
-}
-
-
-void OSGPolygonOffset::detachStateSet( osg::StateSet* ns )
-{
-    OSGNodeState::detachStateSet( ns );
-}
-
-
 void OSGPolygonOffset::setFactor( float f )
 {
     offset_->setFactor( f );

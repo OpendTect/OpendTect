@@ -14,6 +14,8 @@ ________________________________________________________________________
 #include "visbackend.h"
 #include "vispolygonoffset.h"
 
+namespace osg { class PolygonOffset; }
+
 
 namespace visBase
 {
@@ -27,15 +29,13 @@ public:
 
     void		attach(DataObject*) override;
     void		detach(DataObject*) override;
-    void		attachStateSet(osg::StateSet*) override;
-    void		detachStateSet(osg::StateSet*) override;
 
     void		setFactor(float) override;
     float		getFactor() const override;
     void		setUnits(float) override;
     float		getUnits() const override;
 
-    osg::PolygonOffset*	osgPolygonOffset() override	{ return offset_; }
+    osg::PolygonOffset*	osgPolygonOffset()		{ return offset_; }
 
 protected:
 			explicit OSGPolygonOffset(const char* backendkey);

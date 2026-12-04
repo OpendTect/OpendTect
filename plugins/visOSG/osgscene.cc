@@ -8,7 +8,9 @@ ________________________________________________________________________
 -*/
 
 #include "osgdataobject.h"
+#include "osgcamera.h"
 #include "osgdatagroup.h"
+#include "osgpolygonoffset.h"
 #include "visscene.h"
 
 #include "visbackend.h"
@@ -43,8 +45,9 @@ OSGScene::OSGScene()
 
     refOsgPtr( osgsceneroot_ );
     setGroup( osgsceneroot_ );
-    if ( polygonoffset_ )
-	polygonoffset_->attachStateSet(
+    mDynamicCastGet(OSGPolygonOffset*,osgoffset,polygonoffset_.ptr())
+    if ( osgoffset )
+	osgoffset->attachStateSet(
 				osgsceneroot_->getOrCreateStateSet() );
 }
 
@@ -58,7 +61,7 @@ OSGScene::~OSGScene()
 void OSGScene::setCameraLightIntensity( float value )
 {
     if ( !getCamera() ) return;
-    osg::Light* headlight = getCamera()->osgCamera()->getView()->getLight();
+    osg::Light* headlight = OSGCamera::osgCamera(getCamera())->getView()->getLight();
     headlight->setDiffuse( osg::Vec4( value, value, value, 1.0 ) );
     requestSingleRedraw();
 }
@@ -68,7 +71,7 @@ float OSGScene::getCameraLightIntensity() const
 {
     if ( !getCamera() ) return 1.0f;
     const osg::Light* headlight =
-	getCamera()->osgCamera()->getView()->getLight();
+	OSGCamera::osgCamera(getCamera())->getView()->getLight();
     const osg::Vec4 diffuse = headlight->getDiffuse();
     return diffuse[0];
 }
@@ -79,7 +82,7 @@ void OSGScene::setCameraAmbientLight( float value )
     if ( !getCamera() )
 	return;
 
-    osg::Light* headlight = getCamera()->osgCamera()->getView()->getLight();
+    osg::Light* headlight = OSGCamera::osgCamera(getCamera())->getView()->getLight();
     headlight->setAmbient( osg::Vec4( value, value, value, 1.0 ) );
     requestSingleRedraw();
 }
@@ -89,7 +92,7 @@ float OSGScene::getCameraAmbientLight() const
 {
     if ( !getCamera() ) return 1.0f;
     const osg::Light* headlight =
-	getCamera()->osgCamera()->getView()->getLight();
+	OSGCamera::osgCamera(getCamera())->getView()->getLight();
     const osg::Vec4 ambient = headlight->getAmbient();
     return ambient[0];
 }

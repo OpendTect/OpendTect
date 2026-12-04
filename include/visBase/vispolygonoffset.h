@@ -13,8 +13,6 @@ ________________________________________________________________________
 #include "factory.h"
 #include "visnodestate.h"
 
-namespace osg { class PolygonOffset; class StateSet; }
-
 namespace visBase
 {
 
@@ -33,8 +31,6 @@ public:
     const char*			backendKey() const;
     virtual void		attach(DataObject*)		= 0;
     virtual void		detach(DataObject*)		= 0;
-    virtual void		attachStateSet(osg::StateSet*)	{}
-    virtual void		detachStateSet(osg::StateSet*)	{}
 
     virtual void		setFactor(float)		= 0;
     virtual float		getFactor() const		= 0;
@@ -44,10 +40,7 @@ public:
     enum			Mode
 				{ Off=0,On=1,Override=2,Protected=4,Inherit=8 };
     void			setMode(unsigned int);
-				//!<coresponding to  osg::StateAttributesvalue
-				//!<:GLMODE<OFF,ON,OVERRIDE,PROTECTED and
-				//!<INHERIT or their combination.
-    virtual osg::PolygonOffset*	osgPolygonOffset()	{ return nullptr; }
+				//!<A combination of the Mode values
     unsigned int		getMode() {return mode_; }
 
 protected:
