@@ -11,7 +11,10 @@ ________________________________________________________________________
 #include "vislight.h"
 #include "iopar.h"
 #include "keystrs.h"
+#include "stringview.h"
 #include "visbackend.h"
+
+mImplFactory1Param( visBase::Light, const char*, visBase::Light::factory )
 
 namespace visBase
 {
@@ -22,16 +25,56 @@ const char* Light::sKeyLightNum() { return "Light num"; }
 const char* Light::sKeyDirection() { return "Direction"; }
 
 
-Light::Light()
+RefMan<Light> Light::create( const char* backendkey )
+{
+    if ( StringView(backendkey).isEmpty() )
+	return nullptr;
+
+    return factory().create( backendkey, backendkey );
+}
+
+
+Light::Light( const char* backendkey )
+    : backendkey_(backendkey)
+{
+}
+
+
+Light::~Light()
 {
 }
 
 
 const char* Light::backendKey() const
 {
-    return sKeyOSGBackend();
+    return backendkey_.buf();
 }
 
+
+void Light::setAmbient( float n )
+{
+    ambient_ = n;
+    updateLights();
+}
+
+
+float Light::getAmbient() const
+{
+    return ambient_;
+}
+
+
+void Light::setDiffuse( float n )
+{
+    diffuse_ = n;
+    updateLights();
+}
+
+
+float Light::getDiffuse() const
+{
+    return diffuse_;
+}
 
 
 void Light::fillPar( IOPar& par ) const

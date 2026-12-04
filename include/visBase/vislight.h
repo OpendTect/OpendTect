@@ -10,33 +10,31 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
+#include "factory.h"
 #include "visdata.h"
 #include "visnodestate.h"
-#include "visosg.h"
 
-
-namespace osg { class Light; }
 
 namespace visBase
 {
 
 /*!\brief
-Class for all lights. More options are available in osg, but only what we
- currently need is implemented.
-
+Class for all lights. Create with the backend key.
 */
+
 mExpClass(visBase) Light : public virtual NodeState
 {
 public:
 
     static RefMan<Light> create(const char* backendkey);
+			mDefineFactory1ParamInClass(Light,const char*,factory)
 
     const char*		backendKey() const;
-    void		attach(DataObject*);
-    void		detach(DataObject*);
+    virtual void	attach(DataObject*)			= 0;
+    virtual void	detach(DataObject*)			= 0;
 
-    void		setLightNum(int);
-    int			getLightNum() const;
+    virtual void	setLightNum(int)			= 0;
+    virtual int		getLightNum() const			= 0;
 
     void		turnOn(bool n)	{ ison_ = n; updateLights(); }
     bool		isOn() const	{ return ison_; }
@@ -49,30 +47,31 @@ public:
 			/*!< 0 = nada, 1 = full light */
     float		getDiffuse() const;
 
-    void		setDirection(float x,float y,float z);
+    virtual void	setDirection(float x,float y,float z)	= 0;
 			/*!< the direction is specified towards light source*/
-    float		direction(int dim) const;
+    virtual float	direction(int dim) const		= 0;
 			/*!< the direction is specified towards light source*/
 
     void		fillPar( IOPar& ) const;
     bool		usePar( const IOPar& );
 
 protected:
-			Light();
+			explicit Light(const char* backendkey);
 			~Light();
 
-    void		updateLights();
-    void		initLight();
+    virtual void	updateLights()				= 0;
     bool		ison_		= true;
     float		ambient_	= 0.2f;
     float		diffuse_	= 0.8f;
-    osg::Light*		light_		= nullptr;
 
     static const char*	sKeyIsOn();
     static const char*	sKeyAmbient();
     static const char*	sKeyDiffuse();
     static const char*	sKeyLightNum();
     static const char*	sKeyDirection();
+
+private:
+    BufferString	backendkey_;
 };
 
 } // namespace visBase

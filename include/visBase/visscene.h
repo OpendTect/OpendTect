@@ -38,10 +38,10 @@ public:
 
     void		setBackgroundColor(const OD::Color&);
     OD::Color		getBackgroundColor() const;
-    void		setCameraAmbientLight(float);
-    float		getCameraAmbientLight() const;
-    void		setCameraLightIntensity( float );
-    float		getCameraLightIntensity() const;
+    virtual void	setCameraAmbientLight(float);
+    virtual float	getCameraAmbientLight() const;
+    virtual void	setCameraLightIntensity(float);
+    virtual float	getCameraLightIntensity() const;
 
     Light*		getDirectionalLight();
     const Light*	getDirectionalLight() const;

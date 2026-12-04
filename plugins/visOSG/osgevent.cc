@@ -8,8 +8,7 @@ ________________________________________________________________________
 -*/
 
 
-#include "osgdataobject.h"
-#include "visevent.h"
+#include "osgevent.h"
 #include "iopar.h"
 #include "mouseevent.h"
 #include "timer.h"
@@ -18,8 +17,6 @@ ________________________________________________________________________
 #include <osgUtil/LineSegmentIntersector>
 #include <osgViewer/Viewer>
 #include <osg/ValueObject>
-
-mCreateFactoryEntry( visBase::EventCatcher );
 
 namespace visBase
 {
@@ -561,25 +558,22 @@ void EventCatchHandler::initKeyMap()
 //=============================================================================
 
 
-EventCatcher::EventCatcher( const char* backendkey )
-    : DataObject( backendkey )
-    , eventhappened( this )
-    , nothandled( this )
-    , eventreleasetimer_( new Timer() )
+OSGEventCatcher::OSGEventCatcher()
+    : DataObject(sKeyOSGBackend())
+    , EventCatcher(sKeyOSGBackend())
+    , OSGDataObject()
 {
-    osgnode_ = OSGDataObject::setNode(*this,  new osg::Node );
+    osgnode_ = setNode( new osg::Node );
     eventcatchhandler_ = new EventCatchHandler( *this );
     refOsgPtr( eventcatchhandler_ );
     osgnode_->setEventCallback( eventcatchhandler_ );
-    mAttachCB( eventreleasetimer_->tick, EventCatcher::releaseEventsCB );
 }
 
 
-EventCatcher::~EventCatcher()
+OSGEventCatcher::~OSGEventCatcher()
 {
     osgnode_->removeEventCallback( eventcatchhandler_ );
     unRefOsgPtr( eventcatchhandler_ );
-    delete eventreleasetimer_;
 }
 
 

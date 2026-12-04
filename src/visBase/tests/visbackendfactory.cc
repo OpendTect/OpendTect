@@ -1,0 +1,150 @@
+/*+
+________________________________________________________________________
+
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
+ License:	https://dgbes.com/licensing
+________________________________________________________________________
+
+ Classes are created through the backend factory. No viewer, no GPU, no
+ survey. Scene, Camera, Transformation, Light, PolygonOffset and
+ EventCatcher always run: the scene constructor creates the last three,
+ so they are part of this set.
+
+ Later conversion groups add their checks here when their files are built
+ again (see the group tags in src/visBase/CMakeLists.txt):
+   Visuals     VisualObject, VisualObjectImpl
+   NodeStates  DrawStyle
+   Arrays      Normals, TextureCoords
+   SimpleNodes Axes, ThumbWheel, Text2, MarkerSet, ImageRect,
+	       TextureRectangle
+   Draggers    Dragger, BoxDragger, RandomTrackDragger, DepthTabPlaneDragger
+   Textures    TextureChannels, TexturePanelStrip, TopBotImage, SceneColTab
+   Leaves      Annotation, PolygonSelection, GeomIndexedShape,
+	       VolumeRenderScalarField, Well, HorizonSection
+   Shapes      VertexShape, PolyLine, PolyLine3D, PointSet, Lines,
+	       TriangleStripSet
+   Other       FlatViewer, GridLines, MarchingCubesSurface, ScaleBar, ...
+
+-*/
+
+#include "testprog.h"
+
+#include "visbackend.h"
+#include "viscamera.h"
+#include "visdata.h"
+#include "visevent.h"
+#include "vislight.h"
+#include "vispolygonoffset.h"
+#include "visscene.h"
+#include "vistransform.h"
+
+#include "moddepmgr.h"
+#include "thread.h"
+
+
+static bool testBackendLoaded( const char* key )
+{
+    const BufferString desc( "Backend ", key, " is loaded" );
+    mRunStandardTestWithError( visBase::hasBackend(key), desc.buf(),
+		"Its plugin library is not in the library folder" );
+    return true;
+}
+
+
+static bool testBadKeys()
+{
+    mRunStandardTest( !visBase::Scene::create(nullptr),
+		      "No scene for an empty key" );
+    mRunStandardTest( !visBase::Camera::create(""),
+		      "No camera for an empty key" );
+    mRunStandardTest( !visBase::Transformation::create("NoSuchBackend"),
+		      "No transformation for an unknown key" );
+    return true;
+}
+
+
+template <class T>
+static bool testCreate( const char* key, const char* typenm, RefMan<T>& obj )
+{
+    obj = T::create( key );
+    const BufferString created( key, " ", typenm );
+    mRunStandardTest( obj.ptr()!=nullptr, BufferString(created," is created") );
+    mRunStandardTestWithError( StringView(obj->backendKey())==key,
+		BufferString(created," has its backend key"), obj->backendKey());
+    return true;
+}
+
+
+static bool testScene( const char* key, RefMan<visBase::Scene>& scene )
+{
+    RefMan<visBase::Camera> camera;
+    RefMan<visBase::Transformation> trans;
+    RefMan<visBase::Light> light;
+    RefMan<visBase::PolygonOffset> offset;
+    RefMan<visBase::EventCatcher> events;
+    if ( !testCreate(key,"scene",scene) ||
+	 !testCreate(key,"camera",camera) ||
+	 !testCreate(key,"transformation",trans) ||
+	 !testCreate(key,"light",light) ||
+	 !testCreate(key,"polygon offset",offset) ||
+	 !testCreate(key,"event catcher",events) )
+	return false;
+
+    mRunStandardTestWithError(
+		StringView(scene->eventCatcher().backendKey())==key,
+		"The scene's event catcher has the backend key",
+		scene->eventCatcher().backendKey() );
+
+    scene->setCamera( camera.ptr() );
+    mRunStandardTest( scene->getCamera()==camera.ptr(),
+		      "The scene has the camera" );
+
+    scene->addObject( trans.ptr() );
+    const int idx = scene->getFirstIdx( trans.ptr() );
+    mRunStandardTest( idx>=0, "The transformation is added to the scene" );
+
+    scene->removeObject( idx );
+    mRunStandardTest( scene->getFirstIdx(trans.ptr())<0,
+		      "The transformation is removed from the scene" );
+
+    const Coord3 pos( 1., 2., 3. );
+    trans->setTranslation( pos );
+    Coord3 res( pos );
+    trans->transform( res );
+    mRunStandardTest( res.sqDistTo(pos)>1e-6,
+		      "Transform moves the position" );
+    trans->transformBack( res );
+    mRunStandardTest( res.sqDistTo(pos)<1e-6,
+		      "Transform and transform back give the position" );
+
+    light->setAmbient( 0.5f );
+    mRunStandardTest( mIsEqual(light->getAmbient(),0.5f,1e-5f),
+		      "Light keeps its ambient" );
+    light->attach( scene.ptr() );
+    light->detach( scene.ptr() );
+
+    offset->setFactor( 1.5f );
+    mRunStandardTest( mIsEqual(offset->getFactor(),1.5f,1e-5f),
+		      "Polygon offset keeps its factor" );
+    offset->attach( scene.ptr() );
+    offset->detach( scene.ptr() );
+    return true;
+}
+
+
+int mTestMainFnName( int argc, char** argv )
+{
+    mInitTestProg();
+
+    // Runs the visBase init, which loads the backend plugins
+    OD::ModDeps().ensureLoaded( "visBase" );
+    visBase::DataObject::setVisualizationThread( Threads::currentThread() );
+
+    const char* osgkey = visBase::sKeyOSGBackend();
+    RefMan<visBase::Scene> scene;
+    if ( !testBackendLoaded(osgkey) || !testBadKeys() ||
+	 !testScene(osgkey,scene) )
+	return 1;
+
+    return 0;
+}

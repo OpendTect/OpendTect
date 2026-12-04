@@ -121,6 +121,25 @@ osg::Camera* OSGCamera::osgCamera() const
     return oscam_.get();
 }
 
+
+osg::Camera* OSGCamera::osgCamera( const Camera* cam )
+{
+    mDynamicCastGet(const OSGCamera*,osgcam,cam)
+    return osgcam ? osgcam->osgCamera() : nullptr;
+}
+
+
+void OSGCamera::notifyDraw( bool pre, const osg::RenderInfo& ri )
+{
+    renderinfo_ = &ri;
+    if ( pre )
+	preDraw.trigger();
+    else
+	postDraw.trigger();
+
+    renderinfo_ = nullptr;
+}
+
 } // namespace visBase
 
 
