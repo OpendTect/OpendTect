@@ -8,10 +8,11 @@ ________________________________________________________________________
 
 -*/
 
+#include "seismod.h"
+
 #include "executor.h"
 #include "paralleltask.h"
 #include "seisrawtrcsseq.h"
-#include "sets.h"
 #include "trckeyzsampling.h"
 #include "uistring.h"
 

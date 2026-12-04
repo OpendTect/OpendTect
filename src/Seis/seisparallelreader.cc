@@ -28,8 +28,6 @@ ________________________________________________________________________
 #include "uistrings.h"
 #include "zdomain.h"
 
-#include <string.h>
-
 namespace Seis
 {
 
@@ -224,8 +222,8 @@ bool doTrace( int itrc )
 	    int startidx = startidx0_;
 	    od_int64 valueidx = stor ? offset+startidx : 0;
 	    int trczidx = trczidx0_;
-            float zval = zsamp_.start_;
-	    float* destptr = storptr ? (float*)dststartptr : 0;
+	    float zval = zsamp_.start_;
+	    float* destptr = storptr ? storptr + offset + startidx0_ : nullptr;
 #ifdef __debug__
 	    const float* storstartptr = storptr;
 	    const float* storstopptr  = storptr + arr.info().getTotalSz();
@@ -1088,7 +1086,7 @@ bool Seis::SequentialReader::init()
 	    TrcKeyZSampling storedtkzs;
 	    seisinfo.getRanges( storedtkzs );
 	    if ( tkzs_.isDefined() )
-		tkzs_. limitTo( storedtkzs );
+		tkzs_.limitTo( storedtkzs );
 	    else
 		tkzs_ = storedtkzs;
 	}
@@ -1136,10 +1134,19 @@ bool Seis::SequentialReader::init()
 	return false;
     }
 
-    if ( !trcssampling_ && dp_->getTrcsSampling() )
-	trcssampling_ = new PosInfo::CubeData( *dp_->getTrcsSampling() );
+    if ( trcssampling_ )
+	trcssampling_->limitTo( tkzs_.hsamp_ );
+    else
+    {
+	if ( dp_->getTrcsSampling() )
+	{
+	    trcssampling_ = new PosInfo::CubeData( *dp_->getTrcsSampling() );
+	    trcssampling_->limitTo( tkzs_.hsamp_ );
+	}
+	else
+	    trcssampling_ = new PosInfo::CubeData( tkzs_.hsamp_ );
+    }
 
-    trcssampling_->limitTo( tkzs_.hsamp_ );
     delete trcsiterator3d_;
     trcsiterator3d_ = new PosInfo::CubeDataIterator( *trcssampling_ );
     totalnr_ = trcssampling_->totalSize();
