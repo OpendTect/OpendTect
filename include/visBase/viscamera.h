@@ -20,9 +20,7 @@ namespace osg { class Camera; class RenderInfo; }
 namespace visBase
 {
 
-/*!\brief Camera. Create with the backend key. OSGCamera and VSGCamera are the
-    implementations.
-*/
+/*!\brief Camera. Create with the backend key. */
 
 mExpClass(visBase) Camera : public virtual DataObject
 {

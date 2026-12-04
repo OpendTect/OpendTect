@@ -8,12 +8,8 @@ ________________________________________________________________________
 -*/
 
 
-#include "vislight.h"
-#include "iopar.h"
-#include "keystrs.h"
+#include "osglight.h"
 #include "osgdataobject.h"
-#include "osgnodestate.h"
-#include "visbackend.h"
 #include "visosg.h"
 #include <osg/Light>
 #include <osg/StateSet>
@@ -21,68 +17,30 @@ ________________________________________________________________________
 
 namespace visBase
 {
-#define mSetGet( var, key ) \
-void Light::set##key(float n) \
-{ \
-    var = n; \
-    updateLights(); \
-} \
- \
-\
-float Light::get##key() const \
-{ return var; }
-class OSGLight : public Light
-		, public OSGNodeState
+
+OSGLight::OSGLight( const char* backendkey )
+    : Light(backendkey)
+    , OSGNodeState()
 {
-public:
-			OSGLight()
-			    : Light()
-			    , OSGNodeState()
-			{
-			    light_ = addAttribute( new osg::Light );
-			    refOsgPtr( light_ );
-			    initLight();
-			}
-
-protected:
-    void		applyAttribute( osg::StateSet* ns,
-					osg::StateAttribute* attr ) override
-			{
-			    ns->setAttributeAndModes( attr,
-						      osg::StateAttribute::ON );
-			}
-};
-
-
-RefMan<Light> Light::create( const char* )
-{
-    return new OSGLight;
+    light_ = addAttribute( new osg::Light );
+    refOsgPtr( light_ );
+    initLight();
 }
 
 
-Light::~Light()
+OSGLight::~OSGLight()
 {
     unRefOsgPtr( light_ );
 }
 
 
-void Light::attach( DataObject* obj )
+void OSGLight::applyAttribute( osg::StateSet* ns, osg::StateAttribute* attr )
 {
-    mDynamicCastGet(OSGNodeState*,ns,this)
-    if ( obj && ns )
-	obj->addNodeState( ns );
+    ns->setAttributeAndModes( attr, osg::StateAttribute::ON );
 }
 
 
-void Light::detach( DataObject* obj )
-{
-    mDynamicCastGet(OSGNodeState*,ns,this)
-    if ( obj && ns )
-	obj->removeNodeState( ns );
-}
-
-
-void Light::initLight()
+void OSGLight::initLight()
 {
     if ( !light_ )
 	return;
@@ -96,22 +54,19 @@ void Light::initLight()
 }
 
 
-void Light::setLightNum( int num )
+void OSGLight::setLightNum( int num )
 {
     light_->setLightNum( num );
 }
 
 
-int Light::getLightNum() const
+int OSGLight::getLightNum() const
 {
     return light_->getLightNum();
 }
 
-mSetGet( ambient_, Ambient )
-mSetGet( diffuse_, Diffuse )
 
-
-void Light::updateLights()
+void OSGLight::updateLights()
 {
     float newlight = ison_ ? ambient_ : 0;
     light_->setAmbient( osg::Vec4( newlight,newlight,newlight,1.0f ) );
@@ -124,7 +79,7 @@ void Light::updateLights()
 }
 
 
-void Light::setDirection( float x, float y, float z )
+void OSGLight::setDirection( float x, float y, float z )
 {
     osg::Vec3 dir( x, y, z );
     dir.normalize();
@@ -132,7 +87,7 @@ void Light::setDirection( float x, float y, float z )
 }
 
 
-float Light::direction( int dim ) const
+float OSGLight::direction( int dim ) const
 {
     const osg::Vec4 dir = light_->getPosition();
     return dir[dim];
