@@ -35,17 +35,21 @@ OSGScene::OSGScene()
     , Scene(sKeyOSGBackend())
     , OSGDataObjectGroup(sKeyOSGBackend())
 {
+    // On main, Scene's constructor did addNodeState( light_ )
+    if ( Light* light = getDirectionalLight() )
+	light->attach( this );
+
     osgsceneroot_ = new osg::Group;
     if ( osg::Node* curnode = node() )
 	osgsceneroot_->addChild( curnode );
 
-    mDynamicCastGet(OSGDataObject*,eventobj,events_.ptr())
+    auto* eventobj = dCast(OSGDataObject*,events_.ptr());
     if ( eventobj && eventobj->node() )
 	osgsceneroot_->addChild( eventobj->node() );
 
     refOsgPtr( osgsceneroot_ );
     setGroup( osgsceneroot_ );
-    mDynamicCastGet(OSGPolygonOffset*,osgoffset,polygonoffset_.ptr())
+    auto* osgoffset = dCast(OSGPolygonOffset*,polygonoffset_.ptr());
     if ( osgoffset )
 	osgoffset->attachStateSet(
 				osgsceneroot_->getOrCreateStateSet() );
