@@ -30,6 +30,7 @@ ________________________________________________________________________________
 #include "ioobj.h"
 #include "odjson.h"
 #include "posinfo2d.h"
+#include "survgeom2d.h"
 #include "task.h"
 #include "zdomain.h"
 
@@ -509,11 +510,27 @@ odHorizon2D::odHorizon2D( const odSurvey& thesurvey, const char* name )
 
 
 odHorizon2D::odHorizon2D( const odSurvey& thesurvey, const char* name,
-			  bool creategeom, bool overwrite )
+			  bool overwrite )
     : odEMObject(thesurvey, name, translatorGrp(), overwrite)
-    , creategeom_(creategeom)
 {
+    if ( !errmsg_.isEmpty() )
+	return;
 
+    ConstPtrMan<IOObj> ioobj( ioobj_ptr() );
+    if ( !ioobj )
+	return;
+
+    RefMan<EM::EMObject> emobj =
+		EM::EMM().createTempObject( EM::Horizon2D::typeStr() );
+    mDynamicCastGet(EM::Horizon2D*,hor,emobj.ptr())
+    if ( !hor )
+    {
+	errmsg_ = "odHorizon2D - invalid object.";
+	return;
+    }
+
+    hor->setMultiID( ioobj->key() );
+    hor_ = hor;
 }
 
 
@@ -715,6 +732,68 @@ void odHorizon2D::getXY( hAllocator allocator, int lineid )
 }
 
 
+void odHorizon2D::putZ( const char* linenm, const float* data,
+			const int32_t* trcnrs, int32_t ntrcs )
+{
+    errmsg_.setEmpty();
+    if ( !canWrite() )
+	return;
+
+    if ( !hor_ )
+    {
+	errmsg_ = "odHorizon2D::putZ - invalid object.";
+	return;
+    }
+
+    if ( !linenm || !data || !trcnrs || ntrcs < 1 )
+    {
+	errmsg_ = "odHorizon2D::putZ - no z values to write.";
+	return;
+    }
+
+    survey_.activate();
+    const Pos::GeomID geomid = Survey::GM().getGeomID( linenm );
+    if ( !geomid.is2D() )
+    {
+	errmsg_ = BufferString( "odHorizon2D::putZ - no 2D line geometry ",
+				"exists for: ", linenm );
+	return;
+    }
+
+    // Checked before the horizon is changed
+    const PosInfo::Line2DData& l2d = Survey::GM().get2D( geomid ).data();
+    for ( int idx=0; idx<ntrcs; idx++ )
+    {
+	if ( !l2d.isPresent(trcnrs[idx]) )
+	{
+	    errmsg_ = BufferString( "odHorizon2D::putZ - trace number ",
+				    trcnrs[idx], " is not on line: " );
+	    errmsg_.add( linenm );
+	    return;
+	}
+    }
+
+    // As the 2D horizon import does (uiImportHorizon2D)
+    hor_->geometry().addLine( geomid );
+    const ZDomain::Info& zdom = hor_->zDomain();
+    const float zfac = zdom.isTime() ? (float) zdom.userFactor() : 1.f;
+    for ( int idx=0; idx<ntrcs; idx++ )
+    {
+	float val = data[idx];
+	if ( Math::IsNormalNumber(val) )
+	    val /= zfac;
+	else
+	    val = mUdf(float);
+
+	hor_->setPos( geomid, trcnrs[idx], val, false );
+    }
+
+    PtrMan<Task> saver = hor_->saver();
+    if ( !saver || !saver->execute() )
+	errmsg_ = "odHorizon2D::putZ - error during save.";
+}
+
+
 void odHorizon2D::getFeature( OD::JSON::Object& jsobj, bool towgs ) const
 {
     errmsg_.setEmpty();
@@ -862,11 +941,11 @@ mDefineBaseBindings(Horizon2D, horizon2d)
 mDefineRemoveBindings(Horizon2D, horizon2d)
 
 hHorizon2D horizon2d_newout( hSurvey survey, const char* name,
-			     bool creategeom, bool overwrite )
+			     bool overwrite )
 {
     const auto* p = static_cast<odSurvey*>(survey);
     if ( !p ) return nullptr;
-    return new odHorizon2D( *p, name, creategeom, overwrite  );
+    return new odHorizon2D( *p, name, overwrite  );
 }
 
 
@@ -918,6 +997,17 @@ void horizon2d_getxy( hHorizon2D self , hAllocator allocator, int lineid )
     auto* p = static_cast<odHorizon2D*>(self);
     if ( p )
 	p->getXY( allocator, lineid );
+}
+
+
+void horizon2d_putz( hHorizon2D self, const char* linenm, const float* data,
+		     const int32_t* trcnrs, int32_t ntrcs )
+{
+    auto* p = static_cast<odHorizon2D*>(self);
+    if ( !p || !p->canWrite() )
+	return;
+
+    p->putZ( linenm, data, trcnrs, ntrcs );
 }
 
 

@@ -89,8 +89,8 @@ class odHorizon2D : public odEMObject
 {
 public:
     odHorizon2D( const odSurvey& thesurvey, const char* name );
-    odHorizon2D( const odSurvey& thesurvey, const char* name, bool creategeom,
-		 bool overwrite=false );
+    odHorizon2D( const odSurvey& thesurvey, const char* name,
+		 bool overwrite );
     ~odHorizon2D();
 
     BufferStringSet*	getLineNames() const;
@@ -99,6 +99,8 @@ public:
     void		getLineIDs( int num, int* ids) const;
     void		getZ(hAllocator, int lineid);
     void		getXY(hAllocator, int lineid);
+    void		putZ(const char* linenm, const float* data,
+			     const int32_t* trcnrs, int32_t ntrcs);
 
     void		getInfo(OD::JSON::Object&) const override;
     void		getFeature(OD::JSON::Object&,
@@ -109,7 +111,6 @@ public:
 
 protected:
     RefMan<EM::Horizon2D>	hor_;
-    bool			creategeom_;
 
 };
 
@@ -148,7 +149,6 @@ mDeclareBaseBindings(Horizon2D, horizon2d)
 mDeclareRemoveBindings(Horizon2D, horizon2d)
 
 mExternC(ODBind) hHorizon2D	horizon2d_newout(hSurvey, const char* name,
-						 bool creategeom,
 						 bool overwrite);
 mExternC(ODBind) hStringSet	horizon2d_attribnames(hHorizon2D);
 mExternC(ODBind) int		horizon2d_linecount(hHorizon2D);
@@ -157,3 +157,8 @@ mExternC(ODBind) const char*	horizon2d_linename(hHorizon2D, int);
 mExternC(ODBind) hStringSet	horizon2d_linenames(hHorizon2D);
 mExternC(ODBind) void		horizon2d_getz(hHorizon2D, hAllocator, int);
 mExternC(ODBind) void		horizon2d_getxy(hHorizon2D, hAllocator, int);
+mExternC(ODBind) void		horizon2d_putz(hHorizon2D,
+					       const char* linenm,
+					       const float* data,
+					       const int32_t* trcnrs,
+					       int32_t ntrcs);
