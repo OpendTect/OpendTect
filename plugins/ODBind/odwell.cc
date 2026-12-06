@@ -507,26 +507,25 @@ void odWell::putLog( const char* lognm, const float* dah, const float* logdata,
     }
 
     if ( !overwrite && wd_->logs().isPresent(lognm) )
+    {
+	errmsg_ = BufferString( "odWell::putLog - ", lognm,
+				" already exists and overwrite is disabled." );
 	return;
-    else if ( wd_->logs().isPresent(lognm) )
+    }
+
+    if ( wd_->logs().isPresent(lognm) )
 	Well::MGR().deleteLogs( wd_->multiID(), BufferStringSet(lognm) );
 
     const UnitOfMeasure* zduom = UnitOfMeasure::surveyDefDepthUnit();
     const UnitOfMeasure* zsuom = UnitOfMeasure::surveyDefDepthStorageUnit();
     PtrMan<Well::Log> outlog = new Well::Log( lognm );
-    if ( uom )
-    {
-	const UnitOfMeasure* loguom = UnitOfMeasure::getGuessed( uom );
-	outlog->setUnitOfMeasure( loguom );
-	if ( mnem )
-	{
-	    const BufferStringSet hintnms( lognm, mnem );
-	    const Mnemonic* mn = MnemonicSelection::getGuessed( lognm, loguom,
-								&hintnms );
-	    if ( mn && !mn->isUdf() )
-		outlog->setMnemonic( *mn );
-	}
-    }
+    outlog->setUnitMeasLabel( uom );
+    const UnitOfMeasure* loguom = outlog->unitOfMeasure();
+    const BufferStringSet hintnms( lognm, mnem ? mnem : "" );
+    const Mnemonic* mn = MnemonicSelection::getGuessed( lognm, loguom,
+							&hintnms );
+    if ( mn && !mn->isUdf() )
+	outlog->setMnemonic( *mn );
 
     for ( uint32_t idz=0; idz<sz; idz++ )
     {

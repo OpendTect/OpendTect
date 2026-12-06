@@ -406,11 +406,12 @@ class Well(_SurveyObject):
         logdata : np.ndarray
             1D float32 numpy array with the log data
         uom : str
-            the unit of measure of the new log
+            the unit of measure of the new log, a unit OpendTect does not recognise is stored as given
         mnem : str
             the Mnemonic of the new log
         overwrite : bool=False
-            whether to overwrite if lognm already exists in the well
+            whether to overwrite if lognm already exists in the well. If False and lognm exists, nothing
+            is written and a ValueError is raised. If True the existing log is deleted before the new log is written
 
         """
         if dah.size!=logdata.size:
