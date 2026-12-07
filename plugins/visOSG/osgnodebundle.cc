@@ -12,7 +12,6 @@ ________________________________________________________________________
 #include "filepath.h"
 #include "keystrs.h"
 #include "visdata.h"
-#include "visosg.h"
 
 #include <osg/Group>
 #include <osg/Node>
@@ -42,15 +41,11 @@ visBase::OSGNodeBundle::~OSGNodeBundle()
     osg::ref_ptr<osg::StateSet> stateset = getStateSet();
     for ( auto* nodestate : nodestates_ )
 	nodestate->detachStateSet( stateset );
-
-    stateset = nullptr;
-    unRefOsgPtr( node_ );
-    unRefOsgPtr( offswitch_ );
 }
 
 
-void visBase::OSGNodeBundle::setNodeInternal( DataObject& obj,
-					      osg::Node* node )
+void visBase::OSGNodeBundle::setNode( DataObject& obj,
+				      const osg::ref_ptr<osg::Node>& node )
 {
     auto* nb = dCast(OSGNodeBundle*,obj.nodeBundle());
     if ( !nb )
@@ -63,33 +58,44 @@ void visBase::OSGNodeBundle::setNodeInternal( DataObject& obj,
 }
 
 
-void visBase::OSGNodeBundle::setBundleNode( osg::Node* node )
+void visBase::OSGNodeBundle::setBundleNode(
+				const osg::ref_ptr<osg::Node>& node )
 {
-    // Do this reverse order as node may be a child of node_
-    refOsgPtr( node );
-    unRefOsgPtr( node_ );
     node_ = node;
     updateNodeData();
     if ( offswitch_ )
     {
 	offswitch_->removeChildren( 0, offswitch_->getNumChildren() );
 	if ( !owner_.isOn() && node_ )
-	    offswitch_->addChild( node_ );
+	    offswitch_->addChild( node_.get() );
     }
 }
 
 
-osg::Node* visBase::OSGNodeBundle::node( const DataObject& obj,
-					 bool skipswitch )
+osg::Node* visBase::OSGNodeBundle::node( DataObject& obj, bool skipswitch )
+{
+    auto* nb = dCast(OSGNodeBundle*,obj.nodeBundle());
+    return nb ? nb->getNode( skipswitch ) : nullptr;
+}
+
+
+const osg::Node* visBase::OSGNodeBundle::node( const DataObject& obj,
+					       bool skipswitch )
 {
     const auto* nb = dCast(const OSGNodeBundle*,obj.nodeBundle());
     return nb ? nb->getNode( skipswitch ) : nullptr;
 }
 
 
-osg::Node* visBase::OSGNodeBundle::getNode( bool skipswitch ) const
+osg::Node* visBase::OSGNodeBundle::getNode( bool skipswitch )
 {
-    return owner_.isOn() || skipswitch ? node_ : offswitch_;
+    return owner_.isOn() || skipswitch ? node_.get() : offswitch_.get();
+}
+
+
+const osg::Node* visBase::OSGNodeBundle::getNode( bool skipswitch ) const
+{
+    return owner_.isOn() || skipswitch ? node_.get() : offswitch_.get();
 }
 
 
@@ -128,7 +134,6 @@ void visBase::OSGNodeBundle::updateOffSwitch()
     if ( !offswitch_ )
     {
 	offswitch_ = new osg::Switch;
-	refOsgPtr( offswitch_ );
 	offswitch_->setAllChildrenOff();
     }
 
@@ -139,18 +144,18 @@ void visBase::OSGNodeBundle::updateOffSwitch()
 	for ( const auto& parent : parents )
 	{
 	    if ( node_ )
-		parent->replaceChild( offswitch_, node_ );
+		parent->replaceChild( offswitch_.get(), node_.get() );
 	    else
-		parent->removeChild( offswitch_ );
+		parent->removeChild( offswitch_.get() );
 	}
     }
     else if ( node_ )
     {
 	const osg::Node::ParentList parents = node_->getParents();
 	for ( const auto& parent : parents )
-	    parent->replaceChild( node_, offswitch_ );
+	    parent->replaceChild( node_.get(), offswitch_.get() );
 
-	offswitch_->addChild( node_ );
+	offswitch_->addChild( node_.get() );
     }
 }
 

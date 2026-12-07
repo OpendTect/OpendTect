@@ -25,23 +25,20 @@ ________________________________________________________________________
 
 visBase::VSGNodeBundle::VSGNodeBundle( DataObject& owner )
     : NodeBundle(owner)
+    , offswitch_(vsg::Switch::create())
 {
-    vsg::ref_ptr<vsg::Switch> created = vsg::Switch::create();
-    offswitch_ = created.get();
-    refVsgPtr( offswitch_ );
 }
 
 
 visBase::VSGNodeBundle::~VSGNodeBundle()
 {
-    releaseNode( node_ );
-    releaseNode( offswitch_ );
-    unRefVsgPtr( node_ );
-    unRefVsgPtr( offswitch_ );
+    releaseNode( node_.get() );
+    releaseNode( offswitch_.get() );
 }
 
 
-void visBase::VSGNodeBundle::setNode( DataObject& obj, vsg::Node* newnode )
+void visBase::VSGNodeBundle::setNode( DataObject& obj,
+				      const vsg::ref_ptr<vsg::Node>& newnode )
 {
     auto* nb = dCast(VSGNodeBundle*,obj.nodeBundle());
     if ( !nb )
@@ -54,14 +51,13 @@ void visBase::VSGNodeBundle::setNode( DataObject& obj, vsg::Node* newnode )
 }
 
 
-void visBase::VSGNodeBundle::setBundleNode( vsg::Node* newnode )
+void visBase::VSGNodeBundle::setBundleNode(
+				const vsg::ref_ptr<vsg::Node>& newnode )
 {
     if ( newnode == node_ )
 	return;
 
-    refVsgPtr( newnode );
-    releaseNode( node_ );
-    unRefVsgPtr( node_ );
+    releaseNode( node_.get() );
     node_ = newnode;
     offswitch_->children.clear();
     if ( node_ )
@@ -69,25 +65,38 @@ void visBase::VSGNodeBundle::setBundleNode( vsg::Node* newnode )
 	const vsg::Mask mask = owner_.isOn()
 			     ? (vsg::Mask)owner_.traversalMask()
 			     : vsg::MASK_OFF;
-	offswitch_->addChild( mask, vsg::ref_ptr<vsg::Node>(node_) );
-	compileNode( node_ );
+	offswitch_->addChild( mask, node_ );
+	compileNode( node_.get() );
     }
 
     updateNodeData();
 }
 
 
-vsg::Node* visBase::VSGNodeBundle::node( const DataObject& obj,
-					 bool skipswitch )
+vsg::Node* visBase::VSGNodeBundle::node( DataObject& obj, bool skipswitch )
+{
+    auto* nb = dCast(VSGNodeBundle*,obj.nodeBundle());
+    return nb ? nb->getNode( skipswitch ) : nullptr;
+}
+
+
+const vsg::Node* visBase::VSGNodeBundle::node( const DataObject& obj,
+					       bool skipswitch )
 {
     const auto* nb = dCast(const VSGNodeBundle*,obj.nodeBundle());
     return nb ? nb->getNode( skipswitch ) : nullptr;
 }
 
 
-vsg::Node* visBase::VSGNodeBundle::getNode( bool skipswitch ) const
+vsg::Node* visBase::VSGNodeBundle::getNode( bool skipswitch )
 {
-    return skipswitch ? node_ : offswitch_;
+    return skipswitch ? node_.get() : offswitch_.get();
+}
+
+
+const vsg::Node* visBase::VSGNodeBundle::getNode( bool skipswitch ) const
+{
+    return skipswitch ? node_.get() : offswitch_.get();
 }
 
 

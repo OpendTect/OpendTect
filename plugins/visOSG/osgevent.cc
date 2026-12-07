@@ -562,7 +562,8 @@ OSGEventCatcher::OSGEventCatcher()
     : DataObject(sKeyOSGBackend())
     , EventCatcher(sKeyOSGBackend())
 {
-    osgnode_ = OSGNodeBundle::setNode( *this, new osg::Node );
+    osgnode_ = new osg::Node;
+    OSGNodeBundle::setNode( *this, osgnode_ );
     eventcatchhandler_ = new EventCatchHandler( *this );
     refOsgPtr( eventcatchhandler_ );
     osgnode_->setEventCallback( eventcatchhandler_ );

@@ -24,7 +24,7 @@ VSGScene::VSGScene()
 {
     vsg::ref_ptr<vsg::Group> grp = vsg::Group::create();
     root_ = grp.get();
-    VSGNodeBundle::setNode( *this, root_ );
+    VSGNodeBundle::setNode( *this, grp );
 }
 
 

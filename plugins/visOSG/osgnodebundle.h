@@ -14,6 +14,8 @@ ________________________________________________________________________
 #include "osgnodestate.h"
 #include "visnodebundle.h"
 
+#include <osg/ref_ptr>
+
 namespace osg { class Group; class Node; class StateSet; class Switch; }
 namespace osgViewer { class CompositeViewer; }
 
@@ -31,14 +33,11 @@ mExpClass(visOSG) OSGNodeBundle : public NodeBundle
 {
 public:
 
-    template <class T>
-    static T*		setNode( DataObject& obj, T* node )
-			{
-			    setNodeInternal( obj, (osg::Node*)node );
-			    return node;
-			}
-			//!< Creates the bundle on the first call
-    static osg::Node*	node(const DataObject&,bool skipswitch=false);
+    static void		setNode(DataObject&,const osg::ref_ptr<osg::Node>&);
+			//!< Creates the bundle on the first call. The bundle
+			//!< keeps a reference to the node
+    static osg::Node*	node(DataObject&,bool skipswitch=false);
+    static const osg::Node* node(const DataObject&,bool skipswitch=false);
 			//!< The off-switch while the object is off
     static osg::StateSet* stateSet(DataObject&);
     static VisID	getID(const osg::Node*);
@@ -64,15 +63,15 @@ private:
 			OSGNodeBundle(DataObject&);
 			~OSGNodeBundle();
 
-    static void		setNodeInternal(DataObject&,osg::Node*);
-    void		setBundleNode(osg::Node*);
-    osg::Node*		getNode(bool skipswitch) const;
+    void		setBundleNode(const osg::ref_ptr<osg::Node>&);
+    osg::Node*		getNode(bool skipswitch);
+    const osg::Node*	getNode(bool skipswitch) const;
     osg::StateSet*	getStateSet();
     osg::Group*		getGroup();
 
     RefObjectSet<OSGNodeState>	nodestates_;
-    osg::Node*		node_		= nullptr;
-    osg::Switch*	offswitch_	= nullptr;
+    osg::ref_ptr<osg::Node>	node_;
+    osg::ref_ptr<osg::Switch>	offswitch_;
 
     static osgViewer::CompositeViewer* commonviewer_;
 };

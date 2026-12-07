@@ -50,7 +50,7 @@ VSGTransformation::VSGTransformation()
     ref();
     vsg::ref_ptr<vsg::MatrixTransform> mt = vsg::MatrixTransform::create();
     mtnode_ = mt.get();
-    VSGNodeBundle::setNode( *this, mtnode_ );
+    VSGNodeBundle::setNode( *this, mt );
 
     reset();
     unRefNoDelete();

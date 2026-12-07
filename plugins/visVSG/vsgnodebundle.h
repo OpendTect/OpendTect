@@ -15,6 +15,7 @@ ________________________________________________________________________
 #include "vsgnodestate.h"
 
 #include <vsg/core/Object.h>
+#include <vsg/core/ref_ptr.h>
 
 namespace vsg { class Group; class Node; class Switch; class Viewer; }
 namespace vsgGeo { class Updater; }
@@ -35,25 +36,6 @@ public:
     virtual void	request()		= 0;
 };
 
-inline void refVsgPtr( const vsg::Object* ptr )
-{
-    if ( ptr )
-	ptr->ref();
-}
-
-inline void unRefVsgPtr( const vsg::Object* ptr )
-{
-    if ( ptr )
-	ptr->unref();
-}
-
-template <class T> inline
-void unRefAndNullVsgPtr( T*& ptr )
-{
-    unRefVsgPtr( ptr );
-    ptr = nullptr;
-}
-
 
 /*!\brief VSG node of a DataObject. The parented node is a vsg::Switch,
     because a vsg::Node does not know its parents. The content node is that
@@ -64,9 +46,10 @@ mExpClass(visVSG) VSGNodeBundle : public NodeBundle
 {
 public:
 
-    static void		setNode(DataObject&,vsg::Node*);
+    static void		setNode(DataObject&,const vsg::ref_ptr<vsg::Node>&);
 			//!< Creates the bundle on the first call
-    static vsg::Node*	node(const DataObject&,bool skipswitch=false);
+    static vsg::Node*	node(DataObject&,bool skipswitch=false);
+    static const vsg::Node* node(const DataObject&,bool skipswitch=false);
 			//!< The switch, unless skipswitch
     static VisID	getID(const vsg::Node*);
 
@@ -95,14 +78,15 @@ private:
 			VSGNodeBundle(DataObject&);
 			~VSGNodeBundle();
 
-    void		setBundleNode(vsg::Node*);
-    vsg::Node*		getNode(bool skipswitch) const;
+    void		setBundleNode(const vsg::ref_ptr<vsg::Node>&);
+    vsg::Node*		getNode(bool skipswitch);
+    const vsg::Node*	getNode(bool skipswitch) const;
     vsg::Group*		getGroup();
     void		applyChildMask();
 
     RefObjectSet<VSGNodeState>	nodestates_;
-    vsg::Node*		node_		= nullptr;
-    vsg::Switch*	offswitch_	= nullptr;
+    vsg::ref_ptr<vsg::Node>	node_;
+    vsg::ref_ptr<vsg::Switch>	offswitch_;
 };
 
 } // namespace visBase
