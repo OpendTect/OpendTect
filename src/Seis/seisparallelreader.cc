@@ -98,7 +98,6 @@ ArrayFiller( const RawTrcsSequence& databuf, const StepInterval<float>& zsamp,
     nrpadtail_ = needsudfpaddingatbottom_ ? dpnrzsamples_-stopidx0_-1 : 0;
     trczidx0_ = databuf_.getZRange().nearestIndex( zsamp_.atIndex(0) );
     bytespersamp_ = dp.getDataDesc().nrBytes();
-    nrbytes_ = nrzsamples_ * bytespersamp_;
 }
 
 
@@ -175,6 +174,11 @@ bool doTrace( int itrc )
     const TrcKey& tk = databuf_.getPosition( itrc );
     const int idx0 = is2d_ ? 0 : dp_.sampling().hsamp_.lineIdx( tk.lineNr() );
     const int idx1 = dp_.sampling().hsamp_.trcIdx( tk.trcNr() );
+    // Negative indexes wrap in getOffset() and the copy writes off the volume.
+    if ( idx0 < 0 || idx1 < 0 ||
+	 idx0 >= dp_.sampling().nrLines() || idx1 >= dp_.sampling().nrTrcs() )
+	return true;
+
     const Scaler* trcscaler = trcscalers_ && trcscalers_->validIdx(itrc)
 			    ? (*trcscalers_)[itrc] : 0;
 
@@ -183,61 +187,130 @@ bool doTrace( int itrc )
 	if ( !shouldContinue() )
 	    return true;
 
+	if ( !components_.validIdx(cidx) )
+	    continue;
+
 	const int idcin = components_[cidx];
-	const Scaler* compscaler = compscalers_[cidx];
+	const Scaler* compscaler = compscalers_.validIdx(cidx)
+				 ? compscalers_[cidx] : 0;
 	const int idcout = outcomponents_[cidx];
-#ifdef __debug__
 	if ( !dp_.validComp(idcout) )
-	    mpErrRet("Array Filler is incorrectly setup")
-#endif
+	    continue;
+
 	Array3D<float>& arr = dp_.data( idcout );
+	if ( !arr.info().validPos(idx0,idx1,0) )
+	    continue;
+
+	const TraceData& trcdata = databuf_.getTraceData( itrc );
+	if ( !trcdata.isValidComp(idcin) )
+	    continue;
+
 	ValueSeries<float>* stor = arr.getStorage();
 	float* storptr = stor ? stor->arr() : 0;
 	mDynamicCastGet(ConvMemValueSeries<float>*,convmemstor,stor);
 	char* storarr = convmemstor ? convmemstor->storArr()
 				    : (char*)storptr;
-	const od_int64 offset =  stor ? arr.info().getOffset( idx0, idx1, 0 )
-				      : 0;
-	char* dststartptr = storarr ? storarr +(offset+startidx0_)*bytespersamp_
-				    : 0;
-	if ( storarr && samedatachar_ && !needresampling_ &&
-	     !compscaler && !trcscaler )
+
+	const int dstnrz = arr.info().getSize( 2 );
+	int dstz = startidx0_;
+	int nrcopy = nrzsamples_;
+	int srcz = trczidx0_;
+	if ( nrcopy < 0 )
+	    nrcopy = 0;
+
+	if ( dstz < 0 )
+	{
+	    if ( nrcopy <= -dstz )
+		nrcopy = 0;
+	    else
+	    {
+		srcz -= dstz;
+		nrcopy += dstz;
+	    }
+
+	    dstz = 0;
+	}
+
+	// getData() already ignores a negative sample index and starts at 0.
+	if ( !needresampling_ && srcz < 0 )
+	    srcz = 0;
+
+	if ( dstz >= dstnrz || nrcopy <= 0 )
+	    nrcopy = 0;
+	else if ( nrcopy > dstnrz - dstz )
+	    nrcopy = dstnrz - dstz;
+
+	const int srcnrz = trcdata.size( idcin );
+	if ( !needresampling_ )
+	{
+	    if ( srcz >= srcnrz || nrcopy <= 0 )
+		nrcopy = 0;
+	    else if ( nrcopy > srcnrz - srcz )
+		nrcopy = srcnrz - srcz;
+	}
+
+	const od_int64 offset = stor ? arr.info().getOffset( idx0, idx1, 0 )
+				     : 0;
+	const bool rawcopy = storarr && nrcopy > 0 && samedatachar_ &&
+			     !needresampling_ && !compscaler && !trcscaler &&
+			     trcdata.bytesPerSample(idcin) == bytespersamp_;
+	if ( rawcopy )
 	{
 	    if ( !shouldContinue() )
 		return true;
 
-	    const unsigned char* srcptr = databuf_.getData( itrc, idcin,
-							    trczidx0_ );
+	    const od_int64 byteoff = (offset + dstz) * bytespersamp_;
+	    const od_int64 nbytes = sCast(od_int64,nrcopy) * bytespersamp_;
+	    const od_int64 storbytes =
+			sCast(od_int64,arr.info().getTotalSz()) * bytespersamp_;
+	    if ( byteoff < 0 || nbytes <= 0 || byteoff + nbytes > storbytes )
+		continue;
+
+	    char* dststartptr = storarr + byteoff;
+	    const unsigned char* srcptr = databuf_.getData( itrc, idcin, srcz );
+	    if ( !srcptr )
+		continue;
 #ifdef __debug__
 	    const char* storstartptr = storarr;
-	    const char* storstopptr  = storarr +
-				       arr.info().getTotalSz() * bytespersamp_;
+	    const char* storstopptr  = storarr + storbytes;
 
-	    mCheckPtr(dststartptr,nrbytes_)
+	    mCheckPtr(dststartptr,nbytes)
 #endif
-	    OD::sysMemCopy( dststartptr, srcptr, nrbytes_ );
+	    OD::sysMemCopy( dststartptr, srcptr, nbytes );
 	}
-	else
+	else if ( nrcopy > 0 )
 	{
-	    int startidx = startidx0_;
-	    od_int64 valueidx = stor ? offset+startidx : 0;
-	    int trczidx = trczidx0_;
+	    const int zskip = dstz - startidx0_;
+	    int startidx = dstz;
+	    od_int64 valueidx = stor ? offset + dstz : 0;
+	    int trczidx = srcz;
 	    float zval = zsamp_.start_;
-	    float* destptr = storptr ? storptr + offset + startidx0_ : nullptr;
+	    if ( needresampling_ && zskip > 0 )
+		zval += zsamp_.step_ * zskip;
+
+	    float* destptr = storptr ? storptr + offset + dstz : nullptr;
 #ifdef __debug__
 	    const float* storstartptr = storptr;
 	    const float* storstopptr  = storptr + arr.info().getTotalSz();
 #endif
-	    for ( int zidx=0; zidx<nrzsamples_; zidx++ )
+	    for ( int zidx=0; zidx<nrcopy; zidx++ )
 	    {
 		if ( !shouldContinue() )
 		    return true;
 
-		float rawval = needresampling_
-			     ? databuf_.getValue( zval, itrc, idcin )
-			     : databuf_.get( trczidx++, itrc, idcin );
-		if ( trcscaler ) rawval = sCast(float,trcscaler->scale(rawval));
-                if ( needresampling_ ) zval += zsamp_.step_;
+		float rawval = mUdf(float);
+		if ( needresampling_ )
+		    rawval = databuf_.getValue( zval, itrc, idcin );
+		else if ( trczidx>=0 && trczidx<srcnrz )
+		    rawval = databuf_.get( trczidx, itrc, idcin );
+
+		trczidx++;
+		if ( trcscaler )
+		    rawval = sCast(float,trcscaler->scale(rawval));
+
+		if ( needresampling_ )
+		    zval += zsamp_.step_;
+
 		const float trcval = compscaler
 				   ? sCast(float,compscaler->scale(rawval) )
 				   : rawval;
@@ -255,54 +328,63 @@ bool doTrace( int itrc )
 	    }
 	}
 
+	const int padtop = startidx0_ > 0
+			 ? (startidx0_ < dstnrz ? startidx0_ : dstnrz) : 0;
+	int padstart = stopidx0_ + 1;
+	int padtail = nrpadtail_;
+	if ( padstart < 0 || padstart >= dstnrz || padtail <= 0 )
+	    padtail = 0;
+	else if ( padstart + padtail > dstnrz )
+	    padtail = dstnrz - padstart;
+
 	if ( storptr )
 	{
 #ifdef __debug__
 	    const float* storstartptr = storptr;
 	    const float* storstopptr  = storptr + arr.info().getTotalSz();
 #endif
-	    if ( needsudfpaddingattop_ )
+	    if ( needsudfpaddingattop_ && padtop > 0 )
 	    {
 #ifdef __debug__
-		mCheckPtr(storptr+offset,startidx0_)
+		mCheckPtr(storptr+offset,padtop)
 #endif
-		OD::sysMemValueSet( storptr + offset, mUdf(float), startidx0_ );
+		OD::sysMemValueSet( storptr + offset, mUdf(float), padtop );
 	    }
-	    if ( needsudfpaddingatbottom_ )
+	    if ( needsudfpaddingatbottom_ && padtail > 0 )
 	    {
 #ifdef __debug__
-		mCheckPtr(storptr+offset+stopidx0_+1,nrpadtail_)
+		mCheckPtr(storptr+offset+padstart,padtail)
 #endif
-		OD::sysMemValueSet( storptr + offset + stopidx0_ + 1,
-				    mUdf(float), nrpadtail_ );
+		OD::sysMemValueSet( storptr + offset + padstart,
+				    mUdf(float), padtail );
 	    }
 
 	    continue;
 	}
 
-	if ( needsudfpaddingattop_ )
+	if ( needsudfpaddingattop_ && padtop > 0 )
 	{
 	    if ( stor )
 	    {
-		for ( int validx=0; validx<startidx0_; validx++ )
+		for ( int validx=0; validx<padtop; validx++ )
 		    stor->setValue( offset + validx, mUdf(float) );
 	    }
 	    else
 	    {
-		for ( int validx=0; validx<startidx0_; validx++ )
+		for ( int validx=0; validx<padtop; validx++ )
 		    arr.set( idx0, idx1, validx, mUdf(float) );
 	    }
 	}
-	if ( needsudfpaddingatbottom_ )
+	if ( needsudfpaddingatbottom_ && padtail > 0 )
 	{
 	    if ( stor )
 	    {
-		for ( int validx=stopidx0_+1; validx<dpnrzsamples_; validx++ )
+		for ( int validx=padstart; validx<padstart+padtail; validx++ )
 		    stor->setValue( offset + validx, mUdf(float) );
 	    }
 	    else
 	    {
-		for ( int validx=stopidx0_+1; validx<dpnrzsamples_; validx++ )
+		for ( int validx=padstart; validx<padstart+padtail; validx++ )
 		    arr.set( idx0, idx1, validx, mUdf(float) );
 	    }
 	}
@@ -341,7 +423,6 @@ bool shouldContinue() override
     int				nrpadtail_;
     int				trczidx0_;
     int				bytespersamp_;
-    od_int64			nrbytes_;
     Task*			parenttask_;
 
 };
