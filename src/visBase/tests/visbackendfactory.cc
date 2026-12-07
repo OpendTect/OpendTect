@@ -8,12 +8,11 @@ ________________________________________________________________________
  Classes are created through the backend factory. No viewer, no GPU, no
  survey. Scene, Camera, Transformation, Light, PolygonOffset and
  EventCatcher always run: the scene constructor creates the last three,
- so they are part of this set.
+ so they are part of this set. DrawStyle (NodeStates) is checked too.
 
  Later conversion groups add their checks here when their files are built
  again (see the group tags in src/visBase/CMakeLists.txt):
    Visuals     VisualObject, VisualObjectImpl
-   NodeStates  DrawStyle
    Arrays      Normals, TextureCoords
    SimpleNodes Axes, ThumbWheel, Text2, MarkerSet, ImageRect,
 	       TextureRectangle
@@ -32,6 +31,7 @@ ________________________________________________________________________
 #include "visbackend.h"
 #include "viscamera.h"
 #include "visdata.h"
+#include "visdrawstyle.h"
 #include "visevent.h"
 #include "vislight.h"
 #include "vispolygonoffset.h"
@@ -132,6 +132,33 @@ static bool testScene( const char* key, RefMan<visBase::Scene>& scene )
 }
 
 
+static bool testDrawStyle( const char* key )
+{
+    RefMan<visBase::DrawStyle> drawstyle;
+    RefMan<visBase::Transformation> trans;
+    if ( !testCreate(key,"draw style",drawstyle) ||
+	 !testCreate(key,"transformation",trans) )
+	return false;
+
+    const OD::LineStyle ls( OD::LineStyle::Dash, 3 );
+    drawstyle->setLineStyle( ls );
+    mRunStandardTest( drawstyle->lineStyle()==ls,
+		      "Draw style keeps its line style" );
+
+    drawstyle->setLineWidth( 5 );
+    mRunStandardTest( drawstyle->lineStyle().width_==5,
+		      "Draw style keeps its line width" );
+
+    drawstyle->setPointSize( 4.f );
+    mRunStandardTest( mIsEqual(drawstyle->getPointSize(),4.f,1e-5f),
+		      "Draw style keeps its point size" );
+
+    drawstyle->attach( trans.ptr() );
+    drawstyle->detach( trans.ptr() );
+    return true;
+}
+
+
 int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
@@ -143,7 +170,7 @@ int mTestMainFnName( int argc, char** argv )
     const char* osgkey = visBase::sKeyOSGBackend();
     RefMan<visBase::Scene> scene;
     if ( !testBackendLoaded(osgkey) || !testBadKeys() ||
-	 !testScene(osgkey,scene) )
+	 !testScene(osgkey,scene) || !testDrawStyle(osgkey) )
 	return 1;
 
     return 0;

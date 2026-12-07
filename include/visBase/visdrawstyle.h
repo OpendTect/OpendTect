@@ -9,66 +9,57 @@ ________________________________________________________________________
 -*/
 
 #include "visbasemod.h"
-#include "visdata.h"
+
 #include "draw.h"
+#include "factory.h"
 #include "visnodestate.h"
-
-namespace osg {
-    class Point;
-    class LineStipple;
-    class LineWidth;
-};
-
 
 namespace visBase
 {
-/*! \brief
-*/
 
+class DataObject;
+
+/*!\brief Point size, line width and line style. Create with the backend key. */
 
 mExpClass(visBase) DrawStyle : public virtual NodeState
 {
 public:
 
     static RefMan<DrawStyle> create(const char* backendkey);
+			mDefineFactory1ParamInClass(DrawStyle,const char*,
+						    factory)
 
     const char*		backendKey() const;
-    void		attach(DataObject*);
-    void		detach(DataObject*);
+    virtual void	attach(DataObject*)			= 0;
+    virtual void	detach(DataObject*)			= 0;
 
     enum Style		{ Filled, Lines, Points, Invisible };
 
-    void		setDrawStyle( Style );
+    void		setDrawStyle(Style);
     Style		getDrawStyle() const;
 
-    void		setPointSize( float );
+    void		setPointSize(float);
     float		getPointSize() const;
 
     void		setLineStyle(const OD::LineStyle&);
 			/*!< Color in Linestyle is ignored, must be
 			 set separately.
 			 */
-
     void		setLineWidth(int);
     const OD::LineStyle& lineStyle() const		{ return linestyle_; }
 
-    void		setPixelDensity(float) override;
-    osg::LineStipple*	getLineStipple() { return linestippleattrib_; }
-
-
 protected:
-			DrawStyle();
+			explicit DrawStyle(const char* backendkey);
 			~DrawStyle();
 
-    void		updateLineStyle();
+    virtual void	updatePointSize()			= 0;
+    virtual void	updateLineStyle()			= 0;
 
     OD::LineStyle	linestyle_;
     float		pointsize_	= 0.f;
-    float		pixeldensity_;
 
-    osg::Point*		pointsizeattrib_	= nullptr;
-    osg::LineStipple*	linestippleattrib_	= nullptr;
-    osg::LineWidth*	linewidthattrib_	= nullptr;
+private:
+    BufferString	backendkey_;
 };
 
 } // namespace visBase

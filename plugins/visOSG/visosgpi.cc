@@ -16,6 +16,7 @@ ________________________________________________________________________
 #include "legal.h"
 #include "osgcamera.h"
 #include "osgcoord.h"
+#include "osgdrawstyle.h"
 #include "osgdatagroup.h"
 #include "osgevent.h"
 #include "osglight.h"
@@ -116,6 +117,7 @@ mDefODInitPlugin(visOSG)
 
     visBase::OSGCamera::initClass();
     visBase::OSGCoordinates::initClass();
+    visBase::OSGDrawStyle::initClass();
     visBase::OSGEventCatcher::initClass();
     visBase::OSGLight::initClass();
     visBase::OSGMaterial::initClass();

@@ -24,7 +24,7 @@ set( OD_MODULE_SOURCES
 	visdataman.cc
 #	visdepthtabplanedragger.cc	# Draggers
 #	visdragger.cc	# Draggers
-#	visdrawstyle.cc	# NodeStates
+	visdrawstyle.cc
 	visevent.cc
 #	visflatviewer.cc	# Other
 #	visgeomindexedshape.cc	# Leaves

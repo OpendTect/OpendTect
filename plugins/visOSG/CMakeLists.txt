@@ -27,7 +27,7 @@ set( OD_MODULE_SOURCES
 	osgdataman.cc
 #	osgdepthtabplanedragger.cc	# Draggers
 #	osgdragger.cc	# Draggers
-#	osgdrawstyle.cc	# NodeStates
+	osgdrawstyle.cc
 	osgevent.cc
 #	osggeomindexedshape.cc	# Leaves
 #	osghorizonsection.cc	# Leaves
