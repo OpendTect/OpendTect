@@ -86,6 +86,9 @@ public:
     static KeyboardEventHandler& keyboardEventHandler();
     static OD::Pair<int,int> getDPI(int screennr=-1);
     static int		getMinDPI();
+    static float	getNrPixelsFromPoints(float nrpts);
+    static float	getNrPointsFromPixels(float nrpixels);
+			//<! A point is 1/72 of an inch, uses getMinDPI
     static double	getDefZoomLevel();
 
     static void		useNameToolTip(bool);

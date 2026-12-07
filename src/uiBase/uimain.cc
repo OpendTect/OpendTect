@@ -859,6 +859,20 @@ int uiMain::getMinDPI()
 }
 
 
+float uiMain::getNrPixelsFromPoints( float nrpts )
+{
+    const int dpi = getMinDPI();
+    return dpi > 0 ? nrpts * dpi / 72.f : nrpts;
+}
+
+
+float uiMain::getNrPointsFromPixels( float nrpixels )
+{
+    const int dpi = getMinDPI();
+    return dpi > 0 ? nrpixels * 72.f / dpi : nrpixels;
+}
+
+
 double uiMain::getDefZoomLevel()
 {
     mDefineStaticLocalObject(double, defzoom,
