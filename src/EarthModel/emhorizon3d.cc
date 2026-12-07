@@ -738,13 +738,11 @@ TrcKeySampling Horizon3D::range() const
 
 Interval<float> Horizon3D::getZRange() const
 {
-    if ( isFullyLoaded() )
-    {
-	IOObjInfo ioobjinfo( multiID() );
-	return ioobjinfo.getZRange();
-    }
-    else
-	return Interval<float>::udf();
+    const Geometry::BinIDSurface* geom = geometry_.geometryElement();
+    if ( geom && !geom->isEmpty() )
+	return cCast(Geometry::BinIDSurface*,geom)->zRange();
+
+    return Interval<float>::udf();
 }
 
 
