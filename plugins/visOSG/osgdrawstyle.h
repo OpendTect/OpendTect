@@ -23,9 +23,9 @@ namespace visBase
 mExpClass(visOSG) OSGDrawStyle : public DrawStyle, public OSGNodeState
 {
 public:
-			mDefaultFactoryInstantiation1Param( DrawStyle,
-				OSGDrawStyle, const char*,
-				sKeyOSGBackend(), ::toUiString("OSG") )
+			mDefaultFactoryInstantiation( DrawStyle,
+				OSGDrawStyle, sKeyOSGBackend(),
+				::toUiString("OSG") )
 
     void		attach(DataObject*) override;
     void		detach(DataObject*) override;
@@ -34,7 +34,7 @@ public:
     osg::LineStipple*	getLineStipple()	{ return linestippleattrib_; }
 
 protected:
-			explicit OSGDrawStyle(const char* backendkey);
+			OSGDrawStyle();
 			~OSGDrawStyle();
 
     void		updatePointSize() override;

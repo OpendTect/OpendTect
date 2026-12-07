@@ -21,12 +21,12 @@ namespace visBase
 mExpClass(visVSG) VSGCamera : public Camera, public VSGDataObject
 {
 public:
-			mDefaultFactoryInstantiation1Param( Camera,
-				VSGCamera, const char*, sKeyVSGBackend(),
+			mDefaultFactoryInstantiation( Camera,
+				VSGCamera, sKeyVSGBackend(),
 				::toUiString("VSG") )
 
 protected:
-			explicit VSGCamera(const char* backendkey);
+			VSGCamera();
 			~VSGCamera();
 };
 

@@ -23,9 +23,9 @@ namespace visBase
 mExpClass(visOSG) OSGPolygonOffset : public PolygonOffset, public OSGNodeState
 {
 public:
-			mDefaultFactoryInstantiation1Param( PolygonOffset,
-				OSGPolygonOffset, const char*,
-				sKeyOSGBackend(), ::toUiString("OSG") )
+			mDefaultFactoryInstantiation( PolygonOffset,
+				OSGPolygonOffset, sKeyOSGBackend(),
+				::toUiString("OSG") )
 
     void		attach(DataObject*) override;
     void		detach(DataObject*) override;
@@ -38,7 +38,7 @@ public:
     osg::PolygonOffset*	osgPolygonOffset()		{ return offset_; }
 
 protected:
-			explicit OSGPolygonOffset(const char* backendkey);
+			OSGPolygonOffset();
 			~OSGPolygonOffset();
 
     void		applyAttribute(osg::StateSet*,

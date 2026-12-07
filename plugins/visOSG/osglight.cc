@@ -18,8 +18,8 @@ ________________________________________________________________________
 namespace visBase
 {
 
-OSGLight::OSGLight( const char* backendkey )
-    : Light(backendkey)
+OSGLight::OSGLight()
+    : Light(sKeyOSGBackend())
     , OSGNodeState()
 {
     light_ = addAttribute( new osg::Light );

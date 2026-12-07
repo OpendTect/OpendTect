@@ -20,8 +20,8 @@ ________________________________________________________________________
 namespace visBase
 {
 
-OSGDrawStyle::OSGDrawStyle( const char* backendkey )
-    : DrawStyle(backendkey)
+OSGDrawStyle::OSGDrawStyle()
+    : DrawStyle(sKeyOSGBackend())
     , OSGNodeState()
     , pixeldensity_(DataObject::getDefaultPixelDensity())
 {

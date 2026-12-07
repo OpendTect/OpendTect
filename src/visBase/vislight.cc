@@ -14,7 +14,7 @@ ________________________________________________________________________
 #include "stringview.h"
 #include "visbackend.h"
 
-mImplFactory1Param( visBase::Light, const char*, visBase::Light::factory )
+mImplFactory( visBase::Light, visBase::Light::factory )
 
 namespace visBase
 {
@@ -30,7 +30,7 @@ RefMan<Light> Light::create( const char* backendkey )
     if ( StringView(backendkey).isEmpty() )
 	return nullptr;
 
-    return factory().create( backendkey, backendkey );
+    return factory().create( backendkey );
 }
 
 

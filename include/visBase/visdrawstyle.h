@@ -26,8 +26,7 @@ mExpClass(visBase) DrawStyle : public virtual NodeState
 public:
 
     static RefMan<DrawStyle> create(const char* backendkey);
-			mDefineFactory1ParamInClass(DrawStyle,const char*,
-						    factory)
+			mDefineFactoryInClass(DrawStyle,factory)
 
     const char*		backendKey() const;
     virtual void	attach(DataObject*)			= 0;

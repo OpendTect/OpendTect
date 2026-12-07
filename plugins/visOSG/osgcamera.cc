@@ -15,9 +15,9 @@ ________________________________________________________________________
 namespace visBase
 {
 
-OSGCamera::OSGCamera( const char* backendkey )
-    : DataObject(backendkey)
-    , Camera(backendkey)
+OSGCamera::OSGCamera()
+    : DataObject(sKeyOSGBackend())
+    , Camera(sKeyOSGBackend())
     , OSGDataObject()
 {
     ref();

@@ -23,8 +23,8 @@ namespace visBase
 mExpClass(visOSG) OSGCamera : public Camera, public OSGDataObject
 {
 public:
-			mDefaultFactoryInstantiation1Param( Camera,
-				OSGCamera, const char*, sKeyOSGBackend(),
+			mDefaultFactoryInstantiation( Camera,
+				OSGCamera, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
     osg::Camera*	osgCamera() const;
@@ -35,7 +35,7 @@ public:
 			//!<Only available during pre/post draw cb
 
 protected:
-			explicit OSGCamera(const char* backendkey);
+			OSGCamera();
 			~OSGCamera();
 
     OD::Color		getBackgroundColor() const override;

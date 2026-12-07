@@ -17,9 +17,9 @@ ________________________________________________________________________
 namespace visBase
 {
 
-VSGCamera::VSGCamera( const char* backendkey )
-    : DataObject(backendkey)
-    , Camera(backendkey)
+VSGCamera::VSGCamera()
+    : DataObject(sKeyVSGBackend())
+    , Camera(sKeyVSGBackend())
     , VSGDataObject()
 {
     vsg::ref_ptr<vsg::Camera> cam = vsg::Camera::create(

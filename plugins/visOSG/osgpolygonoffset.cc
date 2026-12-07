@@ -17,8 +17,8 @@ ________________________________________________________________________
 namespace visBase
 {
 
-OSGPolygonOffset::OSGPolygonOffset( const char* backendkey )
-    : PolygonOffset(backendkey)
+OSGPolygonOffset::OSGPolygonOffset()
+    : PolygonOffset(sKeyOSGBackend())
     , OSGNodeState()
 {
     offset_ = addAttribute( new osg::PolygonOffset );

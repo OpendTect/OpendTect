@@ -23,8 +23,8 @@ namespace visBase
 mExpClass(visOSG) OSGLight : public Light, public OSGNodeState
 {
 public:
-			mDefaultFactoryInstantiation1Param( Light,
-				OSGLight, const char*, sKeyOSGBackend(),
+			mDefaultFactoryInstantiation( Light,
+				OSGLight, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
     void		attach(DataObject*) override;
@@ -35,7 +35,7 @@ public:
     float		direction(int dim) const override;
 
 protected:
-			explicit OSGLight(const char* backendkey);
+			OSGLight();
 			~OSGLight();
 
     void		updateLights() override;
