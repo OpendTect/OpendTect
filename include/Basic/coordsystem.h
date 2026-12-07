@@ -80,6 +80,11 @@ public:
     virtual RefMan<CoordSystem> fromString(const char*,
 					   BufferString* msg=nullptr) const = 0;
 
+				/*!< For a given file input.txt,
+				look for a matching input.crsmeta.xml file
+				that would provide CoordSystem information */
+    static RefMan<CoordSystem>	getCoordSystemFrom(const char* filenm);
+
     virtual bool		isOrthogonal() const			= 0;
     virtual bool		isLatLong() const			= 0;
     virtual bool		isProjection() const	{ return false; }
