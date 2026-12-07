@@ -112,8 +112,25 @@ osg::StateSet* visBase::OSGNodeBundle::getStateSet()
 }
 
 
+void visBase::OSGNodeBundle::setChildGroup( DataObject& obj,
+					    osg::Group* grp )
+{
+    auto* nb = dCast(OSGNodeBundle*,obj.nodeBundle());
+    if ( !nb )
+    {
+	pFreeFnErrMsg("Set the node before the child group");
+	return;
+    }
+
+    nb->childgroup_ = grp;
+}
+
+
 osg::Group* visBase::OSGNodeBundle::getGroup()
 {
+    if ( childgroup_ )
+	return childgroup_.get();
+
     return node_ ? node_->asGroup() : nullptr;
 }
 

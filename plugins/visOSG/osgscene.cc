@@ -34,7 +34,8 @@ OSGScene::OSGScene()
     , DataObjectGroup(sKeyOSGBackend())
     , Scene(sKeyOSGBackend())
 {
-    OSGNodeBundle::setNode( *this, new osg::Group );
+    osg::ref_ptr<osg::Group> innergroup = new osg::Group;
+    OSGNodeBundle::setNode( *this, innergroup.get() );
 
     // On main, Scene's constructor did addNodeState( light_ )
     if ( Light* light = getDirectionalLight() )
@@ -50,6 +51,7 @@ OSGScene::OSGScene()
 
     refOsgPtr( osgsceneroot_ );
     OSGNodeBundle::setNode( *this, osgsceneroot_ );
+    OSGNodeBundle::setChildGroup( *this, innergroup.get() );
     auto* osgoffset = dCast(OSGPolygonOffset*,polygonoffset_.ptr());
     if ( osgoffset )
 	osgoffset->attachStateSet(

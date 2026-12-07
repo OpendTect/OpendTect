@@ -39,6 +39,10 @@ public:
     static osg::Node*	node(DataObject&,bool skipswitch=false);
     static const osg::Node* node(const DataObject&,bool skipswitch=false);
 			//!< The off-switch while the object is off
+    static void		setChildGroup(DataObject&,osg::Group*);
+			/*!< The group that receives the children, when it
+			     differs from the node the parents see (as main's
+			     DataObjectGroup::osggroup_ next to osgnode_) */
     static osg::StateSet* stateSet(DataObject&);
     static VisID	getID(const osg::Node*);
 
@@ -72,6 +76,7 @@ private:
     RefObjectSet<OSGNodeState>	nodestates_;
     osg::ref_ptr<osg::Node>	node_;
     osg::ref_ptr<osg::Switch>	offswitch_;
+    osg::ref_ptr<osg::Group>	childgroup_;
 
     static osgViewer::CompositeViewer* commonviewer_;
 };
