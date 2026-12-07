@@ -18,7 +18,6 @@ namespace visBase
 OSGCamera::OSGCamera()
     : DataObject(sKeyOSGBackend())
     , Camera(sKeyOSGBackend())
-    , OSGDataObject()
 {
     ref();
     oscam_ = new osg::Camera;
@@ -28,7 +27,7 @@ OSGCamera::OSGCamera()
     oscam_->setProjectionResizePolicy( osg::Camera::FIXED );
     oscam_->setPreDrawCallback( predraw_.get() );
     oscam_->setPostDrawCallback( postdraw_.get() );
-    setNode( oscam_.get() );
+    OSGNodeBundle::setNode( *this, oscam_.get() );
     unRefNoDelete();
 }
 

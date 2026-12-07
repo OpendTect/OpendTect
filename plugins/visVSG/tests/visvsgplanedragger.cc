@@ -169,7 +169,7 @@ static bool testGpuDrag()
 	return true;
     }
 
-    visBase::VSGDataObject::setCommonViewer( &viewer.viewer() );
+    visBase::VSGNodeBundle::setCommonViewer( &viewer.viewer() );
     RefMan<ODVsg::DepthTabPlaneDragger> dragger =
 				ODVsg::DepthTabPlaneDragger::create();
     dragger->setDim( 1 );
@@ -211,7 +211,7 @@ static bool testGpuDrag()
     dragger->started.remove( mCB(&order,Order,started) );
     dragger->motion.remove( mCB(&order,Order,motion) );
     dragger->finished.remove( mCB(&order,Order,finished) );
-    visBase::VSGDataObject::setCommonViewer( nullptr );
+    visBase::VSGNodeBundle::setCommonViewer( nullptr );
     return true;
 }
 
@@ -220,7 +220,7 @@ int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
 
-    visBase::VSGDataObject::setVisualizationThread( Threads::currentThread() );
+    visBase::DataObject::setVisualizationThread( Threads::currentThread() );
     if ( !testCenterSizeDim() || !testNormalMove() || !testClamp() ||
 	 !testScaleTabs() || !testGpuDrag() )
 	return 1;

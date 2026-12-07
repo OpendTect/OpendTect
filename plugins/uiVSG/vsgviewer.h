@@ -13,7 +13,7 @@ ________________________________________________________________________
 #include "uivsgmod.h"
 #include "timer.h"
 
-#include "vsgdataobject.h"
+#include "vsgnodebundle.h"
 
 #ifdef min
 # undef min

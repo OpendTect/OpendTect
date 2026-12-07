@@ -68,7 +68,7 @@ public:
     SceneSetup( vsgTest::OffscreenViewer& ov )
 	: ov_(ov)
     {
-	visBase::VSGDataObject::setCommonViewer( &ov.viewer() );
+	visBase::VSGNodeBundle::setCommonViewer( &ov.viewer() );
 	root_ = ODVsg::DataObjectGroup::create();
 	ov.scene().addChild( vsg::ref_ptr<vsg::Node>(root_->vsgNode()) );
     }
@@ -78,7 +78,7 @@ public:
 	root_ = nullptr;
 	ov_.scene().children.clear();
 	ov_.viewer().deviceWaitIdle();
-	visBase::VSGDataObject::setCommonViewer( nullptr );
+	visBase::VSGNodeBundle::setCommonViewer( nullptr );
     }
 
     vsgTest::OffscreenViewer&		ov_;
@@ -128,13 +128,13 @@ static bool testRandomTree()
 	    }
 	    else if ( op==3 && !objects.isEmpty() )
 	    {
-		visBase::VSGDataObject* obj = objects[ rng() % objects.size() ];
+		ODVsg::DataObject* obj = objects[ rng() % objects.size() ];
 		obj->turnOn( !obj->isOn() );
 	    }
 	    else if ( op==4 && grp->size() )
 	    {
 		const int idx = int( rng() % grp->size() );
-		const visBase::VSGDataObject* obj = grp->getObject( idx );
+		const ODVsg::DataObject* obj = grp->getObject( idx );
 		grp->removeObject( idx );
 		const int objidx = objects.indexOf( obj );
 		if ( objects.validIdx(objidx) )
@@ -151,7 +151,7 @@ static bool testRandomTree()
 	objects.erase();
 
 	const int delay =
-	    int( visBase::VSGDataObject::getUpdater()->compiler().releaseDelay() );
+	    int( visBase::VSGNodeBundle::getUpdater()->compiler().releaseDelay() );
 	ov.frame( delay+2 );
     }
 
@@ -364,7 +364,7 @@ int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
 
-    visBase::VSGDataObject::setVisualizationThread( Threads::currentThread() );
+    visBase::DataObject::setVisualizationThread( Threads::currentThread() );
 
     if ( !testParRoundTrip() ||
 	 !testBoundingBox() ||

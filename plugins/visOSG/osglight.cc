@@ -9,7 +9,8 @@ ________________________________________________________________________
 
 
 #include "osglight.h"
-#include "osgdataobject.h"
+#include "osgnodebundle.h"
+#include "visdata.h"
 #include "visosg.h"
 #include <osg/Light>
 #include <osg/StateSet>
@@ -42,17 +43,15 @@ void OSGLight::applyAttribute( osg::StateSet* ns, osg::StateAttribute* attr )
 
 void OSGLight::attach( DataObject* obj )
 {
-    mDynamicCastGet(OSGDataObject*,osgobj,obj)
-    if ( osgobj )
-	osgobj->addNodeState( this );
+    if ( obj )
+	obj->addNodeState( this );
 }
 
 
 void OSGLight::detach( DataObject* obj )
 {
-    mDynamicCastGet(OSGDataObject*,osgobj,obj)
-    if ( osgobj )
-	osgobj->removeNodeState( this );
+    if ( obj )
+	obj->removeNodeState( this );
 }
 
 
@@ -89,7 +88,7 @@ void OSGLight::updateLights()
 
     newlight = ison_ ? diffuse_ : 0;
     light_->setDiffuse( osg::Vec4( newlight,newlight,newlight,1.0f ) );
-    osgViewer::CompositeViewer* viewer = OSGDataObject::getCommonViewer();
+    osgViewer::CompositeViewer* viewer = OSGNodeBundle::getCommonViewer();
     if ( viewer && viewer->getNumViews() )
 	viewer->getView(0)->requestRedraw();
 }

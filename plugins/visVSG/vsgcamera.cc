@@ -20,14 +20,13 @@ namespace visBase
 VSGCamera::VSGCamera()
     : DataObject(sKeyVSGBackend())
     , Camera(sKeyVSGBackend())
-    , VSGDataObject()
 {
     vsg::ref_ptr<vsg::Camera> cam = vsg::Camera::create(
 	    vsg::Perspective::create(30.,1.,0.1,1000.),
 	    vsg::LookAt::create(vsg::dvec3(0.,-5.,0.), vsg::dvec3(0.,0.,0.),
 				vsg::dvec3(0.,0.,1.)),
 	    vsg::ViewportState::create(VkExtent2D{1,1}) );
-    setNode( cam );
+    VSGNodeBundle::setNode( *this, cam );
 }
 
 

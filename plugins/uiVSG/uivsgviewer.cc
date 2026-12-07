@@ -24,7 +24,7 @@ ________________________________________________________________________
 #include "visvsgdatagroup.h"
 #include "visvsgaxes.h"
 #include "visvsgcamera.h"
-#include "vsgdataobject.h"
+#include "vsgnodebundle.h"
 #include "visvsgtexturechannels.h"
 #include "visvsgthumbwheel.h"
 #include "vsggeoaxes.h"
@@ -560,11 +560,10 @@ private:
 
 static vsg::ref_ptr<vsg::Node> vsgNodeOf( visBase::DataObject* obj )
 {
-    mDynamicCastGet(visBase::VSGDataObject*,vsgobj,obj)
-    if ( !vsgobj )
+    if ( !obj )
 	return {};
 
-    return vsg::ref_ptr<vsg::Node>( vsgobj->vsgNode() );
+    return vsg::ref_ptr<vsg::Node>( visBase::VSGNodeBundle::node(*obj) );
 }
 
 
@@ -708,8 +707,8 @@ uiVSGViewer::~uiVSGViewer()
 	vsgGeo::Compiler::removeViewer( viewer_.get() );
 	viewer_->deviceWaitIdle();
 	viewer_->getEventHandlers().clear();
-	if ( visBase::VSGDataObject::getCommonViewer() == viewer_.get() )
-	    visBase::VSGDataObject::setCommonViewer( nullptr );
+	if ( visBase::VSGNodeBundle::getCommonViewer() == viewer_.get() )
+	    visBase::VSGNodeBundle::setCommonViewer( nullptr );
     }
 
     if ( windowhandler_ )
@@ -1465,7 +1464,7 @@ void uiVSGViewer::setupVSG()
 
     // After the first compile: from now on, changes to ODVsg objects are
     // compiled and released through this viewer's update operation.
-    visBase::VSGDataObject::setCommonViewer( viewer_.get() );
+    visBase::VSGNodeBundle::setCommonViewer( viewer_.get() );
 
     vsg::ref_ptr<vsg::Device> device = vsgwindow_->getDevice();
     if ( device && device->getPhysicalDevice() )

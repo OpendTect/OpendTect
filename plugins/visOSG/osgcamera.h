@@ -10,7 +10,7 @@ ________________________________________________________________________
 
 #include "visosgmod.h"
 
-#include "osgdataobject.h"
+#include "osgnodebundle.h"
 #include "visbackend.h"
 #include "viscamera.h"
 
@@ -20,12 +20,15 @@ ________________________________________________________________________
 namespace visBase
 {
 
-mExpClass(visOSG) OSGCamera : public Camera, public OSGDataObject
+mExpClass(visOSG) OSGCamera : public Camera
 {
 public:
 			mDefaultFactoryInstantiation( Camera,
 				OSGCamera, sKeyOSGBackend(),
 				::toUiString("OSG") )
+
+    const char*		backendKey() const override
+			{ return sFactoryKeyword(); }
 
     osg::Camera*	osgCamera() const;
     static osg::Camera* osgCamera(const Camera*);

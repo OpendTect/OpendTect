@@ -26,7 +26,7 @@ ________________________________________________________________________
 #include "osgtransform.h"
 #include "settings.h"
 #include "uistring.h"
-#include "osgdataobject.h"
+#include "osgnodebundle.h"
 //#include "visrgbatexturechannel2rgba.h"	// Textures
 //#include "visshape.h"			// Shapes
 //#include "vistexturechannel2rgba.h"	// Textures

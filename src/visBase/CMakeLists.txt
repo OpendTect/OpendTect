@@ -37,6 +37,7 @@ set( OD_MODULE_SOURCES
 #	vismarchingcubessurface.cc	# Other
 #	vismarkerset.cc	# SimpleNodes
 	vismaterial.cc
+	visnodebundle.cc
 	visnodestate.cc
 #	visnormals.cc	# Arrays
 #	visobject.cc	# Visuals

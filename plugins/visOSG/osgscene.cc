@@ -7,9 +7,9 @@ ________________________________________________________________________
 
 -*/
 
-#include "osgdataobject.h"
 #include "osgcamera.h"
 #include "osgdatagroup.h"
+#include "osgnodebundle.h"
 #include "osgpolygonoffset.h"
 #include "visscene.h"
 
@@ -33,22 +33,23 @@ OSGScene::OSGScene()
     : DataObject(sKeyOSGBackend())
     , DataObjectGroup(sKeyOSGBackend())
     , Scene(sKeyOSGBackend())
-    , OSGDataObjectGroup(sKeyOSGBackend())
 {
+    OSGNodeBundle::setNode( *this, new osg::Group );
+
     // On main, Scene's constructor did addNodeState( light_ )
     if ( Light* light = getDirectionalLight() )
 	light->attach( this );
 
     osgsceneroot_ = new osg::Group;
-    if ( osg::Node* curnode = node() )
+    if ( osg::Node* curnode = OSGNodeBundle::node(*this) )
 	osgsceneroot_->addChild( curnode );
 
-    auto* eventobj = dCast(OSGDataObject*,events_.ptr());
-    if ( eventobj && eventobj->node() )
-	osgsceneroot_->addChild( eventobj->node() );
+    osg::Node* eventnode = events_ ? OSGNodeBundle::node( *events_ ) : nullptr;
+    if ( eventnode )
+	osgsceneroot_->addChild( eventnode );
 
     refOsgPtr( osgsceneroot_ );
-    setGroup( osgsceneroot_ );
+    OSGNodeBundle::setNode( *this, osgsceneroot_ );
     auto* osgoffset = dCast(OSGPolygonOffset*,polygonoffset_.ptr());
     if ( osgoffset )
 	osgoffset->attachStateSet(

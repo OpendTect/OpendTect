@@ -22,8 +22,7 @@ set( OD_MODULE_SOURCES
 #	osgannot.cc	# Leaves
 #	osgaxes.cc	# SimpleNodes
 #	osgboxdragger.cc	# Draggers
-	osgdatagroup.cc
-	osgdataobject.cc
+	osgnodebundle.cc
 	osgdataman.cc
 #	osgdepthtabplanedragger.cc	# Draggers
 #	osgdragger.cc	# Draggers

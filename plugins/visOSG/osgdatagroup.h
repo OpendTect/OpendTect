@@ -9,51 +9,28 @@ ________________________________________________________________________
 -*/
 
 #include "visosgmod.h"
-#include "osgdataobject.h"
+
 #include "visbackend.h"
-#include "visdatagroup.h"
 #include "visscene.h"
 
-#include <osg/Group>
+namespace osg { class Group; }
 
 
 namespace visBase
 {
 
-/*!\brief OSG half of a group. Shared by the Scene and Transformation
-    implementations. Not a factory product of its own. */
-
-mExpClass(visOSG) OSGDataObjectGroup : public virtual DataObjectGroup
-				     , public OSGDataObject
-{
-public:
-
-    void		setPixelDensity(float) override;
-
-protected:
-			OSGDataObjectGroup(const char* backendkey);
-			~OSGDataObjectGroup();
-
-    void		setGroup(osg::Group*);
-    void		attachNode(DataObject*) override;
-    void		insertNode(int,DataObject*) override;
-    void		detachNode(DataObject*) override;
-
-    osg::Group*		osggroup_ = nullptr;
-};
-
-
 /*!\brief OSG scene-graph scene. Owns the root group that used to sit on
     visBase::Scene. */
 
 mExpClass(visOSG) OSGScene : public virtual Scene
-			   , public OSGDataObjectGroup
 {
 public:
 			mDefaultFactoryInstantiation( Scene, OSGScene,
 				sKeyOSGBackend(), ::toUiString("OSG") )
 
-    void		setName(const char*) override;
+    const char*		backendKey() const override
+			{ return sFactoryKeyword(); }
+
     void		setCameraAmbientLight(float) override;
     float		getCameraAmbientLight() const override;
     void		setCameraLightIntensity(float) override;

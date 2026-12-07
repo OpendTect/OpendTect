@@ -56,7 +56,7 @@ bool render( const Setup& setup, Pixels& pixels, Pixels* frozenpixels=nullptr )
     if ( !ov.isOK() )
 	return false;
 
-    visBase::VSGDataObject::setCommonViewer( &ov.viewer() );
+    visBase::VSGNodeBundle::setCommonViewer( &ov.viewer() );
     RefMan<ODVsg::DataObjectGroup> root = ODVsg::DataObjectGroup::create();
     ov.scene().addChild( vsg::ref_ptr<vsg::Node>(root->vsgNode()) );
     if ( !ov.compile() )
@@ -112,7 +112,7 @@ bool render( const Setup& setup, Pixels& pixels, Pixels* frozenpixels=nullptr )
     root = nullptr;
     ov.scene().children.clear();
     ov.viewer().deviceWaitIdle();
-    visBase::VSGDataObject::setCommonViewer( nullptr );
+    visBase::VSGNodeBundle::setCommonViewer( nullptr );
     return ok;
 }
 
@@ -302,7 +302,7 @@ static bool testTransparentTable()
     mRunStandardTestWithError( ov.isOK(), "Transparent table: Off-screen "
 			       "viewer", ov.errMsg().c_str() );
 
-    visBase::VSGDataObject::setCommonViewer( &ov.viewer() );
+    visBase::VSGNodeBundle::setCommonViewer( &ov.viewer() );
     RefMan<ODVsg::DataObjectGroup> root = ODVsg::DataObjectGroup::create();
     ov.scene().addChild( vsg::ref_ptr<vsg::Node>(root->vsgNode()) );
     mRunStandardTest( ov.compile(), "Transparent table: Viewer compiled" );
@@ -368,7 +368,7 @@ static bool testTransparentTable()
     root = nullptr;
     ov.scene().children.clear();
     ov.viewer().deviceWaitIdle();
-    visBase::VSGDataObject::setCommonViewer( nullptr );
+    visBase::VSGNodeBundle::setCommonViewer( nullptr );
     return true;
 }
 

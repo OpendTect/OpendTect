@@ -39,7 +39,7 @@ namespace ODVsg
 
   request() makes the font on a worker thread. fontLoaded is triggered on the
   visualization thread, through the common vsgGeo::Updater, so there must be a
-  common viewer (visBase::VSGDataObject::setCommonViewer). It is also triggered when the
+  common viewer (visBase::VSGNodeBundle::setCommonViewer). It is also triggered when the
   font could not be made: get() is then still null. A font that is made before
   there is a common viewer is announced when the viewer is set. When the common
   viewer is reset the cache is emptied: compiled fonts keep the Vulkan device

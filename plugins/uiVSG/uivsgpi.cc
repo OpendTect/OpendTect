@@ -15,7 +15,7 @@ ________________________________________________________________________
 
 #include "uivisbackend.h"
 #include "visbackend.h"
-#include "vsgdataobject.h"
+#include "vsgnodebundle.h"
 #include "visvsgevent.h"
 #include "visvsgdata.h"
 
@@ -50,7 +50,7 @@ void inituiVSGClasses()
 {
     mIfNotFirstTime( return );
 
-    visBase::VSGDataObject::setVisualizationThread( Threads::currentThread() );
+    visBase::DataObject::setVisualizationThread( Threads::currentThread() );
     ODVsg::DataObject::setVisualizationThread( Threads::currentThread() );
     ODVsg::EventCatcher::setModifierQuery( keyboardModifiers );
     uiVisBase::registerViewerCreator( visBase::sKeyVSGBackend(),

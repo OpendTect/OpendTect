@@ -66,9 +66,10 @@ protected:
 				DataObjectGroup(const char* backendkey);
 				~DataObjectGroup();
 
-    virtual void		attachNode(DataObject*);
-    virtual void		insertNode(int idx,DataObject*);
-    virtual void		detachNode(DataObject*);
+    void			attachNode(DataObject*);
+    void			insertNode(int idx,DataObject*);
+    void			detachNode(DataObject*);
+				//!< Through the group's node bundle
 
     bool			righthandsystem_ = true;
     float			pixeldensity_;

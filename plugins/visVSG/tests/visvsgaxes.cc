@@ -70,7 +70,7 @@ struct CommonViewerGuard
 {
     ~CommonViewerGuard()
     {
-	visBase::VSGDataObject::setCommonViewer( nullptr );
+	visBase::VSGNodeBundle::setCommonViewer( nullptr );
 	ODVsg::FontCreator::instance().clear();
     }
 };
@@ -86,7 +86,7 @@ static bool testAxes()
 
     vsgGeo::Text::setViewportHeight( float(cSize) );
     CommonViewerGuard guard;
-    visBase::VSGDataObject::setCommonViewer( &ov.viewer() );
+    visBase::VSGNodeBundle::setCommonViewer( &ov.viewer() );
     ODVsg::FontCreator::instance().clear();
 
     RefMan<ODVsg::Camera> camera = ODVsg::Camera::create();
@@ -146,7 +146,7 @@ int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
 
-    visBase::VSGDataObject::setVisualizationThread( Threads::currentThread() );
+    visBase::DataObject::setVisualizationThread( Threads::currentThread() );
 
     if ( !testAxes() )
 	return 1;

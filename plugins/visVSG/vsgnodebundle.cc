@@ -1,0 +1,288 @@
+/*+
+________________________________________________________________________
+
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
+ License:	https://dgbes.com/licensing
+________________________________________________________________________
+
+-*/
+
+#include "vsgnodebundle.h"
+
+#include "filepath.h"
+#include "keystrs.h"
+#include "visdata.h"
+#include "vsggeoupdater.h"
+
+#include <vsg/app/Viewer.h>
+#include <vsg/io/write.h>
+#include <vsg/nodes/Group.h>
+#include <vsg/nodes/Switch.h>
+
+#include <algorithm>
+#include <string>
+
+
+visBase::VSGNodeBundle::VSGNodeBundle( DataObject& owner )
+    : NodeBundle(owner)
+{
+    vsg::ref_ptr<vsg::Switch> created = vsg::Switch::create();
+    offswitch_ = created.get();
+    refVsgPtr( offswitch_ );
+}
+
+
+visBase::VSGNodeBundle::~VSGNodeBundle()
+{
+    releaseNode( node_ );
+    releaseNode( offswitch_ );
+    unRefVsgPtr( node_ );
+    unRefVsgPtr( offswitch_ );
+}
+
+
+void visBase::VSGNodeBundle::setNode( DataObject& obj, vsg::Node* newnode )
+{
+    auto* nb = dCast(VSGNodeBundle*,obj.nodeBundle());
+    if ( !nb )
+    {
+	nb = new VSGNodeBundle( obj );
+	install( obj, nb );
+    }
+
+    nb->setBundleNode( newnode );
+}
+
+
+void visBase::VSGNodeBundle::setBundleNode( vsg::Node* newnode )
+{
+    if ( newnode == node_ )
+	return;
+
+    refVsgPtr( newnode );
+    releaseNode( node_ );
+    unRefVsgPtr( node_ );
+    node_ = newnode;
+    offswitch_->children.clear();
+    if ( node_ )
+    {
+	const vsg::Mask mask = owner_.isOn()
+			     ? (vsg::Mask)owner_.traversalMask()
+			     : vsg::MASK_OFF;
+	offswitch_->addChild( mask, vsg::ref_ptr<vsg::Node>(node_) );
+	compileNode( node_ );
+    }
+
+    updateNodeData();
+}
+
+
+vsg::Node* visBase::VSGNodeBundle::node( const DataObject& obj,
+					 bool skipswitch )
+{
+    const auto* nb = dCast(const VSGNodeBundle*,obj.nodeBundle());
+    return nb ? nb->getNode( skipswitch ) : nullptr;
+}
+
+
+vsg::Node* visBase::VSGNodeBundle::getNode( bool skipswitch ) const
+{
+    return skipswitch ? node_ : offswitch_;
+}
+
+
+vsg::Group* visBase::VSGNodeBundle::getGroup()
+{
+    return node_ ? node_->cast<vsg::Group>() : nullptr;
+}
+
+
+void visBase::VSGNodeBundle::updateNodeData()
+{
+    const BufferString nm = owner_.getName();
+    const int objid = owner_.id().asInt();
+    offswitch_->setValue( std::string(sKey::ID()), objid );
+    offswitch_->setValue( std::string("Name"), nm.buf() );
+    if ( node_ )
+    {
+	node_->setValue( std::string(sKey::ID()), objid );
+	node_->setValue( std::string("Name"), nm.buf() );
+    }
+
+    applyChildMask();
+}
+
+
+VisID visBase::VSGNodeBundle::getID( const vsg::Node* node )
+{
+    int objid = -1;
+    if ( node && node->getValue(std::string(sKey::ID()),objid) && objid>=0 )
+	return VisID( objid );
+
+    return VisID::udf();
+}
+
+
+void visBase::VSGNodeBundle::updateOffSwitch()
+{
+    applyChildMask();
+}
+
+
+void visBase::VSGNodeBundle::applyChildMask()
+{
+    if ( offswitch_->children.empty() )
+	return;
+
+    offswitch_->children[0].mask = owner_.isOn()
+				 ? (vsg::Mask)owner_.traversalMask()
+				 : vsg::MASK_OFF;
+}
+
+
+void visBase::VSGNodeBundle::addNodeState( NodeState* ns )
+{
+    auto* vsgns = dCast(VSGNodeState*,ns);
+    if ( !vsgns )
+    {
+	pErrMsg("Not a VSG node state");
+	return;
+    }
+
+    nodestates_ += vsgns;
+}
+
+
+void visBase::VSGNodeBundle::removeNodeState( NodeState* ns )
+{
+    auto* vsgns = dCast(VSGNodeState*,ns);
+    const int idx = nodestates_.indexOf( vsgns );
+    if ( nodestates_.validIdx(idx) )
+	nodestates_ -= vsgns;
+}
+
+
+visBase::NodeState* visBase::VSGNodeBundle::getNodeState( int idx )
+{
+    return nodestates_.validIdx(idx) ? nodestates_[idx] : nullptr;
+}
+
+
+void visBase::VSGNodeBundle::setPixelDensity( float dpi )
+{
+    for ( int idx=0; idx<nodestates_.size(); idx++ )
+	nodestates_[idx]->setPixelDensity( dpi );
+}
+
+
+void visBase::VSGNodeBundle::addChild( DataObject& child )
+{
+    vsg::Group* group = getGroup();
+    vsg::Node* childnode = node( child );
+    if ( group && childnode )
+	group->addChild( vsg::ref_ptr<vsg::Node>(childnode) );
+}
+
+
+void visBase::VSGNodeBundle::insertChild( int idx, DataObject& child )
+{
+    vsg::Group* group = getGroup();
+    vsg::Node* childnode = node( child );
+    if ( !group || !childnode )
+	return;
+
+    if ( idx<0 || idx>(int)group->children.size() )
+	idx = (int)group->children.size();
+
+    group->children.insert( group->children.begin()+idx,
+			    vsg::ref_ptr<vsg::Node>(childnode) );
+}
+
+
+void visBase::VSGNodeBundle::removeChild( DataObject& child )
+{
+    vsg::Group* group = getGroup();
+    vsg::Node* childnode = node( child );
+    if ( !group || !childnode )
+	return;
+
+    auto& kids = group->children;
+    const vsg::ref_ptr<vsg::Node> childref( childnode );
+    kids.erase( std::remove(kids.begin(),kids.end(),childref), kids.end() );
+}
+
+
+static vsg::observer_ptr<vsg::Viewer>& commonViewer()
+{
+    static vsg::observer_ptr<vsg::Viewer> viewer;
+    return viewer;
+}
+
+
+static vsg::ref_ptr<vsgGeo::Updater>& commonUpdater()
+{
+    static vsg::ref_ptr<vsgGeo::Updater> updater;
+    return updater;
+}
+
+
+void visBase::VSGNodeBundle::setCommonViewer( vsg::Viewer* viewer )
+{
+    if ( viewer == commonViewer().ref_ptr().get() )
+	return;
+
+    commonViewer() = viewer;
+    if ( viewer )
+	commonUpdater() = vsgGeo::Updater::install( *viewer );
+    else
+	commonUpdater() = vsg::ref_ptr<vsgGeo::Updater>();
+}
+
+
+vsg::Viewer* visBase::VSGNodeBundle::getCommonViewer()
+{
+    return commonViewer().ref_ptr().get();
+}
+
+
+vsgGeo::Updater* visBase::VSGNodeBundle::getUpdater()
+{
+    return commonViewer() ? commonUpdater().get() : nullptr;
+}
+
+
+void visBase::VSGNodeBundle::requestSingleRedraw()
+{
+    auto* requester = dynamic_cast<RedrawRequester*>( getCommonViewer() );
+    if ( requester )
+	requester->request();
+}
+
+
+void visBase::VSGNodeBundle::compileNode( vsg::Object* obj )
+{
+    vsgGeo::Updater* updater = getUpdater();
+    if ( obj && updater )
+	updater->compiler().add( vsg::ref_ptr<vsg::Object>(obj) );
+}
+
+
+void visBase::VSGNodeBundle::releaseNode( vsg::Object* obj )
+{
+    vsgGeo::Updater* updater = getUpdater();
+    if ( obj && updater )
+	updater->compiler().release( vsg::ref_ptr<vsg::Object>(obj) );
+}
+
+
+bool visBase::VSGNodeBundle::serialize( const char* filename, bool )
+{
+    vsg::Node* curnode = getNode( false );
+    if ( !curnode )
+	return true;
+
+    FilePath fp( filename );
+    fp.setExtension( ".vsg", true );
+    return vsg::write( vsg::ref_ptr<vsg::Node>(curnode),
+		       vsg::Path(fp.fullPath().buf()) );
+}

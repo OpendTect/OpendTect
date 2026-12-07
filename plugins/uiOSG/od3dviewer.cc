@@ -10,7 +10,7 @@ ________________________________________________________________________
 -*/
 
 
-#include "osgdataobject.h"
+#include "osgnodebundle.h"
 #include "od3dviewer.h"
 #include "ui3dviewer.h"
 
@@ -147,7 +147,7 @@ OD3DViewer::OD3DViewer( ui3DViewer& h, uiParent* parnt )
 				visBase::cEventTraversalMask() );
 	compositeviewer->setRunFrameScheme( osgViewer::ViewerBase::ON_DEMAND );
 	compositeviewer->setKeyEventSetsDone( 0 );
-	visBase::OSGDataObject::setCommonViewer( compositeviewer );
+	visBase::OSGNodeBundle::setCommonViewer( compositeviewer );
     }
 
     setupHUD();
@@ -243,7 +243,7 @@ void OD3DViewer::setupHUD()
     hudview_->doInit();
     offscreenrenderhudswitch_->removeChild(
 	0, offscreenrenderhudswitch_->getNumChildren() );
-    offscreenrenderhudswitch_->addChild( visBase::OSGDataObject::node(*hudscene_) );
+    offscreenrenderhudswitch_->addChild( visBase::OSGNodeBundle::node(*hudscene_) );
     hudview_->setSceneData( offscreenrenderhudswitch_ );
 
     horthumbwheel_ = visBase::ThumbWheel::create( visBase::sKeyOSGBackend() );
@@ -367,7 +367,7 @@ void OD3DViewer::setupView()
 
     viewport_->setViewport( 0, 0, glwidget_->width(), glwidget_->height() );
 
-    mDynamicCastGet(osg::Camera*, osgcamera, visBase::OSGDataObject::node(*camera_, true) );
+    mDynamicCastGet(osg::Camera*, osgcamera, visBase::OSGNodeBundle::node(*camera_, true) );
     osgcamera->setGraphicsContext( getGraphicsContext() );
     osgcamera->setClearColor( osg::Vec4(0.0f,0.0f,0.0f,1.0f) );
     osgcamera->setViewport( viewport_ );
@@ -470,7 +470,7 @@ void OD3DViewer::enableThumbWheelHandling( bool yn,
 
 	if ( handler )
 	{
-	    auto* osgtw = (osgGeo::ThumbWheel*)visBase::OSGDataObject::node(*tw, true);
+	    auto* osgtw = (osgGeo::ThumbWheel*)visBase::OSGNodeBundle::node(*tw, true);
 	    handler->removeThumbWheel( osgtw );
 	    if ( yn )
 		handler->addThumbWheel( osgtw );
@@ -803,7 +803,7 @@ void OD3DViewer::setScene( visBase::Scene* newscene )
     if ( !survscene )
 	return;
 
-    offscreenrenderswitch_->addChild( visBase::OSGDataObject::node(*survscene) );
+    offscreenrenderswitch_->addChild( visBase::OSGNodeBundle::node(*survscene) );
     mAttachCB( survscene->mousecursorchange, OD3DViewer::mouseCursorChg );
     setAnnotColor( survscene->getAnnotColor() );
     if ( camera_ )

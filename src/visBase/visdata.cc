@@ -11,6 +11,7 @@ ________________________________________________________________________
 
 #include "thread.h"
 #include "visdataman.h"
+#include "visnodebundle.h"
 #include "visselman.h"
 
 #if __win__
@@ -27,6 +28,8 @@ void visBase::DataObject::enableTraversal( unsigned int tt, bool yn )
     enabledmask_ = yn
 	? (enabledmask_ | tt )
 	: (enabledmask_ & ~tt );
+    if ( nodebundle_ )
+	nodebundle_->updateNodeData();
 }
 
 
@@ -62,6 +65,8 @@ void visBase::DataObject::setUiName( const uiString& uinm )
 {
     NamedCallBacker::setName( BufferString::empty() );
     uiname_ = uinm;
+    if ( nodebundle_ )
+	nodebundle_->updateNodeData();
 }
 
 
@@ -69,6 +74,8 @@ void visBase::DataObject::setName( const char* nm )
 {
     uiname_.setEmpty();
     NamedCallBacker::setName( nm );
+    if ( nodebundle_ )
+	nodebundle_->updateNodeData();
 }
 
 
@@ -84,6 +91,67 @@ visBase::DataObject::DataObject( const char* )
 visBase::DataObject::~DataObject()
 {
     DM().removeObject( this );
+    delete nodebundle_;
+}
+
+
+void visBase::DataObject::setNodeBundle( NodeBundle* nb )
+{
+    if ( nb == nodebundle_ )
+	return;
+
+    delete nodebundle_;
+    nodebundle_ = nb;
+}
+
+
+void visBase::DataObject::doAddNodeState( NodeState* ns )
+{
+    if ( !ns )
+	return;
+
+    if ( !nodebundle_ )
+    {
+	pErrMsg("No node to add the node state to");
+	return;
+    }
+
+    nodebundle_->addNodeState( ns );
+}
+
+
+visBase::NodeState* visBase::DataObject::removeNodeState( NodeState* ns )
+{
+    if ( ns && nodebundle_ )
+	nodebundle_->removeNodeState( ns );
+
+    return ns;
+}
+
+
+visBase::NodeState* visBase::DataObject::getNodeState( int idx )
+{
+    return nodebundle_ ? nodebundle_->getNodeState( idx ) : nullptr;
+}
+
+
+void visBase::DataObject::requestSingleRedraw()
+{
+    if ( nodebundle_ )
+	nodebundle_->requestSingleRedraw();
+}
+
+
+void visBase::DataObject::setPixelDensity( float dpi )
+{
+    if ( nodebundle_ )
+	nodebundle_->setPixelDensity( dpi );
+}
+
+
+bool visBase::DataObject::serialize( const char* filename, bool binary )
+{
+    return nodebundle_ ? nodebundle_->serialize( filename, binary ) : false;
 }
 
 
@@ -111,6 +179,8 @@ void visBase::DataObject::setID( const VisID& newid )
 	DM().updateID( id_, newid );
 
     id_ = newid;
+    if ( nodebundle_ )
+	nodebundle_->updateNodeData();
 }
 
 
@@ -122,7 +192,9 @@ bool visBase::DataObject::turnOn( bool yn )
 	return wason;
 
     ison_ = yn;
-    updateOffSwitch();
+    if ( nodebundle_ )
+	nodebundle_->updateOffSwitch();
+
     requestSingleRedraw();
     return wason;
 }

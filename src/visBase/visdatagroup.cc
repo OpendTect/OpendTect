@@ -9,6 +9,8 @@ ________________________________________________________________________
 
 #include "visdatagroup.h"
 
+#include "visnodebundle.h"
+
 
 visBase::DataObjectGroup::DataObjectGroup( const char* backendkey )
     : DataObject( backendkey )
@@ -38,18 +40,24 @@ void visBase::DataObjectGroup::handleNewObj( visBase::DataObject* no )
 }
 
 
-void visBase::DataObjectGroup::attachNode( visBase::DataObject* )
+void visBase::DataObjectGroup::attachNode( visBase::DataObject* no )
 {
+    if ( no && nodeBundle() )
+	nodeBundle()->addChild( *no );
 }
 
 
-void visBase::DataObjectGroup::insertNode( int, visBase::DataObject* )
+void visBase::DataObjectGroup::insertNode( int idx, visBase::DataObject* no )
 {
+    if ( no && nodeBundle() )
+	nodeBundle()->insertChild( idx, *no );
 }
 
 
-void visBase::DataObjectGroup::detachNode( visBase::DataObject* )
+void visBase::DataObjectGroup::detachNode( visBase::DataObject* no )
 {
+    if ( no && nodeBundle() )
+	nodeBundle()->removeChild( *no );
 }
 
 

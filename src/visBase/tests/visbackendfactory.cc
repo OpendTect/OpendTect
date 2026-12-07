@@ -34,6 +34,7 @@ ________________________________________________________________________
 #include "visdrawstyle.h"
 #include "visevent.h"
 #include "vislight.h"
+#include "visnodebundle.h"
 #include "vispolygonoffset.h"
 #include "visscene.h"
 #include "vistransform.h"
@@ -75,6 +76,27 @@ static bool testCreate( const char* key, const char* typenm, RefMan<T>& obj )
 }
 
 
+static bool testHasBundle( const visBase::DataObject& obj, const char* typenm )
+{
+    mRunStandardTest( obj.nodeBundle(),
+		      BufferString("The ",typenm," has a node bundle") );
+    return true;
+}
+
+
+static bool testNodeState( visBase::DataObject& obj, visBase::NodeState& ns,
+			   const char* typenm )
+{
+    const BufferString desc( "The ", typenm, " is " );
+    mRunStandardTest( obj.getNodeState(0)==&ns,
+		      BufferString(desc,"attached through the node bundle") );
+    obj.removeNodeState( &ns );
+    mRunStandardTest( !obj.getNodeState(0),
+		      BufferString(desc,"detached through the node bundle") );
+    return true;
+}
+
+
 static bool testScene( const char* key, RefMan<visBase::Scene>& scene )
 {
     RefMan<visBase::Camera> camera;
@@ -88,6 +110,11 @@ static bool testScene( const char* key, RefMan<visBase::Scene>& scene )
 	 !testCreate(key,"light",light) ||
 	 !testCreate(key,"polygon offset",offset) ||
 	 !testCreate(key,"event catcher",events) )
+	return false;
+
+    if ( !testHasBundle(*scene,"scene") || !testHasBundle(*camera,"camera") ||
+	 !testHasBundle(*trans,"transformation") ||
+	 !testHasBundle(*events,"event catcher") )
 	return false;
 
     mRunStandardTestWithError(
@@ -120,14 +147,16 @@ static bool testScene( const char* key, RefMan<visBase::Scene>& scene )
     light->setAmbient( 0.5f );
     mRunStandardTest( mIsEqual(light->getAmbient(),0.5f,1e-5f),
 		      "Light keeps its ambient" );
-    light->attach( scene.ptr() );
-    light->detach( scene.ptr() );
+    light->attach( trans.ptr() );
+    if ( !testNodeState(*trans,*light,"light") )
+	return false;
 
     offset->setFactor( 1.5f );
     mRunStandardTest( mIsEqual(offset->getFactor(),1.5f,1e-5f),
 		      "Polygon offset keeps its factor" );
-    offset->attach( scene.ptr() );
-    offset->detach( scene.ptr() );
+    offset->attach( trans.ptr() );
+    if ( !testNodeState(*trans,*offset,"polygon offset") )
+	return false;
     return true;
 }
 
@@ -154,7 +183,8 @@ static bool testDrawStyle( const char* key )
 		      "Draw style keeps its point size" );
 
     drawstyle->attach( trans.ptr() );
-    drawstyle->detach( trans.ptr() );
+    if ( !testNodeState(*trans,*drawstyle,"draw style") )
+	return false;
     return true;
 }
 
