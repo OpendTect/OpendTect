@@ -358,6 +358,12 @@ bool OD3DViewer::getReversedMouseWheelDirection() const
 void OD3DViewer::setupView()
 {
     camera_ = visBase::Camera::create( visBase::sKeyOSGBackend() );
+    if ( !camera_ )
+    {
+	pErrMsg( "View not set up: no OSG camera" );
+	return;
+    }
+
     if ( axes_ )
 	axes_->setPrimaryCamera( camera_.ptr() );
 
@@ -369,6 +375,12 @@ void OD3DViewer::setupView()
 
     auto* osgcamera = dCast(osg::Camera*,
 			    visBase::OSGNodeBundle::node(*camera_,true));
+    if ( !osgcamera )
+    {
+	pErrMsg( "View not set up: the camera has no OSG node" );
+	return;
+    }
+
     osgcamera->setGraphicsContext( getGraphicsContext() );
     osgcamera->setClearColor( osg::Vec4(0.0f,0.0f,0.0f,1.0f) );
     osgcamera->setViewport( viewport_ );
@@ -471,10 +483,14 @@ void OD3DViewer::enableThumbWheelHandling( bool yn,
 
 	if ( handler )
 	{
-	    auto* osgtw = (osgGeo::ThumbWheel*)visBase::OSGNodeBundle::node(*tw, true);
-	    handler->removeThumbWheel( osgtw );
+	    const auto* osgtw = dCast(const osgGeo::ThumbWheel*,
+				visBase::OSGNodeBundle::node(*tw,true));
+	    if ( !osgtw )
+		return;
+
+	    handler->removeThumbWheel( getNonConst(osgtw) );
 	    if ( yn )
-		handler->addThumbWheel( osgtw );
+		handler->addThumbWheel( getNonConst(osgtw) );
 	}
     }
 }

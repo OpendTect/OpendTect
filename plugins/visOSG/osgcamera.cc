@@ -11,6 +11,9 @@ ________________________________________________________________________
 
 #include "visosg.h"
 
+#include <osg/Light>
+#include <osg/View>
+
 
 namespace visBase
 {
@@ -124,6 +127,14 @@ osg::Camera* OSGCamera::osgCamera( const Camera* cam )
 {
     mDynamicCastGet(const OSGCamera*,osgcam,cam)
     return osgcam ? osgcam->osgCamera() : nullptr;
+}
+
+
+osg::Light* OSGCamera::headlight( const Camera* cam )
+{
+    osg::Camera* osgcam = osgCamera( cam );
+    osg::View* view = osgcam ? osgcam->getView() : nullptr;
+    return view ? view->getLight() : nullptr;
 }
 
 

@@ -44,6 +44,8 @@ public:
 			     differs from the node the parents see (as main's
 			     DataObjectGroup::osggroup_ next to osgnode_) */
     static osg::StateSet* stateSet(DataObject&);
+			/*!< Of the child group when there is one, so that
+			     node states act on the children (as on main) */
     static VisID	getID(const osg::Node*);
 
     static void		setCommonViewer(osgViewer::CompositeViewer*);

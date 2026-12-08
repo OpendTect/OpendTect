@@ -92,6 +92,27 @@ static bool testSceneChildren()
 }
 
 
+static bool testLightRemoval()
+{
+    const char* key = visBase::sKeyOSGBackend();
+    RefMan<visBase::Scene> scene = visBase::Scene::create( key );
+    RefMan<visBase::Transformation> trans =
+				visBase::Transformation::create( key );
+    scene->addObject( trans.ptr() );
+
+    const osg::Node* transnode = visBase::OSGNodeBundle::node( *trans );
+    const osg::Group* childparent = transnode->getParent( 0 );
+    mRunStandardTest( hasLight(childparent->getStateSet()),
+		      "The light is on the group of the children" );
+
+    scene->getDirectionalLight()->detach( scene.ptr() );
+    mRunStandardTest( !hasLight(childparent->getStateSet()),
+		      "Detaching the light removes it from that group" );
+
+    return true;
+}
+
+
 int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
@@ -100,7 +121,7 @@ int mTestMainFnName( int argc, char** argv )
     OD::ModDeps().ensureLoaded( "visBase" );
     visBase::DataObject::setVisualizationThread( Threads::currentThread() );
 
-    if ( !testSceneChildren() )
+    if ( !testSceneChildren() || !testLightRemoval() )
 	return 1;
 
     return 0;

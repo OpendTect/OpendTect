@@ -108,7 +108,8 @@ osg::StateSet* visBase::OSGNodeBundle::stateSet( DataObject& obj )
 
 osg::StateSet* visBase::OSGNodeBundle::getStateSet()
 {
-    return node_ ? node_->getOrCreateStateSet() : nullptr;
+    osg::Node* target = childgroup_ ? childgroup_.get() : node_.get();
+    return target ? target->getOrCreateStateSet() : nullptr;
 }
 
 

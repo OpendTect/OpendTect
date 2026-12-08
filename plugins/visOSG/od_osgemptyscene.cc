@@ -46,69 +46,69 @@ namespace
 class SceneKeys : public CallBacker
 {
 public:
-		SceneKeys( visBase::Scene& scene, visBase::Transformation& box )
-		    : scene_(scene)
-		    , box_(box)
-		{
-		    mAttachCB( scene_.eventCatcher().eventhappened,
-			       SceneKeys::eventCB );
-		}
+    SceneKeys( visBase::Scene& scene, visBase::Transformation& box )
+	: scene_(scene)
+	, box_(box)
+    {
+	mAttachCB( scene_.eventCatcher().eventhappened,
+		   SceneKeys::eventCB );
+    }
 
-		~SceneKeys()
-		{
-		    detachAllNotifiers();
-		}
+    ~SceneKeys()
+    {
+	detachAllNotifiers();
+    }
 
 private:
 
-    void	eventCB( CallBacker* cb )
-		{
-		    mCBCapsuleUnpack(const visBase::EventInfo&,info,cb);
-		    if ( info.type == visBase::MouseClick && !info.pressed )
-		    {
-			od_cout() << "Click at " << info.mousepos.toString()
-				  << od_endl;
-			return;
-		    }
+    void		eventCB( CallBacker* cb )
+    {
+	mCBCapsuleUnpack(const visBase::EventInfo&,info,cb);
+	if ( info.type == visBase::MouseClick && !info.pressed )
+	{
+	    od_cout() << "Click at " << info.mousepos.toString()
+		      << od_endl;
+	    return;
+	}
 
-		    if ( info.type != visBase::Keyboard || !info.pressed )
-			return;
+	if ( info.type != visBase::Keyboard || !info.pressed )
+	    return;
 
-		    const int key = int( info.key_ );
-		    if ( key==OD::KB_B || key=='b' )
-			toggleBox();
-		    else if ( key==OD::KB_L || key=='l' )
-			toggleLight();
-		    else if ( key==OD::KB_H || key=='h' )
-			toggleHeadlight();
-		}
+	const int key = int( info.key_ );
+	if ( key==OD::KB_B || key=='b' )
+	    toggleBox();
+	else if ( key==OD::KB_L || key=='l' )
+	    toggleLight();
+	else if ( key==OD::KB_H || key=='h' )
+	    toggleHeadlight();
+    }
 
-    void	toggleBox()
-		{
-		    box_.turnOn( !box_.isOn() );
-		    od_cout() << "Box " << (box_.isOn() ? "on" : "off")
-			      << od_endl;
-		}
+    void		toggleBox()
+    {
+	box_.turnOn( !box_.isOn() );
+	od_cout() << "Box " << (box_.isOn() ? "on" : "off")
+		  << od_endl;
+    }
 
-    void	toggleLight()
-		{
-		    visBase::Light* light = scene_.getDirectionalLight();
-		    if ( !light )
-			return;
+    void		toggleLight()
+    {
+	visBase::Light* light = scene_.getDirectionalLight();
+	if ( !light )
+	    return;
 
-		    lighton_ = !lighton_;
-		    light->turnOn( lighton_ );
-		    od_cout() << "Directional light "
-			      << (lighton_ ? "on" : "off") << od_endl;
-		}
+	lighton_ = !lighton_;
+	light->turnOn( lighton_ );
+	od_cout() << "Directional light "
+		  << (lighton_ ? "on" : "off") << od_endl;
+    }
 
-    void	toggleHeadlight()
-		{
-		    const bool dim = scene_.getCameraLightIntensity() > 0.5f;
-		    scene_.setCameraLightIntensity( dim ? 0.2f : 1.f );
-		    od_cout() << "Headlight " << (dim ? "dim" : "bright")
-			      << od_endl;
-		}
+    void		toggleHeadlight()
+    {
+	const bool dim = scene_.getCameraLightIntensity() > 0.5f;
+	scene_.setCameraLightIntensity( dim ? 0.2f : 1.f );
+	od_cout() << "Headlight " << (dim ? "dim" : "bright")
+		  << od_endl;
+    }
 
     visBase::Scene&		scene_;
     visBase::Transformation&	box_;

@@ -16,6 +16,8 @@ ________________________________________________________________________
 
 #include <osg/Camera>
 
+namespace osg { class Light; }
+
 
 namespace visBase
 {
@@ -33,6 +35,8 @@ public:
     osg::Camera*	osgCamera() const;
     static osg::Camera* osgCamera(const Camera*);
 			//!<Null when not an OSGCamera
+    static osg::Light*	headlight(const Camera*);
+			//!<Null until the camera sits in a view
 
     const osg::RenderInfo* getRenderInfo() const { return renderinfo_; }
 			//!<Only available during pre/post draw cb
