@@ -74,6 +74,8 @@ protected:
     uiSEGYTrcHdrValPlot* hvaldisp_;
 
     void		saveHdr(CallBacker*);
+    void		txtEncodingChgCB(CallBacker*);
+    void		updateTxtHeaderDisplay();
     void		dispSeis(CallBacker*);
     void		dispHist(CallBacker*);
     void		updateInput(CallBacker*);

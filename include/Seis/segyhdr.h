@@ -56,6 +56,8 @@ public:
 		//!< Used when writing header
 
     void	getText(BufferString&) const;
+    void	getText(BufferString&,bool fileisascii) const;
+		//!< true: read txt_ as ASCII, false: as EBCDIC
     RefMan<Coords::CoordSystem> getCoordSystem(
 					const char* filenm=nullptr) const;
 

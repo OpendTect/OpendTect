@@ -20,6 +20,7 @@ ________________________________________________________________________
 #include "iostrm.h"
 #include "oddirs.h"
 #include "seisdatapack.h"
+#include "segyhdr.h"
 #include "seisioobjinfo.h"
 #include "seispacketinfo.h"
 #include "seisselection.h"
@@ -990,5 +991,36 @@ bool CBVSSeisTrcTranslator::getFileHeader_( const IOObj& ioobj,
     if ( !fp.exists() )
 	return false;
 
-    return File::getContent( fp.fullPath(), hdr );
+    if ( !File::getContent(fp.fullPath(),hdr) )
+	return false;
+
+    int nrascii = 0;
+    int nrebcdic = 0;
+    for ( const char* ptr=hdr.buf(); *ptr; ptr++ )
+    {
+	const unsigned char c = (unsigned char)*ptr;
+	if ( c == 0x20 )
+	    nrascii++;
+	else if ( c == 0x40 )
+	    nrebcdic++;
+    }
+
+    if ( nrascii >= nrebcdic )
+	return true;
+
+    BufferString raw;
+    for ( const char* ptr=hdr.buf(); *ptr; ptr++ )
+    {
+	if ( *ptr != '\n' && *ptr != '\r' )
+	    raw += *ptr;
+    }
+
+    if ( raw.size() < SegyTxtHeaderLength )
+	return true;
+
+    SEGY::TxtHeader txthdr;
+    OD::memCopy( txthdr.txt_, raw.buf(), SegyTxtHeaderLength );
+    txthdr.setAscii();
+    txthdr.getText( hdr );
+    return !hdr.isEmpty();
 }

@@ -9,8 +9,8 @@ ________________________________________________________________________
 
 #include "uisegyexamine.h"
 
+#include "uicombobox.h"
 #include "uifiledlg.h"
-#include "uiflatviewer.h"
 #include "uilabel.h"
 #include "uimsg.h"
 #include "uisegytrchdrvalplot.h"
@@ -22,16 +22,16 @@ ________________________________________________________________________
 #include "uitextedit.h"
 #include "uitoolbutton.h"
 
-#include "envvars.h"
-#include "file.h"
 #include "filepath.h"
 #include "ioman.h"
 #include "ioobj.h"
 #include "iopar.h"
-#include "msgh.h"
+#include "mousecursor.h"
+#include "notify.h"
 #include "od_helpids.h"
+#include "od_istream.h"
 #include "od_strstream.h"
-#include "oddirs.h"
+#include "uistringset.h"
 #include "oscommand.h"
 #include "ptrman.h"
 #include "segyhdr.h"
@@ -40,7 +40,8 @@ ________________________________________________________________________
 #include "seisread.h"
 #include "seistrc.h"
 #include "separstr.h"
-#include "timer.h"
+
+#include "hiddenparam.h"
 
 const char* uiSEGYExamine::Setup::sKeyNrTrcs = "Examine.Number of traces";
 
@@ -70,6 +71,56 @@ void uiSEGYExamine::Setup::setFileName( const char* fnm )
 }
 
 
+namespace Seis
+{
+
+// Kept off uiSEGYExamine: that class is exported, and a new member would
+// change its layout for plugins built against the 8.0 headers.
+class SEGYExamEncState
+{
+public:
+    uiComboBox*		fld = nullptr;
+    bool		haveraw = false;
+    unsigned char	raw[SegyTxtHeaderLength];
+    BufferString	binhdr;
+};
+
+static HiddenParam<uiSEGYExamine,SEGYExamEncState*> hp_encstate_( nullptr );
+
+
+SEGYExamEncState* findExamState( const uiSEGYExamine* dlg )
+{
+    return hp_encstate_.getParam( const_cast<uiSEGYExamine*>(dlg) );
+}
+
+
+void removeExamState( uiSEGYExamine* dlg )
+{
+    hp_encstate_.removeAndDeleteParam( dlg );
+}
+
+
+bool readRawTxtHdr( const char* fnm, unsigned char* raw )
+{
+    if ( !fnm || !*fnm )
+	return false;
+
+    od_istream strm( fnm );
+    return strm.isOK() && strm.getBin( raw, SegyTxtHeaderLength );
+}
+
+
+void formatTxtHdr( const unsigned char* raw, bool fileisascii,
+		   BufferString& out )
+{
+    SEGY::TxtHeader tmp;
+    OD::memCopy( tmp.txt_, raw, SegyTxtHeaderLength );
+    tmp.getText( out, fileisascii );
+}
+
+} // namespace Seis
+
+
 
 uiSEGYExamine::uiSEGYExamine( uiParent* p, const uiSEGYExamine::Setup& su )
     : uiDialog(p,su)
@@ -78,19 +129,30 @@ uiSEGYExamine::uiSEGYExamine( uiParent* p, const uiSEGYExamine::Setup& su )
 {
     setCtrlStyle( CloseOnly );
 
-    uiGroup* txtgrp = new uiGroup( this, "Txt fld group" );
-    uiLabel* lbl = new uiLabel( txtgrp, tr("File header information") );
-    uiToolButton* savesettb = new uiToolButton( txtgrp, "save",
+    auto* txtgrp = new uiGroup( this, "Txt fld group" );
+    auto* lbl = new uiLabel( txtgrp, tr("File header information") );
+    auto* savesettb = new uiToolButton( txtgrp, "save",
 					tr("Save textual header to a file"),
 					mCB(this,uiSEGYExamine,saveHdr) );
     savesettb->attach( rightBorder );
+
+    auto* encodingfld = new uiLabeledComboBox( txtgrp,
+				uiStringSet(tr("ASCII"),tr("EBCDIC")),
+				tr("Text header encoding") );
+    auto* state = new Seis::SEGYExamEncState;
+    state->fld = encodingfld->box();
+    state->fld->setHSzPol( uiObject::Medium );
+    encodingfld->attach( leftOf, savesettb );
+    Seis::hp_encstate_.setParam( this, state );
+    mAttachCB( state->fld->selectionChanged, uiSEGYExamine::txtEncodingChgCB );
+
     txtfld_ = new uiTextEdit( txtgrp, "", true );
     txtfld_->setPrefHeightInChar( 14 );
     txtfld_->setPrefWidthInChar( 80 );
     txtfld_->attach( ensureBelow, lbl );
 
-    uiGroup* logrp = new uiGroup( this, "Low group" );
-    uiGroup* tblgrp = new uiGroup( logrp, "Table group" );
+    auto* logrp = new uiGroup( this, "Low group" );
+    auto* tblgrp = new uiGroup( logrp, "Table group" );
 
     lbl = new uiLabel( tblgrp, tr("Trace header information") );
 
@@ -130,12 +192,12 @@ uiSEGYExamine::uiSEGYExamine( uiParent* p, const uiSEGYExamine::Setup& su )
     prevbut->attach( rightTo, stepfld_ );
     nextbut->attach( rightTo, prevbut );
 
-    uiToolButton* histtb = new uiToolButton( tblgrp, "histogram",
+    auto* histtb = new uiToolButton( tblgrp, "histogram",
 			    tr("Show histogram of sample values"),
 			    mCB(this,uiSEGYExamine,dispHist) );
     histtb->attach( rightAlignedAbove, tbl_ );
 
-    uiToolButton* seistb = new uiToolButton( tblgrp, "vd", tr("Display traces"),
+    auto* seistb = new uiToolButton( tblgrp, "vd", tr("Display traces"),
 			     mCB(this,uiSEGYExamine,dispSeis) );
     seistb->attach( leftOf, histtb );
 
@@ -151,14 +213,14 @@ uiSEGYExamine::uiSEGYExamine( uiParent* p, const uiSEGYExamine::Setup& su )
     hvaldisp_ = new uiSEGYTrcHdrValPlot( logrp, true );
     hvaldisp_->attach( rightOf, tblgrp );
 
-    uiSplitter* hsplit = new uiSplitter( this, "HSplitter", false );
+    auto* hsplit = new uiSplitter( this, "HSplitter", false );
     hsplit->addGroup( txtgrp );
     hsplit->addGroup( logrp );
 
     toStatusBar( toUiString(setup_.fs_.dispName()), 1 );
     outInfo( tr("Opening input") );
     rdr_ = getReader( setup_, txtinfo_ );
-    txtfld_->setText( txtinfo_ );
+    txtfld_->setText( txtinfo_.getString() );
     updateMaxTrace();
 
     mAttachCB( afterPopup, uiSEGYExamine::updateInput );
@@ -168,6 +230,7 @@ uiSEGYExamine::uiSEGYExamine( uiParent* p, const uiSEGYExamine::Setup& su )
 uiSEGYExamine::~uiSEGYExamine()
 {
     detachAllNotifiers();
+    Seis::removeExamState( this );
     delete rdr_;
     delete &tbuf_;
 }
@@ -197,8 +260,16 @@ void uiSEGYExamine::saveHdr( CallBacker* )
 	{ uiMSG().error(tr("Cannot open file for writing")); return; }
 
     mDynamicCastGet(SEGYSeisTrcTranslator*,trans,rdr_->translator())
-    const SEGY::TxtHeader& th = *trans->txtHeader();
-    BufferString buf; th.getText( buf );
+    if ( !trans )
+	return;
+
+    BufferString buf;
+    const Seis::SEGYExamEncState* st = Seis::findExamState( this );
+    if ( st && st->haveraw && st->fld )
+	Seis::formatTxtHdr( st->raw, st->fld->currentItem()==0, buf );
+    else if ( trans->txtHeader() )
+	trans->txtHeader()->getText( buf );
+
     strm << buf << od_endl;
 }
 
@@ -459,34 +530,27 @@ void uiSEGYExamine::updateInp()
 
     if ( stoppedatend || nrdone < 1 )
     {
-	uiString str( toUiString("\n\n----  ") );
+	BufferString str( "\n\n----  " );
 	const bool ismulti = !mIsUdf(setup_.fs_.nrs_.start_);
 	if ( nrdone < 1 )
-	{
-	    str.appendPhrase( tr("No traces found."), uiString::NoSep,
-							uiString::OnSameLine );
-	}
+	    str.add( tr("No traces found").getString() );
 	else
 	{
-	    uiString msg;
-	    if ( ismulti )
-		msg = tr("Total number of traces present in file");
-	    else
-		msg = tr("Total number of traces present in files");
-
-	    str.appendPhrase( msg, uiString::NoSep, uiString::OnSameLine );
-	    str.appendPhrase( toUiString(nrdone), uiString::MoreInfo,
-						    uiString::OnSameLine );
+	    const uiString msg = ismulti
+		? tr("Total number of traces present in files")
+		: tr("Total number of traces present in file");
+	    str.add( msg.getString() ).add( ": " ).add( nrdone );
 	}
 
-	str.appendPhrase( toUiString("	----"), uiString::NoSep,
-						    uiString::OnSameLine );
-	txtinfo_.appendPhrase( str, uiString::Space, uiString::OnSameLine );
+	str.add( "  ----" );
+	BufferString full( txtinfo_.getString() );
+	full.add( str );
+	txtinfo_ = toUiString( full.buf() );
     }
 
     const int estnrtrcs = trans->estimatedNrTraces();
     outInfo( tr("Total traces: %1").arg(estnrtrcs) );
-    txtfld_->setText( txtinfo_ );
+    txtfld_->setText( txtinfo_.getString() );
     tbl_->selectRow( selrow );
     if ( selrow==0 )
 	setRow( selrow );
@@ -496,20 +560,34 @@ void uiSEGYExamine::updateInp()
 void uiSEGYExamine::handleFirstTrace( const SeisTrc& trc,
 				      const SEGYSeisTrcTranslator& trans )
 {
-    const SEGY::TxtHeader& txthead = *trans.txtHeader();
-    const SEGY::BinHeader& binhead = trans.binHeader();
-    od_ostrstream thstrm, bhstrm;
-    txthead.dump( thstrm );
-    binhead.dump( bhstrm );
+    Seis::SEGYExamEncState* st = Seis::findExamState( this );
+    if ( st && !st->haveraw )
+    {
+	st->haveraw = Seis::readRawTxtHdr( setup_.fs_.fileName(), st->raw );
+	if ( !st->haveraw && trans.txtHeader() )
+	{
+	    OD::memCopy( st->raw, trans.txtHeader()->txt_,
+			 SegyTxtHeaderLength );
+	    st->haveraw = true;
+	}
 
-    txtinfo_ = toUiString(thstrm.result());
-    txtinfo_.appendPhrase( toUiString("------") );
-    txtinfo_.addNewLine();
-    txtinfo_.appendPhrase(
-	tr("Binary header info (non-zero values displayed only):"),
-	uiString::NoSep);
-    txtinfo_.addNewLine();
-    txtinfo_.appendPhrase( toUiString(bhstrm.result()), uiString::NoSep );
+	if ( st->haveraw && st->fld )
+	{
+	    SEGY::TxtHeader probe;
+	    OD::memCopy( probe.txt_, st->raw, SegyTxtHeaderLength );
+	    NotifyStopper ns( st->fld->selectionChanged );
+	    st->fld->setCurrentItem( probe.isAscii() ? 0 : 1 );
+	}
+    }
+
+    if ( st )
+    {
+	od_ostrstream bhstrm;
+	trans.binHeader().dump( bhstrm );
+	st->binhdr = bhstrm.result();
+    }
+
+    updateTxtHeaderDisplay();
 
     const SEGY::HdrDef& hdef = SEGY::TrcHeader::hdrDef();
     const int nrvals = hdef.size();
@@ -524,6 +602,41 @@ void uiSEGYExamine::handleFirstTrace( const SeisTrc& trc,
 
     tbl_->resizeRowsToContents();
     tbl_->resizeHeaderToContents( false );
+}
+
+
+void uiSEGYExamine::txtEncodingChgCB( CallBacker* )
+{
+    updateTxtHeaderDisplay();
+}
+
+
+void uiSEGYExamine::updateTxtHeaderDisplay()
+{
+    if ( !txtfld_ )
+	return;
+
+    const Seis::SEGYExamEncState* st = Seis::findExamState( this );
+    BufferString txthdr;
+    if ( st && st->haveraw && st->fld )
+	Seis::formatTxtHdr( st->raw, st->fld->currentItem()==0, txthdr );
+    else if ( rdr_ )
+    {
+	mDynamicCastGet(SEGYSeisTrcTranslator*,trans,rdr_->translator())
+	if ( trans && trans->txtHeader() )
+	    trans->txtHeader()->getText( txthdr );
+    }
+
+    // One plain string. uiString::appendPhrase uses QString::arg, which
+    // rewrites %1/%2 sequences that occur in textual headers.
+    BufferString disptxt( txthdr );
+    disptxt.add( "\n------\n\n" )
+	   .add( "Binary header info (non-zero values displayed only):\n\n" );
+    if ( st )
+	disptxt.add( st->binhdr );
+
+    txtinfo_ = toUiString( disptxt.buf() );
+    txtfld_->setText( txtinfo_.getString() );
 }
 
 
