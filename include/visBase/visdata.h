@@ -62,17 +62,17 @@ public:
     VisID			id() const		{ return id_; }
     virtual const char*		backendKey() const			= 0;
 
-    virtual void		setID(const VisID&);
+    void			setID(const VisID&);
 
     BufferString		getName() const override;
     const StringBase&		name() const override;
     virtual void		setName(const char*) override;
     uiString			uiName() const;
-    virtual void		setUiName(const uiString&);
+    void			setUiName(const uiString&);
     mDeprecated("Use setUiName") void setName( const uiString& uistr )
 				{ setUiName(uistr); }
 
-    virtual void		enableTraversal(unsigned int mask,bool yn=true);
+    void			enableTraversal(unsigned int mask,bool yn=true);
     bool			isTraversalEnabled(unsigned int mask) const;
     unsigned int		traversalMask() const	{ return enabledmask_; }
 
@@ -90,7 +90,7 @@ public:
 
     virtual bool		turnOn(bool yn);
     virtual bool		isOn() const		{ return ison_; }
-    virtual void		requestSingleRedraw();
+    void			requestSingleRedraw();
 
     bool			isPickable(bool actively=true) const;
     void			setPickable(bool actively,bool passively=true);
@@ -150,7 +150,7 @@ public:
 
     virtual bool		serialize(const char* filename,
 					  bool binary=false);
-    virtual const char*		serializeExtension() const;
+    const char*			serializeExtension() const;
 				//!< From the backend; null without a node
 
     static void			setVisualizationThread(const void*);
