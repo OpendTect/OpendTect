@@ -8,7 +8,7 @@ ________________________________________________________________________
 -*/
 
 
-#include "osgdataobject.h"
+#include "osgnodebundle.h"
 #include "visdataman.h"
 #include "iopar.h"
 #include "ptrman.h"
@@ -29,8 +29,7 @@ VisID DataManager::getID( const osg::Node* node ) const
     for ( int idx=0; idx<sz; idx++ )
     {
 	ConstRefMan<DataObject> dataobj = objects_[idx];
-	mDynamicCastGet(const OSGDataObject*,osgobj,dataobj.ptr())
-	if ( osgobj && osgobj->node(true) == node )
+	if ( dataobj && OSGNodeBundle::node(*dataobj,true) == node )
 	    return dataobj->id();
     }
 

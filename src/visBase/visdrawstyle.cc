@@ -13,8 +13,7 @@ ________________________________________________________________________
 #include "stringview.h"
 #include "visbackend.h"
 
-mImplFactory1Param( visBase::DrawStyle, const char*,
-		    visBase::DrawStyle::factory )
+mImplFactory( visBase::DrawStyle, visBase::DrawStyle::factory )
 
 namespace visBase
 {
@@ -24,7 +23,7 @@ RefMan<DrawStyle> DrawStyle::create( const char* backendkey )
     if ( StringView(backendkey).isEmpty() )
 	return nullptr;
 
-    return factory().create( backendkey, backendkey );
+    return factory().create( backendkey );
 }
 
 

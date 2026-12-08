@@ -102,7 +102,7 @@ public:
     }
 
     void connect()
-    { visBase::VSGDataObject::setCommonViewer( &ov_.viewer() ); }
+    { visBase::VSGNodeBundle::setCommonViewer( &ov_.viewer() ); }
 
     bool waitFontWithoutViewer()
     {
@@ -125,7 +125,7 @@ public:
 	root_ = nullptr;
 	ov_.scene().children.clear();
 	ov_.viewer().deviceWaitIdle();
-	visBase::VSGDataObject::setCommonViewer( nullptr );
+	visBase::VSGNodeBundle::setCommonViewer( nullptr );
 	if ( clearfontsatend_ )
 	    ODVsg::FontCreator::instance().clear();
     }
@@ -378,7 +378,7 @@ int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
 
-    visBase::VSGDataObject::setVisualizationThread( Threads::currentThread() );
+    visBase::DataObject::setVisualizationThread( Threads::currentThread() );
 
     if ( !testAnnotationText() ||
 	 !testCreatedBeforeViewer() ||

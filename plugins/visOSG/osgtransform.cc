@@ -9,7 +9,6 @@ ________________________________________________________________________
 
 #include "osgtransform.h"
 
-#include "osgdataobject.h"
 #include "visosg.h"
 
 #include <cmath>
@@ -21,10 +20,7 @@ namespace visBase
 {
 
 OSGTransformation::OSGTransformation()
-    : DataObject(sKeyOSGBackend())
-    , DataObjectGroup(sKeyOSGBackend())
-    , Transformation(sKeyOSGBackend())
-    , OSGDataObjectGroup(sKeyOSGBackend())
+    : Transformation(sKeyOSGBackend())
     , node_(new osg::MatrixTransform)
     , curscale_(1,1,1)
     , curtrans_(0,0,0)
@@ -32,7 +28,7 @@ OSGTransformation::OSGTransformation()
     , curso_(0,0,0,1)
 {
     ref();
-    setGroup( node_.get() );
+    OSGNodeBundle::setNode( *this, node_.get() );
     reset();
     unRefNoDelete();
 }

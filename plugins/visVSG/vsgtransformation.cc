@@ -41,17 +41,14 @@ namespace visBase
 {
 
 VSGTransformation::VSGTransformation()
-    : DataObject(sKeyVSGBackend())
-    , DataObjectGroup(sKeyVSGBackend())
-    , Transformation(sKeyVSGBackend())
-    , VSGDataObjectGroup(sKeyVSGBackend())
+    : Transformation(sKeyVSGBackend())
     , curtrans_(0.0,0.0,0.0)
     , curscale_(1.0,1.0,1.0)
 {
     ref();
     vsg::ref_ptr<vsg::MatrixTransform> mt = vsg::MatrixTransform::create();
     mtnode_ = mt.get();
-    setGroup( mtnode_ );
+    VSGNodeBundle::setNode( *this, mt );
 
     reset();
     unRefNoDelete();

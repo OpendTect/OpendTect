@@ -11,14 +11,15 @@ ________________________________________________________________________
 
 #include "visosg.h"
 
+#include <osg/Light>
+#include <osg/View>
+
 
 namespace visBase
 {
 
-OSGCamera::OSGCamera( const char* backendkey )
-    : DataObject(backendkey)
-    , Camera(backendkey)
-    , OSGDataObject()
+OSGCamera::OSGCamera()
+    : Camera(sKeyOSGBackend())
 {
     ref();
     oscam_ = new osg::Camera;
@@ -28,7 +29,7 @@ OSGCamera::OSGCamera( const char* backendkey )
     oscam_->setProjectionResizePolicy( osg::Camera::FIXED );
     oscam_->setPreDrawCallback( predraw_.get() );
     oscam_->setPostDrawCallback( postdraw_.get() );
-    setNode( oscam_.get() );
+    OSGNodeBundle::setNode( *this, oscam_.get() );
     unRefNoDelete();
 }
 
@@ -126,6 +127,14 @@ osg::Camera* OSGCamera::osgCamera( const Camera* cam )
 {
     mDynamicCastGet(const OSGCamera*,osgcam,cam)
     return osgcam ? osgcam->osgCamera() : nullptr;
+}
+
+
+osg::Light* OSGCamera::headlight( const Camera* cam )
+{
+    osg::Camera* osgcam = osgCamera( cam );
+    osg::View* view = osgcam ? osgcam->getView() : nullptr;
+    return view ? view->getLight() : nullptr;
 }
 
 

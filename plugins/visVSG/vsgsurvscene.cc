@@ -21,9 +21,7 @@ namespace visSurvey
 {
 
 VSGScene::VSGScene()
-    : visBase::DataObject(visBase::sKeyVSGBackend())
-    , visBase::DataObjectGroup(visBase::sKeyVSGBackend())
-    , visBase::Scene(visBase::sKeyVSGBackend())
+    : visBase::Scene(visBase::sKeyVSGBackend())
     , Scene(visBase::sKeyVSGBackend())
     , visBase::VSGScene()
 {

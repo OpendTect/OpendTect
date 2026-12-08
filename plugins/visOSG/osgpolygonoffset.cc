@@ -9,7 +9,7 @@ ________________________________________________________________________
 
 
 #include "osgpolygonoffset.h"
-#include "osgdataobject.h"
+#include "visdata.h"
 #include "visosg.h"
 #include <osg/PolygonOffset>
 #include <osg/StateSet>
@@ -17,8 +17,8 @@ ________________________________________________________________________
 namespace visBase
 {
 
-OSGPolygonOffset::OSGPolygonOffset( const char* backendkey )
-    : PolygonOffset(backendkey)
+OSGPolygonOffset::OSGPolygonOffset()
+    : PolygonOffset(sKeyOSGBackend())
     , OSGNodeState()
 {
     offset_ = addAttribute( new osg::PolygonOffset );
@@ -43,17 +43,15 @@ void OSGPolygonOffset::applyAttribute( osg::StateSet* ns,
 
 void OSGPolygonOffset::attach( DataObject* obj )
 {
-    mDynamicCastGet(OSGDataObject*,osgobj,obj)
-    if ( osgobj )
-	osgobj->addNodeState( this );
+    if ( obj )
+	obj->addNodeState( this );
 }
 
 
 void OSGPolygonOffset::detach( DataObject* obj )
 {
-    mDynamicCastGet(OSGDataObject*,osgobj,obj)
-    if ( osgobj )
-	osgobj->removeNodeState( this );
+    if ( obj )
+	obj->removeNodeState( this );
 }
 
 

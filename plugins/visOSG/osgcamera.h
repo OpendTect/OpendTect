@@ -10,32 +10,39 @@ ________________________________________________________________________
 
 #include "visosgmod.h"
 
-#include "osgdataobject.h"
+#include "osgnodebundle.h"
 #include "visbackend.h"
 #include "viscamera.h"
 
 #include <osg/Camera>
 
+namespace osg { class Light; }
+
 
 namespace visBase
 {
 
-mExpClass(visOSG) OSGCamera : public Camera, public OSGDataObject
+mExpClass(visOSG) OSGCamera : public Camera
 {
 public:
-			mDefaultFactoryInstantiation1Param( Camera,
-				OSGCamera, const char*, sKeyOSGBackend(),
+			mDefaultFactoryInstantiation( Camera,
+				OSGCamera, sKeyOSGBackend(),
 				::toUiString("OSG") )
+
+    const char*		backendKey() const override
+			{ return sFactoryKeyword(); }
 
     osg::Camera*	osgCamera() const;
     static osg::Camera* osgCamera(const Camera*);
 			//!<Null when not an OSGCamera
+    static osg::Light*	headlight(const Camera*);
+			//!<Null until the camera sits in a view
 
     const osg::RenderInfo* getRenderInfo() const { return renderinfo_; }
 			//!<Only available during pre/post draw cb
 
 protected:
-			explicit OSGCamera(const char* backendkey);
+			OSGCamera();
 			~OSGCamera();
 
     OD::Color		getBackgroundColor() const override;

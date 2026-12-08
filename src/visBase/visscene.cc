@@ -81,8 +81,7 @@ namespace visBase
 static TypeSet<int> sortedfixedidxs_;
 
 Scene::Scene( const char* backendkey )
-    : DataObject(backendkey)
-    , DataObjectGroup(backendkey)
+    : DataObjectGroup(backendkey)
     , nameChanged(this)
     , contextIsUp(this)
 {
@@ -122,7 +121,7 @@ Scene::Scene( const char* backendkey )
     polygonoffset_->setFactor( factor );
     polygonoffset_->setUnits( units );
 
-    events_->nothandled.notify( mVisCB(Scene::mousePickCB) );
+    events_->nothandled.notify( mCB(this,Scene,mousePickCB) );
 
     updatequeueid_ = Threads::WorkManager::twm().addQueue(
                                 Threads::WorkManager::Manual, "Scene update" );
@@ -162,7 +161,7 @@ void Scene::setCamera( Camera* cam )
     }
 
     camera_ = cam;
-    mAttachVisCB( camera_->postDraw, Scene::runUpdateQueueCB );
+    mAttachCB( camera_->postDraw, Scene::runUpdateQueueCB );
 }
 
 
@@ -173,7 +172,7 @@ Scene::~Scene()
     Threads::WorkManager::twm().removeQueue( updatequeueid_, false );
     removeAll();
     if ( events_ )
-	events_->nothandled.remove( mVisCB(Scene::mousePickCB) );
+	events_->nothandled.remove( mCB(this,Scene,mousePickCB) );
     sortedfixedidxs_.removeSingle( sortedfixedidxs_.indexOf(fixedidx_) );
 }
 

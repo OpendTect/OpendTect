@@ -22,8 +22,7 @@ set( OD_MODULE_SOURCES
 #	osgannot.cc	# Leaves
 #	osgaxes.cc	# SimpleNodes
 #	osgboxdragger.cc	# Draggers
-	osgdatagroup.cc
-	osgdataobject.cc
+	osgnodebundle.cc
 	osgdataman.cc
 #	osgdepthtabplanedragger.cc	# Draggers
 #	osgdragger.cc	# Draggers
@@ -65,6 +64,9 @@ set( OD_MODULE_SOURCES
 #	osgvolrenscalarfield.cc	# Leaves
 #	osgwell.cc	# Leaves
 )
+
+set( OD_TEST_PROGS visosgscene.cc )
+set( OD_MODULE_PROGS od_osgemptyscene.cc )
 
 OD_INIT_MODULE()
 if ( OD_ENABLE_BREAKPAD AND EXISTS "${BREAKPAD_DUMPSYMS_EXECUTABLE}" )

@@ -28,7 +28,7 @@ public:
     TextSetup( vsgTest::OffscreenViewer& ov )
 	: ov_(ov)
     {
-	visBase::VSGDataObject::setCommonViewer( &ov.viewer() );
+	visBase::VSGNodeBundle::setCommonViewer( &ov.viewer() );
 	ODVsg::FontCreator::instance().clear();
 	texts_ = ODVsg::Text2::create();
 	ov.scene().addChild( vsg::ref_ptr<vsg::Node>(texts_->vsgNode()) );
@@ -39,7 +39,7 @@ public:
 	texts_ = nullptr;
 	ov_.scene().children.clear();
 	ov_.viewer().deviceWaitIdle();
-	visBase::VSGDataObject::setCommonViewer( nullptr );
+	visBase::VSGNodeBundle::setCommonViewer( nullptr );
 	ODVsg::FontCreator::instance().clear();
     }
 
@@ -48,7 +48,7 @@ public:
 
     static float testDensity()
     {
-	return visBase::VSGDataObject::
+	return visBase::DataObject::
 		getDefaultPixelDensity() * 0.01f;
     }
 
@@ -217,7 +217,7 @@ static bool testConversions()
     txt->setAxisAlignment( ODVsg::Text::OnScreen );
     txt->setCharacterSizeMode( ODVsg::Text::Screen );
     txt->setFontData( TextSetup::testFont(),
-		      visBase::VSGDataObject::getDefaultPixelDensity() * 8.f );
+		      visBase::DataObject::getDefaultPixelDensity() * 8.f );
     ov.frame( 4 );
     bnds = setup.bounds( 3 );
     const int screenheight = bnds.maxy_ - bnds.miny_ + 1;
@@ -297,7 +297,7 @@ int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
 
-    visBase::VSGDataObject::setVisualizationThread( Threads::currentThread() );
+    visBase::DataObject::setVisualizationThread( Threads::currentThread() );
 
     if ( !testLabelDrawn() ||
 	 !testConversions() ||

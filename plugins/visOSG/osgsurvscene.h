@@ -9,7 +9,7 @@ ________________________________________________________________________
 -*/
 
 #include "visosgmod.h"
-#include "osgdatagroup.h"
+#include "osgscene.h"
 #include "vissurvscene.h"
 
 

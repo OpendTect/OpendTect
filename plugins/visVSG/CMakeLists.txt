@@ -18,8 +18,8 @@ set( OD_FOLDER "Visualization (3D)" )
 set( OD_USEVSG TRUE )
 set( OD_MODULE_SOURCES
 	visvsgpi.cc
-	vsgdataobject.cc
-	vsgdatagroup.cc
+	vsgnodebundle.cc
+	vsgscene.cc
 	vsgsurvscene.cc
 	vsgcamera.cc
 	vsgnodestate.cc

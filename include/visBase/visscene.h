@@ -28,7 +28,7 @@ namespace visBase
     be common for the whole scene.
 */
 
-mExpClass(visBase) Scene : public virtual DataObjectGroup
+mExpClass(visBase) Scene : public DataObjectGroup
 {
 public:
 			mCreateDataObj(Scene);
@@ -79,7 +79,6 @@ protected:
 			~Scene();
 
     RefMan<EventCatcher> events_;
-    RefMan<PolygonOffset> polygonoffset_;
 
     virtual void	runUpdateQueueCB(CallBacker*);
 
@@ -93,6 +92,7 @@ private:
 
     void		mousePickCB(CallBacker*);
 
+    RefMan<PolygonOffset> polygonoffset_;
     RefMan<Light>	light_;
 
     bool		blockmousesel_ = false;

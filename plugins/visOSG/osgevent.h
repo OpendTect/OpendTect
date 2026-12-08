@@ -10,7 +10,7 @@ ________________________________________________________________________
 
 #include "visosgmod.h"
 
-#include "osgdataobject.h"
+#include "osgnodebundle.h"
 #include "visbackend.h"
 #include "visevent.h"
 
@@ -22,12 +22,15 @@ namespace visBase
 
 class EventCatchHandler;
 
-mExpClass(visOSG) OSGEventCatcher : public EventCatcher, public OSGDataObject
+mExpClass(visOSG) OSGEventCatcher : public EventCatcher
 {
 public:
 			mDefaultFactoryInstantiation( EventCatcher,
 				OSGEventCatcher, sKeyOSGBackend(),
 				::toUiString("OSG") )
+
+    const char*		backendKey() const override
+			{ return sFactoryKeyword(); }
 
 protected:
 			OSGEventCatcher();

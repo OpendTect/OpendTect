@@ -9,7 +9,7 @@ ________________________________________________________________________
 -*/
 
 #include "visvsgmod.h"
-#include "vsgdatagroup.h"
+#include "vsgscene.h"
 #include "vissurvscene.h"
 
 
@@ -30,7 +30,6 @@ public:
     void		createTopBotImage(bool istop) override;
     bool		serialize(const char* filename,
 				  bool binary=false) override;
-    const char*		serializeExtension() const override { return "vsgt"; }
 
 protected:
 			VSGScene();

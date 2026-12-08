@@ -60,7 +60,7 @@ mGlobal(visVSG) OD::Color contrastingColor(const OD::Color& preferred,
 
 /*!\brief Base class of the ODVsg scene objects.
 
-  The viewer, updater and node compile path live on visBase::VSGDataObject.
+  The viewer, updater and node compile path live on visBase::VSGNodeBundle.
   This class keeps the ODVsg display transform and the opt-in pick masks.
   The top node of every object is a vsg::Switch with the object's own node
   as its only child, so turnOn() does not have to change parent groups.

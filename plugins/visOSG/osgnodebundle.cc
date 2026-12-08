@@ -1,0 +1,301 @@
+/*+
+________________________________________________________________________
+
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
+ License:	https://dgbes.com/licensing
+________________________________________________________________________
+
+-*/
+
+#include "osgnodebundle.h"
+
+#include "filepath.h"
+#include "keystrs.h"
+#include "visdata.h"
+
+#include <osg/Group>
+#include <osg/Node>
+#include <osg/StateSet>
+#include <osg/Switch>
+#include <osg/ValueObject>
+#include <osgDB/WriteFile>
+#include <osgViewer/CompositeViewer>
+
+#include <string>
+
+namespace visBase
+{
+    osgViewer::CompositeViewer* OSGNodeBundle::commonviewer_ = nullptr;
+    static std::string idstr( sKey::ID() );
+} // namespace visBase
+
+
+visBase::OSGNodeBundle::OSGNodeBundle( DataObject& owner )
+    : NodeBundle(owner)
+{
+}
+
+
+visBase::OSGNodeBundle::~OSGNodeBundle()
+{
+    osg::ref_ptr<osg::StateSet> stateset = getStateSet();
+    for ( auto* nodestate : nodestates_ )
+	nodestate->detachStateSet( stateset );
+}
+
+
+void visBase::OSGNodeBundle::setNode( DataObject& obj,
+				      const osg::ref_ptr<osg::Node>& node )
+{
+    auto* nb = dCast(OSGNodeBundle*,obj.nodeBundle());
+    if ( !nb )
+    {
+	nb = new OSGNodeBundle( obj );
+	install( obj, nb );
+    }
+
+    nb->setBundleNode( node );
+}
+
+
+void visBase::OSGNodeBundle::setBundleNode(
+				const osg::ref_ptr<osg::Node>& node )
+{
+    node_ = node;
+    updateNodeData();
+    if ( offswitch_ )
+    {
+	offswitch_->removeChildren( 0, offswitch_->getNumChildren() );
+	if ( !owner_.isOn() && node_ )
+	    offswitch_->addChild( node_.get() );
+    }
+}
+
+
+osg::Node* visBase::OSGNodeBundle::node( DataObject& obj, bool skipswitch )
+{
+    auto* nb = dCast(OSGNodeBundle*,obj.nodeBundle());
+    return nb ? nb->getNode( skipswitch ) : nullptr;
+}
+
+
+const osg::Node* visBase::OSGNodeBundle::node( const DataObject& obj,
+					       bool skipswitch )
+{
+    const auto* nb = dCast(const OSGNodeBundle*,obj.nodeBundle());
+    return nb ? nb->getNode( skipswitch ) : nullptr;
+}
+
+
+osg::Node* visBase::OSGNodeBundle::getNode( bool skipswitch )
+{
+    return owner_.isOn() || skipswitch ? node_.get() : offswitch_.get();
+}
+
+
+const osg::Node* visBase::OSGNodeBundle::getNode( bool skipswitch ) const
+{
+    return owner_.isOn() || skipswitch ? node_.get() : offswitch_.get();
+}
+
+
+osg::StateSet* visBase::OSGNodeBundle::stateSet( DataObject& obj )
+{
+    auto* nb = dCast(OSGNodeBundle*,obj.nodeBundle());
+    return nb ? nb->getStateSet() : nullptr;
+}
+
+
+osg::StateSet* visBase::OSGNodeBundle::getStateSet()
+{
+    osg::Node* target = childgroup_ ? childgroup_.get() : node_.get();
+    return target ? target->getOrCreateStateSet() : nullptr;
+}
+
+
+void visBase::OSGNodeBundle::setChildGroup( DataObject& obj,
+					    osg::Group* grp )
+{
+    auto* nb = dCast(OSGNodeBundle*,obj.nodeBundle());
+    if ( !nb )
+    {
+	pFreeFnErrMsg("Set the node before the child group");
+	return;
+    }
+
+    nb->childgroup_ = grp;
+}
+
+
+osg::Group* visBase::OSGNodeBundle::getGroup()
+{
+    if ( childgroup_ )
+	return childgroup_.get();
+
+    return node_ ? node_->asGroup() : nullptr;
+}
+
+
+void visBase::OSGNodeBundle::updateNodeData()
+{
+    if ( !node_ )
+	return;
+
+    node_->setName( owner_.getName().buf() );
+    node_->setUserValue( visBase::idstr, owner_.id().asInt() );
+    node_->setNodeMask( owner_.traversalMask() );
+}
+
+
+void visBase::OSGNodeBundle::updateOffSwitch()
+{
+    if ( !offswitch_ )
+    {
+	offswitch_ = new osg::Switch;
+	offswitch_->setAllChildrenOff();
+    }
+
+    if ( owner_.isOn() )
+    {
+	offswitch_->removeChildren( 0, offswitch_->getNumChildren() );
+	const osg::Node::ParentList parents = offswitch_->getParents();
+	for ( const auto& parent : parents )
+	{
+	    if ( node_ )
+		parent->replaceChild( offswitch_.get(), node_.get() );
+	    else
+		parent->removeChild( offswitch_.get() );
+	}
+    }
+    else if ( node_ )
+    {
+	const osg::Node::ParentList parents = node_->getParents();
+	for ( const auto& parent : parents )
+	    parent->replaceChild( node_.get(), offswitch_.get() );
+
+	offswitch_->addChild( node_.get() );
+    }
+}
+
+
+void visBase::OSGNodeBundle::addNodeState( NodeState* ns )
+{
+    auto* osgns = dCast(OSGNodeState*,ns);
+    if ( !osgns )
+    {
+	pErrMsg("Not an OSG node state");
+	return;
+    }
+
+    nodestates_ += osgns;
+    osg::ref_ptr<osg::StateSet> stateset = getStateSet();
+    if ( !stateset )
+    {
+	pErrMsg("Setting nodestate on class without stateset.");
+	return;
+    }
+
+    osgns->attachStateSet( stateset );
+}
+
+
+void visBase::OSGNodeBundle::removeNodeState( NodeState* ns )
+{
+    auto* osgns = dCast(OSGNodeState*,ns);
+    const int idx = nodestates_.indexOf( osgns );
+    if ( !nodestates_.validIdx(idx) )
+	return;
+
+    osgns->detachStateSet( getStateSet() );
+    nodestates_ -= osgns;
+}
+
+
+visBase::NodeState* visBase::OSGNodeBundle::getNodeState( int idx )
+{
+    return nodestates_.validIdx( idx ) ? nodestates_[idx] : nullptr;
+}
+
+
+void visBase::OSGNodeBundle::addChild( DataObject& child )
+{
+    osg::Group* group = getGroup();
+    osg::Node* childnode = node( child );
+    if ( group && childnode )
+	group->addChild( childnode );
+}
+
+
+void visBase::OSGNodeBundle::insertChild( int idx, DataObject& child )
+{
+    osg::Group* group = getGroup();
+    osg::Node* childnode = node( child );
+    if ( group && childnode )
+	group->insertChild( idx, childnode );
+}
+
+
+void visBase::OSGNodeBundle::removeChild( DataObject& child )
+{
+    osg::Group* group = getGroup();
+    osg::Node* childnode = node( child );
+    if ( group && childnode )
+	group->removeChild( childnode );
+}
+
+
+VisID visBase::OSGNodeBundle::getID( const osg::Node* node )
+{
+    if ( node )
+    {
+	int objid;
+	if ( node->getUserValue(visBase::idstr,objid) && objid>=0 )
+	    return VisID( objid );
+    }
+
+    return VisID::udf();
+}
+
+
+void visBase::OSGNodeBundle::setPixelDensity( float dpi )
+{
+    for ( int idx=0; idx<nodestates_.size(); idx++ )
+	nodestates_[idx]->setPixelDensity( dpi );
+}
+
+
+bool visBase::OSGNodeBundle::serialize( const char* filename, bool binary )
+{
+    osg::Node* curnode = getNode( false );
+    if ( !curnode )
+	return true;
+
+    FilePath fp( filename );
+    fp.setExtension( serializeExtension(), true );
+    return osgDB::writeNodeFile( *curnode, std::string(fp.fullPath()) );
+}
+
+
+const char* visBase::OSGNodeBundle::serializeExtension() const
+{
+    return "osg";
+}
+
+
+void visBase::OSGNodeBundle::requestSingleRedraw()
+{
+    if ( commonviewer_ && commonviewer_->getNumViews() )
+	commonviewer_->getView(0)->requestRedraw();
+}
+
+
+void visBase::OSGNodeBundle::setCommonViewer( osgViewer::CompositeViewer* nv )
+{
+    commonviewer_ = nv;
+}
+
+
+osgViewer::CompositeViewer* visBase::OSGNodeBundle::getCommonViewer()
+{
+    return commonviewer_;
+}

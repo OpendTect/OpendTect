@@ -148,7 +148,7 @@ void EventCatchHandler::traverse( EventInfo& eventinfo, unsigned int mask,
 	osg::NodePath::const_reverse_iterator it = nodepath.rbegin();
 	for ( ; it!=nodepath.rend(); it++ )
 	{
-	    const VisID objid = OSGDataObject::getID( *it );
+	    const VisID objid = OSGNodeBundle::getID( *it );
 	    if ( objid.isValid() )
 		eventinfo.pickedobjids += objid;
 	}
@@ -203,7 +203,7 @@ void EventCatchHandler::traverse( EventInfo& eventinfo, unsigned int mask,
 	osg::NodePath::const_reverse_iterator it = nodepath.rbegin();
 	for ( ; it!=nodepath.rend(); it++ )
 	{
-	    const VisID objid = OSGDataObject::getID( *it );
+	    const VisID objid = OSGNodeBundle::getID( *it );
 	    if ( objid.isValid() )
 		eventinfo.pickedobjids += objid;
 	}
@@ -559,11 +559,10 @@ void EventCatchHandler::initKeyMap()
 
 
 OSGEventCatcher::OSGEventCatcher()
-    : DataObject(sKeyOSGBackend())
-    , EventCatcher(sKeyOSGBackend())
-    , OSGDataObject()
+    : EventCatcher(sKeyOSGBackend())
 {
-    osgnode_ = setNode( new osg::Node );
+    osgnode_ = new osg::Node;
+    OSGNodeBundle::setNode( *this, osgnode_ );
     eventcatchhandler_ = new EventCatchHandler( *this );
     refOsgPtr( eventcatchhandler_ );
     osgnode_->setEventCallback( eventcatchhandler_ );

@@ -12,8 +12,8 @@ ________________________________________________________________________
 #include "stringview.h"
 #include "visbackend.h"
 
-mImplFactory1Param( visBase::PolygonOffset, const char*,
-		    visBase::PolygonOffset::factory )
+mImplFactory( visBase::PolygonOffset,
+	      visBase::PolygonOffset::factory )
 
 namespace visBase
 {
@@ -23,7 +23,7 @@ RefMan<PolygonOffset> PolygonOffset::create( const char* backendkey )
     if ( StringView(backendkey).isEmpty() )
 	return nullptr;
 
-    return factory().create( backendkey, backendkey );
+    return factory().create( backendkey );
 }
 
 

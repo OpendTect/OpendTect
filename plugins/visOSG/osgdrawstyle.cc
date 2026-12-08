@@ -10,7 +10,6 @@ ________________________________________________________________________
 
 #include "osgdrawstyle.h"
 
-#include "osgdataobject.h"
 #include "visdata.h"
 
 #include <osg/LineStipple>
@@ -20,8 +19,8 @@ ________________________________________________________________________
 namespace visBase
 {
 
-OSGDrawStyle::OSGDrawStyle( const char* backendkey )
-    : DrawStyle(backendkey)
+OSGDrawStyle::OSGDrawStyle()
+    : DrawStyle(sKeyOSGBackend())
     , OSGNodeState()
     , pixeldensity_(DataObject::getDefaultPixelDensity())
 {
@@ -35,17 +34,15 @@ OSGDrawStyle::~OSGDrawStyle()
 
 void OSGDrawStyle::attach( DataObject* obj )
 {
-    auto* osgobj = dCast(OSGDataObject*,obj);
-    if ( osgobj )
-	osgobj->addNodeState( this );
+    if ( obj )
+	obj->addNodeState( this );
 }
 
 
 void OSGDrawStyle::detach( DataObject* obj )
 {
-    auto* osgobj = dCast(OSGDataObject*,obj);
-    if ( osgobj )
-	osgobj->removeNodeState( this );
+    if ( obj )
+	obj->removeNodeState( this );
 }
 
 

@@ -109,9 +109,7 @@ static const char* sKeyZScale()		{ return "Z Scale"; }
 
 
 Scene::Scene( const char* backendkey )
-    : visBase::DataObject(backendkey)
-    , visBase::DataObjectGroup(backendkey)
-    , visBase::Scene(backendkey)
+    : visBase::Scene(backendkey)
     , mouseposchange(this)
     , mousecursorchange(this)
     , keypressed(this)

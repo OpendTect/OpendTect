@@ -90,7 +90,7 @@ VisID hitId( const vsg::Camera& camera, vsg::Node& root, int x, int y,
 
     for ( auto it=hit.nodePath.rbegin(); it!=hit.nodePath.rend(); ++it )
     {
-	const VisID id = visBase::VSGDataObject::getID( *it );
+	const VisID id = visBase::VSGNodeBundle::getID( *it );
 	if ( id.isValid() )
 	    return id;
     }
@@ -181,7 +181,7 @@ int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
 
-    visBase::VSGDataObject::setVisualizationThread( Threads::currentThread() );
+    visBase::DataObject::setVisualizationThread( Threads::currentThread() );
 
     vsgTest::OffscreenViewer viewer( 64, 64, false );
     if ( !viewer.isOK() )

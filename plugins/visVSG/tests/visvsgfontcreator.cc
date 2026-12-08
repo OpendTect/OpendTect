@@ -48,7 +48,7 @@ struct CommonViewerGuard
 {
     ~CommonViewerGuard()
     {
-	visBase::VSGDataObject::setCommonViewer( nullptr );
+	visBase::VSGNodeBundle::setCommonViewer( nullptr );
 	ODVsg::FontCreator::instance().clear();
     }
 };
@@ -226,7 +226,7 @@ static bool testRequestAndAnnounce()
 			       ov.errMsg().c_str() );
 
     CommonViewerGuard guard;
-    visBase::VSGDataObject::setCommonViewer( &ov.viewer() );
+    visBase::VSGNodeBundle::setCommonViewer( &ov.viewer() );
     mRunStandardTest( ov.compile(), "Font request: Viewer compiled" );
 
     ODVsg::FontCreator& creator = ODVsg::FontCreator::instance();
@@ -286,8 +286,8 @@ static bool testDrawn()
 			       ov.errMsg().c_str() );
 
     CommonViewerGuard guard;
-    visBase::VSGDataObject::setCommonViewer( &ov.viewer() );
-    vsgGeo::Updater* updater = visBase::VSGDataObject::getUpdater();
+    visBase::VSGNodeBundle::setCommonViewer( &ov.viewer() );
+    vsgGeo::Updater* updater = visBase::VSGNodeBundle::getUpdater();
     mRunStandardTest( updater!=nullptr, "Created font: Common updater exists" );
 
     ODVsg::FontCreator& creator = ODVsg::FontCreator::instance();

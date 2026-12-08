@@ -7,7 +7,7 @@ ________________________________________________________________________
 
 -*/
 
-#include "osgdataobject.h"
+#include "osgnodebundle.h"
 #include "ui3dviewerbody.h"
 #include "ui3dviewer.h"
 
@@ -242,7 +242,7 @@ void ui3DViewerBody::setupHUD()
     hudview_->setCamera( hudcamera );
     offscreenrenderhudswitch_->removeChild(
 			0, offscreenrenderhudswitch_->getNumChildren() );
-    offscreenrenderhudswitch_->addChild( visBase::OSGDataObject::node(*hudscene_) );
+    offscreenrenderhudswitch_->addChild( visBase::OSGNodeBundle::node(*hudscene_) );
     hudview_->setSceneData( offscreenrenderhudswitch_ );
 
     if ( !compositeviewer_ )
@@ -365,6 +365,12 @@ bool ui3DViewerBody::getReversedMouseWheelDirection() const
 void ui3DViewerBody::setupView()
 {
     camera_ = visBase::Camera::create( visBase::sKeyOSGBackend() );
+    if ( !camera_ )
+    {
+	pErrMsg( "View not set up: no OSG camera" );
+	return;
+    }
+
     if ( axes_ )
 	axes_->setPrimaryCamera( camera_.ptr() );
 
@@ -372,7 +378,14 @@ void ui3DViewerBody::setupView()
     if ( scene )
 	scene->setCamera( camera_.ptr() );
 
-    mDynamicCastGet(osg::Camera*, osgcamera, visBase::OSGDataObject::node(*camera_, true) );
+    auto* osgcamera = dCast(osg::Camera*,
+			    visBase::OSGNodeBundle::node(*camera_,true));
+    if ( !osgcamera )
+    {
+	pErrMsg( "View not set up: the camera has no OSG node" );
+	return;
+    }
+
     osgcamera->setGraphicsContext( getGraphicsContext() );
     osgcamera->setClearColor( osg::Vec4(0.0f, 0.0f, 0.0f, 1.0f) );
     osgcamera->setViewport( viewport_ );
@@ -475,10 +488,14 @@ void ui3DViewerBody::enableThumbWheelHandling( bool yn,
 
 	if ( handler )
 	{
-	    osgGeo::ThumbWheel* osgtw = (osgGeo::ThumbWheel*) visBase::OSGDataObject::node(*tw, true);
-	    handler->removeThumbWheel( osgtw );
+	    const auto* osgtw = dCast(const osgGeo::ThumbWheel*,
+				visBase::OSGNodeBundle::node(*tw,true));
+	    if ( !osgtw )
+		return;
+
+	    handler->removeThumbWheel( getNonConst(osgtw) );
 	    if ( yn )
-		handler->addThumbWheel( osgtw );
+		handler->addThumbWheel( getNonConst(osgtw) );
 	}
     }
 }
@@ -513,7 +530,7 @@ osgViewer::CompositeViewer* ui3DViewerBody::getCompositeViewer()
 	{
 	    viewer = updatedviewer;
 	    setViewer( viewer.get() );
-	    visBase::OSGDataObject::setCommonViewer( viewer );
+	    visBase::OSGNodeBundle::setCommonViewer( viewer );
 	}
     }
 
@@ -880,7 +897,7 @@ void ui3DViewerBody::setScene( visBase::Scene* newscene )
     if ( !survscene )
 	return;
 
-    offscreenrenderswitch_->addChild( visBase::OSGDataObject::node(*survscene) );
+    offscreenrenderswitch_->addChild( visBase::OSGNodeBundle::node(*survscene) );
     mAttachCB( survscene->mousecursorchange, ui3DViewerBody::mouseCursorChg );
     setAnnotColor( survscene->getAnnotColor() );
     if ( camera_ )

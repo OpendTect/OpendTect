@@ -10,7 +10,7 @@ ________________________________________________________________________
 
 #include "visvsgmod.h"
 
-#include "vsgdataobject.h"
+#include "vsgnodebundle.h"
 #include "visbackend.h"
 #include "viscamera.h"
 
@@ -18,15 +18,18 @@ ________________________________________________________________________
 namespace visBase
 {
 
-mExpClass(visVSG) VSGCamera : public Camera, public VSGDataObject
+mExpClass(visVSG) VSGCamera : public Camera
 {
 public:
-			mDefaultFactoryInstantiation1Param( Camera,
-				VSGCamera, const char*, sKeyVSGBackend(),
+			mDefaultFactoryInstantiation( Camera,
+				VSGCamera, sKeyVSGBackend(),
 				::toUiString("VSG") )
 
+    const char*		backendKey() const override
+			{ return sFactoryKeyword(); }
+
 protected:
-			explicit VSGCamera(const char* backendkey);
+			VSGCamera();
 			~VSGCamera();
 };
 

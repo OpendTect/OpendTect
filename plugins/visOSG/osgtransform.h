@@ -9,7 +9,7 @@ ________________________________________________________________________
 -*/
 
 #include "visosgmod.h"
-#include "osgdatagroup.h"
+#include "osgnodebundle.h"
 #include "vistransform.h"
 #include "visbackend.h"
 
@@ -25,12 +25,14 @@ namespace visBase
     void func( const Coord3&, Coord3& ) const override;
 
 mExpClass(visOSG) OSGTransformation : public Transformation
-				       , public OSGDataObjectGroup
 {
 public:
 			mDefaultFactoryInstantiation( Transformation,
 				OSGTransformation, sKeyOSGBackend(),
 				::toUiString("OSG") )
+
+    const char*		backendKey() const override
+			{ return sFactoryKeyword(); }
 
     void		reset() override;
     void		setA(double,double,double,double,

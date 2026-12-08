@@ -20,7 +20,7 @@ namespace visBase
 
 /*!\brief Camera. Create with the backend key. */
 
-mExpClass(visBase) Camera : public virtual DataObject
+mExpClass(visBase) Camera : public DataObject
 {
 public:
 
@@ -28,8 +28,7 @@ public:
     static void			initClass();
     static const char*		getStaticClassName();
     static const char*		sFactoryKeyword();
-				mDefineFactory1ParamInClass(Camera,const char*,
-							    factory)
+				mDefineFactoryInClass(Camera,factory)
 
     const char*			getClassName() const override;
 

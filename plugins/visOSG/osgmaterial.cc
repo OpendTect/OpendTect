@@ -10,7 +10,7 @@ ________________________________________________________________________
 #include "osgmaterial.h"
 
 #include "color.h"
-#include "osgdataobject.h"
+#include "osgnodebundle.h"
 #include "typeset.h"
 #include "visosg.h"
 
@@ -80,7 +80,7 @@ void visBase::OSGMaterial::updateMaterial()
 	material_->setDiffuse( osg::Material::FRONT_AND_BACK, diffuse );
     }
 
-    osgViewer::CompositeViewer* viewer = OSGDataObject::getCommonViewer();
+    osgViewer::CompositeViewer* viewer = OSGNodeBundle::getCommonViewer();
     if ( viewer && viewer->getNumViews() )
 	viewer->getView(0)->requestRedraw();
 }

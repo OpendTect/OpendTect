@@ -10,7 +10,7 @@ ________________________________________________________________________
 #include "visvsgdata.h"
 
 #include "visvsgdataman.h"
-#include "vsgdataobject.h"
+#include "vsgnodebundle.h"
 #include "vsggeoupdater.h"
 
 #include "errmsg.h"
@@ -271,7 +271,7 @@ void DataObject::setVisualizationThread( Threads::ThreadID thread )
 
 void DataObject::setCommonViewer( vsg::Viewer* viewer )
 {
-    ::visBase::VSGDataObject::setCommonViewer( viewer );
+    ::visBase::VSGNodeBundle::setCommonViewer( viewer );
     commonViewerChanged().trigger();
 }
 
@@ -285,13 +285,13 @@ Notifier<DataObject>& DataObject::commonViewerChanged()
 
 vsg::Viewer* DataObject::getCommonViewer()
 {
-    return ::visBase::VSGDataObject::getCommonViewer();
+    return ::visBase::VSGNodeBundle::getCommonViewer();
 }
 
 
 vsgGeo::Updater* DataObject::getUpdater()
 {
-    return ::visBase::VSGDataObject::getUpdater();
+    return ::visBase::VSGNodeBundle::getUpdater();
 }
 
 

@@ -319,7 +319,7 @@ int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
 
-    visBase::VSGDataObject::setVisualizationThread( Threads::currentThread() );
+    visBase::DataObject::setVisualizationThread( Threads::currentThread() );
 
     const bool res = testColors() && testRangeAndLabels() &&
 		     testSizeAndPlace() && testPositions() &&

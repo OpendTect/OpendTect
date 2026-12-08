@@ -7,9 +7,9 @@ ________________________________________________________________________
 
 -*/
 
-#include "osgdataobject.h"
 #include "osgcamera.h"
-#include "osgdatagroup.h"
+#include "osgscene.h"
+#include "osgnodebundle.h"
 #include "osgpolygonoffset.h"
 #include "visscene.h"
 
@@ -23,33 +23,34 @@ ________________________________________________________________________
 
 #include <osg/Group>
 #include <osg/Camera>
-#include <osg/View>
+#include <osg/Light>
 
 
 namespace visBase
 {
 
 OSGScene::OSGScene()
-    : DataObject(sKeyOSGBackend())
-    , DataObjectGroup(sKeyOSGBackend())
-    , Scene(sKeyOSGBackend())
-    , OSGDataObjectGroup(sKeyOSGBackend())
+    : Scene(sKeyOSGBackend())
 {
+    osg::ref_ptr<osg::Group> innergroup = new osg::Group;
+    OSGNodeBundle::setNode( *this, innergroup.get() );
+
     // On main, Scene's constructor did addNodeState( light_ )
     if ( Light* light = getDirectionalLight() )
 	light->attach( this );
 
     osgsceneroot_ = new osg::Group;
-    if ( osg::Node* curnode = node() )
+    if ( osg::Node* curnode = OSGNodeBundle::node(*this) )
 	osgsceneroot_->addChild( curnode );
 
-    auto* eventobj = dCast(OSGDataObject*,events_.ptr());
-    if ( eventobj && eventobj->node() )
-	osgsceneroot_->addChild( eventobj->node() );
+    osg::Node* eventnode = events_ ? OSGNodeBundle::node( *events_ ) : nullptr;
+    if ( eventnode )
+	osgsceneroot_->addChild( eventnode );
 
     refOsgPtr( osgsceneroot_ );
-    setGroup( osgsceneroot_ );
-    auto* osgoffset = dCast(OSGPolygonOffset*,polygonoffset_.ptr());
+    OSGNodeBundle::setNode( *this, osgsceneroot_ );
+    OSGNodeBundle::setChildGroup( *this, innergroup.get() );
+    auto* osgoffset = dCast(OSGPolygonOffset*,getPolygonOffset());
     if ( osgoffset )
 	osgoffset->attachStateSet(
 				osgsceneroot_->getOrCreateStateSet() );
@@ -64,41 +65,37 @@ OSGScene::~OSGScene()
 
 void OSGScene::setCameraLightIntensity( float value )
 {
-    if ( !getCamera() ) return;
-    osg::Light* headlight = OSGCamera::osgCamera(getCamera())->getView()->getLight();
-    headlight->setDiffuse( osg::Vec4( value, value, value, 1.0 ) );
+    osg::Light* light = OSGCamera::headlight( getCamera() );
+    if ( !light )
+	return;
+
+    light->setDiffuse( osg::Vec4(value,value,value,1.0f) );
     requestSingleRedraw();
 }
 
 
 float OSGScene::getCameraLightIntensity() const
 {
-    if ( !getCamera() ) return 1.0f;
-    const osg::Light* headlight =
-	OSGCamera::osgCamera(getCamera())->getView()->getLight();
-    const osg::Vec4 diffuse = headlight->getDiffuse();
-    return diffuse[0];
+    const osg::Light* light = OSGCamera::headlight( getCamera() );
+    return light ? light->getDiffuse()[0] : 1.0f;
 }
 
 
 void OSGScene::setCameraAmbientLight( float value )
 {
-    if ( !getCamera() )
+    osg::Light* light = OSGCamera::headlight( getCamera() );
+    if ( !light )
 	return;
 
-    osg::Light* headlight = OSGCamera::osgCamera(getCamera())->getView()->getLight();
-    headlight->setAmbient( osg::Vec4( value, value, value, 1.0 ) );
+    light->setAmbient( osg::Vec4(value,value,value,1.0f) );
     requestSingleRedraw();
 }
 
 
 float OSGScene::getCameraAmbientLight() const
 {
-    if ( !getCamera() ) return 1.0f;
-    const osg::Light* headlight =
-	OSGCamera::osgCamera(getCamera())->getView()->getLight();
-    const osg::Vec4 ambient = headlight->getAmbient();
-    return ambient[0];
+    const osg::Light* light = OSGCamera::headlight( getCamera() );
+    return light ? light->getAmbient()[0] : 1.0f;
 }
 
 } // namespace visBase

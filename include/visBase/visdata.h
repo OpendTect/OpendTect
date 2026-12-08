@@ -24,6 +24,8 @@ namespace visBase
 
 class DataManager;
 class EventInfo;
+class NodeBundle;
+class NodeState;
 class Scene;
 class SelectionManager;
 class Transformation;
@@ -60,25 +62,35 @@ public:
     VisID			id() const		{ return id_; }
     virtual const char*		backendKey() const			= 0;
 
-    virtual void		setID(const VisID&);
+    void			setID(const VisID&);
 
     BufferString		getName() const override;
     const StringBase&		name() const override;
     virtual void		setName(const char*) override;
     uiString			uiName() const;
-    virtual void		setUiName(const uiString&);
+    void			setUiName(const uiString&);
     mDeprecated("Use setUiName") void setName( const uiString& uistr )
 				{ setUiName(uistr); }
 
-    virtual void		enableTraversal(unsigned int mask,bool yn=true);
+    void			enableTraversal(unsigned int mask,bool yn=true);
     bool			isTraversalEnabled(unsigned int mask) const;
+    unsigned int		traversalMask() const	{ return enabledmask_; }
+
+    NodeBundle*			nodeBundle()		{ return nodebundle_; }
+    const NodeBundle*		nodeBundle() const	{ return nodebundle_; }
+				/*!< Null for objects without a node */
+
+    template <class T> T*	addNodeState( T* ns )
+				{ doAddNodeState( ns ); return ns; }
+    NodeState*			removeNodeState(NodeState*);
+    NodeState*			getNodeState(int idx);
 
     inline SoNode*		getInventorNode()	{ return nullptr; }
     inline const SoNode*	getInventorNode() const	{ return nullptr; }
 
     virtual bool		turnOn(bool yn);
     virtual bool		isOn() const		{ return ison_; }
-    virtual void		requestSingleRedraw()			{}
+    void			requestSingleRedraw();
 
     bool			isPickable(bool actively=true) const;
     void			setPickable(bool actively,bool passively=true);
@@ -131,16 +143,15 @@ public:
     static void			setDefaultPixelDensity(float);
 				/* Will only affect objects to be created */
 
-    virtual void		setPixelDensity( float dpi )	{}
+    virtual void		setPixelDensity(float dpi);
     virtual float		getPixelDensity() const;
 
     virtual const char*		errMsg() const	{ return nullptr; }
 
-    virtual bool		serialize( const char* filename,
-					   bool binary=false )
-				{ return false; }
-    virtual const char*		serializeExtension() const
-				{ return "osg"; }
+    virtual bool		serialize(const char* filename,
+					  bool binary=false);
+    const char*			serializeExtension() const;
+				//!< From the backend; null without a node
 
     static void			setVisualizationThread(const void*);
 				//!<Call only once from initialization
@@ -181,11 +192,14 @@ private:
 					(self->*M)( sender );
 				}
 
-    virtual void		updateOffSwitch()			{}
+    friend class		NodeBundle;
+    void			setNodeBundle(NodeBundle*);
+    void			doAddNodeState(NodeState*);
 
     VisID			id_;
     bool			ison_			= true;
     uiString			uiname_;
+    NodeBundle*			nodebundle_		= nullptr;
     static const void*		visualizationthread_;
 };
 
@@ -195,7 +209,8 @@ template <class T> struct VisCBClass<T&>	{ using Type = T; };
 } // namespace visBase
 
 /* Same arguments as mAttachCB / mDetachCB / mCB. Use these when the method
-   belongs to a class that inherits DataObject virtually. */
+   belongs to a class that reaches DataObject through a virtual base, such as
+   visSurvey::Scene (virtual visBase::Scene). Elsewhere use the normal macros. */
 #define mVisCB( method ) \
     CallBack( static_cast<CallBacker*>(this), \
 	::visBase::DataObject::visCBFn< \

@@ -1,0 +1,33 @@
+/*+
+________________________________________________________________________
+
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
+ License:	https://dgbes.com/licensing
+________________________________________________________________________
+
+-*/
+
+#include "vsgscene.h"
+
+#include "vsgnodebundle.h"
+
+#include <vsg/nodes/Group.h>
+
+
+namespace visBase
+{
+
+VSGScene::VSGScene()
+    : Scene(sKeyVSGBackend())
+{
+    vsg::ref_ptr<vsg::Group> grp = vsg::Group::create();
+    root_ = grp.get();
+    VSGNodeBundle::setNode( *this, grp );
+}
+
+
+VSGScene::~VSGScene()
+{
+}
+
+} // namespace visBase

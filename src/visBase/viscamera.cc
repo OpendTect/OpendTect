@@ -13,7 +13,7 @@ ________________________________________________________________________
 #include "visdataman.h"
 
 
-mImplFactory1Param( visBase::Camera, const char*, visBase::Camera::factory )
+mImplFactory( visBase::Camera, visBase::Camera::factory )
 
 RefMan<visBase::Camera> visBase::Camera::create( const char* backendkey )
 {
@@ -27,7 +27,7 @@ visBase::DataObject* visBase::Camera::createInternal( const char* backendkey )
     if ( StringView(backendkey).isEmpty() )
 	return nullptr;
 
-    RefMan<Camera> ret = factory().create( backendkey, backendkey );
+    RefMan<Camera> ret = factory().create( backendkey );
     if ( !ret )
 	return nullptr;
 
