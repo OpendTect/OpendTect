@@ -95,6 +95,7 @@ void uiBasemapObject::rightClickCB( CallBacker* cb )
 
 void uiBasemapObject::changedCB( CallBacker* )
 {
+    mEnsureExecutedInMainThread( uiBasemapObject::changedCB );
     changed_ = true;
     update();
 }
@@ -102,6 +103,7 @@ void uiBasemapObject::changedCB( CallBacker* )
 
 void uiBasemapObject::changedStyleCB( CallBacker* )
 {
+    mEnsureExecutedInMainThread( uiBasemapObject::changedStyleCB );
     changed_ = true;
     updateStyle();
 }
@@ -109,6 +111,7 @@ void uiBasemapObject::changedStyleCB( CallBacker* )
 
 void uiBasemapObject::changedZValueCB( CallBacker* )
 {
+    mEnsureExecutedInMainThread( uiBasemapObject::changedZValueCB );
     changed_ = true;
     graphitem_.setZValue( bmobject_->getDepth() );
     labelitem_.setZValue( bmobject_->getDepth()-1 );

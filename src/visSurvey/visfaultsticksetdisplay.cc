@@ -898,7 +898,14 @@ void FaultStickSetDisplay::emChangeCB( CallBacker* cber )
     }
 
     if ( fault_ && !fault_->hasBurstAlert() )
-	updateAll();
+	updateAllCB( nullptr );
+}
+
+
+void FaultStickSetDisplay::updateAllCB( CallBacker* )
+{
+    mEnsureExecutedInMainThread( FaultStickSetDisplay::updateAllCB );
+    updateAll();
 }
 
 
