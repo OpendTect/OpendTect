@@ -8,66 +8,58 @@ ________________________________________________________________________
 -*/
 
 
-#include "visdrawstyle.h"
-#include "iopar.h"
+#include "osgdrawstyle.h"
+
 #include "osgdataobject.h"
-#include "osgnodestate.h"
-#include "visbackend.h"
-#include <osg/StateSet>
+#include "visdata.h"
+
 #include <osg/LineStipple>
-#include <osg/Point>
 #include <osg/LineWidth>
+#include <osg/Point>
 
 namespace visBase
 {
-class OSGDrawStyle : public DrawStyle
-		   , public OSGNodeState
-{
-public:
-			OSGDrawStyle()
-			    : DrawStyle()
-			    , OSGNodeState()
-			{}
-};
 
-
-RefMan<DrawStyle> DrawStyle::create( const char* )
+OSGDrawStyle::OSGDrawStyle( const char* backendkey )
+    : DrawStyle(backendkey)
+    , OSGNodeState()
+    , pixeldensity_(DataObject::getDefaultPixelDensity())
 {
-    return new OSGDrawStyle;
 }
 
 
-void DrawStyle::attach( DataObject* obj )
+OSGDrawStyle::~OSGDrawStyle()
 {
-    mDynamicCastGet(OSGDataObject*,dataobj,obj)
-    mDynamicCastGet(OSGNodeState*,ns,this)
-    if ( dataobj && ns )
-	dataobj->addNodeState( ns );
 }
 
 
-void DrawStyle::detach( DataObject* obj )
+void OSGDrawStyle::attach( DataObject* obj )
 {
-    mDynamicCastGet(OSGDataObject*,dataobj,obj)
-    mDynamicCastGet(OSGNodeState*,ns,this)
-    if ( dataobj && ns )
-	dataobj->removeNodeState( ns );
+    auto* osgobj = dCast(OSGDataObject*,obj);
+    if ( osgobj )
+	osgobj->addNodeState( this );
 }
 
 
-void DrawStyle::setPointSize( float nsz )
+void OSGDrawStyle::detach( DataObject* obj )
+{
+    auto* osgobj = dCast(OSGDataObject*,obj);
+    if ( osgobj )
+	osgobj->removeNodeState( this );
+}
+
+
+void OSGDrawStyle::updatePointSize()
 {
     if ( !pointsizeattrib_ )
 	pointsizeattrib_ = addAttribute( new osg::Point );
 
-    pointsize_ = nsz;
-
     pointsizeattrib_->setSize(
-		nsz * pixeldensity_ / DataObject::getDefaultPixelDensity());
+	pointsize_ * pixeldensity_ / DataObject::getDefaultPixelDensity() );
 }
 
 
-void DrawStyle::updateLineStyle()
+void OSGDrawStyle::updateLineStyle()
 {
     if ( linestyle_.width_ == 0 )
     {
@@ -75,28 +67,26 @@ void DrawStyle::updateLineStyle()
 	    removeAttribute( linestippleattrib_ );
 	if ( linewidthattrib_ )
 	    removeAttribute( linewidthattrib_ );
-	linestippleattrib_ = 0;
-	linewidthattrib_ = 0;
+
+	linestippleattrib_ = nullptr;
+	linewidthattrib_ = nullptr;
 	return;
     }
 
     if ( !linestippleattrib_ )
 	linestippleattrib_ = addAttribute( new osg::LineStipple );
-
     if ( !linewidthattrib_ )
 	linewidthattrib_ = addAttribute( new osg::LineWidth );
 
     const float widthfactor =
 	pixeldensity_ / DataObject::getDefaultPixelDensity();
-
     linewidthattrib_->setWidth( linestyle_.width_ * widthfactor );
 
     unsigned short pattern;
-
-    if ( linestyle_.type_==OD::LineStyle::None )      pattern = 0;
-    else if ( linestyle_.type_==OD::LineStyle::Solid )pattern = 0xFFFF;
-    else if ( linestyle_.type_==OD::LineStyle::Dash ) pattern = 0xF0F0;
-    else if ( linestyle_.type_==OD::LineStyle::Dot )  pattern = 0xAAAA;
+    if ( linestyle_.type_==OD::LineStyle::None )	 pattern = 0;
+    else if ( linestyle_.type_==OD::LineStyle::Solid )	 pattern = 0xFFFF;
+    else if ( linestyle_.type_==OD::LineStyle::Dash )	 pattern = 0xF0F0;
+    else if ( linestyle_.type_==OD::LineStyle::Dot )	 pattern = 0xAAAA;
     else if ( linestyle_.type_==OD::LineStyle::DashDot ) pattern = 0xF6F6;
     else pattern = 0xEAEA;
 
@@ -104,16 +94,15 @@ void DrawStyle::updateLineStyle()
 }
 
 
-void DrawStyle::setPixelDensity( float dpi )
+void OSGDrawStyle::setPixelDensity( float dpi )
 {
     if ( dpi == pixeldensity_ )
 	return;
 
     pixeldensity_ = dpi;
     updateLineStyle();
-
     if ( pointsizeattrib_ )
-	setPointSize( getPointSize() );
+	updatePointSize();
 }
 
 } // namespace visBase

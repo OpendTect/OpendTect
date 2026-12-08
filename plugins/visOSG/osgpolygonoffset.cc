@@ -8,104 +8,74 @@ ________________________________________________________________________
 -*/
 
 
-#include "vispolygonoffset.h"
+#include "osgpolygonoffset.h"
 #include "osgdataobject.h"
-#include "osgnodestate.h"
-#include "visbackend.h"
 #include "visosg.h"
 #include <osg/PolygonOffset>
 #include <osg/StateSet>
 
 namespace visBase
 {
-class OSGPolygonOffset : public PolygonOffset
-			, public OSGNodeState
+
+OSGPolygonOffset::OSGPolygonOffset( const char* backendkey )
+    : PolygonOffset(backendkey)
+    , OSGNodeState()
 {
-public:
-			OSGPolygonOffset()
-			    : PolygonOffset()
-			    , OSGNodeState()
-			{
-			    offset_ = addAttribute( new osg::PolygonOffset );
-			    refOsgPtr( offset_ );
-			}
-
-protected:
-    void		applyAttribute( osg::StateSet* ns,
-					osg::StateAttribute* attr ) override
-			{
-			    const osg::StateAttribute::GLMode mvalue =
-				(osg::StateAttribute::GLMode)getMode();
-			    ns->setAttributeAndModes( attr, mvalue );
-			}
-};
-
-
-RefMan<PolygonOffset> PolygonOffset::create( const char* )
-{
-    return new OSGPolygonOffset;
+    offset_ = addAttribute( new osg::PolygonOffset );
+    refOsgPtr( offset_ );
 }
 
 
-PolygonOffset::~PolygonOffset()
+OSGPolygonOffset::~OSGPolygonOffset()
 {
     unRefOsgPtr( offset_ );
 }
 
 
-void PolygonOffset::attach( DataObject* obj )
+void OSGPolygonOffset::applyAttribute( osg::StateSet* ns,
+				       osg::StateAttribute* attr )
 {
-    mDynamicCastGet(OSGDataObject*,dataobj,obj)
-    mDynamicCastGet(OSGNodeState*,ns,this)
-    if ( dataobj && ns )
-	dataobj->addNodeState( ns );
+    const osg::StateAttribute::GLMode mvalue =
+				(osg::StateAttribute::GLMode)getMode();
+    ns->setAttributeAndModes( attr, mvalue );
 }
 
 
-void PolygonOffset::detach( DataObject* obj )
+void OSGPolygonOffset::attach( DataObject* obj )
 {
-    mDynamicCastGet(OSGDataObject*,dataobj,obj)
-    mDynamicCastGet(OSGNodeState*,ns,this)
-    if ( dataobj && ns )
-	dataobj->removeNodeState( ns );
+    mDynamicCastGet(OSGDataObject*,osgobj,obj)
+    if ( osgobj )
+	osgobj->addNodeState( this );
 }
 
 
-void PolygonOffset::attachStateSet( osg::StateSet* ns )
+void OSGPolygonOffset::detach( DataObject* obj )
 {
-    mDynamicCastGet(OSGNodeState*,state,this)
-    if ( state )
-	state->attachStateSet( ns );
+    mDynamicCastGet(OSGDataObject*,osgobj,obj)
+    if ( osgobj )
+	osgobj->removeNodeState( this );
 }
 
 
-void PolygonOffset::detachStateSet( osg::StateSet* ns )
-{
-    mDynamicCastGet(OSGNodeState*,state,this)
-    if ( state )
-	state->detachStateSet( ns );
-}
-
-
-void PolygonOffset::setFactor( float f )
+void OSGPolygonOffset::setFactor( float f )
 {
     offset_->setFactor( f );
 }
 
 
-float PolygonOffset::getFactor() const
+float OSGPolygonOffset::getFactor() const
 {
     return offset_->getFactor();
 }
 
 
-void PolygonOffset::setUnits( float f )
+void OSGPolygonOffset::setUnits( float f )
 {
     offset_->setUnits( f );
 }
 
 
-float PolygonOffset::getUnits() const
+float OSGPolygonOffset::getUnits() const
 {
     return offset_->getUnits();
 }

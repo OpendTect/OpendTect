@@ -9,13 +9,27 @@ ________________________________________________________________________
 
 
 #include "visdrawstyle.h"
-#include "iopar.h"
+
+#include "stringview.h"
 #include "visbackend.h"
+
+mImplFactory1Param( visBase::DrawStyle, const char*,
+		    visBase::DrawStyle::factory )
 
 namespace visBase
 {
-DrawStyle::DrawStyle()
-    : pixeldensity_(DataObject::getDefaultPixelDensity())
+
+RefMan<DrawStyle> DrawStyle::create( const char* backendkey )
+{
+    if ( StringView(backendkey).isEmpty() )
+	return nullptr;
+
+    return factory().create( backendkey, backendkey );
+}
+
+
+DrawStyle::DrawStyle( const char* backendkey )
+    : backendkey_(backendkey)
 {
 }
 
@@ -27,20 +41,27 @@ DrawStyle::~DrawStyle()
 
 const char* DrawStyle::backendKey() const
 {
-    return sKeyOSGBackend();
+    return backendkey_.buf();
 }
 
 
-void DrawStyle::setDrawStyle( Style s )
+void DrawStyle::setDrawStyle( Style )
 {
-    pErrMsg( "Set drawstyle");
+    pErrMsg( "Set drawstyle" );
 }
 
 
 DrawStyle::Style DrawStyle::getDrawStyle() const
 {
-    pErrMsg("Implement");
+    pErrMsg( "Implement" );
     return Filled;
+}
+
+
+void DrawStyle::setPointSize( float nsz )
+{
+    pointsize_ = nsz;
+    updatePointSize();
 }
 
 
@@ -68,7 +89,5 @@ void DrawStyle::setLineWidth( int width )
     linestyle_.width_ = width;
     updateLineStyle();
 }
-
-
 
 } // namespace visBase

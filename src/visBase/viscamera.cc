@@ -105,14 +105,3 @@ void visBase::Camera::setBackgroundColor( const OD::Color& )
 {
 }
 
-
-void visBase::Camera::notifyDraw( bool pre, const osg::RenderInfo& ri )
-{
-    renderinfo_ = &ri;
-    if ( pre )
-	preDraw.trigger();
-    else
-	postDraw.trigger();
-
-    renderinfo_ = nullptr;
-}

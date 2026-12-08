@@ -5,62 +5,65 @@
 #________________________________________________________________________
 #
 
-set( OD_MODULE_DEPS visBase visSurvey )
+set( OD_MODULE_DEPS visBase ) # visSurvey: back with group Other
 set( OD_IS_PLUGIN yes )
 set( OD_FOLDER "Visualization (3D)" )
 set( OD_USEOSG TRUE )
 list( APPEND OD_MODULE_INCLUDEPATH ${CMAKE_SOURCE_DIR}/include/visOSG )
+# Commented out: not converted to the backend design yet. Uncomment a
+# group (tag at the end) once converted, also in visOSG/visosgpi.cc and
+# src/visBase/tests/visbackendfactory.cc.
 set( OD_MODULE_SOURCES
 	visosgpi.cc
 	osgcamera.cc
 	osgcoord.cc
 	osgmaterial.cc
 	osg.cc
-	osgannot.cc
-	osgaxes.cc
-	osgboxdragger.cc
+#	osgannot.cc	# Leaves
+#	osgaxes.cc	# SimpleNodes
+#	osgboxdragger.cc	# Draggers
 	osgdatagroup.cc
 	osgdataobject.cc
 	osgdataman.cc
-	osgdepthtabplanedragger.cc
-	osgdragger.cc
+#	osgdepthtabplanedragger.cc	# Draggers
+#	osgdragger.cc	# Draggers
 	osgdrawstyle.cc
 	osgevent.cc
-	osggeomindexedshape.cc
-	osghorizonsection.cc
-	osghorizonsectiontile.cc
-	osghorizonsectiontileglue.cc
-	osghorizontexturehandler.cc
-	osghorthreadworks.cc
-	osghortileresolutiondata.cc
-	osghortilescreatorandupdator.cc
-	osgimagerect.cc
+#	osggeomindexedshape.cc	# Leaves
+#	osghorizonsection.cc	# Leaves
+#	osghorizonsectiontile.cc	# Leaves
+#	osghorizonsectiontileglue.cc	# Leaves
+#	osghorizontexturehandler.cc	# Leaves
+#	osghorthreadworks.cc	# Leaves
+#	osghortileresolutiondata.cc	# Leaves
+#	osghortilescreatorandupdator.cc	# Leaves
+#	osgimagerect.cc	# SimpleNodes
 	osglight.cc
-	osgmarkerset.cc
+#	osgmarkerset.cc	# SimpleNodes
 	osgnodestate.cc
-	osgnormals.cc
-	osgobject.cc
+#	osgnormals.cc	# Arrays
+#	osgobject.cc	# Visuals
 	osgpolygonoffset.cc
-	osgpolygonselection.cc
-	osgpolyline.cc
-	osgrandomtrackdragger.cc
-	osgrgbatexturechannel2rgba.cc
+#	osgpolygonselection.cc	# Leaves
+#	osgpolyline.cc	# Shapes
+#	osgrandomtrackdragger.cc	# Draggers
+#	osgrgbatexturechannel2rgba.cc	# Textures
 	osgscene.cc
-	osgsurvscene.cc
-	osgscenecoltab.cc
-	osgshape.cc
-	osgtext.cc
-	osgtexturechannel2rgba.cc
-	osgtexturechannels.cc
-	osgtexturecoords.cc
-	osgtexturepanelstrip.cc
-	osgtexturerect.cc
-	osgthumbwheel.cc
-	osgtopbotimage.cc
+#	osgsurvscene.cc	# Other
+#	osgscenecoltab.cc	# Textures
+#	osgshape.cc	# Shapes
+#	osgtext.cc	# SimpleNodes
+#	osgtexturechannel2rgba.cc	# Textures
+#	osgtexturechannels.cc	# Textures
+#	osgtexturecoords.cc	# Arrays
+#	osgtexturepanelstrip.cc	# Textures
+#	osgtexturerect.cc	# SimpleNodes
+#	osgthumbwheel.cc	# SimpleNodes
+#	osgtopbotimage.cc	# Textures
 	osgtransform.cc
-	osgvolorthoslice.cc
-	osgvolrenscalarfield.cc
-	osgwell.cc
+#	osgvolorthoslice.cc	# Other
+#	osgvolrenscalarfield.cc	# Leaves
+#	osgwell.cc	# Leaves
 )
 
 OD_INIT_MODULE()

@@ -14,16 +14,22 @@ ________________________________________________________________________
 #include "envvars.h"
 #include "indexedshape.h"
 #include "legal.h"
+#include "osgcamera.h"
 #include "osgcoord.h"
+#include "osgdrawstyle.h"
 #include "osgdatagroup.h"
-#include "osgsurvscene.h"
+#include "osgevent.h"
+#include "osglight.h"
+#include "osgmaterial.h"
+#include "osgpolygonoffset.h"
+//#include "osgsurvscene.h"		// Other
 #include "osgtransform.h"
 #include "settings.h"
 #include "uistring.h"
 #include "osgdataobject.h"
-#include "visrgbatexturechannel2rgba.h"
-#include "visshape.h"
-#include "vistexturechannel2rgba.h"
+//#include "visrgbatexturechannel2rgba.h"	// Textures
+//#include "visshape.h"			// Shapes
+//#include "vistexturechannel2rgba.h"	// Textures
 
 #include <osgGeo/LayeredTexture>
 #include <osg/DisplaySettings>
@@ -109,16 +115,22 @@ mDefODInitPlugin(visOSG)
 {
     visBase::registerBackend( visBase::sKeyOSGBackend() );
 
+    visBase::OSGCamera::initClass();
     visBase::OSGCoordinates::initClass();
+    visBase::OSGDrawStyle::initClass();
+    visBase::OSGEventCatcher::initClass();
+    visBase::OSGLight::initClass();
+    visBase::OSGMaterial::initClass();
+    visBase::OSGPolygonOffset::initClass();
     visBase::OSGScene::initClass();
-    visSurvey::OSGScene::initClass();
+//    visSurvey::OSGScene::initClass();		// Other
     visBase::OSGTransformation::initClass();
     initOSGRuntime();
 
-    Geometry::PrimitiveSetCreator::setCreator(
-					new visBase::PrimitiveSetCreator );
-    visBase::ColTabTextureChannel2RGBA::initClass();
-    visBase::RGBATextureChannel2RGBA::initClass();
+//    Geometry::PrimitiveSetCreator::setCreator(	// Shapes
+//					new visBase::PrimitiveSetCreator );
+//    visBase::ColTabTextureChannel2RGBA::initClass();	// Textures
+//    visBase::RGBATextureChannel2RGBA::initClass();	// Textures
 
     legalInformation().addCreator( osgLegalText, "OpenSceneGraph" );
     legalInformation().addCreator( openGLLegalText, "OpenGL" );

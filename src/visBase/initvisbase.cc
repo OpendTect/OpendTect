@@ -11,6 +11,7 @@ ________________________________________________________________________
 
 #include "visbackend.h"
 #include "viscamera.h"
+#include "visevent.h"
 #include "visscene.h"
 #include "vistransform.h"
 
@@ -20,6 +21,7 @@ mDefModInitFn(visBase)
     mIfNotFirstTime( return );
 
     visBase::Camera::initClass();
+    visBase::EventCatcher::initClass();
     visBase::Scene::initClass();
     visBase::Transformation::initClass();
 

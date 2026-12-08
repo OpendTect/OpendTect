@@ -27,11 +27,17 @@ public:
 				OSGCamera, const char*, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
+    osg::Camera*	osgCamera() const;
+    static osg::Camera* osgCamera(const Camera*);
+			//!<Null when not an OSGCamera
+
+    const osg::RenderInfo* getRenderInfo() const { return renderinfo_; }
+			//!<Only available during pre/post draw cb
+
 protected:
 			explicit OSGCamera(const char* backendkey);
 			~OSGCamera();
 
-    osg::Camera*	osgCamera() const override;
     OD::Color		getBackgroundColor() const override;
     Coord3		getTranslation() const override;
     Coord3		getScale() const override;
@@ -54,12 +60,14 @@ private:
     };
 
     void		onDraw(bool pre,const osg::RenderInfo&) const;
+    void		notifyDraw(bool pre,const osg::RenderInfo&);
     void		decompose(osg::Vec3d& trans,osg::Quat& rot,
 				  osg::Vec3d& scale) const;
 
     osg::ref_ptr<osg::Camera>	oscam_;
     osg::ref_ptr<DrawCB>	predraw_;
     osg::ref_ptr<DrawCB>	postdraw_;
+    const osg::RenderInfo* renderinfo_ = nullptr;
 };
 
 } // namespace visBase
