@@ -142,6 +142,7 @@ protected:
     void			draggingStartedCB(CallBacker*);
     void			stickSelectCB(CallBacker*);
     void			emChangeCB(CallBacker*);
+    void			updateAllCB(CallBacker*);
     void			polygonFinishedCB(CallBacker*);
     bool			isSelectableMarkerInPolySel(
 					const Coord3& markerworldpos) const;
