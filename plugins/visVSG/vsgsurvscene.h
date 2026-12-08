@@ -30,7 +30,6 @@ public:
     void		createTopBotImage(bool istop) override;
     bool		serialize(const char* filename,
 				  bool binary=false) override;
-    const char*		serializeExtension() const override { return "vsgt"; }
 
 protected:
 			VSGScene();

@@ -150,8 +150,8 @@ public:
 
     virtual bool		serialize(const char* filename,
 					  bool binary=false);
-    virtual const char*		serializeExtension() const
-				{ return "osg"; }
+    virtual const char*		serializeExtension() const;
+				//!< From the backend; null without a node
 
     static void			setVisualizationThread(const void*);
 				//!<Call only once from initialization

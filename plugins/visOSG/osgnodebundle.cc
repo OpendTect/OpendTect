@@ -271,8 +271,14 @@ bool visBase::OSGNodeBundle::serialize( const char* filename, bool binary )
 	return true;
 
     FilePath fp( filename );
-    fp.setExtension( owner_.serializeExtension(), true );
+    fp.setExtension( serializeExtension(), true );
     return osgDB::writeNodeFile( *curnode, std::string(fp.fullPath()) );
+}
+
+
+const char* visBase::OSGNodeBundle::serializeExtension() const
+{
+    return "osg";
 }
 
 

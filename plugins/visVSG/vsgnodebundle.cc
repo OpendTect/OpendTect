@@ -291,7 +291,13 @@ bool visBase::VSGNodeBundle::serialize( const char* filename, bool )
 	return true;
 
     FilePath fp( filename );
-    fp.setExtension( ".vsg", true );
+    fp.setExtension( serializeExtension(), true );
     return vsg::write( vsg::ref_ptr<vsg::Node>(curnode),
 		       vsg::Path(fp.fullPath().buf()) );
+}
+
+
+const char* visBase::VSGNodeBundle::serializeExtension() const
+{
+    return "vsgt";
 }

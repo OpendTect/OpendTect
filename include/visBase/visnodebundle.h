@@ -32,6 +32,7 @@ public:
     virtual void	setPixelDensity(float)				= 0;
     virtual void	requestSingleRedraw()				= 0;
     virtual bool	serialize(const char* filename,bool binary)	= 0;
+    virtual const char* serializeExtension() const			= 0;
 
     virtual void	addNodeState(NodeState*)			= 0;
     virtual void	removeNodeState(NodeState*)			= 0;

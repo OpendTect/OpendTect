@@ -155,6 +155,12 @@ bool visBase::DataObject::serialize( const char* filename, bool binary )
 }
 
 
+const char* visBase::DataObject::serializeExtension() const
+{
+    return nodebundle_ ? nodebundle_->serializeExtension() : nullptr;
+}
+
+
 float visBase::DataObject::getDefaultPixelDensity()
 {
     return mDefaultPixelDensity;

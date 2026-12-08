@@ -64,6 +64,7 @@ public:
     void		setPixelDensity(float) override;
     void		requestSingleRedraw() override;
     bool		serialize(const char* filename,bool binary) override;
+    const char*	serializeExtension() const override;
 
     void		addNodeState(NodeState*) override;
     void		removeNodeState(NodeState*) override;
