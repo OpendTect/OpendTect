@@ -846,9 +846,7 @@ void uiODViewer2DMgr::create2DViewer( const uiODViewer2D& curvwr2d,
 void uiODViewer2DMgr::attachNotifiersAndSetAuxData( uiODViewer2D* vwr2d )
 {
     mAttachCB( vwr2d->viewWinClosed, uiODViewer2DMgr::viewWinClosedCB );
-    if ( vwr2d->slicePos() )
-	mAttachCB( vwr2d->slicePos()->positionChg,
-		   uiODViewer2DMgr::vw2DPosChangedCB );
+    mAttachCB( vwr2d->posChanged, uiODViewer2DMgr::vw2DPosChangedCB );
     for ( int idx=0; idx<vwr2d->viewwin()->nrViewers(); idx++ )
     {
 	uiFlatViewer& vwr = vwr2d->viewwin()->viewer( idx );
@@ -946,7 +944,7 @@ uiODViewer2D* uiODViewer2DMgr::find2DViewer( const MouseEventHandler& meh )
 {
     for ( int idx=0; idx<viewers2d_.size(); idx++ )
     {
-	if ( viewers2d_[idx]->viewwin() &&
+	if ( viewers2d_[idx]->viewwin() && viewers2d_[idx]->viewControl() &&
 		viewers2d_[idx]->viewControl()->getViewerIdx(&meh,true) != -1 )
 	    return viewers2d_[idx];
     }
