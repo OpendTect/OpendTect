@@ -12,7 +12,7 @@ ________________________________________________________________________
 #include "odplugin.h"
 #include "legal.h"
 #include "vsgcamera.h"
-#include "vsgdatagroup.h"
+#include "vsgscene.h"
 #include "vsgsurvscene.h"
 #include "vsgmaterial.h"
 #include "vsgtransformation.h"

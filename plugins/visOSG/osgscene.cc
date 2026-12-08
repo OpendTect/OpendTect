@@ -8,7 +8,7 @@ ________________________________________________________________________
 -*/
 
 #include "osgcamera.h"
-#include "osgdatagroup.h"
+#include "osgscene.h"
 #include "osgnodebundle.h"
 #include "osgpolygonoffset.h"
 #include "visscene.h"

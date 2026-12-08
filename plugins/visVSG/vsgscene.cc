@@ -7,7 +7,7 @@ ________________________________________________________________________
 
 -*/
 
-#include "vsgdatagroup.h"
+#include "vsgscene.h"
 
 #include "vsgnodebundle.h"
 

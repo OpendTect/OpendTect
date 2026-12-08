@@ -17,7 +17,7 @@ ________________________________________________________________________
 #include "osgcamera.h"
 #include "osgcoord.h"
 #include "osgdrawstyle.h"
-#include "osgdatagroup.h"
+#include "osgscene.h"
 #include "osgevent.h"
 #include "osglight.h"
 #include "osgmaterial.h"

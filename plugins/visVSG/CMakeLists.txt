@@ -19,7 +19,7 @@ set( OD_USEVSG TRUE )
 set( OD_MODULE_SOURCES
 	visvsgpi.cc
 	vsgnodebundle.cc
-	vsgdatagroup.cc
+	vsgscene.cc
 	vsgsurvscene.cc
 	vsgcamera.cc
 	vsgnodestate.cc

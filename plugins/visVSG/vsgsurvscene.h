@@ -9,7 +9,7 @@ ________________________________________________________________________
 -*/
 
 #include "visvsgmod.h"
-#include "vsgdatagroup.h"
+#include "vsgscene.h"
 #include "vissurvscene.h"
 
 
