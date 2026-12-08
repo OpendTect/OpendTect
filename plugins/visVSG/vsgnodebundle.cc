@@ -11,6 +11,7 @@ ________________________________________________________________________
 
 #include "filepath.h"
 #include "keystrs.h"
+#include "visbackend.h"
 #include "visdata.h"
 #include "vsggeoupdater.h"
 
@@ -103,6 +104,26 @@ const vsg::Node* visBase::VSGNodeBundle::getNode( bool skipswitch ) const
 vsg::Group* visBase::VSGNodeBundle::getGroup()
 {
     return node_ ? node_->cast<vsg::Group>() : nullptr;
+}
+
+
+const vsg::Group* visBase::VSGNodeBundle::getGroup() const
+{
+    return node_ ? node_->cast<vsg::Group>() : nullptr;
+}
+
+
+void visBase::VSGNodeBundle::initClass()
+{
+    groupFactory().addCreator( createGroupBundle, sKeyVSGBackend() );
+}
+
+
+visBase::NodeBundle* visBase::VSGNodeBundle::createGroupBundle(
+							DataObject& obj )
+{
+    setNode( obj, vsg::Group::create() );
+    return obj.nodeBundle();
 }
 
 
@@ -218,6 +239,39 @@ void visBase::VSGNodeBundle::removeChild( DataObject& child )
     auto& kids = group->children;
     const vsg::ref_ptr<vsg::Node> childref( childnode );
     kids.erase( std::remove(kids.begin(),kids.end(),childref), kids.end() );
+}
+
+
+int visBase::VSGNodeBundle::childIndex( const DataObject& child ) const
+{
+    const vsg::Group* group = getGroup();
+    const vsg::Node* childnode = node( child );
+    if ( !group || !childnode )
+	return -1;
+
+    const auto& kids = group->children;
+    for ( size_t idx=0; idx<kids.size(); idx++ )
+    {
+	if ( kids[idx].get() == childnode )
+	    return int(idx);
+    }
+
+    return -1;
+}
+
+
+void visBase::VSGNodeBundle::takeOverGroup( DataObject& other )
+{
+    vsg::ref_ptr<vsg::Group> newgroup(
+			dCast(vsg::Group*,node(other,true)) );
+    vsg::Group* oldgroup = getGroup();
+    if ( !newgroup || !oldgroup || newgroup.get()==oldgroup )
+	return;
+
+    for ( const auto& kid : oldgroup->children )
+	newgroup->addChild( kid );
+
+    setBundleNode( newgroup );
 }
 
 

@@ -11,6 +11,7 @@ ________________________________________________________________________
 
 #include "filepath.h"
 #include "keystrs.h"
+#include "visbackend.h"
 #include "visdata.h"
 
 #include <osg/Group>
@@ -136,6 +137,29 @@ osg::Group* visBase::OSGNodeBundle::getGroup()
 }
 
 
+const osg::Group* visBase::OSGNodeBundle::getGroup() const
+{
+    if ( childgroup_ )
+	return childgroup_.get();
+
+    return node_ ? node_->asGroup() : nullptr;
+}
+
+
+void visBase::OSGNodeBundle::initClass()
+{
+    groupFactory().addCreator( createGroupBundle, sKeyOSGBackend() );
+}
+
+
+visBase::NodeBundle* visBase::OSGNodeBundle::createGroupBundle(
+							DataObject& obj )
+{
+    setNode( obj, new osg::Group );
+    return obj.nodeBundle();
+}
+
+
 void visBase::OSGNodeBundle::updateNodeData()
 {
     if ( !node_ )
@@ -241,6 +265,40 @@ void visBase::OSGNodeBundle::removeChild( DataObject& child )
     osg::Node* childnode = node( child );
     if ( group && childnode )
 	group->removeChild( childnode );
+}
+
+
+int visBase::OSGNodeBundle::childIndex( const DataObject& child ) const
+{
+    const osg::Group* group = getGroup();
+    const osg::Node* childnode = node( child );
+    if ( !group || !childnode )
+	return -1;
+
+    const unsigned int idx = group->getChildIndex( childnode );
+    return idx<group->getNumChildren() ? int(idx) : -1;
+}
+
+
+void visBase::OSGNodeBundle::takeOverGroup( DataObject& other )
+{
+    osg::ref_ptr<osg::Group> newgroup =
+			dCast(osg::Group*,node(other,true));
+    osg::Group* oldgroup = getGroup();
+    if ( !newgroup || !oldgroup || newgroup.get()==oldgroup )
+	return;
+
+    for ( unsigned int idx=0; idx<oldgroup->getNumChildren(); idx++ )
+	newgroup->addChild( oldgroup->getChild(idx) );
+
+    // The node states sit on the group of the children (see getStateSet)
+    if ( oldgroup->getStateSet() )
+	newgroup->setStateSet( oldgroup->getStateSet() );
+
+    if ( childgroup_ )
+	childgroup_ = newgroup;
+
+    setBundleNode( newgroup );
 }
 
 

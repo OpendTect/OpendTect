@@ -79,8 +79,9 @@ void visBase::DataObject::setName( const char* nm )
 }
 
 
-visBase::DataObject::DataObject( const char* )
+visBase::DataObject::DataObject( const char* backendkey )
     : enabledmask_(cAllTraversalMask())
+    , backendkey_(backendkey)
 {
     ref();
     DM().addObject( this );

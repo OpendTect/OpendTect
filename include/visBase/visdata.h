@@ -60,7 +60,9 @@ public:
     virtual bool		isOK() const		{ return true; }
 
     VisID			id() const		{ return id_; }
-    virtual const char*		backendKey() const			= 0;
+    virtual const char*		backendKey() const
+				{ return backendkey_.buf(); }
+				//!< The key the object was made with
 
     void			setID(const VisID&);
 
@@ -197,6 +199,7 @@ private:
     void			doAddNodeState(NodeState*);
 
     VisID			id_;
+    const BufferString		backendkey_;
     bool			ison_			= true;
     uiString			uiname_;
     NodeBundle*			nodebundle_		= nullptr;

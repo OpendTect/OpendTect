@@ -115,6 +115,7 @@ mDefODInitPlugin(visOSG)
 {
     visBase::registerBackend( visBase::sKeyOSGBackend() );
 
+    visBase::OSGNodeBundle::initClass();
     visBase::OSGCamera::initClass();
     visBase::OSGCoordinates::initClass();
     visBase::OSGDrawStyle::initClass();

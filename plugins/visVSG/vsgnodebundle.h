@@ -53,6 +53,9 @@ public:
 			//!< The switch, unless skipswitch
     static VisID	getID(const vsg::Node*);
 
+    static void		initClass();
+			//!< Registers the VSG group creator
+
     static void		setCommonViewer(vsg::Viewer*);
     static vsg::Viewer*	getCommonViewer();
     static vsgGeo::Updater* getUpdater();
@@ -74,6 +77,8 @@ public:
     void		addChild(DataObject&) override;
     void		insertChild(int idx,DataObject&) override;
     void		removeChild(DataObject&) override;
+    int			childIndex(const DataObject&) const override;
+    void		takeOverGroup(DataObject& other) override;
 
 private:
 			VSGNodeBundle(DataObject&);
@@ -83,6 +88,9 @@ private:
     vsg::Node*		getNode(bool skipswitch);
     const vsg::Node*	getNode(bool skipswitch) const;
     vsg::Group*		getGroup();
+    const vsg::Group*	getGroup() const;
+
+    static NodeBundle*	createGroupBundle(DataObject&);
     void		applyChildMask();
 
     RefObjectSet<VSGNodeState>	nodestates_;

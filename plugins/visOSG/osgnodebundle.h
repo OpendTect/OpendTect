@@ -48,6 +48,9 @@ public:
 			     node states act on the children (as on main) */
     static VisID	getID(const osg::Node*);
 
+    static void		initClass();
+			//!< Registers the OSG group creator
+
     static void		setCommonViewer(osgViewer::CompositeViewer*);
     static osgViewer::CompositeViewer* getCommonViewer();
 
@@ -65,6 +68,8 @@ public:
     void		addChild(DataObject&) override;
     void		insertChild(int idx,DataObject&) override;
     void		removeChild(DataObject&) override;
+    int			childIndex(const DataObject&) const override;
+    void		takeOverGroup(DataObject& other) override;
 
 private:
 			OSGNodeBundle(DataObject&);
@@ -75,6 +80,9 @@ private:
     const osg::Node*	getNode(bool skipswitch) const;
     osg::StateSet*	getStateSet();
     osg::Group*		getGroup();
+    const osg::Group*	getGroup() const;
+
+    static NodeBundle*	createGroupBundle(DataObject&);
 
     RefObjectSet<OSGNodeState>	nodestates_;
     osg::ref_ptr<osg::Node>	node_;

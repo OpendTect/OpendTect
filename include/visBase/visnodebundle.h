@@ -10,6 +10,8 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
+#include "factory.h"
+
 
 namespace visBase
 {
@@ -41,6 +43,19 @@ public:
     virtual void	addChild(DataObject&)				= 0;
     virtual void	insertChild(int idx,DataObject&)		= 0;
     virtual void	removeChild(DataObject&)			= 0;
+    virtual int		childIndex(const DataObject&) const		= 0;
+			//!< -1 if it is not a child
+
+    virtual void	takeOverGroup(DataObject& other)		= 0;
+			/*!< Uses the other object's group as this object's
+			     node, and moves this object's children and state
+			     into it */
+
+    static NodeBundle*	createGroup(DataObject&,const char* backendkey);
+			/*!< Gives the object a group node of that backend.
+			     Each backend registers its creator in
+			     groupFactory(). */
+    static ::Factory1Param<NodeBundle,DataObject&>& groupFactory();
 
 protected:
 			NodeBundle(DataObject& owner);

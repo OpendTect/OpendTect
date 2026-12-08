@@ -15,6 +15,7 @@ ________________________________________________________________________
 #include "visosg.h"
 
 #include <osg/Array>
+#include <osg/BlendFunc>
 #include <osg/Geometry>
 #include <osg/Material>
 #include <osgViewer/CompositeViewer>
@@ -80,9 +81,52 @@ void visBase::OSGMaterial::updateMaterial()
 	material_->setDiffuse( osg::Material::FRONT_AND_BACK, diffuse );
     }
 
+    updateTransparencies();
+
     osgViewer::CompositeViewer* viewer = OSGNodeBundle::getCommonViewer();
     if ( viewer && viewer->getNumViews() )
 	viewer->getView(0)->requestRedraw();
+}
+
+
+void visBase::OSGMaterial::applyAttribute( osg::StateSet* ss,
+					   osg::StateAttribute* attr )
+{
+    OSGNodeState::applyAttribute( ss, attr );
+    if ( !ss || attr!=material_ )
+	return;
+
+    ss->setDataVariance( osg::Object::DYNAMIC );
+    updateTransparency( ss );
+}
+
+
+void visBase::OSGMaterial::updateTransparencies()
+{
+    for ( auto* ss : statesets_ )
+	updateTransparency( ss );
+}
+
+
+void visBase::OSGMaterial::updateTransparency( osg::StateSet* ss ) const
+{
+    if ( !ss )
+	return;
+
+    const bool transparent = getTransparency() > 0.f;
+    if ( transparent && ss->getRenderingHint()!=osg::StateSet::TRANSPARENT_BIN )
+    {
+	osg::ref_ptr<osg::BlendFunc> blendfunc = new osg::BlendFunc;
+	blendfunc->setFunction( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+	ss->setAttributeAndModes( blendfunc );
+	ss->setRenderingHint( osg::StateSet::TRANSPARENT_BIN );
+    }
+
+    if ( !transparent && ss->getRenderingHint()!=osg::StateSet::OPAQUE_BIN )
+    {
+	ss->removeAttribute( osg::StateAttribute::BLENDFUNC );
+	ss->setRenderingHint( osg::StateSet::OPAQUE_BIN );
+    }
 }
 
 
@@ -184,6 +228,7 @@ void visBase::OSGMaterial::setTransparency( float n, int idx, bool update )
 
 	(*colarr)[idx].a() = 1.f-n;
 	colarr->dirty();
+	updateTransparencies();
 	if ( update )
 	{
 	    for ( int idy=0; idy<attachedgeoms_.size(); idy++ )
