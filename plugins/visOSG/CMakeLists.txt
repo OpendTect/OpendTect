@@ -66,6 +66,7 @@ set( OD_MODULE_SOURCES
 )
 
 set( OD_TEST_PROGS visosgscene.cc )
+set( OD_MODULE_PROGS od_osgemptyscene.cc )
 
 OD_INIT_MODULE()
 if ( OD_ENABLE_BREAKPAD AND EXISTS "${BREAKPAD_DUMPSYMS_EXECUTABLE}" )
