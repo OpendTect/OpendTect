@@ -71,7 +71,7 @@ EventCatcher::EventCatcher( const char* backendkey )
     , nothandled( this )
     , eventreleasetimer_( new Timer() )
 {
-    mAttachVisCB( eventreleasetimer_->tick, EventCatcher::releaseEventsCB );
+    mAttachCB( eventreleasetimer_->tick, EventCatcher::releaseEventsCB );
 }
 
 

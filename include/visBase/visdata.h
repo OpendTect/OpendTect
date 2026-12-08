@@ -209,7 +209,8 @@ template <class T> struct VisCBClass<T&>	{ using Type = T; };
 } // namespace visBase
 
 /* Same arguments as mAttachCB / mDetachCB / mCB. Use these when the method
-   belongs to a class that inherits DataObject virtually. */
+   belongs to a class that reaches DataObject through a virtual base, such as
+   visSurvey::Scene (virtual visBase::Scene). Elsewhere use the normal macros. */
 #define mVisCB( method ) \
     CallBack( static_cast<CallBacker*>(this), \
 	::visBase::DataObject::visCBFn< \

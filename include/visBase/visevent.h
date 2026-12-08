@@ -79,7 +79,7 @@ public:
 };
 
 
-mExpClass(visBase) EventCatcher : public virtual DataObject
+mExpClass(visBase) EventCatcher : public DataObject
 {
     friend class EventCatchHandler;
 

@@ -559,8 +559,7 @@ void EventCatchHandler::initKeyMap()
 
 
 OSGEventCatcher::OSGEventCatcher()
-    : DataObject(sKeyOSGBackend())
-    , EventCatcher(sKeyOSGBackend())
+    : EventCatcher(sKeyOSGBackend())
 {
     osgnode_ = new osg::Node;
     OSGNodeBundle::setNode( *this, osgnode_ );

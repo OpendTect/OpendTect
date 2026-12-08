@@ -20,9 +20,7 @@ namespace visBase
 {
 
 OSGTransformation::OSGTransformation()
-    : DataObject(sKeyOSGBackend())
-    , DataObjectGroup(sKeyOSGBackend())
-    , Transformation(sKeyOSGBackend())
+    : Transformation(sKeyOSGBackend())
     , node_(new osg::MatrixTransform)
     , curscale_(1,1,1)
     , curtrans_(0,0,0)

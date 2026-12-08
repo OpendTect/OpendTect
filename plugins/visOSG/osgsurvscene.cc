@@ -14,9 +14,7 @@ namespace visSurvey
 {
 
 OSGScene::OSGScene()
-    : visBase::DataObject(visBase::sKeyOSGBackend())
-    , visBase::DataObjectGroup(visBase::sKeyOSGBackend())
-    , visBase::Scene(visBase::sKeyOSGBackend())
+    : visBase::Scene(visBase::sKeyOSGBackend())
     , Scene(visBase::sKeyOSGBackend())
     , visBase::OSGScene()
 {

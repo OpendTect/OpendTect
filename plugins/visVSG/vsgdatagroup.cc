@@ -18,9 +18,7 @@ namespace visBase
 {
 
 VSGScene::VSGScene()
-    : DataObject(sKeyVSGBackend())
-    , DataObjectGroup(sKeyVSGBackend())
-    , Scene(sKeyVSGBackend())
+    : Scene(sKeyVSGBackend())
 {
     vsg::ref_ptr<vsg::Group> grp = vsg::Group::create();
     root_ = grp.get();

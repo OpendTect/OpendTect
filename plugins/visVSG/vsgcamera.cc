@@ -18,8 +18,7 @@ namespace visBase
 {
 
 VSGCamera::VSGCamera()
-    : DataObject(sKeyVSGBackend())
-    , Camera(sKeyVSGBackend())
+    : Camera(sKeyVSGBackend())
 {
     vsg::ref_ptr<vsg::Camera> cam = vsg::Camera::create(
 	    vsg::Perspective::create(30.,1.,0.1,1000.),

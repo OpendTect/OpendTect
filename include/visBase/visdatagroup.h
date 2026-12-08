@@ -16,7 +16,7 @@ ________________________________________________________________________
 namespace visBase
 {
 
-mExpClass(visBase) DataObjectGroup : public virtual DataObject
+mExpClass(visBase) DataObjectGroup : public DataObject
 {
 public:
 

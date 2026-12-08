@@ -20,7 +20,7 @@ namespace visBase
 
 /*!\brief Camera. Create with the backend key. */
 
-mExpClass(visBase) Camera : public virtual DataObject
+mExpClass(visBase) Camera : public DataObject
 {
 public:
 

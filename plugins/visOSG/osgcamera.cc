@@ -16,8 +16,7 @@ namespace visBase
 {
 
 OSGCamera::OSGCamera()
-    : DataObject(sKeyOSGBackend())
-    , Camera(sKeyOSGBackend())
+    : Camera(sKeyOSGBackend())
 {
     ref();
     oscam_ = new osg::Camera;

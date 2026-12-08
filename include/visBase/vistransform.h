@@ -40,7 +40,7 @@ sizes and normals do not.
 */
 
 
-mExpClass(visBase) Transformation : public virtual DataObjectGroup
+mExpClass(visBase) Transformation : public DataObjectGroup
 {
 public:
 			mCreateDataObj(Transformation);

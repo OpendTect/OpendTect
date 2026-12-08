@@ -41,9 +41,7 @@ namespace visBase
 {
 
 VSGTransformation::VSGTransformation()
-    : DataObject(sKeyVSGBackend())
-    , DataObjectGroup(sKeyVSGBackend())
-    , Transformation(sKeyVSGBackend())
+    : Transformation(sKeyVSGBackend())
     , curtrans_(0.0,0.0,0.0)
     , curscale_(1.0,1.0,1.0)
 {

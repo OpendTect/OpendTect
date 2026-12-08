@@ -30,9 +30,7 @@ namespace visBase
 {
 
 OSGScene::OSGScene()
-    : DataObject(sKeyOSGBackend())
-    , DataObjectGroup(sKeyOSGBackend())
-    , Scene(sKeyOSGBackend())
+    : Scene(sKeyOSGBackend())
 {
     osg::ref_ptr<osg::Group> innergroup = new osg::Group;
     OSGNodeBundle::setNode( *this, innergroup.get() );
@@ -52,7 +50,7 @@ OSGScene::OSGScene()
     refOsgPtr( osgsceneroot_ );
     OSGNodeBundle::setNode( *this, osgsceneroot_ );
     OSGNodeBundle::setChildGroup( *this, innergroup.get() );
-    auto* osgoffset = dCast(OSGPolygonOffset*,polygonoffset_.ptr());
+    auto* osgoffset = dCast(OSGPolygonOffset*,getPolygonOffset());
     if ( osgoffset )
 	osgoffset->attachStateSet(
 				osgsceneroot_->getOrCreateStateSet() );
