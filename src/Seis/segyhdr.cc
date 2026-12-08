@@ -13,7 +13,8 @@ ________________________________________________________________________
 #include "filepath.h"
 #include "keystrs.h"
 #include "math2.h"
-#include "od_iostream.h"
+#include "od_istream.h"
+#include "od_ostream.h"
 #include "odver.h"
 #include "posimpexppars.h"
 #include "seisinfo.h"
@@ -368,7 +369,16 @@ void SEGY::TxtHeader::setGeomID( const Pos::GeomID& geomid )
 	return;
 
     const BufferString linenm = Survey::GM().getName( geomid );
-    putAt( 4, 21, 75, linenm );
+    for ( int iln=1; iln<=sTxtHeadNrLines; iln++ )
+    {
+	char buf[sTxtHeadCharsPerLine+1];
+	getFrom( iln, sDefStartPos, 75, buf );
+	if ( !BufferString(buf).startsWith("Line name") )
+	    continue;
+
+	putAt( iln, 21, 75, linenm );
+	return;
+    }
 }
 
 
@@ -404,19 +414,68 @@ void SEGY::TxtHeader::setEbcdic()
 
 bool SEGY::TxtHeader::isAscii() const
 {
-    return txt_[0]!=0xC3 && txt_[0]!=0x83;
+    // SEG-Y text headers are padded with spaces. ASCII space is 0x20,
+    // EBCDIC space is 0x40. Counting those is reliable for files that do
+    // not start with the EBCDIC 'C' of a C01 card.
+    int nrascii = 0;
+    int nrebcdic = 0;
+    for ( int idx=0; idx<SegyTxtHeaderLength; idx++ )
+    {
+	if ( txt_[idx] == 0x20 )
+	    nrascii++;
+	else if ( txt_[idx] == 0x40 )
+	    nrebcdic++;
+    }
+
+    return nrascii >= nrebcdic;
+}
+
+
+static void getHdrLine( const unsigned char* src, int line, int pos,
+			 int endpos, char* str )
+{
+    if ( !str || !src )
+	return;
+
+    int charnr = (line-1)*sTxtHeadCharsPerLine + pos - 1;
+    if ( endpos > sTxtHeadCharsPerLine )
+	endpos = sTxtHeadCharsPerLine;
+    const int maxcharnr = (line-1)*sTxtHeadCharsPerLine + endpos;
+    if ( charnr < 0 )
+	charnr = 0;
+
+    while ( charnr < maxcharnr && iswspace(src[charnr]) )
+	charnr++;
+
+    char* start = str;
+    while ( charnr < maxcharnr )
+	*str++ = (char)src[charnr++];
+
+    *str = '\0';
+    removeTrailingBlanks( start );
 }
 
 
 void SEGY::TxtHeader::getText( BufferString& bs ) const
 {
+    getText( bs, isAscii() );
+}
+
+
+void SEGY::TxtHeader::getText( BufferString& bs, bool fileisascii ) const
+{
+    unsigned char tmp[SegyTxtHeaderLength];
+    OD::memCopy( tmp, txt_, SegyTxtHeaderLength );
+    if ( !fileisascii )
+	Ebcdic2Ascii( tmp, SegyTxtHeaderLength );
+
     char buf[sTxtHeadCharsPerLine+1];
-    getFrom( 1, 1, sTxtHeadCharsPerLine, buf );
+    getHdrLine( tmp, 1, 1, sTxtHeadCharsPerLine, buf );
     bs = buf;
     for ( int iln=2; iln<=sTxtHeadNrLines; iln++ )
     {
 	bs += "\n";
-	getFrom( iln, 1, sTxtHeadCharsPerLine, buf );
+	getHdrLine( tmp, iln, 1, sTxtHeadCharsPerLine, buf );
 	bs += buf;
     }
 }
@@ -550,16 +609,7 @@ RefMan<Coords::CoordSystem> SEGY::TxtHeader::getCoordSystemFrom(
 
 void SEGY::TxtHeader::getFrom( int line, int pos, int endpos, char* str ) const
 {
-    if ( !str ) return;
-
-    int charnr = (line-1)*sTxtHeadCharsPerLine + pos - 1;
-    if ( endpos > sTxtHeadCharsPerLine ) endpos = sTxtHeadCharsPerLine;
-    int maxcharnr = (line-1)*sTxtHeadCharsPerLine + endpos;
-
-    while ( iswspace(txt_[charnr]) && charnr < maxcharnr ) charnr++;
-    while ( charnr < maxcharnr ) *str++ = txt_[charnr++];
-    *str = '\0';
-    removeTrailingBlanks( str );
+    getHdrLine( txt_, line, pos, endpos, str );
 }
 
 

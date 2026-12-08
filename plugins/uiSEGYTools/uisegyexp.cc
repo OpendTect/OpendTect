@@ -43,6 +43,7 @@ ________________________________________________________________________
 #include "segyhdr.h"
 #include "seispacketinfo.h"
 #include "settings.h"
+#include "survgeom.h"
 #include "zdomain.h"
 
 #define mTxtHdrWidth	80
@@ -745,13 +746,38 @@ void uiSEGYExp::generateAutoTextHeader( BufferString& hdrtxt ) const
     if ( seldata )
     {
 	thdef.pinfo = new SeisPacketInfo;
-	thdef.pinfo->inlrg_.setInterval( seldata->inlRange() );
-	thdef.pinfo->crlrg_.setInterval( seldata->crlRange() );
+	if ( Seis::is2D(geom_) )
+	{
+	    const Pos::GeomID gid = seldata->geomID();
+	    thdef.pinfo->inlrg_.start_ = gid.asInt();
+	    thdef.pinfo->inlrg_.stop_ = thdef.pinfo->inlrg_.start_;
+	    thdef.pinfo->inlrg_.step_ = 1;
+	    thdef.pinfo->crlrg_.setInterval( seldata->crlRange() );
+	}
+	else
+	{
+	    thdef.pinfo->inlrg_.setInterval( seldata->inlRange() );
+	    thdef.pinfo->crlrg_.setInterval( seldata->crlRange() );
+	}
+
 	thdef.pinfo->zrg_.setInterval( seldata->zRange() );
     }
 
     SEGY::TxtHeader txthdr( 1 );
+    txthdr.setGeomType( geom_ );
     txthdr.setInfo( datanm.getCompString(), crs.ptr(), thdef );
+    if ( Seis::is2D(geom_) )
+    {
+	Pos::GeomID gid;
+	if ( seldata )
+	    gid = seldata->geomID();
+	else
+	    gid = Survey::GM().getGeomID( transffld_->selectedLine() );
+
+	if ( gid.isValid() )
+	    txthdr.setGeomID( gid );
+    }
+
     txthdr.getText( hdrtxt );
 }
 
