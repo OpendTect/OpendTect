@@ -367,7 +367,8 @@ void OD3DViewer::setupView()
 
     viewport_->setViewport( 0, 0, glwidget_->width(), glwidget_->height() );
 
-    mDynamicCastGet(osg::Camera*, osgcamera, visBase::OSGNodeBundle::node(*camera_, true) );
+    auto* osgcamera = dCast(osg::Camera*,
+			    visBase::OSGNodeBundle::node(*camera_,true));
     osgcamera->setGraphicsContext( getGraphicsContext() );
     osgcamera->setClearColor( osg::Vec4(0.0f,0.0f,0.0f,1.0f) );
     osgcamera->setViewport( viewport_ );

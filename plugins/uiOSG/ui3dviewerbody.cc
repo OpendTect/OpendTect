@@ -372,7 +372,8 @@ void ui3DViewerBody::setupView()
     if ( scene )
 	scene->setCamera( camera_.ptr() );
 
-    mDynamicCastGet(osg::Camera*, osgcamera, visBase::OSGNodeBundle::node(*camera_, true) );
+    auto* osgcamera = dCast(osg::Camera*,
+			    visBase::OSGNodeBundle::node(*camera_,true));
     osgcamera->setGraphicsContext( getGraphicsContext() );
     osgcamera->setClearColor( osg::Vec4(0.0f, 0.0f, 0.0f, 1.0f) );
     osgcamera->setViewport( viewport_ );
