@@ -390,5 +390,7 @@ void visBase::VSGNodeBundleGroup::takeOverGroup( DataObjectGroup& other )
     for ( const auto& kid : oldgroup->children )
 	newgroup->addChild( kid );
 
+    oldgroup->children.clear();
+
     setBundleNode( newgroup );
 }
