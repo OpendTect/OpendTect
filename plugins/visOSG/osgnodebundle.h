@@ -39,10 +39,6 @@ public:
     static osg::Node*	node(DataObject&,bool skipswitch=false);
     static const osg::Node* node(const DataObject&,bool skipswitch=false);
 			//!< The off-switch while the object is off
-    static void		setChildGroup(DataObject&,osg::Group*);
-			/*!< The group that receives the children, when it
-			     differs from the node the parents see (as main's
-			     DataObjectGroup::osggroup_ next to osgnode_) */
     static osg::StateSet* stateSet(DataObject&);
 			/*!< Of the child group when there is one, so that
 			     node states act on the children (as on main) */
@@ -65,28 +61,24 @@ public:
     void		removeNodeState(NodeState*) override;
     NodeState*		getNodeState(int idx) override;
 
-    void		takeOverGroup(DataObject& other) override;
-
 protected:
 			OSGNodeBundle(DataObject&);
 			~OSGNodeBundle();
 
-    osg::Group*		getGroup();
-    const osg::Group*	getGroup() const;
-
-private:
-
     void		setBundleNode(const osg::ref_ptr<osg::Node>&);
     osg::Node*		getNode(bool skipswitch);
     const osg::Node*	getNode(bool skipswitch) const;
-    osg::StateSet*	getStateSet();
+    virtual osg::Node*	stateSetNode();
+			//!< The node whose state set gets the node states
+    void		detachNodeStates();
 
-    static NodeBundle*	createGroupBundle(DataObject&);
+private:
+
+    osg::StateSet*	getStateSet();
 
     RefObjectSet<OSGNodeState>	nodestates_;
     osg::ref_ptr<osg::Node>	node_;
     osg::ref_ptr<osg::Switch>	offswitch_;
-    osg::ref_ptr<osg::Group>	childgroup_;
 
     static osgViewer::CompositeViewer* commonviewer_;
 };
@@ -100,13 +92,30 @@ mExpClass(visOSG) OSGNodeBundleGroup : public OSGNodeBundle
 				     , public NodeBundleGroup
 {
 public:
+    static void		setChildGroup(DataObject&,osg::Group*);
+			/*!< The group that receives the children, when it
+			     differs from the node the parents see (as main's
+			     DataObjectGroup::osggroup_ next to osgnode_) */
+
     void		addChild(DataObject&) override;
     void		insertChild(int idx,DataObject&) override;
     void		removeChild(DataObject&) override;
     int			childIndex(const DataObject&) const override;
+    void		takeOverGroup(DataObject& other) override;
 
 private:
 			OSGNodeBundleGroup(DataObject&);
+			~OSGNodeBundleGroup();
+
+    osg::Group*		getGroup();
+    const osg::Group*	getGroup() const;
+    osg::Node*		stateSetNode() override;
+			//!< The child group when there is one, so that
+			//!< node states act on the children (as on main)
+
+    static NodeBundleGroup* createGroupBundle(DataObject&);
+
+    osg::ref_ptr<osg::Group>	childgroup_;
 
     friend class	OSGNodeBundle;
 };

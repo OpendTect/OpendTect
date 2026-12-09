@@ -12,8 +12,8 @@ ________________________________________________________________________
 #include "visdata.h"
 
 
-mImplFactory1Param( visBase::NodeBundle, visBase::DataObject&,
-		    visBase::NodeBundle::groupFactory )
+mImplFactory1Param( visBase::NodeBundleGroup, visBase::DataObject&,
+		    visBase::NodeBundleGroup::factory )
 
 
 visBase::NodeBundle::NodeBundle( DataObject& owner )
@@ -33,13 +33,6 @@ void visBase::NodeBundle::install( DataObject& obj, NodeBundle* nb )
 }
 
 
-visBase::NodeBundle* visBase::NodeBundle::createGroup( DataObject& obj,
-							const char* backendkey )
-{
-    return groupFactory().create( backendkey, obj );
-}
-
-
 visBase::NodeBundleGroup::~NodeBundleGroup()
 {
 }
@@ -55,4 +48,11 @@ const visBase::NodeBundleGroup* visBase::NodeBundleGroup::get(
 						const DataObject& obj )
 {
     return dCast(const NodeBundleGroup*,obj.nodeBundle());
+}
+
+
+visBase::NodeBundleGroup* visBase::NodeBundleGroup::create( DataObject& obj,
+							const char* backendkey )
+{
+    return factory().create( backendkey, obj );
 }

@@ -74,22 +74,16 @@ public:
     NodeState*		getNodeState(int idx) override;
 			//!< Kept only; not applied to the VSG graph yet
 
-    void		takeOverGroup(DataObject& other) override;
-
 protected:
 			VSGNodeBundle(DataObject&);
 			~VSGNodeBundle();
-
-    vsg::Group*		getGroup();
-    const vsg::Group*	getGroup() const;
-
-private:
 
     void		setBundleNode(const vsg::ref_ptr<vsg::Node>&);
     vsg::Node*		getNode(bool skipswitch);
     const vsg::Node*	getNode(bool skipswitch) const;
 
-    static NodeBundle*	createGroupBundle(DataObject&);
+private:
+
     void		applyChildMask();
 
     RefObjectSet<VSGNodeState>	nodestates_;
@@ -110,9 +104,15 @@ public:
     void		insertChild(int idx,DataObject&) override;
     void		removeChild(DataObject&) override;
     int			childIndex(const DataObject&) const override;
+    void		takeOverGroup(DataObject& other) override;
 
 private:
 			VSGNodeBundleGroup(DataObject&);
+
+    vsg::Group*		getGroup();
+    const vsg::Group*	getGroup() const;
+
+    static NodeBundleGroup* createGroupBundle(DataObject&);
 
     friend class	VSGNodeBundle;
 };

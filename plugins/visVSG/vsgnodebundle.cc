@@ -107,33 +107,10 @@ const vsg::Node* visBase::VSGNodeBundle::getNode( bool skipswitch ) const
 }
 
 
-vsg::Group* visBase::VSGNodeBundle::getGroup()
-{
-    return node_ ? node_->cast<vsg::Group>() : nullptr;
-}
-
-
-const vsg::Group* visBase::VSGNodeBundle::getGroup() const
-{
-    return node_ ? node_->cast<vsg::Group>() : nullptr;
-}
-
-
 void visBase::VSGNodeBundle::initClass()
 {
-    groupFactory().addCreator( createGroupBundle, sKeyVSGBackend() );
-}
-
-
-visBase::NodeBundle* visBase::VSGNodeBundle::createGroupBundle(
-							DataObject& obj )
-{
-    // Directly the group variant: a VisualObjectImpl is not a
-    // DataObjectGroup, but attaches its children group to its node
-    auto* nb = new VSGNodeBundleGroup( obj );
-    install( obj, nb );
-    nb->setBundleNode( vsg::Group::create() );
-    return nb;
+    NodeBundleGroup::factory().addCreator(
+		VSGNodeBundleGroup::createGroupBundle, sKeyVSGBackend() );
 }
 
 
@@ -212,21 +189,6 @@ void visBase::VSGNodeBundle::setPixelDensity( float dpi )
 {
     for ( int idx=0; idx<nodestates_.size(); idx++ )
 	nodestates_[idx]->setPixelDensity( dpi );
-}
-
-
-void visBase::VSGNodeBundle::takeOverGroup( DataObject& other )
-{
-    vsg::ref_ptr<vsg::Group> newgroup(
-			dCast(vsg::Group*,node(other,true)) );
-    vsg::Group* oldgroup = getGroup();
-    if ( !newgroup || !oldgroup || newgroup.get()==oldgroup )
-	return;
-
-    for ( const auto& kid : oldgroup->children )
-	newgroup->addChild( kid );
-
-    setBundleNode( newgroup );
 }
 
 
@@ -320,6 +282,32 @@ visBase::VSGNodeBundleGroup::VSGNodeBundleGroup( DataObject& owner )
 }
 
 
+vsg::Group* visBase::VSGNodeBundleGroup::getGroup()
+{
+    vsg::Node* nd = getNode( true );
+    return nd ? nd->cast<vsg::Group>() : nullptr;
+}
+
+
+const vsg::Group* visBase::VSGNodeBundleGroup::getGroup() const
+{
+    const vsg::Node* nd = getNode( true );
+    return nd ? nd->cast<vsg::Group>() : nullptr;
+}
+
+
+visBase::NodeBundleGroup* visBase::VSGNodeBundleGroup::createGroupBundle(
+							DataObject& obj )
+{
+    // Directly the group variant: a VisualObjectImpl is not a
+    // DataObjectGroup, but attaches its children group to its node
+    auto* nb = new VSGNodeBundleGroup( obj );
+    install( obj, nb );
+    nb->setBundleNode( vsg::Group::create() );
+    return nb;
+}
+
+
 void visBase::VSGNodeBundleGroup::addChild( DataObject& child )
 {
     vsg::Group* group = getGroup();
@@ -372,4 +360,19 @@ int visBase::VSGNodeBundleGroup::childIndex( const DataObject& child ) const
     }
 
     return -1;
+}
+
+
+void visBase::VSGNodeBundleGroup::takeOverGroup( DataObject& other )
+{
+    vsg::ref_ptr<vsg::Group> newgroup(
+			dCast(vsg::Group*,node(other,true)) );
+    vsg::Group* oldgroup = getGroup();
+    if ( !newgroup || !oldgroup || newgroup.get()==oldgroup )
+	return;
+
+    for ( const auto& kid : oldgroup->children )
+	newgroup->addChild( kid );
+
+    setBundleNode( newgroup );
 }

@@ -90,7 +90,7 @@ const TypeSet<VisID>* VisualObject::rightClickedPath() const
 VisualObjectImpl::VisualObjectImpl( const char* backendkey, bool issel )
     : VisualObject( backendkey, issel )
 {
-    if ( !NodeBundle::createGroup(*this,backendkey) )
+    if ( !NodeBundleGroup::create(*this,backendkey) )
 	pErrMsg( "No group node for this backend" );
 
     RefMan<DataObjectGroup> children = DataObjectGroup::create( backendkey );
@@ -185,7 +185,7 @@ Material* VisualObjectImpl::getMaterial()
 
 void VisualObjectImpl::setGroupNode( DataObject* dobj )
 {
-    NodeBundle* nb = nodeBundle();
+    NodeBundleGroup* nb = NodeBundleGroup::get( *this );
     if ( !dobj || !nb )
 	return;
 

@@ -49,7 +49,7 @@ OSGScene::OSGScene()
 
     refOsgPtr( osgsceneroot_ );
     OSGNodeBundle::setNode( *this, osgsceneroot_ );
-    OSGNodeBundle::setChildGroup( *this, innergroup.get() );
+    OSGNodeBundleGroup::setChildGroup( *this, innergroup.get() );
     auto* osgoffset = dCast(OSGPolygonOffset*,getPolygonOffset());
     if ( osgoffset )
 	osgoffset->attachStateSet(

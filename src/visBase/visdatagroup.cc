@@ -32,7 +32,7 @@ RefMan<visBase::DataObjectGroup> visBase::DataObjectGroup::create(
 	return nullptr;
 
     RefMan<DataObjectGroup> grp = new DataObjectGroup( backendkey );
-    if ( !NodeBundle::createGroup(*grp,backendkey) )
+    if ( !NodeBundleGroup::create(*grp,backendkey) )
     {
 	pFreeFnErrMsg( "No group node for this backend" );
 	return nullptr;
