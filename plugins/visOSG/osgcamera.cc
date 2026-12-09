@@ -125,7 +125,7 @@ osg::Camera* OSGCamera::osgCamera() const
 
 osg::Camera* OSGCamera::osgCamera( const Camera* cam )
 {
-    mDynamicCastGet(const OSGCamera*,osgcam,cam)
+    const auto* osgcam = dCast(const OSGCamera*,cam);
     return osgcam ? osgcam->osgCamera() : nullptr;
 }
 
