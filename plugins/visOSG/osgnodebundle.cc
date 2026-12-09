@@ -410,8 +410,6 @@ void visBase::OSGNodeBundleGroup::takeOverGroup( DataObjectGroup& other )
     for ( unsigned int idx=0; idx<oldgroup->getNumChildren(); idx++ )
 	newgroup->addChild( oldgroup->getChild(idx) );
 
-    oldgroup->removeChildren( 0, oldgroup->getNumChildren() );
-
     // The node states sit on the group of the children (stateSetNode)
     if ( oldgroup->getStateSet() )
 	newgroup->setStateSet( oldgroup->getStateSet() );
