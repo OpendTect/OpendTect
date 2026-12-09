@@ -10,25 +10,27 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
+#include "factory.h"
 #include "positionlist.h"
+#include "thread.h"
 #include "viscoord.h"
 #include "visdata.h"
 #include "vistransform.h"
-
-namespace osg { class Array; }
-namespace Threads { class Mutex; };
 
 namespace visBase
 {
 
 /*!\brief
-
+A set of normals. The normals are transformed by the display transformation
+before they are stored, and transformed back by getNormal. The storage is
+given by the backend, through the protected array functions.
 */
 
 mExpClass(visBase) Normals : public DataObject
 {
 public:
 			mCreateDataObj(Normals);
+			mDefineFactoryInClass(Normals,factory);
 
     void		inverse();
 			//!<Sets all normals to -normal
@@ -55,19 +57,23 @@ public:
     const mVisTrans*	getDisplayTransformation() const override
 			{ return transformation_.ptr(); }
 
-    osg::Array*		osgArray() { return osgnormals_; }
-    const osg::Array*	osgArray() const { return osgnormals_; }
-
 protected:
 			~Normals();
-			/*!< Object should be locked when calling */
+
+    // The backend's array. The object is locked when these are called.
+    virtual int		arraySize() const;
+    virtual void	resizeArray(int);
+    virtual void	clearArray();
+    virtual void	pushArray(const Coord3&);
+    virtual void	setArrayNormal(int,const Coord3&);
+    virtual Coord3	getArrayNormal(int) const;
+    virtual void	popArray();
 
     TypeSet<int>		unusednormals_;
-    Threads::Mutex&		mutex_;
+    mutable Threads::Mutex	mutex_;
 
     ConstRefMan<mVisTrans>	transformation_;
 
-    osg::Array*			osgnormals_;
     friend  class		DoTransformation;
 
 };

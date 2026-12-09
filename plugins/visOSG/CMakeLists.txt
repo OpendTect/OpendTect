@@ -41,7 +41,7 @@ set( OD_MODULE_SOURCES
 	osglight.cc
 #	osgmarkerset.cc	# Shapes
 	osgnodestate.cc
-#	osgnormals.cc	# Arrays
+	osgnormals.cc
 	osgpolygonoffset.cc
 	osgpolygonselection.cc
 #	osgpolyline.cc	# Shapes
@@ -54,7 +54,7 @@ set( OD_MODULE_SOURCES
 	osgtext.cc
 #	osgtexturechannel2rgba.cc	# Textures
 #	osgtexturechannels.cc	# Textures
-#	osgtexturecoords.cc	# Arrays
+	osgtexturecoords.cc
 #	osgtexturepanelstrip.cc	# Textures
 #	osgtexturerect.cc	# Textures
 	osgthumbwheel.cc
@@ -65,7 +65,7 @@ set( OD_MODULE_SOURCES
 #	osgwell.cc	# Shapes
 )
 
-set( OD_TEST_PROGS visosgscene.cc visosgvisual.cc visosgscenegroup.cc )
+set( OD_TEST_PROGS visosggeometry.cc visosgscene.cc visosgvisual.cc visosgscenegroup.cc )
 set( OD_MODULE_PROGS od_osgemptyscene.cc )
 
 OD_INIT_MODULE()

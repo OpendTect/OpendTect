@@ -23,10 +23,12 @@ ________________________________________________________________________
 #include "osgevent.h"
 #include "osglight.h"
 #include "osgmaterial.h"
+#include "osgnormals.h"
 #include "osgpolygonoffset.h"
 #include "osgpolygonselection.h"
 #include "osgsurvscene.h"	// Composition
 #include "osgtext.h"
+#include "osgtexturecoords.h"
 #include "osgthumbwheel.h"
 #include "osgtransform.h"
 #include "settings.h"
@@ -129,11 +131,13 @@ mDefODInitPlugin(visOSG)
     visBase::OSGEventCatcher::initClass();
     visBase::OSGLight::initClass();
     visBase::OSGMaterial::initClass();
+    visBase::OSGNormals::initClass();
     visBase::OSGPolygonOffset::initClass();
     visBase::OSGPolygonSelection::initClass();
     visBase::OSGScene::initClass();
     visSurvey::OSGScene::initClass();	// Composition
     visBase::OSGText2::initClass();
+    visBase::OSGTextureCoords::initClass();
     visBase::OSGThumbWheel::initClass();
     visBase::OSGTransformation::initClass();
     initOSGRuntime();

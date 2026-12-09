@@ -40,7 +40,7 @@ set( OD_MODULE_SOURCES
 	vismaterial.cc
 	visnodebundle.cc
 	visnodestate.cc
-#	visnormals.cc	# Arrays
+	visnormals.cc
 	visobject.cc
 #	vispointset.cc	# Shapes
 	vispolygonoffset.cc
@@ -57,7 +57,7 @@ set( OD_MODULE_SOURCES
 	vistext.cc
 #	vistexturechannel2rgba.cc	# Textures
 #	vistexturechannel2voldata.cc	# Textures
-#	vistexturecoords.cc	# Arrays
+	vistexturecoords.cc
 #	vistexturepanelstrip.cc	# Textures
 #	vistexturerect.cc	# Textures
 	visthumbwheel.cc
