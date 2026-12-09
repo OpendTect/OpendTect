@@ -340,9 +340,9 @@ void visBase::VSGNodeBundleGroup::insertChild( int idx, DataObject& child )
     if ( !group || !childnode )
 	return;
 
-    const int nrkids = int( group->children.size() );
-    if ( idx<0 || idx>nrkids )
-	idx = nrkids;
+    const int nrchildren = int( group->children.size() );
+    if ( idx<0 || idx>nrchildren )
+	idx = nrchildren;
 
     group->children.insert( group->children.begin()+idx,
 			    vsg::ref_ptr<vsg::Node>(childnode) );
@@ -356,9 +356,10 @@ void visBase::VSGNodeBundleGroup::removeChild( DataObject& child )
     if ( !group || !childnode )
 	return;
 
-    auto& kids = group->children;
+    auto& children = group->children;
     const vsg::ref_ptr<vsg::Node> childref( childnode );
-    kids.erase( std::remove(kids.begin(),kids.end(),childref), kids.end() );
+    children.erase( std::remove(children.begin(),children.end(),childref),
+		    children.end() );
 }
 
 
@@ -369,11 +370,11 @@ int visBase::VSGNodeBundleGroup::childIndex( const DataObject& child ) const
     if ( !group || !childnode )
 	return -1;
 
-    const auto& kids = group->children;
-    const auto it = std::find_if( kids.begin(), kids.end(),
-		[childnode]( const vsg::ref_ptr<vsg::Node>& kid )
-		{ return kid.get()==childnode; } );
-    return it==kids.end() ? -1 : int( it-kids.begin() );
+    const auto& children = group->children;
+    const auto it = std::find_if( children.begin(), children.end(),
+		[childnode]( const vsg::ref_ptr<vsg::Node>& childref )
+		{ return childref.get()==childnode; } );
+    return it==children.end() ? -1 : int( it-children.begin() );
 }
 
 
@@ -385,8 +386,8 @@ void visBase::VSGNodeBundleGroup::takeOverGroup( DataObjectGroup& other )
     if ( !newgroup || !oldgroup || newgroup.get()==oldgroup )
 	return;
 
-    for ( const auto& kid : oldgroup->children )
-	newgroup->addChild( kid );
+    for ( const auto& child : oldgroup->children )
+	newgroup->addChild( child );
 
     setBundleNode( newgroup );
 }
