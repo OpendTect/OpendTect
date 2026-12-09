@@ -396,6 +396,56 @@ void uiTableBody::copy()
 }
 
 
+static QStringList splitClipboardRow( const QString& row )
+{
+    QString line = row;
+    if ( line.endsWith('\r') )
+	line.chop( 1 );
+
+    // Tabs and spaces are separators, in any mix. One run of them is one
+    // separator; leading and trailing whitespace is ignored. A double-quoted
+    // block is a single column, including the whitespace inside the quotes.
+    // Quote characters are delimiters and are left out of the cell text.
+    // An empty quoted string ("") still takes a column, so later fields on
+    // the line keep their positions.
+    QStringList cols;
+    const int len = line.size();
+    int idx = 0;
+    while ( idx<len && line[idx].isSpace() )
+	idx++;
+
+    while ( idx<len )
+    {
+	if ( line[idx] == '"' )
+	{
+	    idx++;
+	    const int textstart = idx;
+	    while ( idx<len && line[idx] != '"' )
+		idx++;
+
+	    cols += line.mid( textstart, idx-textstart );
+	    if ( idx<len )
+		idx++;
+	}
+	else
+	{
+	    const int start = idx;
+	    while ( idx<len && !line[idx].isSpace() )
+		idx++;
+
+	    QString col = line.mid( start, idx-start );
+	    col.remove( '"' );
+	    cols += col;
+	}
+
+	while ( idx<len && line[idx].isSpace() )
+	    idx++;
+    }
+
+    return cols;
+}
+
+
 void uiTableBody::paste()
 {
     const QString str = QApplication::clipboard()->text();
@@ -410,7 +460,6 @@ void uiTableBody::paste()
 	return;
 
     const int nrrows = rows.count();
-    const int nrcols = rows.first().count('\t') + 1;
     const int startrow = currentRow();
     const int totalnrrows = nrrows + startrow;
     const int startcol = currentColumn();
@@ -423,8 +472,8 @@ void uiTableBody::paste()
 	setCurrentCell( startrow+i, startcol );
 	handle_.rowInserted.trigger();
 
-	QStringList columns = rows[i].split( '\t' );
-	for ( int j=0; j<nrcols; j++ )
+	const QStringList columns = splitClipboardRow( rows[i] );
+	for ( int j=0; j<columns.size(); j++ )
 	{
 	    const RowCol rc( startrow+i, startcol+j );
 	    QTableWidgetItem* itm = getItem( rc, true );
