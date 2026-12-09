@@ -11,6 +11,8 @@ ________________________________________________________________________
 #include "osgdataobject.h"
 #include "osgmaterial.h"
 #include "osgcoord.h"
+#include "osgnormals.h"
+#include "osgtexturecoords.h"
 #include "visshape.h"
 #include "iopar.h"
 #include "viscoord.h"
@@ -226,8 +228,10 @@ void VertexShape::NodeCallbackHandler::updateTexture()
     for ( int unit=0; unit<nrunits && unit<maxbuiltin; unit++ )
 	vtxshape_.osggeom_->setTexCoordArray( unit, 0 );
 
+    auto* osgtexcoords =
+		dCast(OSGTextureCoords*,vtxshape_.texturecoords_.ptr());
     osg::Vec2Array* sharedcoords =
-		mGetOsgVec2Arr( vtxshape_.texturecoords_->osgArray() );
+		osgtexcoords ? osgtexcoords->osgArray() : nullptr;
     for ( int idx=0; idx<tcdata.size(); idx++ )
     {
 	const int unit = tcdata[idx]._textureUnit;
@@ -551,7 +555,9 @@ void VertexShape::setNormals( Normals* newitem )
     normals_ = newitem;
     if ( osggeom_ && newitem )
     {
-	osggeom_->setNormalArray( mGetOsgVec3Arr(normals_->osgArray()) );
+	auto* osgnormals = dCast(OSGNormals*,normals_.ptr());
+	osggeom_->setNormalArray( osgnormals ? osgnormals->osgArray()
+					      : nullptr );
 	osggeom_->setNormalBinding(
 		osg::Geometry::AttributeBinding( normalbindtype_ ) );
     }

@@ -9,6 +9,7 @@ ________________________________________________________________________
 
 
 #include "osgcoord.h"
+#include "osgnormals.h"
 #include "vismarkerset.h"
 #include "iopar.h"
 #include "survinfo.h"
@@ -78,7 +79,9 @@ Normals* MarkerSet::getNormals()
     if ( !normals_ )
     {
 	normals_ = Normals::create( backendKey() );
-	markerset_->setNormalArray( mGetOsgVec3Arr( normals_->osgArray()) );
+	auto* osgnormals = dCast(OSGNormals*,normals_.ptr());
+	markerset_->setNormalArray( osgnormals ? osgnormals->osgArray()
+						: nullptr );
     }
 
     return normals_.ptr();
