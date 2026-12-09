@@ -1107,6 +1107,107 @@ ConstRefMan<RegularSeisDataPack> Seis::SequentialReader::getDataPack() const
 }
 
 
+static bool canReadVolumesAtOnce( const TrcKeyZSampling& tkzs, int nrvols )
+{
+    if ( nrvols < 1 )
+	return false;
+
+    const od_int64 onevol = tkzs.totalNr() * sizeof(float);
+    od_int64 totmem = mUdf( od_int64 );
+    od_int64 freemem = mUdf( od_int64 );
+    OD::getSystemMemory( totmem, freemem );
+    if ( mIsUdf(totmem) || mIsUdf(freemem) )
+	return false;
+
+    const od_int64 spare = mDef1GB;
+    if ( onevol<1 || freemem<spare )
+	return false;
+
+    const od_int64 reqmem = onevol * (sCast(od_int64,nrvols) + 1);
+    if ( reqmem/onevol != sCast(od_int64,nrvols)+1 )
+	return false;
+
+    return freemem - spare >= reqmem;
+}
+
+
+struct Seis::VolumeReadResult
+{
+    enum class Status { Done, Failed, Skip };
+
+    Status				status		= Status::Skip;
+    RefMan<RegularSeisDataPack>		dp;
+    uiString				msg;
+    od_int64				totalnr		= 0;
+};
+
+
+Seis::VolumeReadResult
+    Seis::SequentialReader::readFullVolume( const TrcKeyZSampling& tkzs )
+{
+    VolumeReadResult result;
+    if ( is2d_ || !canReadVolumesAtOnce(tkzs,components_.size()) )
+	return result;
+
+    for ( int idx=0; idx<compscalers_.size(); idx++ )
+    {
+	if ( compscalers_[idx] && !compscalers_[idx]->isEmpty() )
+	    return result;
+    }
+
+    SeisTrcReader directrdr( *ioobj_ );
+    if ( !directrdr.canGetDataPack() )
+	return result;
+
+    directrdr.setSelData( new Seis::RangeSelData(tkzs) );
+    if ( !components_.isEmpty() )
+	directrdr.setComponents( components_ );
+    if ( !directrdr.prepareWork() )
+    {
+	result.status = VolumeReadResult::Status::Failed;
+	result.msg = directrdr.errMsg();
+	return result;
+    }
+
+    const ZDomain::Info& zdom =
+			seissummary_->getFullInformation().zDomain();
+    RefMan<RegularSeisDataPack> dp = new RegularSeisDataPack(
+				VolumeDataPack::categoryStr(tkzs), &dc_ );
+    dp->setName( ioobj_->name() );
+    dp->setSampling( tkzs );
+    dp->setZDomain( zdom );
+    if ( scaler_ && !scaler_->isEmpty() )
+	dp->setScaler( *scaler_ );
+
+    msg_ = uiStrings::phrReading( tr("%1 \'%2\'")
+			.arg( uiStrings::sVolDataName(false,true,false) )
+			.arg( ioobj_->uiName() ) );
+    if ( !directrdr.getDataPack(*dp,nullptr) )
+    {
+	if ( dp->nrComponents() > 0 )
+	{
+	    result.status = VolumeReadResult::Status::Failed;
+	    result.msg = directrdr.errMsg();
+	    if ( result.msg.isEmpty() )
+		result.msg = tr("Failed to read volume");
+	}
+
+	return result;
+    }
+
+    if ( dp->nrComponents() != components_.size() )
+	return result;
+
+    result.status = VolumeReadResult::Status::Done;
+    result.dp = dp;
+    result.totalnr = dp->sampling().hsamp_.totalNr();
+    if ( result.totalnr < 1 )
+	result.totalnr = 1;
+
+    return result;
+}
+
+
 bool Seis::SequentialReader::init()
 {
     msg_ = tr("Initializing reader");
@@ -1170,6 +1271,24 @@ bool Seis::SequentialReader::init()
 		tkzs_.limitTo( storedtkzs );
 	    else
 		tkzs_ = storedtkzs;
+	}
+
+	seistkzs.hsamp_.limitTo( tkzs_.hsamp_ );
+	seistkzs.hsamp_.step_ = tkzs_.hsamp_.step_;
+	const VolumeReadResult res = readFullVolume( seistkzs );
+	if ( res.status == VolumeReadResult::Status::Done )
+	{
+	    dp_ = res.dp;
+	    totalnr_ = res.totalnr;
+	    nrdone_ = totalnr_;
+	    initialized_ = true;
+	    return true;
+	}
+
+	if ( res.status == VolumeReadResult::Status::Failed )
+	{
+	    msg_ = res.msg;
+	    return false;
 	}
 
 	dp_ = new RegularSeisDataPack( VolumeDataPack::categoryStr(tkzs_),
