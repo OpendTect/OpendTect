@@ -20,6 +20,20 @@ mExpClass(visBase) DataObjectGroup : public DataObject
 {
 public:
 
+    static RefMan<DataObjectGroup> create(const char* backendkey);
+				//!< A plain group with a group node
+				//!< of that backend
+    static const char*		getStaticClassName();
+    const char*			getClassName() const override;
+
+    void			setPassSettingsDown( bool yn )
+				{ passdown_ = yn; }
+				/*!< Whether the right-hand system, pixel
+				     density and display transformation are
+				     passed to the children (default true) */
+    bool			passesSettingsDown() const
+				{ return passdown_; }
+
     void			setSeparate( bool yn=true ) { separate_=yn; }
 				/*! Set directly after creation, othersize
 				    it won't have effect */
@@ -82,6 +96,7 @@ private:
 
     RefObjectSet<DataObject>	objects_;
     bool			separate_ = true;
+    bool			passdown_ = true;
 
 };
 

@@ -41,7 +41,6 @@ set( OD_MODULE_SOURCES
 #	osgmarkerset.cc	# SimpleNodes
 	osgnodestate.cc
 #	osgnormals.cc	# Arrays
-#	osgobject.cc	# Visuals
 	osgpolygonoffset.cc
 #	osgpolygonselection.cc	# Leaves
 #	osgpolyline.cc	# Shapes
@@ -65,7 +64,7 @@ set( OD_MODULE_SOURCES
 #	osgwell.cc	# Leaves
 )
 
-set( OD_TEST_PROGS visosgscene.cc )
+set( OD_TEST_PROGS visosgscene.cc visosgvisual.cc )
 set( OD_MODULE_PROGS od_osgemptyscene.cc )
 
 OD_INIT_MODULE()

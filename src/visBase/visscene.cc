@@ -20,7 +20,7 @@ ________________________________________________________________________
 #include "visevent.h"
 #include "vislight.h"
 //#include "vismarkerset.h"	// SimpleNodes
-//#include "visobject.h"	// Visuals
+#include "visobject.h"
 #include "vispolygonoffset.h"
 #include "visselman.h"
 
@@ -188,8 +188,10 @@ void Scene::runUpdateQueueCB(CallBacker *)
 
 void Scene::addObject( DataObject* dataobj )
 {
-//    mDynamicCastGet( VisualObject*, vo, dataobj );	// Visuals
-//    if ( vo ) vo->setSceneEventCatcher( events_.ptr() );
+    auto* vo = dCast(VisualObject*,dataobj);
+    if ( vo )
+	vo->setSceneEventCatcher( events_.ptr() );
+
     DataObjectGroup::addObject( dataobj );
 }
 

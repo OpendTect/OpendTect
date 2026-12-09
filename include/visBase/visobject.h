@@ -12,12 +12,9 @@ ________________________________________________________________________
 
 #include "thread.h"
 #include "visbackend.h"
-#include "visdata.h"
+#include "visdatagroup.h"
 #include "vismaterial.h"
-#include "visosg.h"
 
-
-namespace osg { class Group; }
 
 namespace visBase
 {
@@ -35,9 +32,6 @@ enum RenderMode { RenderBackSide=-1, RenderBothSides, RenderFrontSide };
 mExpClass(visBase) VisualObject : public DataObject
 {
 public:
-    const char*			backendKey() const override
-				{ return sKeyOSGBackend(); }
-
     virtual void		setMaterial(Material*)			= 0;
     virtual Material*		getMaterial()				= 0;
 
@@ -108,19 +102,15 @@ public:
 
 protected:
 
-    int			addChild(osg::Node*);
-			//!<\returns new child index
     int			addChild(DataObject*);
+			//!<\returns new child index
     template <class T>
     int			addChild( RefMan<T>& obj )
 			{ return addChild( static_cast<DataObject*>(obj.ptr()) ); }
-    void		insertChild(int pos,osg::Node*);
-    void		removeChild(osg::Node*);
     void		removeChild(DataObject*);
     template <class T>
     void		removeChild( RefMan<T>& obj )
 			{ removeChild( static_cast<DataObject*>(obj.ptr()) ); }
-    int			childIndex(const osg::Node*) const;
     int			childIndex(const DataObject*) const;
     template <class T>
     int			childIndex( const RefMan<T>& obj ) const
@@ -133,17 +123,26 @@ protected:
     virtual		~VisualObjectImpl();
 
     virtual void	materialChangeCB(CallBacker*);
+			/*!< Called when the material changes. Empty here:
+			     the backend's material applies the change itself.
+			     Subclasses override it to react to the change. */
 
-    virtual void	setGroupNode(osg::Group*);
-			//!<Must be called during construction.
-    void		setGroupNode(DataObject*);
+    void		setGroupNode(DataObjectGroup*);
+			/*!< The other object's group becomes this object's
+			     node; children and state move into it. Must be
+			     called during construction. */
+    void		setChildGroup(DataObjectGroup&);
+			/*!< The group that holds this object's children,
+			     instead of the current one. Existing children
+			     move into it, in order. The group does not pass
+			     settings down to the children. */
 
     RefMan<Material>	material_;
     bool		righthandsystem_ = true;
 
 private:
 
-    osg::Group*		osgroot_;
+    RefMan<DataObjectGroup>	children_;
 };
 
 mLockerClassImpl( visBase, VisualReadLockLocker, VisualObjectImpl,

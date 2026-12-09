@@ -7,10 +7,12 @@ ________________________________________________________________________
 
  Shows a visBase::Scene made through the backend factory in an OSG window,
  without uiOSG or visSurvey. The scene, camera, transformation, light and
- event catcher are the converted visBase classes. The box is plain OSG, put
- under the visBase::Transformation, so there is something to look at.
+ event catcher are the converted visBase classes. The box is a
+ visBase::VisualObjectImpl with a visBase::Material; its shape is plain OSG
+ geometry under a visBase::Transformation child.
 
- Keys:	B	box (transformation) on/off
+ Keys:	B	box on/off
+	T	box transparency 0 / 0.5
 	L	directional light of the scene on/off
 	H	camera headlight bright/dim
 	Esc	quit
@@ -30,6 +32,8 @@ ________________________________________________________________________
 #include "viscamera.h"
 #include "visevent.h"
 #include "vislight.h"
+#include "vismaterial.h"
+#include "visobject.h"
 #include "visscene.h"
 #include "vistransform.h"
 
@@ -43,10 +47,22 @@ ________________________________________________________________________
 namespace
 {
 
+class BoxVisual : public visBase::VisualObjectImpl
+{
+public:
+    BoxVisual( const char* key, visBase::Transformation& shape )
+	: visBase::VisualObjectImpl(key,false)
+    {
+	addChild( &shape );
+	getMaterial()->setColor( OD::Color(230,150,50) );
+    }
+};
+
+
 class SceneKeys : public CallBacker
 {
 public:
-    SceneKeys( visBase::Scene& scene, visBase::Transformation& box )
+    SceneKeys( visBase::Scene& scene, visBase::VisualObjectImpl& box )
 	: scene_(scene)
 	, box_(box)
     {
@@ -81,6 +97,16 @@ private:
 	    toggleLight();
 	else if ( key==OD::KB_H || key=='h' )
 	    toggleHeadlight();
+	else if ( key==OD::KB_T || key=='t' )
+	    toggleTransparency();
+    }
+
+    void		toggleTransparency()
+    {
+	visBase::Material* mat = box_.getMaterial();
+	const float transp = mat->getTransparency() > 0.f ? 0.f : 0.5f;
+	mat->setTransparency( transp );
+	od_cout() << "Box transparency " << transp << od_endl;
     }
 
     void		toggleBox()
@@ -111,7 +137,7 @@ private:
     }
 
     visBase::Scene&		scene_;
-    visBase::Transformation&	box_;
+    visBase::VisualObjectImpl&	box_;
     bool			lighton_ = false;
 };
 
@@ -120,7 +146,6 @@ osg::Node* makeBox()
 {
     auto* shape = new osg::ShapeDrawable(
 			new osg::Box(osg::Vec3(0.f,0.f,0.f),1.f,1.f,0.5f) );
-    shape->setColor( osg::Vec4(0.9f,0.6f,0.2f,1.f) );
     auto* geode = new osg::Geode;
     geode->addDrawable( shape );
     return geode;
@@ -141,9 +166,9 @@ int mProgMainFnName( int argc, char** argv )
     const char* key = visBase::sKeyOSGBackend();
     RefMan<visBase::Scene> scene = visBase::Scene::create( key );
     RefMan<visBase::Camera> camera = visBase::Camera::create( key );
-    RefMan<visBase::Transformation> box =
+    RefMan<visBase::Transformation> boxtrans =
 				visBase::Transformation::create( key );
-    if ( !scene || !camera || !box )
+    if ( !scene || !camera || !boxtrans )
     {
 	od_cout() << "The OSG backend could not make the scene objects"
 		  << od_endl;
@@ -153,14 +178,16 @@ int mProgMainFnName( int argc, char** argv )
     scene->setCamera( camera.ptr() );
     scene->setBackgroundColor( OD::Color(40,45,60) );
 
-    // The box: plain OSG geometry under a visBase::Transformation
-    box->setRotation( Coord3(1.,1.,0.), M_PI/6. );
-    box->setTranslation( Coord3(0.5,0.,0.) );
-    osg::Node* boxnode = visBase::OSGNodeBundle::node( *box, true );
-    if ( !boxnode || !boxnode->asGroup() )
+    // The box: a visual object with a material; its shape is plain OSG
+    // geometry under a visBase::Transformation
+    boxtrans->setRotation( Coord3(1.,1.,0.), M_PI/6. );
+    boxtrans->setTranslation( Coord3(0.5,0.,0.) );
+    osg::Node* transnode = visBase::OSGNodeBundle::node( *boxtrans, true );
+    if ( !transnode || !transnode->asGroup() )
 	return 1;
 
-    boxnode->asGroup()->addChild( makeBox() );
+    transnode->asGroup()->addChild( makeBox() );
+    RefMan<BoxVisual> box = new BoxVisual( key, *boxtrans );
     scene->addObject( box.ptr() );
 
     if ( visBase::Light* light = scene->getDirectionalLight() )
@@ -187,8 +214,8 @@ int mProgMainFnName( int argc, char** argv )
     visBase::OSGNodeBundle::setCommonViewer( viewer.get() );
 
     SceneKeys keys( *scene, *box );
-    od_cout() << "B: box on/off, L: directional light, H: headlight, "
-		 "Esc: quit" << od_endl;
+    od_cout() << "B: box on/off, T: transparency, L: directional light, "
+		 "H: headlight, Esc: quit" << od_endl;
 
     const int ret = viewer->run();
 

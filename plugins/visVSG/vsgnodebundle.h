@@ -25,6 +25,8 @@ namespace visBase
 {
 
 class DataObject;
+class DataObjectGroup;
+class VisualObjectImpl;
 
 /*!\brief Implemented by a viewer that renders on request, so a data object
     can ask for a redraw without knowing about the window system. */
@@ -53,6 +55,9 @@ public:
 			//!< The switch, unless skipswitch
     static VisID	getID(const vsg::Node*);
 
+    static void		initClass();
+			//!< Registers the VSG group creator
+
     static void		setCommonViewer(vsg::Viewer*);
     static vsg::Viewer*	getCommonViewer();
     static vsgGeo::Updater* getUpdater();
@@ -71,23 +76,49 @@ public:
     NodeState*		getNodeState(int idx) override;
 			//!< Kept only; not applied to the VSG graph yet
 
-    void		addChild(DataObject&) override;
-    void		insertChild(int idx,DataObject&) override;
-    void		removeChild(DataObject&) override;
-
-private:
+protected:
 			VSGNodeBundle(DataObject&);
 			~VSGNodeBundle();
 
     void		setBundleNode(const vsg::ref_ptr<vsg::Node>&);
     vsg::Node*		getNode(bool skipswitch);
     const vsg::Node*	getNode(bool skipswitch) const;
-    vsg::Group*		getGroup();
+
+private:
+
     void		applyChildMask();
 
     RefObjectSet<VSGNodeState>	nodestates_;
     vsg::ref_ptr<vsg::Node>	node_;
     vsg::ref_ptr<vsg::Switch>	offswitch_;
+};
+
+
+/*!\brief VSGNodeBundle of an object that has children. There are two kinds,
+    one constructor each: a DataObjectGroup (Scene, Transformation, plain
+    groups), whose node holds its children, and a VisualObjectImpl, whose node
+    holds its children group. */
+
+mExpClass(visVSG) VSGNodeBundleGroup : public VSGNodeBundle
+				     , public NodeBundleGroup
+{
+public:
+    void		addChild(DataObject&) override;
+    void		insertChild(int idx,DataObject&) override;
+    void		removeChild(DataObject&) override;
+    int			childIndex(const DataObject&) const override;
+    void		takeOverGroup(DataObjectGroup& other) override;
+
+private:
+			VSGNodeBundleGroup(DataObjectGroup&);
+			VSGNodeBundleGroup(VisualObjectImpl&);
+
+    vsg::Group*		getGroup();
+    const vsg::Group*	getGroup() const;
+
+    static NodeBundleGroup* createGroupBundle(DataObject&);
+
+    friend class	VSGNodeBundle;
 };
 
 } // namespace visBase

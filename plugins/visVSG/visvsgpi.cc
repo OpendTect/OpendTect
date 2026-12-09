@@ -15,6 +15,7 @@ ________________________________________________________________________
 #include "vsgscene.h"
 #include "vsgsurvscene.h"
 #include "vsgmaterial.h"
+#include "vsgnodebundle.h"
 #include "vsgtransformation.h"
 
 static uiString* vsgLegalText()
@@ -36,6 +37,7 @@ mDefODPluginInfo(visVSG)
 mDefODInitPlugin(visVSG)
 {
     visBase::registerBackend( visBase::sKeyVSGBackend() );
+    visBase::VSGNodeBundle::initClass();
     visBase::VSGScene::initClass();
     visSurvey::VSGScene::initClass();
     visBase::VSGCamera::initClass();

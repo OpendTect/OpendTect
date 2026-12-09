@@ -24,6 +24,8 @@ namespace visBase
 {
 
 class DataObject;
+class DataObjectGroup;
+class VisualObjectImpl;
 
 /*!\brief OSG node of a DataObject: the node, the off-switch that replaces
     it in its parents while the object is off, and the node states. Made by
@@ -39,14 +41,13 @@ public:
     static osg::Node*	node(DataObject&,bool skipswitch=false);
     static const osg::Node* node(const DataObject&,bool skipswitch=false);
 			//!< The off-switch while the object is off
-    static void		setChildGroup(DataObject&,osg::Group*);
-			/*!< The group that receives the children, when it
-			     differs from the node the parents see (as main's
-			     DataObjectGroup::osggroup_ next to osgnode_) */
     static osg::StateSet* stateSet(DataObject&);
 			/*!< Of the child group when there is one, so that
 			     node states act on the children (as on main) */
     static VisID	getID(const osg::Node*);
+
+    static void		initClass();
+			//!< Registers the OSG group creator
 
     static void		setCommonViewer(osgViewer::CompositeViewer*);
     static osgViewer::CompositeViewer* getCommonViewer();
@@ -62,26 +63,65 @@ public:
     void		removeNodeState(NodeState*) override;
     NodeState*		getNodeState(int idx) override;
 
-    void		addChild(DataObject&) override;
-    void		insertChild(int idx,DataObject&) override;
-    void		removeChild(DataObject&) override;
-
-private:
+protected:
 			OSGNodeBundle(DataObject&);
 			~OSGNodeBundle();
 
     void		setBundleNode(const osg::ref_ptr<osg::Node>&);
     osg::Node*		getNode(bool skipswitch);
     const osg::Node*	getNode(bool skipswitch) const;
+    virtual osg::Node*	stateSetNode();
+			//!< The node whose state set gets the node states
+    void		detachNodeStates();
+
+private:
+
     osg::StateSet*	getStateSet();
-    osg::Group*		getGroup();
 
     RefObjectSet<OSGNodeState>	nodestates_;
     osg::ref_ptr<osg::Node>	node_;
     osg::ref_ptr<osg::Switch>	offswitch_;
-    osg::ref_ptr<osg::Group>	childgroup_;
 
     static osgViewer::CompositeViewer* commonviewer_;
+};
+
+
+/*!\brief OSGNodeBundle of an object that has children. There are two kinds,
+    one constructor each: a DataObjectGroup (Scene, Transformation, plain
+    groups), whose node holds its children, and a VisualObjectImpl, whose node
+    holds its children group. */
+
+mExpClass(visOSG) OSGNodeBundleGroup : public OSGNodeBundle
+				     , public NodeBundleGroup
+{
+public:
+    static void		setChildGroup(DataObject&,osg::Group*);
+			/*!< The group that receives the children, when it
+			     differs from the node the parents see (as main's
+			     DataObjectGroup::osggroup_ next to osgnode_) */
+
+    void		addChild(DataObject&) override;
+    void		insertChild(int idx,DataObject&) override;
+    void		removeChild(DataObject&) override;
+    int			childIndex(const DataObject&) const override;
+    void		takeOverGroup(DataObjectGroup& other) override;
+
+private:
+			OSGNodeBundleGroup(DataObjectGroup&);
+			OSGNodeBundleGroup(VisualObjectImpl&);
+			~OSGNodeBundleGroup();
+
+    osg::Group*		getGroup();
+    const osg::Group*	getGroup() const;
+    osg::Node*		stateSetNode() override;
+			//!< The child group when there is one, so that
+			//!< node states act on the children (as on main)
+
+    static NodeBundleGroup* createGroupBundle(DataObject&);
+
+    osg::ref_ptr<osg::Group>	childgroup_;
+
+    friend class	OSGNodeBundle;
 };
 
 } // namespace visBase

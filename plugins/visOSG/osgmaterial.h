@@ -52,10 +52,16 @@ protected:
 			~OSGMaterial();
 
     void		updateMaterial() override;
+    void		applyAttribute(osg::StateSet*,
+				       osg::StateAttribute*) override;
 
 private:
 
     void		setColorArray(osg::Array*);
+    void		updateTransparencies();
+    void		updateTransparency(osg::StateSet*) const;
+			/*!< Blending and the transparent render bin on the
+			     state sets this material is attached to */
 
     osg::Material*			material_;
     osg::Array*				osgcolorarray_	= nullptr;

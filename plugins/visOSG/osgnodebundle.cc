@@ -11,7 +11,9 @@ ________________________________________________________________________
 
 #include "filepath.h"
 #include "keystrs.h"
-#include "visdata.h"
+#include "visbackend.h"
+#include "visdatagroup.h"
+#include "visobject.h"
 
 #include <osg/Group>
 #include <osg/Node>
@@ -38,6 +40,12 @@ visBase::OSGNodeBundle::OSGNodeBundle( DataObject& owner )
 
 visBase::OSGNodeBundle::~OSGNodeBundle()
 {
+    detachNodeStates();
+}
+
+
+void visBase::OSGNodeBundle::detachNodeStates()
+{
     osg::ref_ptr<osg::StateSet> stateset = getStateSet();
     for ( auto* nodestate : nodestates_ )
 	nodestate->detachStateSet( stateset );
@@ -50,7 +58,14 @@ void visBase::OSGNodeBundle::setNode( DataObject& obj,
     auto* nb = dCast(OSGNodeBundle*,obj.nodeBundle());
     if ( !nb )
     {
-	nb = new OSGNodeBundle( obj );
+	// Scene and Transformation set their own node, and need the group
+	// operations as well
+	auto* grp = dCast(DataObjectGroup*,&obj);
+	if ( grp )
+	    nb = new OSGNodeBundleGroup( *grp );
+	else
+	    nb = new OSGNodeBundle( obj );
+
 	install( obj, nb );
     }
 
@@ -106,33 +121,23 @@ osg::StateSet* visBase::OSGNodeBundle::stateSet( DataObject& obj )
 }
 
 
+osg::Node* visBase::OSGNodeBundle::stateSetNode()
+{
+    return node_.get();
+}
+
+
 osg::StateSet* visBase::OSGNodeBundle::getStateSet()
 {
-    osg::Node* target = childgroup_ ? childgroup_.get() : node_.get();
+    osg::Node* target = stateSetNode();
     return target ? target->getOrCreateStateSet() : nullptr;
 }
 
 
-void visBase::OSGNodeBundle::setChildGroup( DataObject& obj,
-					    osg::Group* grp )
+void visBase::OSGNodeBundle::initClass()
 {
-    auto* nb = dCast(OSGNodeBundle*,obj.nodeBundle());
-    if ( !nb )
-    {
-	pFreeFnErrMsg("Set the node before the child group");
-	return;
-    }
-
-    nb->childgroup_ = grp;
-}
-
-
-osg::Group* visBase::OSGNodeBundle::getGroup()
-{
-    if ( childgroup_ )
-	return childgroup_.get();
-
-    return node_ ? node_->asGroup() : nullptr;
+    NodeBundleGroup::factory().addCreator(
+		OSGNodeBundleGroup::createGroupBundle, sKeyOSGBackend() );
 }
 
 
@@ -217,33 +222,6 @@ visBase::NodeState* visBase::OSGNodeBundle::getNodeState( int idx )
 }
 
 
-void visBase::OSGNodeBundle::addChild( DataObject& child )
-{
-    osg::Group* group = getGroup();
-    osg::Node* childnode = node( child );
-    if ( group && childnode )
-	group->addChild( childnode );
-}
-
-
-void visBase::OSGNodeBundle::insertChild( int idx, DataObject& child )
-{
-    osg::Group* group = getGroup();
-    osg::Node* childnode = node( child );
-    if ( group && childnode )
-	group->insertChild( idx, childnode );
-}
-
-
-void visBase::OSGNodeBundle::removeChild( DataObject& child )
-{
-    osg::Group* group = getGroup();
-    osg::Node* childnode = node( child );
-    if ( group && childnode )
-	group->removeChild( childnode );
-}
-
-
 VisID visBase::OSGNodeBundle::getID( const osg::Node* node )
 {
     if ( node )
@@ -298,4 +276,146 @@ void visBase::OSGNodeBundle::setCommonViewer( osgViewer::CompositeViewer* nv )
 osgViewer::CompositeViewer* visBase::OSGNodeBundle::getCommonViewer()
 {
     return commonviewer_;
+}
+
+
+// OSGNodeBundleGroup
+
+visBase::OSGNodeBundleGroup::OSGNodeBundleGroup( DataObjectGroup& owner )
+    : OSGNodeBundle(owner)
+{
+}
+
+
+visBase::OSGNodeBundleGroup::OSGNodeBundleGroup( VisualObjectImpl& owner )
+    : OSGNodeBundle(owner)
+{
+}
+
+
+visBase::OSGNodeBundleGroup::~OSGNodeBundleGroup()
+{
+    // Before the base, while the child group's state set is still known
+    detachNodeStates();
+}
+
+
+osg::Node* visBase::OSGNodeBundleGroup::stateSetNode()
+{
+    return childgroup_ ? childgroup_.get() : getNode( true );
+}
+
+
+void visBase::OSGNodeBundleGroup::setChildGroup( DataObject& obj,
+						  osg::Group* grp )
+{
+    auto* nb = dCast(OSGNodeBundleGroup*,obj.nodeBundle());
+    if ( !nb )
+    {
+	pFreeFnErrMsg("Set the node of a group before its child group");
+	return;
+    }
+
+    nb->childgroup_ = grp;
+}
+
+
+osg::Group* visBase::OSGNodeBundleGroup::getGroup()
+{
+    if ( childgroup_ )
+	return childgroup_.get();
+
+    osg::Node* nd = getNode( true );
+    return nd ? nd->asGroup() : nullptr;
+}
+
+
+const osg::Group* visBase::OSGNodeBundleGroup::getGroup() const
+{
+    if ( childgroup_ )
+	return childgroup_.get();
+
+    const osg::Node* nd = getNode( true );
+    return nd ? nd->asGroup() : nullptr;
+}
+
+
+visBase::NodeBundleGroup* visBase::OSGNodeBundleGroup::createGroupBundle(
+							DataObject& obj )
+{
+    OSGNodeBundleGroup* nb = nullptr;
+    if ( auto* grp = dCast(DataObjectGroup*,&obj) )
+	nb = new OSGNodeBundleGroup( *grp );
+    else if ( auto* vis = dCast(VisualObjectImpl*,&obj) )
+	nb = new OSGNodeBundleGroup( *vis );
+    else
+    {
+	pFreeFnErrMsg( "Only groups and visual objects have children" );
+	return nullptr;
+    }
+
+    install( obj, nb );
+    nb->setBundleNode( new osg::Group );
+    return nb;
+}
+
+
+void visBase::OSGNodeBundleGroup::addChild( DataObject& child )
+{
+    osg::Group* group = getGroup();
+    osg::Node* childnode = node( child );
+    if ( group && childnode )
+	group->addChild( childnode );
+}
+
+
+void visBase::OSGNodeBundleGroup::insertChild( int idx, DataObject& child )
+{
+    osg::Group* group = getGroup();
+    osg::Node* childnode = node( child );
+    if ( group && childnode )
+	group->insertChild( idx, childnode );
+}
+
+
+void visBase::OSGNodeBundleGroup::removeChild( DataObject& child )
+{
+    osg::Group* group = getGroup();
+    osg::Node* childnode = node( child );
+    if ( group && childnode )
+	group->removeChild( childnode );
+}
+
+
+int visBase::OSGNodeBundleGroup::childIndex( const DataObject& child ) const
+{
+    const osg::Group* group = getGroup();
+    const osg::Node* childnode = node( child );
+    if ( !group || !childnode )
+	return -1;
+
+    const unsigned int idx = group->getChildIndex( childnode );
+    return idx<group->getNumChildren() ? int(idx) : -1;
+}
+
+
+void visBase::OSGNodeBundleGroup::takeOverGroup( DataObjectGroup& other )
+{
+    osg::ref_ptr<osg::Group> newgroup =
+			dCast(osg::Group*,node(other,true));
+    osg::Group* oldgroup = getGroup();
+    if ( !newgroup || !oldgroup || newgroup.get()==oldgroup )
+	return;
+
+    for ( unsigned int idx=0; idx<oldgroup->getNumChildren(); idx++ )
+	newgroup->addChild( oldgroup->getChild(idx) );
+
+    // The node states sit on the group of the children (stateSetNode)
+    if ( oldgroup->getStateSet() )
+	newgroup->setStateSet( oldgroup->getStateSet() );
+
+    if ( childgroup_ )
+	childgroup_ = newgroup;
+
+    setBundleNode( newgroup );
 }

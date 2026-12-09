@@ -40,7 +40,7 @@ set( OD_MODULE_SOURCES
 	visnodebundle.cc
 	visnodestate.cc
 #	visnormals.cc	# Arrays
-#	visobject.cc	# Visuals
+	visobject.cc
 #	vispointset.cc	# Shapes
 	vispolygonoffset.cc
 #	vispolygonselection.cc	# Leaves
