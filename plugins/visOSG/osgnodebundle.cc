@@ -13,6 +13,7 @@ ________________________________________________________________________
 #include "keystrs.h"
 #include "visbackend.h"
 #include "visdatagroup.h"
+#include "visobject.h"
 
 #include <osg/Group>
 #include <osg/Node>
@@ -57,10 +58,11 @@ void visBase::OSGNodeBundle::setNode( DataObject& obj,
     auto* nb = dCast(OSGNodeBundle*,obj.nodeBundle());
     if ( !nb )
     {
-	// Scene and Transformation set their own node, and need the child
+	// Scene and Transformation set their own node, and need the group
 	// operations as well
-	if ( dCast(DataObjectGroup*,&obj) )
-	    nb = new OSGNodeBundleGroup( obj );
+	auto* grp = dCast(DataObjectGroup*,&obj);
+	if ( grp )
+	    nb = new OSGNodeBundleGroup( *grp );
 	else
 	    nb = new OSGNodeBundle( obj );
 
@@ -279,7 +281,13 @@ osgViewer::CompositeViewer* visBase::OSGNodeBundle::getCommonViewer()
 
 // OSGNodeBundleGroup
 
-visBase::OSGNodeBundleGroup::OSGNodeBundleGroup( DataObject& owner )
+visBase::OSGNodeBundleGroup::OSGNodeBundleGroup( DataObjectGroup& owner )
+    : OSGNodeBundle(owner)
+{
+}
+
+
+visBase::OSGNodeBundleGroup::OSGNodeBundleGroup( VisualObjectImpl& owner )
     : OSGNodeBundle(owner)
 {
 }
@@ -335,9 +343,17 @@ const osg::Group* visBase::OSGNodeBundleGroup::getGroup() const
 visBase::NodeBundleGroup* visBase::OSGNodeBundleGroup::createGroupBundle(
 							DataObject& obj )
 {
-    // Directly the group variant: a VisualObjectImpl is not a
-    // DataObjectGroup, but attaches its children group to its node
-    auto* nb = new OSGNodeBundleGroup( obj );
+    OSGNodeBundleGroup* nb = nullptr;
+    if ( auto* grp = dCast(DataObjectGroup*,&obj) )
+	nb = new OSGNodeBundleGroup( *grp );
+    else if ( auto* vis = dCast(VisualObjectImpl*,&obj) )
+	nb = new OSGNodeBundleGroup( *vis );
+    else
+    {
+	pFreeFnErrMsg( "Only groups and visual objects have children" );
+	return nullptr;
+    }
+
     install( obj, nb );
     nb->setBundleNode( new osg::Group );
     return nb;

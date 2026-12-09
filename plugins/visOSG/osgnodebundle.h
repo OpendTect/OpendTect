@@ -24,6 +24,8 @@ namespace visBase
 {
 
 class DataObject;
+class DataObjectGroup;
+class VisualObjectImpl;
 
 /*!\brief OSG node of a DataObject: the node, the off-switch that replaces
     it in its parents while the object is off, and the node states. Made by
@@ -84,8 +86,9 @@ private:
 };
 
 
-/*!\brief OSGNodeBundle of an object that has children: a DataObjectGroup
-    (Scene, Transformation, plain groups) or a VisualObjectImpl, whose node
+/*!\brief OSGNodeBundle of an object that has children. There are two kinds,
+    one constructor each: a DataObjectGroup (Scene, Transformation, plain
+    groups), whose node holds its children, and a VisualObjectImpl, whose node
     holds its children group. */
 
 mExpClass(visOSG) OSGNodeBundleGroup : public OSGNodeBundle
@@ -104,7 +107,8 @@ public:
     void		takeOverGroup(DataObject& other) override;
 
 private:
-			OSGNodeBundleGroup(DataObject&);
+			OSGNodeBundleGroup(DataObjectGroup&);
+			OSGNodeBundleGroup(VisualObjectImpl&);
 			~OSGNodeBundleGroup();
 
     osg::Group*		getGroup();

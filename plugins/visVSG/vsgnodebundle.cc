@@ -13,6 +13,7 @@ ________________________________________________________________________
 #include "keystrs.h"
 #include "visbackend.h"
 #include "visdatagroup.h"
+#include "visobject.h"
 #include "vsggeoupdater.h"
 
 #include <vsg/app/Viewer.h>
@@ -44,10 +45,11 @@ void visBase::VSGNodeBundle::setNode( DataObject& obj,
     auto* nb = dCast(VSGNodeBundle*,obj.nodeBundle());
     if ( !nb )
     {
-	// Scene and Transformation set their own node, and need the child
+	// Scene and Transformation set their own node, and need the group
 	// operations as well
-	if ( dCast(DataObjectGroup*,&obj) )
-	    nb = new VSGNodeBundleGroup( obj );
+	auto* grp = dCast(DataObjectGroup*,&obj);
+	if ( grp )
+	    nb = new VSGNodeBundleGroup( *grp );
 	else
 	    nb = new VSGNodeBundle( obj );
 
@@ -276,7 +278,13 @@ const char* visBase::VSGNodeBundle::serializeExtension() const
 
 // VSGNodeBundleGroup
 
-visBase::VSGNodeBundleGroup::VSGNodeBundleGroup( DataObject& owner )
+visBase::VSGNodeBundleGroup::VSGNodeBundleGroup( DataObjectGroup& owner )
+    : VSGNodeBundle(owner)
+{
+}
+
+
+visBase::VSGNodeBundleGroup::VSGNodeBundleGroup( VisualObjectImpl& owner )
     : VSGNodeBundle(owner)
 {
 }
@@ -299,9 +307,17 @@ const vsg::Group* visBase::VSGNodeBundleGroup::getGroup() const
 visBase::NodeBundleGroup* visBase::VSGNodeBundleGroup::createGroupBundle(
 							DataObject& obj )
 {
-    // Directly the group variant: a VisualObjectImpl is not a
-    // DataObjectGroup, but attaches its children group to its node
-    auto* nb = new VSGNodeBundleGroup( obj );
+    VSGNodeBundleGroup* nb = nullptr;
+    if ( auto* grp = dCast(DataObjectGroup*,&obj) )
+	nb = new VSGNodeBundleGroup( *grp );
+    else if ( auto* vis = dCast(VisualObjectImpl*,&obj) )
+	nb = new VSGNodeBundleGroup( *vis );
+    else
+    {
+	pFreeFnErrMsg( "Only groups and visual objects have children" );
+	return nullptr;
+    }
+
     install( obj, nb );
     nb->setBundleNode( vsg::Group::create() );
     return nb;

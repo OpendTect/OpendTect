@@ -25,6 +25,8 @@ namespace visBase
 {
 
 class DataObject;
+class DataObjectGroup;
+class VisualObjectImpl;
 
 /*!\brief Implemented by a viewer that renders on request, so a data object
     can ask for a redraw without knowing about the window system. */
@@ -92,8 +94,9 @@ private:
 };
 
 
-/*!\brief VSGNodeBundle of an object that has children: a DataObjectGroup
-    (Scene, Transformation, plain groups) or a VisualObjectImpl, whose node
+/*!\brief VSGNodeBundle of an object that has children. There are two kinds,
+    one constructor each: a DataObjectGroup (Scene, Transformation, plain
+    groups), whose node holds its children, and a VisualObjectImpl, whose node
     holds its children group. */
 
 mExpClass(visVSG) VSGNodeBundleGroup : public VSGNodeBundle
@@ -107,7 +110,8 @@ public:
     void		takeOverGroup(DataObject& other) override;
 
 private:
-			VSGNodeBundleGroup(DataObject&);
+			VSGNodeBundleGroup(DataObjectGroup&);
+			VSGNodeBundleGroup(VisualObjectImpl&);
 
     vsg::Group*		getGroup();
     const vsg::Group*	getGroup() const;
