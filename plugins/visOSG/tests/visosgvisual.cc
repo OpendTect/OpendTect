@@ -47,8 +47,8 @@ public:
 			{ removeChild( obj ); }
     int			testChildIndex( const visBase::DataObject* obj ) const
 			{ return childIndex( obj ); }
-    void		setTestGroupNode( visBase::DataObject* obj )
-			{ setGroupNode( obj ); }
+    void		setTestGroupNode( visBase::DataObjectGroup* grp )
+			{ setGroupNode( grp ); }
     void		setTestChildGroup( visBase::DataObjectGroup& grp )
 			{ setChildGroup( grp ); }
 

@@ -399,7 +399,7 @@ int visBase::OSGNodeBundleGroup::childIndex( const DataObject& child ) const
 }
 
 
-void visBase::OSGNodeBundleGroup::takeOverGroup( DataObject& other )
+void visBase::OSGNodeBundleGroup::takeOverGroup( DataObjectGroup& other )
 {
     osg::ref_ptr<osg::Group> newgroup =
 			dCast(osg::Group*,node(other,true));

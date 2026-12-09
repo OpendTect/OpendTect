@@ -127,7 +127,7 @@ protected:
 			     the backend's material applies the change itself.
 			     Subclasses override it to react to the change. */
 
-    void		setGroupNode(DataObject*);
+    void		setGroupNode(DataObjectGroup*);
 			/*!< The other object's group becomes this object's
 			     node; children and state move into it. Must be
 			     called during construction. */

@@ -107,7 +107,7 @@ public:
     void		insertChild(int idx,DataObject&) override;
     void		removeChild(DataObject&) override;
     int			childIndex(const DataObject&) const override;
-    void		takeOverGroup(DataObject& other) override;
+    void		takeOverGroup(DataObjectGroup& other) override;
 
 private:
 			VSGNodeBundleGroup(DataObjectGroup&);

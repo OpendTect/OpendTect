@@ -379,7 +379,7 @@ int visBase::VSGNodeBundleGroup::childIndex( const DataObject& child ) const
 }
 
 
-void visBase::VSGNodeBundleGroup::takeOverGroup( DataObject& other )
+void visBase::VSGNodeBundleGroup::takeOverGroup( DataObjectGroup& other )
 {
     vsg::ref_ptr<vsg::Group> newgroup(
 			dCast(vsg::Group*,node(other,true)) );

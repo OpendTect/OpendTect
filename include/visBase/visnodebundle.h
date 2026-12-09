@@ -17,6 +17,7 @@ namespace visBase
 {
 
 class DataObject;
+class DataObjectGroup;
 class NodeState;
 
 /*!\brief The backend side of a DataObject's node: the node, its off-switch,
@@ -70,7 +71,7 @@ public:
     virtual int		childIndex(const DataObject&) const		= 0;
 			//!< -1 if it is not a child
 
-    virtual void	takeOverGroup(DataObject& other)		= 0;
+    virtual void	takeOverGroup(DataObjectGroup& other)		= 0;
 			/*!< Uses the other object's group as this object's
 			     node, and moves this object's children and state
 			     into it */
