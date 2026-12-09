@@ -12,7 +12,7 @@ ________________________________________________________________________
 #include "filepath.h"
 #include "keystrs.h"
 #include "visbackend.h"
-#include "visdata.h"
+#include "visdatagroup.h"
 
 #include <osg/Group>
 #include <osg/Node>
@@ -51,7 +51,13 @@ void visBase::OSGNodeBundle::setNode( DataObject& obj,
     auto* nb = dCast(OSGNodeBundle*,obj.nodeBundle());
     if ( !nb )
     {
-	nb = new OSGNodeBundle( obj );
+	// Scene and Transformation set their own node, and need the child
+	// operations as well
+	if ( dCast(DataObjectGroup*,&obj) )
+	    nb = new OSGNodeBundleGroup( obj );
+	else
+	    nb = new OSGNodeBundle( obj );
+
 	install( obj, nb );
     }
 
@@ -155,8 +161,12 @@ void visBase::OSGNodeBundle::initClass()
 visBase::NodeBundle* visBase::OSGNodeBundle::createGroupBundle(
 							DataObject& obj )
 {
-    setNode( obj, new osg::Group );
-    return obj.nodeBundle();
+    // Directly the group variant: a VisualObjectImpl is not a
+    // DataObjectGroup, but attaches its children group to its node
+    auto* nb = new OSGNodeBundleGroup( obj );
+    install( obj, nb );
+    nb->setBundleNode( new osg::Group );
+    return nb;
 }
 
 
@@ -241,45 +251,6 @@ visBase::NodeState* visBase::OSGNodeBundle::getNodeState( int idx )
 }
 
 
-void visBase::OSGNodeBundle::addChild( DataObject& child )
-{
-    osg::Group* group = getGroup();
-    osg::Node* childnode = node( child );
-    if ( group && childnode )
-	group->addChild( childnode );
-}
-
-
-void visBase::OSGNodeBundle::insertChild( int idx, DataObject& child )
-{
-    osg::Group* group = getGroup();
-    osg::Node* childnode = node( child );
-    if ( group && childnode )
-	group->insertChild( idx, childnode );
-}
-
-
-void visBase::OSGNodeBundle::removeChild( DataObject& child )
-{
-    osg::Group* group = getGroup();
-    osg::Node* childnode = node( child );
-    if ( group && childnode )
-	group->removeChild( childnode );
-}
-
-
-int visBase::OSGNodeBundle::childIndex( const DataObject& child ) const
-{
-    const osg::Group* group = getGroup();
-    const osg::Node* childnode = node( child );
-    if ( !group || !childnode )
-	return -1;
-
-    const unsigned int idx = group->getChildIndex( childnode );
-    return idx<group->getNumChildren() ? int(idx) : -1;
-}
-
-
 void visBase::OSGNodeBundle::takeOverGroup( DataObject& other )
 {
     osg::ref_ptr<osg::Group> newgroup =
@@ -356,4 +327,51 @@ void visBase::OSGNodeBundle::setCommonViewer( osgViewer::CompositeViewer* nv )
 osgViewer::CompositeViewer* visBase::OSGNodeBundle::getCommonViewer()
 {
     return commonviewer_;
+}
+
+
+// OSGNodeBundleGroup
+
+visBase::OSGNodeBundleGroup::OSGNodeBundleGroup( DataObject& owner )
+    : OSGNodeBundle(owner)
+{
+}
+
+
+void visBase::OSGNodeBundleGroup::addChild( DataObject& child )
+{
+    osg::Group* group = getGroup();
+    osg::Node* childnode = node( child );
+    if ( group && childnode )
+	group->addChild( childnode );
+}
+
+
+void visBase::OSGNodeBundleGroup::insertChild( int idx, DataObject& child )
+{
+    osg::Group* group = getGroup();
+    osg::Node* childnode = node( child );
+    if ( group && childnode )
+	group->insertChild( idx, childnode );
+}
+
+
+void visBase::OSGNodeBundleGroup::removeChild( DataObject& child )
+{
+    osg::Group* group = getGroup();
+    osg::Node* childnode = node( child );
+    if ( group && childnode )
+	group->removeChild( childnode );
+}
+
+
+int visBase::OSGNodeBundleGroup::childIndex( const DataObject& child ) const
+{
+    const osg::Group* group = getGroup();
+    const osg::Node* childnode = node( child );
+    if ( !group || !childnode )
+	return -1;
+
+    const unsigned int idx = group->getChildIndex( childnode );
+    return idx<group->getNumChildren() ? int(idx) : -1;
 }

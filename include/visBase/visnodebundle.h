@@ -40,12 +40,6 @@ public:
     virtual void	removeNodeState(NodeState*)			= 0;
     virtual NodeState*	getNodeState(int idx)				= 0;
 
-    virtual void	addChild(DataObject&)				= 0;
-    virtual void	insertChild(int idx,DataObject&)		= 0;
-    virtual void	removeChild(DataObject&)			= 0;
-    virtual int		childIndex(const DataObject&) const		= 0;
-			//!< -1 if it is not a child
-
     virtual void	takeOverGroup(DataObject& other)		= 0;
 			/*!< Uses the other object's group as this object's
 			     node, and moves this object's children and state
@@ -67,6 +61,34 @@ protected:
 
 private:
 			mOD_DisableCopy(NodeBundle);
+};
+
+
+/*!\brief The child operations of a bundle whose node is a group: attaching
+  the children's nodes to it, in the order of the DataObjectGroup that owns
+  the children. Only the bundles of groups have it; the backend's group
+  bundle derives from both its NodeBundle and this interface. */
+
+mExpClass(visBase) NodeBundleGroup
+{
+public:
+    virtual		~NodeBundleGroup();
+
+    virtual void	addChild(DataObject&)				= 0;
+    virtual void	insertChild(int idx,DataObject&)		= 0;
+    virtual void	removeChild(DataObject&)			= 0;
+    virtual int		childIndex(const DataObject&) const		= 0;
+			//!< -1 if it is not a child
+
+    static NodeBundleGroup* get(DataObject&);
+    static const NodeBundleGroup* get(const DataObject&);
+			//!< Null if the object's bundle is not a group bundle
+
+protected:
+			NodeBundleGroup()				{}
+
+private:
+			mOD_DisableCopy(NodeBundleGroup);
 };
 
 } // namespace visBase

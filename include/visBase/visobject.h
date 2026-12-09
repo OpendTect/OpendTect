@@ -12,7 +12,7 @@ ________________________________________________________________________
 
 #include "thread.h"
 #include "visbackend.h"
-#include "visdata.h"
+#include "visdatagroup.h"
 #include "vismaterial.h"
 
 
@@ -131,9 +131,18 @@ protected:
 			/*!< The other object's group becomes this object's
 			     node; children and state move into it. Must be
 			     called during construction. */
+    void		setChildGroup(DataObjectGroup&);
+			/*!< The group that holds this object's children,
+			     instead of the current one. Existing children
+			     move into it, in order. The group does not pass
+			     settings down to the children. */
 
     RefMan<Material>	material_;
     bool		righthandsystem_ = true;
+
+private:
+
+    RefMan<DataObjectGroup>	children_;
 };
 
 mLockerClassImpl( visBase, VisualReadLockLocker, VisualObjectImpl,

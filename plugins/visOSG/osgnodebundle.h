@@ -65,22 +65,21 @@ public:
     void		removeNodeState(NodeState*) override;
     NodeState*		getNodeState(int idx) override;
 
-    void		addChild(DataObject&) override;
-    void		insertChild(int idx,DataObject&) override;
-    void		removeChild(DataObject&) override;
-    int			childIndex(const DataObject&) const override;
     void		takeOverGroup(DataObject& other) override;
 
-private:
+protected:
 			OSGNodeBundle(DataObject&);
 			~OSGNodeBundle();
+
+    osg::Group*		getGroup();
+    const osg::Group*	getGroup() const;
+
+private:
 
     void		setBundleNode(const osg::ref_ptr<osg::Node>&);
     osg::Node*		getNode(bool skipswitch);
     const osg::Node*	getNode(bool skipswitch) const;
     osg::StateSet*	getStateSet();
-    osg::Group*		getGroup();
-    const osg::Group*	getGroup() const;
 
     static NodeBundle*	createGroupBundle(DataObject&);
 
@@ -90,6 +89,26 @@ private:
     osg::ref_ptr<osg::Group>	childgroup_;
 
     static osgViewer::CompositeViewer* commonviewer_;
+};
+
+
+/*!\brief OSGNodeBundle of an object that has children: a DataObjectGroup
+    (Scene, Transformation, plain groups) or a VisualObjectImpl, whose node
+    holds its children group. */
+
+mExpClass(visOSG) OSGNodeBundleGroup : public OSGNodeBundle
+				     , public NodeBundleGroup
+{
+public:
+    void		addChild(DataObject&) override;
+    void		insertChild(int idx,DataObject&) override;
+    void		removeChild(DataObject&) override;
+    int			childIndex(const DataObject&) const override;
+
+private:
+			OSGNodeBundleGroup(DataObject&);
+
+    friend class	OSGNodeBundle;
 };
 
 } // namespace visBase

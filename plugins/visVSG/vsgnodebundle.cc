@@ -12,7 +12,7 @@ ________________________________________________________________________
 #include "filepath.h"
 #include "keystrs.h"
 #include "visbackend.h"
-#include "visdata.h"
+#include "visdatagroup.h"
 #include "vsggeoupdater.h"
 
 #include <vsg/app/Viewer.h>
@@ -44,7 +44,13 @@ void visBase::VSGNodeBundle::setNode( DataObject& obj,
     auto* nb = dCast(VSGNodeBundle*,obj.nodeBundle());
     if ( !nb )
     {
-	nb = new VSGNodeBundle( obj );
+	// Scene and Transformation set their own node, and need the child
+	// operations as well
+	if ( dCast(DataObjectGroup*,&obj) )
+	    nb = new VSGNodeBundleGroup( obj );
+	else
+	    nb = new VSGNodeBundle( obj );
+
 	install( obj, nb );
     }
 
@@ -122,8 +128,12 @@ void visBase::VSGNodeBundle::initClass()
 visBase::NodeBundle* visBase::VSGNodeBundle::createGroupBundle(
 							DataObject& obj )
 {
-    setNode( obj, vsg::Group::create() );
-    return obj.nodeBundle();
+    // Directly the group variant: a VisualObjectImpl is not a
+    // DataObjectGroup, but attaches its children group to its node
+    auto* nb = new VSGNodeBundleGroup( obj );
+    install( obj, nb );
+    nb->setBundleNode( vsg::Group::create() );
+    return nb;
 }
 
 
@@ -202,61 +212,6 @@ void visBase::VSGNodeBundle::setPixelDensity( float dpi )
 {
     for ( int idx=0; idx<nodestates_.size(); idx++ )
 	nodestates_[idx]->setPixelDensity( dpi );
-}
-
-
-void visBase::VSGNodeBundle::addChild( DataObject& child )
-{
-    vsg::Group* group = getGroup();
-    vsg::Node* childnode = node( child );
-    if ( group && childnode )
-	group->addChild( vsg::ref_ptr<vsg::Node>(childnode) );
-}
-
-
-void visBase::VSGNodeBundle::insertChild( int idx, DataObject& child )
-{
-    vsg::Group* group = getGroup();
-    vsg::Node* childnode = node( child );
-    if ( !group || !childnode )
-	return;
-
-    if ( idx<0 || idx>(int)group->children.size() )
-	idx = (int)group->children.size();
-
-    group->children.insert( group->children.begin()+idx,
-			    vsg::ref_ptr<vsg::Node>(childnode) );
-}
-
-
-void visBase::VSGNodeBundle::removeChild( DataObject& child )
-{
-    vsg::Group* group = getGroup();
-    vsg::Node* childnode = node( child );
-    if ( !group || !childnode )
-	return;
-
-    auto& kids = group->children;
-    const vsg::ref_ptr<vsg::Node> childref( childnode );
-    kids.erase( std::remove(kids.begin(),kids.end(),childref), kids.end() );
-}
-
-
-int visBase::VSGNodeBundle::childIndex( const DataObject& child ) const
-{
-    const vsg::Group* group = getGroup();
-    const vsg::Node* childnode = node( child );
-    if ( !group || !childnode )
-	return -1;
-
-    const auto& kids = group->children;
-    for ( size_t idx=0; idx<kids.size(); idx++ )
-    {
-	if ( kids[idx].get() == childnode )
-	    return int(idx);
-    }
-
-    return -1;
 }
 
 
@@ -354,4 +309,67 @@ bool visBase::VSGNodeBundle::serialize( const char* filename, bool )
 const char* visBase::VSGNodeBundle::serializeExtension() const
 {
     return "vsgt";
+}
+
+
+// VSGNodeBundleGroup
+
+visBase::VSGNodeBundleGroup::VSGNodeBundleGroup( DataObject& owner )
+    : VSGNodeBundle(owner)
+{
+}
+
+
+void visBase::VSGNodeBundleGroup::addChild( DataObject& child )
+{
+    vsg::Group* group = getGroup();
+    vsg::Node* childnode = node( child );
+    if ( group && childnode )
+	group->addChild( vsg::ref_ptr<vsg::Node>(childnode) );
+}
+
+
+void visBase::VSGNodeBundleGroup::insertChild( int idx, DataObject& child )
+{
+    vsg::Group* group = getGroup();
+    vsg::Node* childnode = node( child );
+    if ( !group || !childnode )
+	return;
+
+    if ( idx<0 || idx>(int)group->children.size() )
+	idx = (int)group->children.size();
+
+    group->children.insert( group->children.begin()+idx,
+			    vsg::ref_ptr<vsg::Node>(childnode) );
+}
+
+
+void visBase::VSGNodeBundleGroup::removeChild( DataObject& child )
+{
+    vsg::Group* group = getGroup();
+    vsg::Node* childnode = node( child );
+    if ( !group || !childnode )
+	return;
+
+    auto& kids = group->children;
+    const vsg::ref_ptr<vsg::Node> childref( childnode );
+    kids.erase( std::remove(kids.begin(),kids.end(),childref), kids.end() );
+}
+
+
+int visBase::VSGNodeBundleGroup::childIndex( const DataObject& child ) const
+{
+    const vsg::Group* group = getGroup();
+    const vsg::Node* childnode = node( child );
+    if ( !group || !childnode )
+	return -1;
+
+    const auto& kids = group->children;
+    for ( size_t idx=0; idx<kids.size(); idx++ )
+    {
+	if ( kids[idx].get() == childnode )
+	    return int(idx);
+    }
+
+    return -1;
 }

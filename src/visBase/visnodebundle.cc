@@ -38,3 +38,21 @@ visBase::NodeBundle* visBase::NodeBundle::createGroup( DataObject& obj,
 {
     return groupFactory().create( backendkey, obj );
 }
+
+
+visBase::NodeBundleGroup::~NodeBundleGroup()
+{
+}
+
+
+visBase::NodeBundleGroup* visBase::NodeBundleGroup::get( DataObject& obj )
+{
+    return dCast(NodeBundleGroup*,obj.nodeBundle());
+}
+
+
+const visBase::NodeBundleGroup* visBase::NodeBundleGroup::get(
+						const DataObject& obj )
+{
+    return dCast(const NodeBundleGroup*,obj.nodeBundle());
+}

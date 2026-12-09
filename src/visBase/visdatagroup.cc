@@ -25,6 +25,35 @@ visBase::DataObjectGroup::~DataObjectGroup()
 }
 
 
+RefMan<visBase::DataObjectGroup> visBase::DataObjectGroup::create(
+						const char* backendkey )
+{
+    if ( StringView(backendkey).isEmpty() )
+	return nullptr;
+
+    RefMan<DataObjectGroup> grp = new DataObjectGroup( backendkey );
+    if ( !NodeBundle::createGroup(*grp,backendkey) )
+    {
+	pFreeFnErrMsg( "No group node for this backend" );
+	return nullptr;
+    }
+
+    return grp;
+}
+
+
+const char* visBase::DataObjectGroup::getStaticClassName()
+{
+    return "visBase::DataObjectGroup";
+}
+
+
+const char* visBase::DataObjectGroup::getClassName() const
+{
+    return getStaticClassName();
+}
+
+
 int visBase::DataObjectGroup::size() const
 {
     return objects_.size();
@@ -33,8 +62,12 @@ int visBase::DataObjectGroup::size() const
 
 void visBase::DataObjectGroup::handleNewObj( visBase::DataObject* no )
 {
-    no->setRightHandSystem( isRightHandSystem() );
-    no->setPixelDensity( getPixelDensity() );
+    if ( passdown_ )
+    {
+	no->setRightHandSystem( isRightHandSystem() );
+	no->setPixelDensity( getPixelDensity() );
+    }
+
     change.trigger();
     requestSingleRedraw();
 }
@@ -42,22 +75,25 @@ void visBase::DataObjectGroup::handleNewObj( visBase::DataObject* no )
 
 void visBase::DataObjectGroup::attachNode( visBase::DataObject* no )
 {
-    if ( no && nodeBundle() )
-	nodeBundle()->addChild( *no );
+    NodeBundleGroup* nb = NodeBundleGroup::get( *this );
+    if ( no && nb )
+	nb->addChild( *no );
 }
 
 
 void visBase::DataObjectGroup::insertNode( int idx, visBase::DataObject* no )
 {
-    if ( no && nodeBundle() )
-	nodeBundle()->insertChild( idx, *no );
+    NodeBundleGroup* nb = NodeBundleGroup::get( *this );
+    if ( no && nb )
+	nb->insertChild( idx, *no );
 }
 
 
 void visBase::DataObjectGroup::detachNode( visBase::DataObject* no )
 {
-    if ( no && nodeBundle() )
-	nodeBundle()->removeChild( *no );
+    NodeBundleGroup* nb = NodeBundleGroup::get( *this );
+    if ( no && nb )
+	nb->removeChild( *no );
 }
 
 
@@ -74,6 +110,9 @@ void visBase::DataObjectGroup::addObject( visBase::DataObject* no )
 
 void visBase::DataObjectGroup::setDisplayTransformation( const mVisTrans* nt )
 {
+    if ( !passdown_ )
+	return;
+
     for ( auto* obj : objects_ )
 	obj->setDisplayTransformation( nt );
 }
@@ -94,6 +133,8 @@ void visBase::DataObjectGroup::setRightHandSystem( bool yn )
     righthandsystem_ = yn;
 
     yn = isRightHandSystem();
+    if ( !passdown_ )
+	return;
 
     for ( auto* obj : objects_ )
 	obj->setRightHandSystem( yn );
@@ -105,6 +146,9 @@ void visBase::DataObjectGroup::setPixelDensity( float dpi )
     DataObject::setPixelDensity( dpi );
 
     pixeldensity_ = dpi;
+    if ( !passdown_ )
+	return;
+
     for ( auto* obj : objects_ )
 	obj->setPixelDensity( dpi );
 }

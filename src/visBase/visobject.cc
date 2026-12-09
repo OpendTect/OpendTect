@@ -92,6 +92,10 @@ VisualObjectImpl::VisualObjectImpl( const char* backendkey, bool issel )
 {
     if ( !NodeBundle::createGroup(*this,backendkey) )
 	pErrMsg( "No group node for this backend" );
+
+    RefMan<DataObjectGroup> children = DataObjectGroup::create( backendkey );
+    if ( children )
+	setChildGroup( *children );
 }
 
 
@@ -189,33 +193,51 @@ void VisualObjectImpl::setGroupNode( DataObject* dobj )
 }
 
 
+void VisualObjectImpl::setChildGroup( DataObjectGroup& grp )
+{
+    NodeBundleGroup* nb = NodeBundleGroup::get( *this );
+    if ( !nb || children_.ptr()==&grp )
+	return;
+
+    grp.setPassSettingsDown( false );
+    if ( children_ )
+    {
+	for ( int idx=0; idx<children_->size(); idx++ )
+	    grp.addObject( children_->getObject(idx) );
+
+	children_->removeAll();
+	nb->removeChild( *children_ );
+    }
+
+    children_ = &grp;
+    nb->addChild( grp );
+    requestSingleRedraw();
+}
+
+
 int VisualObjectImpl::addChild( DataObject* obj )
 {
-    NodeBundle* nb = nodeBundle();
-    if ( !obj || !nb )
+    if ( !obj || !children_ )
 	return -1;
 
-    nb->addChild( *obj );
-    requestSingleRedraw();
-    return nb->childIndex( *obj );
+    if ( children_->getFirstIdx(obj) < 0 )
+	children_->addObject( obj );
+
+    return children_->getFirstIdx( obj );
 }
 
 
 void VisualObjectImpl::removeChild( DataObject* obj )
 {
-    NodeBundle* nb = nodeBundle();
-    if ( !obj || !nb )
-	return;
-
-    nb->removeChild( *obj );
-    requestSingleRedraw();
+    const int idx = childIndex( obj );
+    if ( idx >= 0 )
+	children_->removeObject( idx );
 }
 
 
 int VisualObjectImpl::childIndex( const DataObject* obj ) const
 {
-    const NodeBundle* nb = nodeBundle();
-    return obj && nb ? nb->childIndex( *obj ) : -1;
+    return obj && children_ ? children_->getFirstIdx( obj ) : -1;
 }
 
 

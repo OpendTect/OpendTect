@@ -74,21 +74,20 @@ public:
     NodeState*		getNodeState(int idx) override;
 			//!< Kept only; not applied to the VSG graph yet
 
-    void		addChild(DataObject&) override;
-    void		insertChild(int idx,DataObject&) override;
-    void		removeChild(DataObject&) override;
-    int			childIndex(const DataObject&) const override;
     void		takeOverGroup(DataObject& other) override;
 
-private:
+protected:
 			VSGNodeBundle(DataObject&);
 			~VSGNodeBundle();
+
+    vsg::Group*		getGroup();
+    const vsg::Group*	getGroup() const;
+
+private:
 
     void		setBundleNode(const vsg::ref_ptr<vsg::Node>&);
     vsg::Node*		getNode(bool skipswitch);
     const vsg::Node*	getNode(bool skipswitch) const;
-    vsg::Group*		getGroup();
-    const vsg::Group*	getGroup() const;
 
     static NodeBundle*	createGroupBundle(DataObject&);
     void		applyChildMask();
@@ -96,6 +95,26 @@ private:
     RefObjectSet<VSGNodeState>	nodestates_;
     vsg::ref_ptr<vsg::Node>	node_;
     vsg::ref_ptr<vsg::Switch>	offswitch_;
+};
+
+
+/*!\brief VSGNodeBundle of an object that has children: a DataObjectGroup
+    (Scene, Transformation, plain groups) or a VisualObjectImpl, whose node
+    holds its children group. */
+
+mExpClass(visVSG) VSGNodeBundleGroup : public VSGNodeBundle
+				     , public NodeBundleGroup
+{
+public:
+    void		addChild(DataObject&) override;
+    void		insertChild(int idx,DataObject&) override;
+    void		removeChild(DataObject&) override;
+    int			childIndex(const DataObject&) const override;
+
+private:
+			VSGNodeBundleGroup(DataObject&);
+
+    friend class	VSGNodeBundle;
 };
 
 } // namespace visBase
