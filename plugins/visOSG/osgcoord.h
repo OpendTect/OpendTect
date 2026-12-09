@@ -13,6 +13,8 @@ ________________________________________________________________________
 #include "viscoord.h"
 #include "visosg.h"
 
+#include <osg/Array>
+
 namespace visBase
 {
 

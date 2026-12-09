@@ -19,7 +19,7 @@ namespace visBase
 {
 
 PointSet::PointSet( const char* backendkey )
-    : VertexShape( backendkey, Geometry::PrimitiveSet::Points,true )
+    : VertexShape( backendkey, Geometry::PrimitiveSet::Points )
 {
     ref();
     RefMan<DrawStyle> drawstyle = DrawStyle::create( backendKey() );

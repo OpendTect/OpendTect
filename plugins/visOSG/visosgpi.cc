@@ -20,6 +20,7 @@ ________________________________________________________________________
 #include "osgcoord.h"
 #include "osgdrawstyle.h"
 #include "osgscene.h"
+#include "osgshape.h"
 #include "osgevent.h"
 #include "osglight.h"
 #include "osgmaterial.h"
@@ -35,7 +36,6 @@ ________________________________________________________________________
 #include "uistring.h"
 #include "osgnodebundle.h"
 //#include "visrgbatexturechannel2rgba.h"	// Textures
-//#include "visshape.h"			// Shapes
 //#include "vistexturechannel2rgba.h"	// Textures
 
 #include <osgGeo/LayeredTexture>
@@ -136,14 +136,15 @@ mDefODInitPlugin(visOSG)
     visBase::OSGPolygonSelection::initClass();
     visBase::OSGScene::initClass();
     visSurvey::OSGScene::initClass();	// Composition
+    visBase::OSGShapePart::initClass();
     visBase::OSGText2::initClass();
     visBase::OSGTextureCoords::initClass();
     visBase::OSGThumbWheel::initClass();
     visBase::OSGTransformation::initClass();
     initOSGRuntime();
 
-//    Geometry::PrimitiveSetCreator::setCreator(	// Shapes
-//					new visBase::PrimitiveSetCreator );
+    Geometry::PrimitiveSetCreator::setCreator(
+				new visBase::OSGPrimitiveSetCreator );
 //    visBase::ColTabTextureChannel2RGBA::initClass();	// Textures
 //    visBase::RGBATextureChannel2RGBA::initClass();	// Textures
 

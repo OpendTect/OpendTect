@@ -1,0 +1,78 @@
+#pragma once
+/*+
+________________________________________________________________________
+
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
+ License:	https://dgbes.com/licensing
+________________________________________________________________________
+
+-*/
+
+#include "visbasemod.h"
+
+#include "factory.h"
+#include "visshape.h"
+
+
+namespace visBase
+{
+
+class Coordinates;
+class DrawStyle;
+class Material;
+class Normals;
+
+/*!\brief Backend side of a VertexShape: its geometry node, arrays,
+  primitive sets and per-vertex colours. Made by the backend; the shape
+  owns it. Not part of the NodeBundle: nothing here is a generic graph
+  operation. */
+
+mExpClass(visBase) ShapePart
+{
+public:
+    virtual		~ShapePart();
+
+    static ShapePart*	create(VertexShape&,const char* backendkey);
+			/*!< Null when the backend has no shape part. Each
+			     backend registers its creator in factory(). */
+    static ::Factory1Param<ShapePart,VertexShape&>& factory();
+
+			// Shape state, on the bundle's state set
+    virtual void	setRenderMode(RenderMode)			= 0;
+    virtual void	enableRenderLighting(bool)			= 0;
+    virtual void	setPrimitiveType(
+			    Geometry::PrimitiveSet::PrimitiveType)	= 0;
+
+			// Arrays
+    virtual void	setCoordinates(Coordinates*)			= 0;
+    virtual void	setNormals(Normals*,VertexShape::BindType)	= 0;
+    virtual void	setNormalBinding(VertexShape::BindType)		= 0;
+    virtual void	dirtyCoordinates(bool autonormals,
+					 VertexShape::BindType)		= 0;
+    virtual void	dirtyGeometry()					= 0;
+    virtual Coord3	getComputedNormal(int) const			= 0;
+
+			// Primitive sets
+    virtual void	addPrimitiveSet(Geometry::PrimitiveSet&)	= 0;
+    virtual void	removePrimitiveSet(const Geometry::PrimitiveSet&) = 0;
+    virtual void	removeAllPrimitiveSets()			= 0;
+    virtual void	touchPrimitiveSet(int)				{}
+
+			// Material and draw style
+    virtual void	attachMaterial(Material&)			= 0;
+    virtual void	detachMaterial(Material&)			= 0;
+    virtual void	setLineStyleOverride(DrawStyle*)		= 0;
+			/*!< The draw style's line stipple on the geometry
+			     itself, switched on and overriding the parents
+			     (PolyLine) */
+
+protected:
+			ShapePart(VertexShape&);
+
+    VertexShape&	owner_;
+
+private:
+			mOD_DisableCopy(ShapePart);
+};
+
+} // namespace visBase

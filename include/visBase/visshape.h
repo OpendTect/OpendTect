@@ -14,15 +14,6 @@ ________________________________________________________________________
 #include "indexedshape.h"
 #include "visobject.h"
 
-namespace osg
-{
-    class Geode;
-    class Geometry;
-    class PrimitiveSet;
-    class StateAttribute;
-    class Switch;
-}
-
 namespace visBase
 {
 
@@ -32,6 +23,7 @@ class VisColorTab;
 class Material;
 class Coordinates;
 class Normals;
+class ShapePart;
 class TextureChannels;
 class TextureCoords;
 
@@ -63,6 +55,9 @@ protected:
 				explicit Shape(const char* backendkey);
 				~Shape();
 
+    virtual ShapePart*		shapePart()		{ return nullptr; }
+				//!< The backend part that renders the shape
+
     RefMan<Material>		material_;
 
     Material*			gtMaterial();
@@ -76,8 +71,11 @@ protected:
 
 mExpClass(visBase) VertexShape : public Shape
 {
+// Textures: back when the Textures group is converted
+#if 0
     class TextureCallbackHandler;
     class NodeCallbackHandler;
+#endif // Textures
 
 public:
 
@@ -99,12 +97,6 @@ public:
 				{ return coords_.ptr(); }
     virtual  void	  setLineStyle(const OD::LineStyle&){};
 
-    void		removeSwitch();
-			/*!<Will turn the object permanently on.
-			 \note Must be done before giving away the
-			 SoNode with getInventorNode() to take
-			 effect. */
-
     void		setDisplayTransformation(const mVisTrans*) override;
 			/*!<\note The transformation is forwarded to the
 			     the coordinates, if you change coordinates,
@@ -118,18 +110,20 @@ public:
     void		removePrimitiveSet(const Geometry::PrimitiveSet*);
     void		removeAllPrimitiveSets();
     int			nrPrimitiveSets() const;
-    virtual void	touchPrimitiveSet(int)			{}
+    virtual void	touchPrimitiveSet(int);
     Geometry::PrimitiveSet*	getPrimitiveSet(int);
     const Geometry::PrimitiveSet* getPrimitiveSet(int) const;
     void		setMaterial(Material*) override;
     void		materialChangeCB(CallBacker*);
+			//!< Chooses the colour binding, attaches the colours
     void		coordinatesChangedCB(CallBacker*);
     void		enableCoordinatesChangedCB(bool yn)
 			{ usecoordinateschangedcb_ = yn; }
-    void		useOsgAutoNormalComputation(bool);
-    bool		useOsgAutoNormalComputation() const
-			    { return useosgsmoothnormal_; }
-    Coord3		getOsgNormal(int) const;
+    void		useAutoNormalComputation(bool);
+    bool		useAutoNormalComputation() const
+			    { return useautonormals_; }
+    Coord3		getComputedNormal(int) const;
+			//!< Normal computed by the backend (auto normals)
 
     enum		BindType{ BIND_OFF = 0,BIND_OVERALL,
 				       BIND_PER_PRIMITIVE_SET,
@@ -137,81 +131,67 @@ public:
     void		setColorBindType(BindType);
     int			getNormalBindType();
     void		setNormalBindType(BindType);
-    void		updatePartialGeometry(Interval<int>);
-    void		useVertexBufferRender(bool yn);
-			/*!<If yn=true, osg use vertex buffer to render and
-			    ignore displaylist false, osg use display list to
-			    render.*/
 
+// Textures: back when the Textures group is converted
+#if 0
     void		setTextureChannels(TextureChannels*);
     const unsigned char*  getTextureData(int&,int&,int&) const;
     void		forceRedraw(bool=true);
-    void		setAttribAndMode(osg::StateAttribute*);
+#endif // Textures
 
 protected:
 			VertexShape(const char* backendkey,
 				    Geometry::PrimitiveSet::PrimitiveType,
-				    bool creategeode,bool createnode=true);
-			    /*!<If the derived class is creating osg::Node,
-				then "createnode" should be false, and the
-				derived class must then call setupOsgNode and
-				setPrimitiveType functions in the constructor.
-				The derived should manage "node_".*/
+				    bool createpart=true);
+			/*!< If createpart is false, the derived class makes
+			     the backend part and gives it the coordinates. */
 
 			~VertexShape();
 
-    void		setupOsgNode();
-
-    virtual void	addPrimitiveSetToScene(osg::PrimitiveSet*);
-    virtual void	removePrimitiveSetFromScene(const osg::PrimitiveSet*);
-    virtual void	removeAllPrimitiveSetsFromScene();
+    ShapePart*		shapePart() override	{ return part_.ptr(); }
 
     Normals*		gtNormals();
     const Normals*	gtNormals() const;
     TextureCoords*	gtTextureCoords();
     const TextureCoords* gtTextureCoords() const;
 
+// Textures: back when the Textures group is converted
+#if 0
     void		setUpdateVar(bool& var,bool yn);
 			//!<Will trigger redraw request if necessary
 
     bool		needstextureupdate_			= false;
 			// Only set via setUpdateVar(.)
+#endif // Textures
 
     RefMan<Normals>	normals_;
     RefMan<Coordinates> coords_;
     RefMan<TextureCoords> texturecoords_;
 
-    osg::Node*		node_					= nullptr;
-    osg::Geode*		geode_;
-    osg::Geometry*	osggeom_				= nullptr;
+    PtrMan<ShapePart>	part_;
 
-    bool		useosgsmoothnormal_			= false;
+    bool		useautonormals_				= false;
     bool		usecoordinateschangedcb_		= true;
 
-    BindType		colorbindtype_;
-    BindType		normalbindtype_;
+    BindType		colorbindtype_			= BIND_OVERALL;
+    BindType		normalbindtype_			= BIND_PER_VERTEX;
 
+// Textures: back when the Textures group is converted
+#if 0
     RefMan<TextureChannels>	channels_;
     NodeCallbackHandler*	nodecallbackhandler_		= nullptr;
     TextureCallbackHandler*	texturecallbackhandler_		= nullptr;
     Threads::Lock		redrawlock_;
     bool			isredrawing_			= false;
-    bool			ownsnodeptr_			= true;
+#endif // Textures
 
     Geometry::PrimitiveSet::PrimitiveType	primitivetype_;
 
     Threads::Lock				lock_;
-						/*!<lock protects primitiveset
-						and osg color array*/
+						/*!<lock protects the
+						primitive sets */
     RefObjectSet<Geometry::PrimitiveSet>	primitivesets_;
 
-};
-
-
-
-class PrimitiveSetCreator : public Geometry::PrimitiveSetCreator
-{
-    Geometry::PrimitiveSet* doCreate(bool,bool) override;
 };
 
 } // namespace visBase
