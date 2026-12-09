@@ -8,22 +8,40 @@ ________________________________________________________________________
  visBase::Normals and visBase::TextureCoords keep their logic in visBase and
  store their values through array functions of the backend. Checks that the
  OSG backend makes OSGNormals and OSGTextureCoords and that the OSG arrays
- follow the visBase calls. No viewer, no GPU.
+ follow the visBase calls.
+ visBase::VertexShape and its subclasses keep their data in visBase and
+ render through the OSG shape part. Checks the node layout, the arrays and
+ primitive sets on the geometry, the colours and state the shape and its
+ material and draw style set. No viewer, no GPU.
 
 -*/
 
 #include "testprog.h"
 
+#include "osgcoord.h"
+#include "osgnodebundle.h"
 #include "osgnormals.h"
+#include "osgshape.h"
 #include "osgtexturecoords.h"
 #include "stringview.h"
 #include "visbackend.h"
+#include "vislines.h"
+#include "vismaterial.h"
+#include "vispointset.h"
+#include "visshape.h"
 #include "vistransform.h"
+#include "vistristripset.h"
 
 #include "moddepmgr.h"
 #include "thread.h"
 
 #include <osg/Array>
+#include <osg/BlendFunc>
+#include <osg/CullFace>
+#include <osg/Geode>
+#include <osg/Geometry>
+#include <osg/LightModel>
+#include <osg/Point>
 
 
 static const double sEps = 1e-5;
@@ -274,6 +292,315 @@ static bool testTexCoords( const char* key, visBase::TextureCoords& tc )
 }
 
 
+static osg::Geometry* getGeometry( visBase::VertexShape& shape )
+{
+    osg::Node* node = visBase::OSGNodeBundle::node( shape, true );
+    osg::Group* root = node ? node->asGroup() : nullptr;
+    if ( !root || root->getNumChildren()!=1 )
+	return nullptr;
+
+    osg::Geode* geode = root->getChild(0)->asGeode();
+    if ( !geode || geode->getNumDrawables()!=1 )
+	return nullptr;
+
+    return geode->getDrawable(0)->asGeometry();
+}
+
+
+static osg::PrimitiveSet* osgSet( Geometry::PrimitiveSet* ps )
+{
+    auto* osgps = dCast(visBase::OSGPrimitiveSet*,ps);
+    return osgps ? osgps->getPrimitiveSet() : nullptr;
+}
+
+
+static bool testShapeLayout( const char* key )
+{
+    RefMan<visBase::VertexShape> shape = visBase::VertexShape::create( key );
+    mRunStandardTest( shape, "VertexShape is created" );
+
+    osg::Node* node = visBase::OSGNodeBundle::node( *shape, true );
+    osg::Group* root = node ? node->asGroup() : nullptr;
+    mRunStandardTest( root && !root->asGeode(),
+		      "The shape's node is a group" );
+    mRunStandardTest( root->getNumChildren()==1 &&
+		      root->getChild(0)->asGeode(),
+		      "The group holds one geode" );
+    const osg::Geode* geode = root->getChild(0)->asGeode();
+    mRunStandardTest( geode->getNumDrawables()==1 &&
+		      geode->getDrawable(0)->asGeometry(),
+		      "The geode holds one geometry" );
+
+    osg::Geometry* geom = getGeometry( *shape );
+    const auto* coords =
+		dCast(const visBase::OSGCoordinates*,shape->getCoordinates());
+    mRunStandardTest( coords && geom->getVertexArray()==coords->osgArray(),
+		      "The geometry has the shape's coordinates" );
+
+    RefMan<visBase::Coordinates> newcoords =
+				visBase::Coordinates::create( key );
+    shape->setCoordinates( newcoords.ptr() );
+    const auto* osgcoords =
+		dCast(const visBase::OSGCoordinates*,newcoords.ptr());
+    mRunStandardTest( shape->getCoordinates()==newcoords.ptr() &&
+		      geom->getVertexArray()==osgcoords->osgArray(),
+		      "setCoordinates puts the OSG array on the geometry" );
+
+    RefMan<visBase::Normals> normals = visBase::Normals::create( key );
+    shape->setNormalBindType( visBase::VertexShape::BIND_OVERALL );
+    shape->setNormals( normals.ptr() );
+    const auto* osgnormals = dCast(const visBase::OSGNormals*,normals.ptr());
+    mRunStandardTest( geom->getNormalArray()==osgnormals->osgArray(),
+		      "setNormals puts the OSG array on the geometry" );
+    mRunStandardTest(
+	    geom->getNormalBinding()==osg::Geometry::BIND_OVERALL,
+	    "setNormals sets the normal binding" );
+
+    shape->setNormals( nullptr );
+    mRunStandardTest( !shape->getNormals() && !geom->getNormalArray(),
+		      "Removing the normals clears the normal array" );
+    return true;
+}
+
+
+template <class T>
+static bool testPrimitiveSets( const char* key, const char* typenm,
+			       GLenum mode, bool lightingoff )
+{
+    RefMan<T> shape = T::create( key );
+    osg::Geometry* geom = shape ? getGeometry( *shape ) : nullptr;
+    const BufferString nm( typenm, ": " );
+    mRunStandardTest( geom, BufferString(nm,"made with a geometry") );
+
+    RefMan<Geometry::IndexedPrimitiveSet> indexedset(
+			Geometry::IndexedPrimitiveSet::create(false) );
+    RefMan<Geometry::RangePrimitiveSet> rangeset(
+			Geometry::RangePrimitiveSet::create() );
+    shape->addPrimitiveSet( indexedset.ptr() );
+    shape->addPrimitiveSet( rangeset.ptr() );
+    shape->addPrimitiveSet( indexedset.ptr() );
+    mRunStandardTest( shape->nrPrimitiveSets()==2 &&
+		      geom->getNumPrimitiveSets()==2,
+		      BufferString(nm,"primitive sets are added once") );
+    mRunStandardTest( geom->getPrimitiveSet(0)==osgSet(indexedset.ptr()) &&
+		      geom->getPrimitiveSet(1)==osgSet(rangeset.ptr()),
+		      BufferString(nm,"the geometry has the OSG sets") );
+    mRunStandardTest( geom->getPrimitiveSet(0)->getMode()==mode &&
+		      geom->getPrimitiveSet(1)->getMode()==mode,
+		      BufferString(nm,"the sets get the shape's mode") );
+
+    shape->removePrimitiveSet( indexedset.ptr() );
+    mRunStandardTest( shape->nrPrimitiveSets()==1 &&
+		      geom->getNumPrimitiveSets()==1 &&
+		      geom->getPrimitiveSet(0)==osgSet(rangeset.ptr()),
+		      BufferString(nm,"a primitive set is removed") );
+
+    shape->addPrimitiveSet( indexedset.ptr() );
+    shape->removeAllPrimitiveSets();
+    mRunStandardTest( shape->nrPrimitiveSets()==0 &&
+		      geom->getNumPrimitiveSets()==0,
+		      BufferString(nm,"all primitive sets are removed") );
+
+    const osg::StateSet* ss = geom->getStateSet();
+    const osg::StateAttribute::GLModeValue lighting =
+	    ss ? ss->getMode( GL_LIGHTING ) : osg::StateAttribute::INHERIT;
+    mRunStandardTest( lightingoff ? lighting==osg::StateAttribute::OFF
+				  : lighting==osg::StateAttribute::INHERIT,
+		      BufferString(nm,lightingoff ? "lighting is off"
+						  : "lighting is inherited") );
+    return true;
+}
+
+
+static bool testColors( const char* key )
+{
+    RefMan<visBase::TriangleStripSet> shape =
+				visBase::TriangleStripSet::create( key );
+    osg::Geometry* geom = getGeometry( *shape );
+    visBase::Coordinates* coords = shape->getCoordinates();
+    coords->addPos( Coord3(0.,0.,0.) );
+    coords->addPos( Coord3(1.,0.,0.) );
+    coords->addPos( Coord3(0.,1.,0.) );
+
+    RefMan<visBase::Material> mat = visBase::Material::create( key );
+    mat->setColor( OD::Color(255,0,0), 0 );
+    mat->setColor( OD::Color(0,255,0), 1 );
+    mat->setColor( OD::Color(0,0,255), 2 );
+    shape->setColorBindType( visBase::VertexShape::BIND_OFF );
+    shape->setMaterial( mat.ptr() );
+    const osg::Array* colors = geom->getColorArray();
+    mRunStandardTest( colors && colors->getNumElements()==3 &&
+		  geom->getColorBinding()==osg::Geometry::BIND_PER_VERTEX,
+		  "A colour per vertex gives per-vertex colours" );
+
+    coords->addPos( Coord3(1.,1.,0.) );
+    shape->setColorBindType( visBase::VertexShape::BIND_OFF );
+    shape->materialChangeCB( nullptr );
+    colors = geom->getColorArray();
+    mRunStandardTest( colors && colors->getNumElements()==1 &&
+		      geom->getColorBinding()==osg::Geometry::BIND_OVERALL,
+		      "Fewer colours than vertices give one overall colour" );
+    return true;
+}
+
+
+static bool isTransparent( const osg::StateSet& ss )
+{
+    return ss.getRenderingHint()==osg::StateSet::TRANSPARENT_BIN &&
+	   ss.getAttribute( osg::StateAttribute::BLENDFUNC );
+}
+
+
+static bool isOpaque( const osg::StateSet& ss )
+{
+    return ss.getRenderingHint()==osg::StateSet::OPAQUE_BIN &&
+	   !ss.getAttribute( osg::StateAttribute::BLENDFUNC );
+}
+
+
+static bool testTransparency( const char* key )
+{
+    RefMan<visBase::Lines> shape = visBase::Lines::create( key );
+    RefMan<visBase::Material> mat = visBase::Material::create( key );
+    mat->setTransparency( 0.5f );
+    shape->setMaterial( mat.ptr() );
+    const osg::StateSet* ss = visBase::OSGNodeBundle::stateSet( *shape );
+    mRunStandardTest( ss && isTransparent(*ss),
+		      "A transparent material makes the shape transparent" );
+
+    mat->setTransparency( 0.f );
+    mRunStandardTest( isOpaque(*ss),
+		      "An opaque material makes the shape opaque again" );
+
+    mat->setTransparency( 0.25f );
+    mRunStandardTest( isTransparent(*ss),
+		      "A later transparency change reaches the shape" );
+    return true;
+}
+
+
+static bool testRenderMode( const char* key )
+{
+    RefMan<visBase::TriangleStripSet> shape =
+				visBase::TriangleStripSet::create( key );
+    const osg::StateSet* ss = visBase::OSGNodeBundle::stateSet( *shape );
+    mRunStandardTest( ss, "The shape has a state set" );
+
+    shape->setRenderMode( visBase::RenderFrontSide );
+    const auto* cullface = dCast(const osg::CullFace*,
+		ss->getAttribute(osg::StateAttribute::CULLFACE));
+    const auto* lightmodel = dCast(const osg::LightModel*,
+		ss->getAttribute(osg::StateAttribute::LIGHTMODEL));
+    mRunStandardTest( cullface && cullface->getMode()==osg::CullFace::FRONT,
+		      "Render front side culls the front faces" );
+    mRunStandardTest( lightmodel && lightmodel->getTwoSided(),
+		      "The render mode sets a two-sided light model" );
+
+    shape->setRenderMode( visBase::RenderBackSide );
+    cullface = dCast(const osg::CullFace*,
+		     ss->getAttribute(osg::StateAttribute::CULLFACE));
+    mRunStandardTest( cullface && cullface->getMode()==osg::CullFace::BACK,
+		      "Render back side culls the back faces" );
+
+    shape->setRenderMode( visBase::RenderBothSides );
+    mRunStandardTest( !ss->getAttribute(osg::StateAttribute::CULLFACE),
+		      "Render both sides culls nothing" );
+
+    shape->enableRenderLighting( false );
+    mRunStandardTest( ss->getMode(GL_LIGHTING)==osg::StateAttribute::OFF,
+		      "enableRenderLighting(false) turns lighting off" );
+    shape->enableRenderLighting( true );
+    mRunStandardTest( ss->getMode(GL_LIGHTING)==osg::StateAttribute::ON,
+		      "enableRenderLighting(true) turns lighting on" );
+    return true;
+}
+
+
+static bool testAutoNormals( const char* key )
+{
+    RefMan<visBase::TriangleStripSet> shape =
+				visBase::TriangleStripSet::create( key );
+    osg::Geometry* geom = getGeometry( *shape );
+    visBase::Coordinates* coords = shape->getCoordinates();
+    coords->addPos( Coord3(0.,0.,0.) );
+    coords->addPos( Coord3(1.,0.,0.) );
+    coords->addPos( Coord3(0.,1.,0.) );
+    coords->addPos( Coord3(1.,1.,0.) );
+    RefMan<Geometry::IndexedPrimitiveSet> ps(
+			Geometry::IndexedPrimitiveSet::create(false) );
+    const int idxs[] = { 0, 1, 2, 3 };
+    ps->set( idxs, 4 );
+    shape->addPrimitiveSet( ps.ptr() );
+    mRunStandardTest( isSame(shape->getComputedNormal(0),Coord3(0.,0.,0.)),
+		      "No computed normals without auto normals" );
+
+    shape->useAutoNormalComputation( true );
+    mRunStandardTest( shape->useAutoNormalComputation(),
+		      "The shape keeps the auto normal setting" );
+    shape->dirtyCoordinates();
+    const osg::Array* normals = geom->getNormalArray();
+    mRunStandardTest( normals && normals->getNumElements()==4,
+		      "Auto normals fill the normal array" );
+    const Coord3 up( 0., 0., 1. );
+    mRunStandardTest( isSame(shape->getComputedNormal(0),up) &&
+		      isSame(shape->getComputedNormal(3),up),
+		      "getComputedNormal returns the computed normals" );
+    return true;
+}
+
+
+static bool testPointSize( const char* key )
+{
+    RefMan<visBase::PointSet> pointset = visBase::PointSet::create( key );
+    pointset->setPointSize( 7 );
+    mRunStandardTest( pointset->getPointSize()==7,
+		      "The point set keeps its point size" );
+
+    const osg::StateSet* ss = visBase::OSGNodeBundle::stateSet( *pointset );
+    const auto* point = ss ? dCast(const osg::Point*,
+			ss->getAttribute(osg::StateAttribute::POINT)) : nullptr;
+    mRunStandardTest( point && mIsEqual(point->getSize(),7.f,1e-5f),
+		      "The draw style puts the point size on the state set" );
+    return true;
+}
+
+
+static bool testPrimitiveSetCreator()
+{
+    RefMan<Geometry::IndexedPrimitiveSet> indexedset(
+			Geometry::IndexedPrimitiveSet::create(true) );
+    RefMan<Geometry::RangePrimitiveSet> rangeset(
+			Geometry::RangePrimitiveSet::create() );
+    mRunStandardTest( osgSet(indexedset.ptr()),
+		      "Indexed primitive sets are made as OSG sets" );
+    mRunStandardTest( osgSet(rangeset.ptr()),
+		      "Range primitive sets are made as OSG sets" );
+
+    rangeset->setPrimitiveType( Geometry::PrimitiveSet::Lines );
+    rangeset->setRange( Interval<int>(2,5) );
+    const auto* drawarrays =
+		dCast(const osg::DrawArrays*,osgSet(rangeset.ptr()));
+    mRunStandardTest( drawarrays && drawarrays->getMode()==GL_LINES &&
+		      drawarrays->getFirst()==2 && drawarrays->getCount()==4,
+		      "A range set keeps its mode and range in OSG" );
+    return true;
+}
+
+
+static bool testShapes( const char* key )
+{
+    return testShapeLayout( key ) &&
+	testPrimitiveSets<visBase::Lines>( key, "Lines", GL_LINES, true ) &&
+	testPrimitiveSets<visBase::TriangleStripSet>( key, "TriangleStripSet",
+						GL_TRIANGLE_STRIP, false ) &&
+	testPrimitiveSets<visBase::PointSet>( key, "PointSet", GL_POINTS,
+					      true ) &&
+	testColors( key ) && testTransparency( key ) &&
+	testRenderMode( key ) && testAutoNormals( key ) &&
+	testPointSize( key ) && testPrimitiveSetCreator();
+}
+
+
 int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
@@ -288,7 +615,7 @@ int mTestMainFnName( int argc, char** argv )
     if ( !testCreate(key,normals,texcoords) ||
 	 !testNormalValues(*normals) || !testNormalSetAll(*normals) ||
 	 !testNormalTransformation(key,*normals) ||
-	 !testTexCoords(key,*texcoords) )
+	 !testTexCoords(key,*texcoords) || !testShapes(key) )
 	return 1;
 
     return 0;

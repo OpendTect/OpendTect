@@ -216,13 +216,13 @@ bool GeomIndexedShape::touch( bool forall, bool createnew, TaskRunner* tr )
 	return false;
 
     vtexshape_->setCoordinates( coords.ptr() );
-    vtexshape_->useOsgAutoNormalComputation( true );
+    vtexshape_->useAutoNormalComputation( true );
 
     if ( !useosgnormal_ && normals->nrNormals() )
     {
 	normals->setDisplayTransformation( getDisplayTransformation() );
 	vtexshape_->setNormals( normals.ptr() );
-	vtexshape_->useOsgAutoNormalComputation( false );
+	vtexshape_->useAutoNormalComputation( false );
     }
 
     if ( texturecoords->size() )

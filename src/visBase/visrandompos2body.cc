@@ -32,7 +32,7 @@ RandomPos2Body::RandomPos2Body( const char* backendkey )
     addChild( vtxshape_.ptr() );
     vtxshape_->setPrimitiveType( Geometry::PrimitiveSet::Triangles );
     vtxshape_->setNormalBindType( VertexShape::BIND_PER_VERTEX );
-    vtxshape_->useOsgAutoNormalComputation( true );
+    vtxshape_->useAutoNormalComputation( true );
 
     setRenderMode( RenderBothSides );
     unRefNoDelete();
