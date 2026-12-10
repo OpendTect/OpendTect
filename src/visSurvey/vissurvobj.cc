@@ -17,7 +17,7 @@ ________________________________________________________________________
 #include "mousecursor.h"
 #include "visevent.h"
 #include "visobject.h"
-#include "vistexturechannel2rgba.h"
+//#include "vistexturechannel2rgba.h"	// Textures
 
 namespace visSurvey {
 
@@ -203,8 +203,10 @@ void SurveyObject::fillPar( IOPar& par ) const
 
     par.set( sKeyNrAttribs(), nrattribs );
 
+#if 0 // Textures
     if ( getChannels2RGBA() )
 	par.set( sKeyTC2RGBA(), getChannels2RGBA()->getClassName() );
+#endif // Textures
 }
 
 
@@ -215,6 +217,7 @@ bool SurveyObject::usePar( const IOPar& par )
 
     par.get( sKeySurvey(), survname_ );
 
+#if 0 // Textures
     BufferString tc2rgbatype;
     if ( par.get(sKeyTC2RGBA(),tc2rgbatype) )
     {
@@ -230,6 +233,7 @@ bool SurveyObject::usePar( const IOPar& par )
 		setChannels2RGBA( tc2rgba );
 	}
     }
+#endif // Textures
 
     int nrattribs = 0;
     par.get( sKeyNrAttribs(), nrattribs );
@@ -332,11 +336,13 @@ const visBase::TextureChannel2RGBA* SurveyObject::getChannels2RGBA() const
 
 void SurveyObject::getChannelName( int idx, uiString& res ) const
 {
+#if 0 // Textures
     const visBase::TextureChannel2RGBA* tc2rgba = getChannels2RGBA();
     if ( !tc2rgba )
 	return;
 
     tc2rgba->getChannelName( idx,  res );
+#endif // Textures
 }
 
 

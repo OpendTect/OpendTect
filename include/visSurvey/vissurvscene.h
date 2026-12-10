@@ -18,11 +18,11 @@ ________________________________________________________________________
 #include "trckeyzsampling.h"
 #include "visannot.h"
 #include "visbackend.h"
-#include "vismarkerset.h"
+//#include "vismarkerset.h"	// Shapes
 #include "vispolygonselection.h"
 #include "visscene.h"
 #include "visscenecoltab.h"
-#include "vistopbotimage.h"
+//#include "vistopbotimage.h"	// Shapes
 #include "vistransform.h"
 #include "zaxistransform.h"
 
@@ -35,6 +35,9 @@ namespace ZDomain { class Info; }
 
 namespace visBase
 {
+    class MarkerSet;
+    class TopBotImage;
+    class TopBotImageBase;
     class VisualObject;
 }
 
@@ -223,7 +226,9 @@ protected:
 
     void			mouseCB(CallBacker*);
     void			keyPressCB(CallBacker*);
+#if 0 // Shapes
     RefMan<visBase::MarkerSet>	createMarkerSet() const;
+#endif // Shapes
     void			mouseCursorCB(CallBacker*);
     static const OD::Color&	cDefaultMarkerColor();
 
@@ -243,7 +248,9 @@ protected:
     RefMan<ZAxisTransform>	datatransform_;
 
     RefMan<visBase::Annotation> annot_;
+#if 0 // Shapes
     RefMan<visBase::MarkerSet>	markerset_;
+#endif // Shapes
     RefMan<visBase::PolygonSelection> polyselector_;
     Selector<Coord3>*		coordselector_ = nullptr;
     visBase::SceneColTabBase*	scenecoltab_ = nullptr;
