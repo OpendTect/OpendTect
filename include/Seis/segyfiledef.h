@@ -23,6 +23,7 @@ ________________________________________________________________________
 class IOObj;
 class Scaler;
 class SeisTrcInfo;
+namespace ZDomain { class Info; }
 
 
 namespace SEGY
@@ -155,8 +156,12 @@ public:
     void		fillPar(IOPar&) const;
     bool		usePar(const IOPar&);
     void		getReport(StringPairSet&,bool isrev0) const;
+    void		getReport(StringPairSet&,bool isrev0,
+				  const ZDomain::Info* =nullptr) const;
     mDeprecated("Use with a StringPairSet")
     void		getReport(IOPar&,bool isrev0) const;
+    void		getReport(IOPar&,bool isrev0,
+				  const ZDomain::Info*) const;
     static void		shallowClear(IOPar&);
 
 protected:

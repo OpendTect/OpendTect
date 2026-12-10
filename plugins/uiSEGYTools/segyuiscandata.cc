@@ -8,16 +8,18 @@ ________________________________________________________________________
 -*/
 
 #include "segyuiscandata.h"
+
+#include "coordsystem.h"
+#include "datainterp.h"
+#include "dataclipper.h"
+#include "executor.h"
+#include "posinfodetector.h"
 #include "segyhdrkeydata.h"
 #include "segyhdr.h"
 #include "seisinfo.h"
 #include "od_istream.h"
-#include "datainterp.h"
-#include "dataclipper.h"
-#include "posinfodetector.h"
 #include "survinfo.h"
-#include "executor.h"
-#include "coordsystem.h"
+
 
 static const int cQuickScanNrTrcsAtEnds = 225; // 2 times
 static const int cQuickScanNrTrcsInMiddle = 25; // 2 times
@@ -210,10 +212,11 @@ uiString SEGY::BasicFileInfo::getFrom( od_istream& strm, bool& inft,
 	thdr->geomtype_ = is2d_ ? Seis::Line : Seis::Vol;
 
     thdr->fill( ti, 1.0f );
-    sampling_.start_ = ti.sampling_.start_ * SI().zDomain().userFactor();
-    sampling_.step_ = ti.sampling_.step_ * SI().zDomain().userFactor();
+    const float zfac = sCast( float, SI().zDomain().userFactor() );
+    sampling_.start_ = ti.sampling_.start_ * zfac;
+    sampling_.step_ = ti.sampling_.step_ * zfac;
     if ( mIsZero(sampling_.step_,1.e-8) )
-	sampling_.step_ = binhdr.sampleRate( false );
+	sampling_.step_ = binhdr.sampleRate( false ) * zfac;
 
     return uiString::emptyString();
 }
@@ -276,6 +279,7 @@ SEGY::LoadDef& SEGY::LoadDef::operator =( const SEGY::LoadDef& oth )
 	psoffssrc_ = oth.psoffssrc_;
 	psoffsdef_ = oth.psoffsdef_;
 	usezsamplinginfile_ = oth.usezsamplinginfile_;
+	zuserfac_ = oth.zuserfac_;
 	hdrdef_ = new TrcHeaderDef( *oth.hdrdef_ );
 	coordsys_ = oth.coordsys_;
 	forsurveysetup_ = oth.forsurveysetup_;
@@ -358,7 +362,8 @@ SEGY::TrcHeader* SEGY::LoadDef::getTrace( od_istream& strm,
 {
     TrcHeader* thdr = getTrcHdr( strm );
     if ( !thdr || !getData(strm,buf,vals) )
-	{ delete thdr; return 0; }
+	{ delete thdr; return nullptr; }
+
     thdr->setNeedSwap( hdrsswapped_ );
     return thdr;
 }
@@ -369,10 +374,18 @@ void SEGY::LoadDef::getFilePars( SEGY::FilePars& fpars ) const
     BasicFileInfo::getFilePars( fpars );
     if ( coordsys_ )
       fpars.setCoordSys( coordsys_.ptr() );
+
     if ( usenrsampsinfile_ )
 	fpars.ns_ = 0;
+
     if ( useformatinfile_ )
 	fpars.fmt_ = 0;
+}
+
+
+void SEGY::LoadDef::setZUserFactor( int fac )
+{
+    zuserfac_ = fac > 0 ? fac : 1;
 }
 
 
@@ -380,8 +393,20 @@ void SEGY::LoadDef::getFileReadOpts( SEGY::FileReadOpts& readopts ) const
 {
     readopts.thdef_ = *hdrdef_;
     readopts.coordscale_ = coordscale_;
-    readopts.timeshift_ = usezsamplinginfile_ ? mUdf(float) : sampling_.start_;
-    readopts.sampleintv_ = usezsamplinginfile_ ? mUdf(float) : sampling_.step_;
+    // sampling_ is in the user unit of the Z domain tagged for this file.
+    // Storage is seconds for time, and the same number for depth (m or ft).
+    readopts.timeshift_ = mUdf(float);
+    readopts.sampleintv_ = mUdf(float);
+    if ( !usezsamplinginfile_ )
+    {
+	const float zfac = sCast( float, zuserfac_ );
+	if ( !mIsUdf(sampling_.start_) )
+	    readopts.timeshift_ = sampling_.start_ / zfac;
+
+	if ( !mIsUdf(sampling_.step_) )
+	    readopts.sampleintv_ = sampling_.step_ / zfac;
+    }
+
     readopts.icdef_ = icvsxytype_;
     readopts.psdef_ = psoffssrc_;
     readopts.havetrcnrs_ = havetrcnrs_;
@@ -402,12 +427,25 @@ void SEGY::LoadDef::usePar( const IOPar& iop )
     if ( iop.isTrue(FilePars::sKeyForceRev0()) )
 	revision_ = 0;
 
+    const bool haszoverrule =
+	iop.isPresent( FileReadOpts::sKeyTimeShift() )
+	|| iop.isPresent( FileReadOpts::sKeySampleIntv() );
+    usezsamplinginfile_ = !haszoverrule;
+
     FileReadOpts readopts( Seis::Vol ); getFileReadOpts( readopts );
     readopts.usePar( iop );
     *hdrdef_ = readopts.thdef_;
     coordscale_ = readopts.coordscale_;
-    sampling_.start_ = readopts.timeshift_;
-    sampling_.step_ = readopts.sampleintv_;
+    if ( haszoverrule )
+    {
+	const float zfac = sCast( float, zuserfac_ );
+	if ( !mIsUdf(readopts.timeshift_) )
+	    sampling_.start_ = readopts.timeshift_ * zfac;
+
+	if ( !mIsUdf(readopts.sampleintv_) )
+	    sampling_.step_ = readopts.sampleintv_ * zfac;
+    }
+
     icvsxytype_ = readopts.icdef_;
     havetrcnrs_ = readopts.havetrcnrs_;
     trcnrdef_ = readopts.trcnrdef_;

@@ -17,6 +17,7 @@ ________________________________________________________________________
 #include "keystrs.h"
 #include "seistrctr.h"
 #include "segyhdr.h"
+#include "zdomain.h"
 
 namespace SEGY
 {
@@ -401,6 +402,30 @@ void SEGY::FileReadOpts::shallowClear( IOPar& iop )
 }
 
 
+static const ZDomain::Info& reportZDomain( const ZDomain::Info* zinfo )
+{
+    return zinfo ? *zinfo : SI().zDomainInfo();
+}
+
+
+static BufferString zValueKey( const char* txt, const ZDomain::Info& zdom )
+{
+    BufferString key( txt, " " );
+    key.add( zdom.unitStr(true) );
+    return key;
+}
+
+
+static float toUserZ( float z, const ZDomain::Info& zdom )
+{
+    if ( mIsUdf(z) )
+	return z;
+
+    const int userfac = zdom.userFactor();
+    return userfac > 0 ? z * sCast(float,userfac) : z;
+}
+
+
 static void reportHdrEntry( StringPairSet& report, const char* nm,
 			    const SEGY::HdrEntry& he )
 {
@@ -419,12 +444,24 @@ static void reportHdrEntry( StringPairSet& report, const char* nm,
 
 void SEGY::FileReadOpts::getReport( StringPairSet& report, bool isrev0 ) const
 {
+    getReport( report, isrev0, nullptr );
+}
+
+
+void SEGY::FileReadOpts::getReport( StringPairSet& report, bool isrev0,
+				    const ZDomain::Info* zinfo ) const
+{
+    const ZDomain::Info& zdom = reportZDomain( zinfo );
     if ( !mIsUdf(coordscale_) )
 	report.add( sKeyCoordScale(), coordscale_ );
+
     if ( !mIsUdf(timeshift_) )
-	report.add( "Data starts at", timeshift_ );
+	report.add( zValueKey("Data starts at",zdom).buf(),
+		    toUserZ(timeshift_,zdom) );
+
     if ( !mIsUdf(sampleintv_) )
-	report.add( "Sample interval used", sampleintv_ );
+	report.add( zValueKey("Sample interval used",zdom).buf(),
+		    toUserZ(sampleintv_,zdom) );
 
     if ( Seis::is2D(geom_) )
     {
@@ -491,15 +528,26 @@ static void reportHdrEntry( IOPar& iop, const char* nm,
     }
 }
 
-
 void SEGY::FileReadOpts::getReport( IOPar& iop, bool isrev0 ) const
 {
+	getReport( iop, isrev0, nullptr );
+}
+
+
+void SEGY::FileReadOpts::getReport( IOPar& iop, bool isrev0,
+				    const ZDomain::Info* zinfo ) const
+{
+    const ZDomain::Info& zdom = reportZDomain( zinfo );
     if ( !mIsUdf(coordscale_) )
 	iop.set( sKeyCoordScale(), coordscale_ );
+
     if ( !mIsUdf(timeshift_) )
-	iop.set( "Data starts at", timeshift_ );
+	iop.set( zValueKey("Data starts at",zdom).buf(),
+	toUserZ(timeshift_,zdom) );
+
     if ( !mIsUdf(sampleintv_) )
-	iop.set( "Sample interval used", sampleintv_ );
+	iop.set( zValueKey("Sample interval used",zdom).buf(),
+		 toUserZ(sampleintv_,zdom) );
 
     if ( Seis::is2D(geom_) )
     {
