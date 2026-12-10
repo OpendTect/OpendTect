@@ -26,10 +26,12 @@ ________________________________________________________________________
 #include "timer.h"
 #include "uiglinfo.h"
 
+#include "osgcamera.h"
+#include "visosg.h"
 #include "visaxes.h"
 #include "viscamera.h"
 #include "vispolygonselection.h"
-#include "visscenecoltab.h"
+#include "osgscenecoltab.h"
 #include "vissurvscene.h"
 #include "visthumbwheel.h"
 
@@ -219,7 +221,8 @@ void OD3DViewer::setupHUD()
 	return;
 
     vishudcamera_ = visBase::Camera::create( visBase::sKeyOSGBackend() );
-    osg::ref_ptr<osg::Camera> hudcamera = vishudcamera_->osgCamera();
+    osg::ref_ptr<osg::Camera> hudcamera =
+			visBase::OSGCamera::osgCamera( vishudcamera_.ptr() );
     hudcamera->setGraphicsContext( getGraphicsContext() );
     hudcamera->setName( "HUD Camera" );
     hudcamera->setProjectionMatrix( osg::Matrix::ortho2D(0,1024,0,768) );
@@ -282,11 +285,11 @@ void OD3DViewer::setupHUD()
 
     if ( !visscenecoltab_ )
     {
-	visscenecoltab_ = visBase::SceneColTab::create( visBase::sKeyOSGBackend() );
+	visscenecoltab_ = visBase::OSGSceneColTab::create();
 	hudscene_->addObject( visscenecoltab_.ptr() );
 	visscenecoltab_->setAnnotFont( annotfontdata );
 	visscenecoltab_->turnOn( false );
-	visscenecoltab_->setPos( visBase::SceneColTab::Bottom );
+	visscenecoltab_->setPos( visBase::SceneColTabBase::Bottom );
     }
 }
 
@@ -452,6 +455,18 @@ visBase::Scene* OD3DViewer::getScene()
 const visBase::Scene* OD3DViewer::getScene() const
 {
     return getNonConst(*this).getScene();
+}
+
+
+visSurvey::Scene* OD3DViewer::getSurvScene()	// Composition
+{
+    return dCast( visSurvey::Scene*, scene_.get().ptr() );
+}
+
+
+const visSurvey::Scene* OD3DViewer::getSurvScene() const	// Composition
+{
+    return getNonConst(*this).getSurvScene();
 }
 
 
@@ -685,7 +700,7 @@ visBase::PolygonSelection* OD3DViewer::getPolygonSelector()
 }
 
 
-visBase::SceneColTab* OD3DViewer::getSceneColTab()
+visBase::SceneColTabBase* OD3DViewer::getSceneColTab()
 {
     return visscenecoltab_.ptr();
 }
@@ -805,7 +820,7 @@ Coord3 OD3DViewer::getCameraPosition() const
 
 void OD3DViewer::setScene( visBase::Scene* newscene )
 {
-    RefMan<visSurvey::Scene> survscene = scene_.get();
+    RefMan<visSurvey::Scene> survscene = getSurvScene();
     if ( survscene )
     {
 	mDetachCB( survscene->mousecursorchange,
@@ -856,7 +871,7 @@ void OD3DViewer::updateActModeCursor()
     if ( isViewMode() )
 	return;
 
-    ConstRefMan<visSurvey::Scene> survscene = scene_.get();
+    ConstRefMan<visSurvey::Scene> survscene = getSurvScene();
     if ( survscene )
     {
 	MouseCursor newcursor;
@@ -1493,7 +1508,7 @@ void OD3DViewer::setMapView( bool yn )
     viewPlaneYZ();
     setBackgroundColor( OD::Color::White() );
     setAnnotColor( OD::Color::Black() );
-    RefMan<visSurvey::Scene> survscene = scene_.get();
+    RefMan<visSurvey::Scene> survscene = getSurvScene();
     if ( survscene )
 	survscene->setAnnotColor( OD::Color::Black() );
 

@@ -24,6 +24,7 @@ namespace visBase
     class Axes;
     class Camera;
     class DataObjectGroup;
+    class OSGSceneColTab;
     class PolygonSelection;
     class ThumbWheel;
     class Transformation;
@@ -123,7 +124,7 @@ public:
     void			setAnnotColor(const OD::Color&);
     void			setAnnotationFont(const FontData&);
     visBase::PolygonSelection*	getPolygonSelector();
-    visBase::SceneColTab*	getSceneColTab();
+    visBase::OSGSceneColTab*	getSceneColTab();
 
     void			setStartupView();
     void			setHomePos(const IOPar&);
@@ -230,7 +231,7 @@ protected:
     SwapCallback*			swapcallback_		= nullptr;
 
     IOPar				homepos_;
-    RefMan<visBase::SceneColTab>	visscenecoltab_;
+    RefMan<visBase::OSGSceneColTab>	visscenecoltab_;
 
     KeyBindMan&				keybindman_;
 

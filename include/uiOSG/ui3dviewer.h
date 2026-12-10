@@ -19,7 +19,7 @@ class FontData;
 class ui3DViewerBody;
 class OD3DViewer;
 
-namespace visBase { class Scene; class PolygonSelection; class SceneColTab; }
+namespace visBase { class Scene; class PolygonSelection; class SceneColTabBase; }
 namespace osgViewer { class View; }
 
 mExpClass(uiOSG) ui3DViewer : public ui3DViewerBase
@@ -99,7 +99,7 @@ public:
     const char*		getCurrentKeyBindings() const override;
 
     visBase::PolygonSelection*	getPolygonSelector() override;
-    visBase::SceneColTab*	getSceneColTab() override;
+    visBase::SceneColTabBase*	getSceneColTab() override;
     const osgViewer::View*	getOsgViewerMainView() const;
     const osgViewer::View*	getOsgViewerHudView() const;
     void			setScenesPixelDensity(float dpi);

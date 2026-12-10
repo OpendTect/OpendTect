@@ -24,7 +24,8 @@ namespace visBase
     class Camera;
     class PolygonSelection;
     class Scene;
-    class SceneColTab;
+    class OSGSceneColTab;
+    class SceneColTabBase;
     class ThumbWheel;
     class DataObjectGroup;
 }
@@ -128,7 +129,7 @@ public:
     void			setAnnotColor(const OD::Color&);
     void			setAnnotationFont(const FontData&);
     visBase::PolygonSelection*	getPolygonSelector();
-    visBase::SceneColTab*	getSceneColTab();
+    visBase::SceneColTabBase*	getSceneColTab();
 
     void			setStartupView();
     void			setHomePos(const IOPar&);
@@ -202,8 +203,11 @@ protected:
     ui3DViewer&				handle_;
     IOPar&				printpar_;
 
+    visSurvey::Scene*			getSurvScene();	// Composition
+    const visSurvey::Scene*		getSurvScene() const;	// Composition
+
     ODOpenGLWidget*			glwidget_;
-    WeakPtr<visSurvey::Scene>		scene_;
+    WeakPtr<visBase::Scene>		scene_;	// Composition
     RefMan<visBase::Camera>		vishudcamera_;
     RefMan<visBase::Camera>		camera_;
     RefMan<visBase::ThumbWheel>		horthumbwheel_;
@@ -231,7 +235,7 @@ protected:
     SwapCallback*			swapcallback_		= nullptr;
 
     IOPar				homepos_;
-    RefMan<visBase::SceneColTab>	visscenecoltab_;
+    RefMan<visBase::OSGSceneColTab>	visscenecoltab_;
 
     KeyBindMan&				keybindman_;
 

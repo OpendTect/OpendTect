@@ -343,7 +343,7 @@ bool ui3DViewer::rotAxisShown() const
 visBase::PolygonSelection* ui3DViewer::getPolygonSelector()
 { return osgbody_->getPolygonSelector(); }
 
-visBase::SceneColTab* ui3DViewer::getSceneColTab()
+visBase::SceneColTabBase* ui3DViewer::getSceneColTab()
 { return osgbody_->getSceneColTab(); }
 
 void ui3DViewer::toggleCameraType()

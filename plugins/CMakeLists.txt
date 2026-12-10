@@ -50,7 +50,7 @@ list( APPEND OD_PLUGINS
     uiCmdDriverMgr
     uiCOLOP
     uiCrashMe
-    uiDPSDemo
+#    uiDPSDemo	# Shapes
     uiExpAttribs
     uiGLCM
     uiGMT
@@ -59,10 +59,10 @@ list( APPEND OD_PLUGINS
     uiMadagascar
     uiMATLABLink
     uiPresentationMaker
-    uiPreStackViewer
+#    uiPreStackViewer	# Textures
     uiQtApp
     uiSEGY
-    uiTut
+#    uiTut	# Horizon
     uiTutMadagascar
 )
 
