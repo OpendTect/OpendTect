@@ -1344,8 +1344,11 @@ Processor* EngineMan::createTrcSelOutput( uiString& errmsg,
     if ( cubezbounds )
 	attrout->setTrcsBounds( *cubezbounds );
 
-    attrout->setGeomID( geomid_ );
+    if ( !geomid_.isValid() )
+	geomid_ = bidvalset.is2D() ? Survey::getDefault2DGeomID()
+				   : Survey::default3DGeomID();
 
+    attrout->setGeomID( geomid_ );
     proc->addOutput( attrout );
     if ( trueknotspos && snappedpos )
 	proc->setRdmPaths( *trueknotspos, *snappedpos );
