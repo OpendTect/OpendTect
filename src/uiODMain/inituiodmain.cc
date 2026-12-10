@@ -12,7 +12,7 @@ ________________________________________________________________________
 #include "procdescdata.h"
 #include "odsession.h"
 
-#include "uiodcontourtreeitem.h"
+//#include "uiodcontourtreeitem.h"	// Horizon
 #include "uiodmain.h"
 #include "uiodscenemgr.h"
 #include "uiodvolproctreeitem.h"
@@ -25,5 +25,5 @@ mDefModInitFn(uiODMain)
     dgbODSessionTranslator::initClass();
     uiKeyBindingSettingsGroup::initClass();
     VolProc::uiDataTreeItem::initClass();
-    uiContourTreeItem::initClass();
+    // uiContourTreeItem::initClass();	// Horizon
 }

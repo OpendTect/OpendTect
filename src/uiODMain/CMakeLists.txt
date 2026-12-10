@@ -15,38 +15,40 @@ set( OD_MODULE_DEPS
 )
 set( OD_FOLDER "Base (GUI)" )
 
+# Commented out: not converted to the backend design yet. Uncomment a
+# group (tag at the end) once converted.
 set( OD_MODULE_SOURCES
 	inituiodmain.cc
-	measuretoolman.cc
+#	measuretoolman.cc	# Draggers
 	odsession.cc
-	uiodannottreeitem.cc
-	uiodannotarrowtreeitem.cc
-	uiodannotimagetreeitem.cc
-	uiodannotscalebaritem.cc
+#	uiodannottreeitem.cc	# Shapes
+#	uiodannotarrowtreeitem.cc	# Shapes
+#	uiodannotimagetreeitem.cc	# Shapes
+#	uiodannotscalebaritem.cc	# Shapes
 	uiodapplmgr.cc
 	uiodapplmgraux.cc
 	uiodapplmgrattrvis.cc
 	uiodattribtreeitem.cc
-	uiodbodydisplaytreeitem.cc
-	uiodcontourtreeitem.cc
+#	uiodbodydisplaytreeitem.cc	# Textures
+#	uiodcontourtreeitem.cc	# Horizon
 	uioddatatreeitem.cc
 	uioddisplaytreeitem.cc
-	uiodfaultsettreeitem.cc
-	uiodfaulttoolman.cc
-	uiodfaulttreeitem.cc
+#	uiodfaultsettreeitem.cc	# Textures
+#	uiodfaulttoolman.cc	# Textures
+#	uiodfaulttreeitem.cc	# Textures
 	uiodeditattribcolordlg.cc
 	uiodhelpmenumgr.cc
 	uiodmain.cc
 	uiodmenumgr.cc
 	uiodscenemgr.cc
 	uiodtreeitem.cc
-	uiodemsurftreeitem.cc
-	uiodhortreeitem.cc
-	uiodpicksettreeitem.cc
-	uiodplanedatatreeitem.cc
-	uiodpseventstreeitem.cc
-	uiodrandlinetreeitem.cc
-	uiodseis2dtreeitem.cc
+#	uiodemsurftreeitem.cc	# Horizon
+#	uiodhortreeitem.cc	# Horizon
+#	uiodpicksettreeitem.cc	# Textures
+#	uiodplanedatatreeitem.cc	# Textures
+#	uiodpseventstreeitem.cc	# Shapes
+#	uiodrandlinetreeitem.cc	# Textures
+#	uiodseis2dtreeitem.cc	# Textures
 	uiodviewer2d.cc
 	uiodviewer2dmgr.cc
 	uiodviewer2dserver.cc
@@ -58,12 +60,12 @@ set( OD_MODULE_SOURCES
 	uiodvw2dfaultss2dtreeitem.cc
 	uiodvw2dhor2dtreeitem.cc
 	uiodvw2dhor3dtreeitem.cc
-	uiodvw2dpicksettreeitem.cc
+#	uiodvw2dpicksettreeitem.cc	# Draggers
 	uiodvw2dwigglevararea.cc
 	uiodvw2dvariabledensity.cc
-	uiodvolrentreeitem.cc
+#	uiodvolrentreeitem.cc	# Textures
 	uiodvolproctreeitem.cc
-	uiodwelltreeitem.cc
+#	uiodwelltreeitem.cc	# Shapes
 	uiodlangmenumgr.cc
 	uifirewallprocsetterdlg.cc
 	uiserviceclientmgr.cc
@@ -77,6 +79,11 @@ set( OD_MODULE_GUI_PROGS ${OD_FIREWALL_EXCEPTION_EXEC} )
 if ( UNIX AND NOT APPLE )
     # visBase method bodies are in the visOSG plugin, loaded at runtime.
     list( APPEND OD_MODULE_LINK_OPTIONS "-Wl,--allow-shlib-undefined" )
+endif()
+if ( WIN32 )
+    # Same GetOSGVersion symbol; MSVC cannot leave it undefined.
+    list( APPEND OD_MODULE_EXTERNAL_SYSLIBS
+	"${CMAKE_BINARY_DIR}/bin/${OD_PLFSUBDIR}/$<CONFIG>/visOSG$<$<CONFIG:Debug>:d>.lib" )
 endif()
 if ( WIN32 )
     set( RC_od_main_DESC "OpendTect" )

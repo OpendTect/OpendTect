@@ -28,7 +28,7 @@ ________________________________________________________________________
 #include "ioman.h"
 #include "ioobj.h"
 #include "randcolor.h"
-#include "visseis2ddisplay.h"
+//#include "visseis2ddisplay.h"	// Textures
 #include "view2ddataman.h"
 #include "view2dfaultss2d.h"
 

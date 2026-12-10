@@ -30,7 +30,7 @@ ________________________________________________________________________
 #include "uitreeview.h"
 #include "uiviscoltabed.h"
 #include "uivispartserv.h"
-#include "visrgbatexturechannel2rgba.h"
+//#include "visrgbatexturechannel2rgba.h"	// Textures
 #include "vissurvobj.h"
 #include "vissurvscene.h"
 
@@ -287,6 +287,7 @@ uiString uiODAttribTreeItem::createDisplayName( const VisID& visid, int attrib )
     if ( as && as->id().asInt()==Attrib::SelSpec::cAttribNotSel().asInt() )
     {
 	dispname = uiStrings::sRightClick();
+#if 0 // Textures
 	mDynamicCastGet(const visSurvey::SurveyObject*,so,
 			visserv->getObject(visid))
 	mDynamicCastGet(const visBase::RGBATextureChannel2RGBA*,rgba,
@@ -306,6 +307,7 @@ uiString uiODAttribTreeItem::createDisplayName( const VisID& visid, int attrib )
 	    if ( !colornm.isEmpty() )
 		dispname = uiStrings::phrJoinStrings( colornm, dispname );
 	}
+#endif // Textures
     }
     else if ( !as )
 	dispname = visserv->getUiObjectName( visid );

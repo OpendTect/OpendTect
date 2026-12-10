@@ -10,6 +10,7 @@ ________________________________________________________________________
 #include "uiodapplmgraux.h"
 #include "uiodapplmgr.h"
 
+#include "coltabsequence.h"
 #include "ctxtioobj.h"
 #include "datapointset.h"
 #include "filepath.h"
@@ -57,7 +58,7 @@ ________________________________________________________________________
 #include "uistrattreewin.h"
 #include "uistrings.h"
 #include "uivelocityfunctionimp.h"
-#include "uivisdatapointsetdisplaymgr.h"
+//#include "uivisdatapointsetdisplaymgr.h"	// Shapes
 
 #include "uiattribpartserv.h"
 #include "uiemattribpartserv.h"
@@ -545,7 +546,12 @@ void uiODApplMgrDispatcher::openXPlot()
 	    auto* uidps = new uiDataPointSet( ODMainWin(), *newdps,
 			    uiDataPointSet::Setup(tr("Cross-plot Data: %1")
 						    .arg(newdps->name())),
-				ODMainWin()->applMgr().visDPSDispMgr() );
+#if 0 // Shapes
+				ODMainWin()->applMgr().visDPSDispMgr()
+#else
+				nullptr
+#endif // Shapes
+				);
 	    uidps->go();
 	    uidpsset_ += uidps;
 	    return;
