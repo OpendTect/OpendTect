@@ -8,14 +8,16 @@ ________________________________________________________________________
 -*/
 
 #include "cbvsreadmgr.h"
+
 #include "cbvsreader.h"
 #include "file.h"
+#include "od_istream.h"
+#include "od_ostream.h"
 #include "strmprov.h"
 #include "survinfo.h"
 #include "tracedata.h"
 #include "trckeyzsampling.h"
-#include "strmprov.h"
-#include "od_iostream.h"
+#include "zdomain.h"
 
 #include <iostream>
 
@@ -682,7 +684,8 @@ static void handleInlGap( od_ostream& strm, Interval<int>& inlgap )
 }
 
 
-void CBVSReadMgr::dumpInfo( od_ostream& strm, bool inclcompinfo ) const
+void CBVSReadMgr::dumpInfo( od_ostream& strm, bool /*inclcompinfo*/,
+			    const ZDomain::Info* zdom ) const
 {
     const int singinl = info().geom_.start_.inl() == info().geom_.stop_.inl()
 			? info().geom_.start_.inl() : -999;
@@ -722,15 +725,20 @@ void CBVSReadMgr::dumpInfo( od_ostream& strm, bool inclcompinfo ) const
     }
     strm << info().geom_.start_.crl() << " - " << info().geom_.stop_.crl()
 	 << " (step " << info().geom_.step_.crl() << ").\n";
-    strm << "\nZ range: " << info().sd_.start_ << " - "
-	 << info().sd_.atIndex(info().nrsamples_-1)
-         << " step: " << info().sd_.step_;
-    if ( SI().zIsTime() )
-	 strm << " (s)\n";
-    else if ( SI().zInFeet() )
-	 strm << " (ft)\n";
-    else
-	 strm << " (m)\n";
+    const ZDomain::Info sizdom( ZDomain::SI() );
+    const ZDomain::Info& zinfo = zdom ? *zdom : sizdom;
+    const float zfac = zinfo.userFactor() > 0
+		     ? sCast(float,zinfo.userFactor()) : 1.f;
+    const float zstart = info().sd_.start_ * zfac;
+    const float zstop = info().sd_.atIndex(info().nrsamples_-1) * zfac;
+    const float zstep = info().sd_.step_ * zfac;
+    const int nrdec = zinfo.nrDecimals( info().sd_.step_, false );
+    const BufferString zrangelbl( zinfo.getRange().getFullString() );
+    strm << "\n" << zrangelbl.buf() << ": "
+	 << toString(zstart,0,'f',nrdec) << " - "
+	 << toString(zstop,0,'f',nrdec)
+	 << " step: " << toString(zstep,0,'f',nrdec) << '\n';
+
     strm << "Number of samples: " << info().nrsamples_ << "\n\n";
     strm << od_endl;
 
@@ -750,10 +758,10 @@ void CBVSReadMgr::dumpInfo( od_ostream& strm, bool inclcompinfo ) const
 	    if ( inlinfidx < 0 )
 	    {
 		inlgaps = true;
-                if ( mIsUdf(inlgap.start_) )
-                    inlgap.start_ = inlgap.stop_ = inl;
+		if ( mIsUdf(inlgap.start_) )
+		    inlgap.start_ = inlgap.stop_ = sCast(int,inl);
 		else
-                    inlgap.stop_ = inl;
+		    inlgap.stop_ = sCast(int,inl);
 	    }
 	    else
 	    {
@@ -761,10 +769,11 @@ void CBVSReadMgr::dumpInfo( od_ostream& strm, bool inclcompinfo ) const
 			*info().geom_.cubedata_[inlinfidx];
 		if ( inlinf.segments_.size() > 1 )
 		    crlgaps = true;
-                if ( !mIsUdf(inlgap.start_) )
+
+		if ( !mIsUdf(inlgap.start_) )
 		{
 		    handleInlGap( strm, inlgap );
-                    mSetUdf(inlgap.start_);
+		    mSetUdf(inlgap.start_);
 		}
 	    }
 	}

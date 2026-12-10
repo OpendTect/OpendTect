@@ -25,7 +25,9 @@ ________________________________________________________________________
 #include "seisposindexer.h"
 #include "survinfo.h"
 #include "segytr.h"
-#include "od_iostream.h"
+#include "od_istream.h"
+#include "od_ostream.h"
+#include "zdomain.h"
 
 
 static const char* sKeyNrFiles = "Number of files";
@@ -528,6 +530,31 @@ void SEGY::FileDataSet::setAuxData( const Seis::GeomType& gt,
 }
 
 
+static const ZDomain::Info& reportZDomain( const IOPar& iop )
+{
+    const ZDomain::Info* zinfo = ZDomain::Info::getFrom( iop );
+    return zinfo ? *zinfo : SI().zDomainInfo();
+}
+
+
+static BufferString zValueKey( const char* txt, const ZDomain::Info& zdom )
+{
+    BufferString key( txt, " " );
+    key.add( zdom.unitStr(true) );
+    return key;
+}
+
+
+static float toUserZ( float z, const ZDomain::Info& zdom )
+{
+    if ( mIsUdf(z) )
+	return z;
+
+    const int userfac = zdom.userFactor();
+    return userfac > 0 ? z * sCast(float,userfac) : z;
+}
+
+
 void SEGY::FileDataSet::getReport( StringPairSet& info ) const
 {
     info.add( StringPairSet::sKeyH2(), "General info" );
@@ -548,9 +575,12 @@ void SEGY::FileDataSet::getReport( StringPairSet& info ) const
 
     info.add( "Number of traces found", nrtrcsstr );
     info.add( "Number of samples in file", trcsz_ );
-    const Interval<float> zrg( sampling_.interval(trcsz_) );
-    info.add( "Z range in file", zrg );
-    info.add( "Z step in file", sampling_.step_ );
+    const ZDomain::Info& zdom = reportZDomain( segypars_ );
+    Interval<float> zrg( sampling_.interval(trcsz_) );
+    zrg.scale( sCast(float,zdom.userFactor()) );
+    info.add( zValueKey("Z range in file",zdom).buf(), zrg );
+    info.add( zValueKey("Z step in file",zdom).buf(),
+	      toUserZ(sampling_.step_,zdom) );
     info.addYN( "File marked as REV. 1 or higher", !isrev0_ );
     if ( !isrev0_ && nrstanzas_ > 0 )
 	info.add( "Number of REV.1 extra stanzas", nrstanzas_ );
@@ -624,9 +654,12 @@ void SEGY::FileDataSet::getReport( IOPar& iop ) const
     { nrtrcsstr += nrusable_; nrtrcsstr += " usable)"; }
     iop.add( "Number of traces found", nrtrcsstr );
     iop.add( "Number of samples in file", trcsz_ );
-    const Interval<float> zrg( sampling_.interval(trcsz_) );
-    iop.add( "Z range in file", zrg.start_, zrg.stop_ );
-    iop.add( "Z step in file", sampling_.step_ );
+    const ZDomain::Info& zdom = reportZDomain( segypars_ );
+    Interval<float> zrg( sampling_.interval(trcsz_) );
+    zrg.scale( sCast(float,zdom.userFactor()) );
+    iop.add( zValueKey("Z range in file",zdom).buf(), zrg.start_, zrg.stop_ );
+    iop.add( zValueKey("Z step in file",zdom).buf(),
+	     toUserZ(sampling_.step_,zdom) );
     iop.addYN( "File marked as REV. 1 or higher", !isrev0_ );
     if ( !isrev0_ && nrstanzas_ > 0 )
 	iop.add( "Number of REV.1 extra stanzas", nrstanzas_ );

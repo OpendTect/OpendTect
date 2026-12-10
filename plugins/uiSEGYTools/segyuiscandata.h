@@ -8,11 +8,13 @@ ________________________________________________________________________
 
 -*/
 
-#include "uisegycommon.h"
+#include "uisegytoolsmod.h"
+
 #include "ranges.h"
 #include "bufstring.h"
 #include "datachar.h"
 #include "namedobj.h"
+#include "segyfiledef.h"
 #include "survinfo.h"
 #include "refcount.h"
 
@@ -109,6 +111,7 @@ public:
     SamplingData<float>	psoffsdef_;
     bool		usezsamplinginfile_;
     bool		forsurveysetup_;
+    int			zuserfac_		= 1;
 
     TrcHeaderDef*	hdrdef_ = nullptr;
 
@@ -122,6 +125,10 @@ public:
     void		getFilePars(FilePars&) const override;
     void		getFileReadOpts(FileReadOpts&) const;
     void		usePar(const IOPar&);
+    void		setZUserFactor(int);
+			/*!< User-to-storage factor of the Z domain tagged for
+			     this file. Time is 1000 (ms stored as s). Depth in
+			     m or ft is 1: the value entered is the stored Z. */
     void		setUserCoordSys( const Coords::CoordSystem* crs )
 			{ coordsys_ = crs; }
     ConstRefMan<Coords::CoordSystem> getUserCoordSys() const
