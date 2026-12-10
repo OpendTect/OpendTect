@@ -165,6 +165,7 @@ uiSEGYReadStarter::uiSEGYReadStarter( uiParent* p, bool forsurvsetup,
     botgrp_->setStretch( 2, 1 );
 
     setToolStates();
+    applyZDomainToLoadDef();
     mAttachCB( postFinalize(), uiSEGYReadStarter::initDlg );
 }
 
@@ -529,8 +530,18 @@ const ZDomain::Info& uiSEGYReadStarter::selectedZDomain() const
 }
 
 
+void uiSEGYReadStarter::applyZDomainToLoadDef()
+{
+    if ( !zdomfld_ )
+	return;
+
+    loaddef_.setZUserFactor( selectedZDomain().userFactor() );
+}
+
+
 void uiSEGYReadStarter::zDomChg( CallBacker* )
 {
+    applyZDomainToLoadDef();
     if ( !scaninfos_ )
 	return;
 
@@ -706,6 +717,7 @@ void uiSEGYReadStarter::usePar( const IOPar& iop )
     iop.getYN( sKeyIncludeZeros, inczeros );
     inc0sbox_->setChecked( inczeros );
 
+    applyZDomainToLoadDef();
     loaddef_.usePar( iop );
     forceRescan( KeepAll, false );
     infofld_->useLoadDef();
@@ -1195,6 +1207,7 @@ bool uiSEGYReadStarter::commit( bool permissive )
 
     delete filereadopts_;
     filereadopts_ = new FileReadOpts( impType().geomType() );
+    applyZDomainToLoadDef();
     loaddef_.getFileReadOpts( *filereadopts_ );
 
     updateCoordScale();

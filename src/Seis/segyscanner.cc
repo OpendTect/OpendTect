@@ -22,6 +22,7 @@ ________________________________________________________________________
 #include "seistrc.h"
 #include "survinfo.h"
 #include "uistrings.h"
+#include "zdomain.h"
 
 
 #define mDefMembInit \
@@ -105,7 +106,11 @@ void SEGY::Scanner::getReport( StringPairSet& report,
 
     FileReadOpts fro( geom_ );
     fro.usePar( *inppars );
-    fro.getReport( report, isrev0 );
+    const ZDomain::Info* zinfo = ZDomain::Info::getFrom( pars_ );
+    if ( !zinfo )
+	zinfo = ZDomain::Info::getFrom( *inppars );
+
+    fro.getReport( report, isrev0, zinfo );
 
     if ( fds_.isEmpty() )
     {
@@ -123,6 +128,7 @@ void SEGY::Scanner::getReport( StringPairSet& report,
 	report.add( StringPairSet::sKeyH1(), "Clipping data" );
 	clipsmplr_.report( report );
     }
+
     addErrReport( report );
 
     fds_.getReport( report );
@@ -167,10 +173,21 @@ void SEGY::Scanner::getReport( IOPar& iop, const IOPar* inppars ) const
 
     if ( !inppars )
 	inppars = &pars_;
+
     iop.add( IOPar::sKeyHdr(), "Provided information" );
-    FileSpec fs; fs.usePar( *inppars ); fs.getReport( iop );
-    FilePars fp(true); fp.usePar( *inppars ); fp.getReport( iop, isrev0 );
-    FileReadOpts fro(geom_); fro.usePar( *inppars ); fro.getReport(iop,isrev0);
+    FileSpec fs;
+    fs.usePar( *inppars );
+    fs.getReport( iop );
+    FilePars fp(true);
+    fp.usePar( *inppars );
+    fp.getReport( iop, isrev0 );
+    FileReadOpts fro(geom_);
+    fro.usePar( *inppars );
+    const ZDomain::Info* zinfo = ZDomain::Info::getFrom( pars_ );
+    if ( !zinfo )
+	zinfo = ZDomain::Info::getFrom( *inppars );
+
+    fro.getReport( iop, isrev0, zinfo );
 
     if ( fds_.isEmpty() )
     {
@@ -188,6 +205,7 @@ void SEGY::Scanner::getReport( IOPar& iop, const IOPar* inppars ) const
 	iop.add( IOPar::sKeyHdr(), "Clipping data" );
 	clipsmplr_.report( iop );
     }
+
     addErrReport( iop );
 
     fds_.getReport( iop );
