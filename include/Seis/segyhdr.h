@@ -89,6 +89,7 @@ private:
     int		setSurveySetupInfo(int firstlinenr,const Coords::CoordSystem*);
     int		setPosInfo(int firstlinenr,const TrcHeaderDef&);
 
+    mDeprecated("Use Coords::CoordSystem::getCoordSystemFrom")
     static RefMan<Coords::CoordSystem> getCoordSystemFrom(const char* filenm);
 
 };
