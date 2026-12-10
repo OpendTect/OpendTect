@@ -20,7 +20,7 @@ RefMan<visBase::ThumbWheel> visBase::ThumbWheel::create(
 						const char* backendkey )
 {
     DataObject* created = createInternal( backendkey );
-    return RefMan<ThumbWheel>( dynamic_cast<ThumbWheel*>(created) );
+    return RefMan<ThumbWheel>( dCast(ThumbWheel*,created) );
 }
 
 

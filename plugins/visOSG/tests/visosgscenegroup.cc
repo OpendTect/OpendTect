@@ -6,8 +6,8 @@ ________________________________________________________________________
 ________________________________________________________________________
 
  visBase::OSGNodeBundleGroup raw-node statics, ThumbWheel, Axes, Text2,
- Annotation and SceneColTab. Checks the OSG graph they produce. No viewer,
- no GPU.
+ Annotation, SceneColTab and PolygonSelection. Checks the OSG graph they
+ produce. No viewer, no GPU.
 
 -*/
 
@@ -23,6 +23,7 @@ ________________________________________________________________________
 #include "viscamera.h"
 #include "visdata.h"
 #include "visobject.h"
+#include "vispolygonselection.h"
 #include "vistext.h"
 #include "visthumbwheel.h"
 #include "vistransform.h"
@@ -43,6 +44,7 @@ ________________________________________________________________________
 #include <osg/StateSet>
 #include <osgGeo/AxesNode>
 #include <osgGeo/OneSideRender>
+#include <osgGeo/PolygonSelection>
 #include <osgGeo/ScalarBar>
 #include <osgGeo/Text>
 #include <osgGeo/ThumbWheel>
@@ -67,6 +69,36 @@ struct TestAxes : public visBase::Axes
 			    : visBase::Axes(key)
 			{}
     bool		hasPart() const		{ return part_; }
+};
+
+
+struct TestPolygonSelection : public visBase::PolygonSelection
+{
+			TestPolygonSelection()
+			    : visBase::PolygonSelection(
+					visBase::sKeyOSGBackend())
+			{}
+
+    TypeSet<Coord>	pts_;
+    void		resetCache()		{ polygonChangeCB(nullptr); }
+
+protected:
+    void		applySelectionType(SelectionType) override {}
+    void		clearShape() override		{ pts_.erase(); }
+    int			nrShapePoints() const override	{ return pts_.size(); }
+    void		getShapePoints( TypeSet<Coord>& pts ) const override
+			{ pts = pts_; }
+    Coord		projectToScreen( const Coord3& c ) const override
+			{
+			    if ( c.z_ < 0. )
+				return Coord::udf();
+			    return Coord( c.x_, c.y_ );
+			}
+    bool		applyPrimaryCamera(visBase::Camera*) override
+							{ return true; }
+    void		applyHUDCamera(visBase::Camera*) override {}
+    void		copyShapeFrom(
+			    const visBase::PolygonSelection& ) override {}
 };
 
 
@@ -616,6 +648,120 @@ static bool testSceneColTab()
 }
 
 
+static const osgGeo::PolygonSelection* osgPolySel(
+				const visBase::PolygonSelection& polsel )
+{
+    const osg::Node* node = visBase::OSGNodeBundle::node( polsel, true );
+    const osg::Group* grp = node ? node->asGroup() : nullptr;
+    if ( !grp )
+	return nullptr;
+
+    for ( unsigned int idx=0; idx<grp->getNumChildren(); idx++ )
+    {
+	if ( const auto* sel =
+		dCast(const osgGeo::PolygonSelection*,grp->getChild(idx)) )
+	    return sel;
+    }
+
+    return nullptr;
+}
+
+
+static bool testPolygonSelection()
+{
+    const char* key = visBase::sKeyOSGBackend();
+    RefMan<visBase::PolygonSelection> polsel =
+			visBase::PolygonSelection::create( key );
+    const osgGeo::PolygonSelection* sel = osgPolySel( *polsel );
+    mRunStandardTest( polsel && sel,
+		      "PolygonSelection's node holds an "
+		      "osgGeo::PolygonSelection" );
+
+    mRunStandardTest( polsel->getSelectionType()==
+				visBase::PolygonSelection::Polygon &&
+		      sel->getShapeType()==osgGeo::PolygonSelection::Polygon,
+		      "Default selection type is Polygon, as the osgGeo node" );
+
+    polsel->setSelectionType( visBase::PolygonSelection::Off );
+    mRunStandardTest( polsel->getSelectionType()==
+				visBase::PolygonSelection::Off &&
+		      sel->getShapeType()==osgGeo::PolygonSelection::Off,
+		      "Selection type Off" );
+    polsel->setSelectionType( visBase::PolygonSelection::Rectangle );
+    mRunStandardTest( polsel->getSelectionType()==
+				visBase::PolygonSelection::Rectangle &&
+		      sel->getShapeType()==osgGeo::PolygonSelection::Rectangle,
+		      "Selection type Rectangle" );
+    polsel->setSelectionType( visBase::PolygonSelection::Polygon );
+    mRunStandardTest( polsel->getSelectionType()==
+				visBase::PolygonSelection::Polygon &&
+		      sel->getShapeType()==osgGeo::PolygonSelection::Polygon,
+		      "Selection type Polygon" );
+
+    mRunStandardTest( !polsel->hasPolygon() && !polsel->singleSelection() &&
+		      !polsel->isInside(Coord3(0.,0.,0.)) &&
+		      polsel->includesRange(Coord3(0.,0.,0.),
+					    Coord3(1.,1.,1.),false)==0,
+		      "hasPolygon, singleSelection, isInside and "
+		      "includesRange with no points return false/0" );
+
+    mRunStandardTest( !polsel->copy(),
+		      "copy() without a polygon is null" );
+
+    RefMan<TestPolygonSelection> test = new TestPolygonSelection;
+    test->pts_ += Coord( 0., 0. );
+    test->pts_ += Coord( 4., 0. );
+    test->pts_ += Coord( 2., 4. );
+    mRunStandardTest( test->hasPolygon() &&
+		      test->isInside(Coord3(2.,1.,0.),true) &&
+		      !test->isInside(Coord3(10.,10.,0.),true) &&
+		      !test->isSelfIntersecting(),
+		      "isInside on a TestPolygonSelection triangle" );
+
+    mRunStandardTest( test->includesRange(Coord3(1.5,0.5,0.),
+					  Coord3(2.5,1.5,0.),true)==2 &&
+		      test->includesRange(Coord3(20.,20.,0.),
+					  Coord3(21.,21.,0.),true)==0,
+		      "includesRange fully inside and fully outside" );
+
+    mRunStandardTest( test->includesRange(Coord3(1.,1.,-1.),
+					  Coord3(2.,2.,-1.),true)==3,
+		      "includesRange all box points behind projection" );
+    mRunStandardTest( test->includesRange(Coord3(1.5,0.5,-1.),
+					  Coord3(2.5,1.5,0.),true)==4,
+		      "includesRange some box points behind projection" );
+
+    test->setSelectionType( visBase::PolygonSelection::Off );
+    mRunStandardTest( !test->isInside(Coord3(2.,1.,0.),true) &&
+		      test->includesRange(Coord3(1.5,0.5,0.),
+					  Coord3(2.5,1.5,0.),true)==0,
+		      "Selection type Off: isInside false, includesRange 0" );
+    test->setSelectionType( visBase::PolygonSelection::Polygon );
+
+    test->isInside( Coord3(2.,1.,0.), true );	// Fills the cache
+    test->pts_.erase();
+    test->pts_ += Coord( 10., 10. );
+    test->pts_ += Coord( 14., 10. );
+    test->pts_ += Coord( 12., 14. );
+    mRunStandardTest( !test->isInside(Coord3(12.,11.,0.),true),
+		      "The polygon cache is kept until polygonFinished" );
+    visBase::PolygonSelection::polygonFinished().trigger();
+    mRunStandardTest( test->isInside(Coord3(12.,11.,0.),true) &&
+		      !test->isInside(Coord3(2.,1.,0.),true),
+		      "polygonFinished clears the polygon cache" );
+
+    test->pts_.erase();
+    test->pts_ += Coord( 0., 0. );
+    test->pts_ += Coord( 2., 2. );
+    test->pts_ += Coord( 0., 2. );
+    test->pts_ += Coord( 2., 0. );
+    test->resetCache();
+    mRunStandardTest( test->isSelfIntersecting(),
+		      "isSelfIntersecting on a crossing polygon" );
+    return true;
+}
+
+
 int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
@@ -625,7 +771,8 @@ int mTestMainFnName( int argc, char** argv )
     visBase::DataObject::setVisualizationThread( Threads::currentThread() );
 
     if ( !testRawNodeStatics() || !testThumbWheel() || !testAxes() ||
-	 !testText2() || !testAnnotation() || !testSceneColTab() )
+	 !testText2() || !testAnnotation() || !testSceneColTab() ||
+	 !testPolygonSelection() )
 	return 1;
 
     return 0;

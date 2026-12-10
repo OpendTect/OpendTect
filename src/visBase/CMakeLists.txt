@@ -44,7 +44,7 @@ set( OD_MODULE_SOURCES
 	visobject.cc
 #	vispointset.cc	# Shapes
 	vispolygonoffset.cc
-#	vispolygonselection.cc	# Leaves
+	vispolygonselection.cc
 #	vispolyline.cc	# Shapes
 #	visrandompos2body.cc	# Shapes
 #	visrandomtrackdragger.cc	# Draggers

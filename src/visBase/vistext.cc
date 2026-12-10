@@ -23,7 +23,7 @@ mImplFactory( visBase::Text2, visBase::Text2::factory )
 RefMan<visBase::Text2> visBase::Text2::create( const char* backendkey )
 {
     DataObject* created = createInternal( backendkey );
-    return RefMan<Text2>( dynamic_cast<Text2*>(created) );
+    return RefMan<Text2>( dCast(Text2*,created) );
 }
 
 

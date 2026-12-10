@@ -43,7 +43,7 @@ set( OD_MODULE_SOURCES
 	osgnodestate.cc
 #	osgnormals.cc	# Arrays
 	osgpolygonoffset.cc
-#	osgpolygonselection.cc	# Leaves
+	osgpolygonselection.cc
 #	osgpolyline.cc	# Shapes
 #	osgrandomtrackdragger.cc	# Draggers
 #	osgrgbatexturechannel2rgba.cc	# Textures

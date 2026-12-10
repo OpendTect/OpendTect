@@ -19,7 +19,6 @@ ________________________________________________________________________
 	       VolumeRenderScalarField, FlatViewer, OrthogonalSlice,
 	       SceneColTab
    Horizon     HorizonSection
-   Leaves      PolygonSelection
    Shapes      VertexShape, PolyLine, PolyLine3D, PointSet, Lines,
 	       TriangleStripSet
    Shapes      MarkerSet, ImageRect, GeomIndexedShape, Well, TopBotImage,
@@ -39,6 +38,7 @@ ________________________________________________________________________
 #include "vislight.h"
 #include "visnodebundle.h"
 #include "vispolygonoffset.h"
+#include "vispolygonselection.h"
 #include "visscene.h"
 #include "vistext.h"
 #include "visthumbwheel.h"
@@ -73,6 +73,8 @@ static bool testBadKeys()
 		      "No text for an empty key" );
     mRunStandardTest( !visBase::Annotation::create(""),
 		      "No annotation for an empty key" );
+    mRunStandardTest( !visBase::PolygonSelection::create(""),
+		      "No polygon selection for an empty key" );
     return true;
 }
 
@@ -208,14 +210,17 @@ static bool testSceneGroup( const char* key )
     RefMan<visBase::Axes> axes;
     RefMan<visBase::Text2> text2;
     RefMan<visBase::Annotation> annot;
+    RefMan<visBase::PolygonSelection> polsel;
     if ( !testCreate(key,"thumb wheel",tw) ||
 	 !testCreate(key,"axes",axes) ||
 	 !testCreate(key,"text",text2) ||
-	 !testCreate(key,"annotation",annot) )
+	 !testCreate(key,"annotation",annot) ||
+	 !testCreate(key,"polygon selection",polsel) )
 	return false;
 
     if ( !testHasBundle(*tw,"thumb wheel") || !testHasBundle(*axes,"axes") ||
-	 !testHasBundle(*text2,"text") || !testHasBundle(*annot,"annotation") )
+	 !testHasBundle(*text2,"text") || !testHasBundle(*annot,"annotation") ||
+	 !testHasBundle(*polsel,"polygon selection") )
 	return false;
 
     return true;
