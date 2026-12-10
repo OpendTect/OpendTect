@@ -16,8 +16,12 @@ ________________________________________________________________________
 #include "uidialog.h"
 #include "vispicksetdisplay.h"
 
+class IOObj;
+class uiGenInput;
+class uiImpPVDS;
 class uiTable;
 class uiToolBar;
+class uiToolButton;
 class Array2DInterpol;
 class uiVisPartServer;
 
@@ -37,12 +41,20 @@ protected:
     void		updateDPS();
     void		updateTable();
     void		updateButtons();
+    void		syncDPSFromTable();
+    void		syncDPSFromTableCB(CallBacker*);
     virtual void	cleanUp();
 
     void		valChgCB(CallBacker*);
     void		rowClickCB(CallBacker*);
     void		pickModeCB(CallBacker*);
+    void		clearCB(CallBacker*);
     void		openCB(CallBacker*);
+    void		importCB(CallBacker*);
+    void		importClosedCB(CallBacker*);
+    bool		loadDataSet(const IOObj&);
+    void		setValueChoice();
+    void		valueSelCB(CallBacker*);
     void		saveCB(CallBacker*);
     void		saveasCB(CallBacker*);
     void		doSave(bool saveas);
@@ -56,13 +68,17 @@ protected:
     SceneID		sceneid_;
     uiTable*		table_;
     uiToolBar*		tb_;
+    uiToolButton*	pickbut_		= nullptr;
+    uiGenInput*		valselfld_		= nullptr;
+    uiImpPVDS*		imppvdsdlg_		= nullptr;
+    RefMan<DataPointSet> srcdps_;
     RefMan<DataPointSet> dps_;
     TypeSet<float>	values_;
     RefMan<visSurvey::PickSetDisplay> psd_;
     Pick::SetMgr&	picksetmgr_;
-    int			pickbutid_;
     int			savebutid_;
-    bool		changed_	= false;
+    bool		changed_		= false;
+    bool		dpssyncposted_		= false;
 };
 
 

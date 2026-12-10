@@ -77,10 +77,24 @@ void uiImpPVDS::inputChgd( CallBacker* )
 }
 
 
+MultiID uiImpPVDS::multiID() const
+{
+    return outfld_->key( true );
+}
+
+
+bool uiImpPVDS::rejectOK( CallBacker* )
+{
+    accepted_ = false;
+    return true;
+}
+
+
 #define mErrRet(s) { uiMSG().error(s); return false; }
 
 bool uiImpPVDS::acceptOK( CallBacker* )
 {
+    accepted_ = false;
     const BufferString fnm( inpfld_->fileName() );
     if ( fnm.isEmpty() || File::isEmpty(fnm) )
 	mErrRet(tr("Please select an existing input file"))
@@ -104,6 +118,7 @@ bool uiImpPVDS::acceptOK( CallBacker* )
     if ( !rv || !writeData(*dps,*ioobj) )
 	return false;
 
+    accepted_ = true; // uiDialog::uiResult() is always Rejected when non modal
     FilePath fpfn (fnm);
     uiString msg = tr("Cross-plot Data from file '%1' successfully imported to "
 		      "'%2'.\n\nDo you want to import more data?")

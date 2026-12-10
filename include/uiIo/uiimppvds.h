@@ -9,7 +9,10 @@ ________________________________________________________________________
 -*/
 
 #include "uiiomod.h"
+
+#include "multiid.h"
 #include "uidialog.h"
+
 class IOObj;
 class od_istream;
 class uiIOObjSel;
@@ -26,6 +29,9 @@ public:
 			uiImpPVDS(uiParent*,bool is2d=false);
 			~uiImpPVDS();
 
+    bool		accepted() const		{ return accepted_; }
+    MultiID		multiID() const;
+
 protected:
 
     Table::FormatDesc&	fd_;
@@ -35,8 +41,10 @@ protected:
     uiTableImpDataSel*	dataselfld_;
     uiGenInput*		row1isdatafld_;
     uiIOObjSel*		outfld_;
+    bool		accepted_		= false;
 
     void		inputChgd(CallBacker*);
+    bool		rejectOK(CallBacker*) override;
     bool		acceptOK(CallBacker*) override;
 
     bool		getData(od_istream&,Table::FormatDesc&,DataPointSet&);
