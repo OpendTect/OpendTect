@@ -14,6 +14,7 @@ ________________________________________________________________________
 #include "uibuttongroup.h"
 #include "uicolor.h"
 #include "uicoordsystem.h"
+#include "uifiledlg.h"
 #include "uifileinput.h"
 #include "uigeninputdlg.h"
 #include "uiioobjsel.h"
@@ -35,6 +36,7 @@ ________________________________________________________________________
 #include "array2dconverter.h"
 #include "binidvalset.h"
 #include "ctxtioobj.h"
+#include "dirlist.h"
 #include "emhorizonascio.h"
 #include "emioobjinfo.h"
 #include "emmanager.h"
@@ -779,155 +781,4 @@ RefMan<EM::Horizon3D> uiImportHorizon::loadHor()
 	    horizon->ref();
     delete loader;
     return horizon;
-}
-
-
-
-// uiImpHorFromZMap
-uiImpHorFromZMap::uiImpHorFromZMap( uiParent* p )
-    : uiDialog(p,Setup(tr("Import Horizon from ZMap"),mODHelpKey(mFromZMap))
-		    .modal(false))
-    , importReady(this)
-{
-    setOkCancelText( uiStrings::sImport(), uiStrings::sClose() );
-    enableSaveButton( uiStrings::sDisplayAfterImport() );
-
-    inpfld_ = new uiASCIIFileInput( this, tr("ZMap file"), true );
-    mAttachCB( inpfld_->valueChanged, uiImpHorFromZMap::inputChgd );
-
-    uiObject* attachobj = inpfld_->attachObj();
-    if ( SI().getCoordSystem() && SI().getCoordSystem()->isProjection() )
-    {
-	crsfld_ = new Coords::uiCoordSystemSel( this );
-	mAttachCB( crsfld_->changed, uiImpHorFromZMap::inputChgd );
-	crsfld_->attach( alignedBelow, inpfld_ );
-	attachobj = crsfld_->attachObj();
-    }
-
-    uiUnitSel::Setup uusu( tr("Z unit in file") );
-    uusu.allowneg( true );
-    unitfld_ = new uiUnitSel( this, uusu );
-    unitfld_->setUnit( UnitOfMeasure::surveyDefZUnit() );
-    unitfld_->attach( alignedBelow, attachobj );
-
-    outputfld_ = new uiHorizon3DSel( this, false );
-    outputfld_->attach( alignedBelow, unitfld_ );
-}
-
-
-uiImpHorFromZMap::~uiImpHorFromZMap()
-{
-    detachAllNotifiers();
-}
-
-
-MultiID uiImpHorFromZMap::getSelID( bool noerror) const
-{
-    const MultiID mid = outputfld_->key( noerror );
-    return mid;
-}
-
-
-void uiImpHorFromZMap::inputChgd( CallBacker* )
-{
-    const StringView horfnm = inpfld_->fileName();
-    if ( horfnm.isEmpty() )
-	return;
-
-    EM::ZMapImporter importer( horfnm );
-    if ( crsfld_ )
-    {
-	ConstRefMan<Coords::CoordSystem> coordsystem
-				= crsfld_->getCoordSystem();
-	importer.setCoordSystem( coordsystem.ptr() );
-    }
-
-    const FilePath fnmfp( horfnm );
-    SetImportFromDir( fnmfp.pathOnly() );
-    outputfld_->setInputText( fnmfp.baseName() );
-}
-
-
-RefMan<EM::Horizon3D> uiImpHorFromZMap::createHor() const
-{
-    const char* horizonnm = outputfld_->getInput();
-    EM::EMManager& em = EM::EMM();
-    const MultiID mid = getSelID();
-    EM::ObjectID objid = em.getObjectID( mid );
-    if ( !objid.isValid() )
-	objid = em.createObject( EM::Horizon3D::typeStr(), horizonnm );
-
-    mDynamicCastGet(EM::Horizon3D*,horizon,em.getObject(objid))
-    if ( !horizon )
-	mErrAct( uiStrings::sCantCreateHor(), return nullptr )
-
-    horizon->change.disable();
-    horizon->setMultiID( mid );
-    return horizon;
-}
-
-
-bool uiImpHorFromZMap::acceptOK( CallBacker* )
-{
-    const StringView horfnm = inpfld_->fileName();
-    if ( !File::exists(horfnm) )
-    {
-	uiMSG().error( tr("Can not read input file.") );
-	return false;
-    }
-
-    const UnitOfMeasure* zuom = unitfld_->getUnit();
-
-    uiTaskRunner uitr( this );
-    EM::ZMapImporter importer( horfnm );
-    if ( crsfld_ )
-	importer.setCoordSystem( crsfld_->getCoordSystem().ptr() );
-
-    importer.setUOM( zuom );
-    if ( !uitr.execute(importer) )
-    {
-	uiMSG().error( tr("Error reading ZMap file.") );
-	return false;
-    }
-
-    const TrcKeySampling tks = importer.sampling();
-    const Array2D<float>* arr2d = importer.data();
-    Array2DFromXYConverter conv( *arr2d, importer.minCoord(), importer.step() );
-    conv.setOutputSampling( tks );
-    if ( !uitr.execute(conv) )
-    {
-	uiMSG().error( tr("Can not convert ZMap grid to",
-			  " Inline/Crossline domain") );
-	return false;
-    }
-
-    outputfld_->reset();
-    const IOObj* ioobj = outputfld_->ioobj();
-    if ( !ioobj )
-	return false;
-
-    RefMan<EM::Horizon3D> hor3d = createHor();
-    hor3d->setArray2D( conv.getOutput(), tks.start_, tks.step_, false );
-    PtrMan<Task> saver = hor3d->saver();
-    if ( !saver || !uitr.execute(*saver) )
-    {
-	uiMSG().error( tr("Can not save output horizon.") );
-	return false;
-    }
-
-    ioobj->pars().update( sKey::CrFrom(), inpfld_->fileName() );
-    ioobj->updateCreationPars();
-    IOM().commitChanges( *ioobj );
-
-    if ( saveButtonChecked() )
-    {
-	hor3d.setNoDelete( true );
-	importReady.trigger();
-    }
-
-    const uiString msg = tr("ZMap grid successfully imported."
-			    "\n\nDo you want to import more grids?");
-    const bool ret = uiMSG().askGoOn( msg, uiStrings::sYes(),
-					   uiStrings::sNoCloseWindow() );
-    return !ret;
 }

@@ -21,7 +21,6 @@ class BinIDValueSet;
 class BufferStringSet;
 class HorizonScanner;
 
-class uiCheckBox;
 class uiColorInput;
 class uiFileInput;
 class uiGenInput;
@@ -29,11 +28,9 @@ class uiIOObjSel;
 class uiListBox;
 class uiPosSubSel;
 class uiPushButton;
-class uiScaler;
 class uiStratLevelSel;
 class uiTableImpDataSel;
-class uiUnitSel;
-namespace Coords { class uiCoordSystemSel; }
+
 namespace Table { class FormatDesc; }
 namespace ZDomain { class Info; }
 
@@ -120,27 +117,4 @@ private:
     uiString			goOnMsg();
     const ZDomain::Info&	zDomain() const;
 
-};
-
-
-mExpClass(uiEarthModel) uiImpHorFromZMap final : public uiDialog
-{ mODTextTranslationClass(uiImpHorFromZMap);
-public:
-				uiImpHorFromZMap(uiParent*);
-				~uiImpHorFromZMap();
-
-    MultiID			getSelID(bool noerror=false) const;
-
-    Notifier<uiImpHorFromZMap>	importReady;
-
-protected:
-
-    uiFileInput*		inpfld_;
-    Coords::uiCoordSystemSel*	crsfld_		    = nullptr;
-    uiUnitSel*			unitfld_;
-    uiIOObjSel*			outputfld_;
-
-    bool			acceptOK(CallBacker*) override;
-    void			inputChgd(CallBacker*);
-    RefMan<EM::Horizon3D>	createHor() const;
 };

@@ -366,7 +366,6 @@ void uiODMenuMgr::fillImportMenu()
     insertAction( imphor3Dasc, m3Dots(tr("Bulk 3D Horizon")),
 	mImpBulkHorAsciiMnuIm );
     imphor->addMenu( imphor3Dasc );
-    insertAction( imphor, m3Dots(tr("From ZMap")), mImpHorZMapMnuItm );
     insertAction( imphor, has2d ? m3Dots(tr("Horizon Data 3D")) :
 		  m3Dots(tr("Horizon Data")), mImpHorAsciiAttribMnuItm, ascic );
 
@@ -1573,7 +1572,6 @@ void uiODMenuMgr::handleClick( CallBacker* cb )
     case mImpHor2DAsciiMnuItm:		mDoOp(Imp,Hor,2); break;
     case mImpBulkHorAsciiMnuIm:		mDoOp(Imp,Hor,3); break;
     case mImpBulkHor2DAsciiMnuItm:	mDoOp(Imp,Hor,4); break;
-    case mImpHorZMapMnuItm:		mDoOp(Imp,Hor,5); break;
     case mImpMuteDefAsciiMnuItm:	mDoOp(Imp,MDef,0); break;
     case mImpPDFAsciiMnuItm:		mDoOp(Imp,PDF,0); break;
     case mImpPickAsciiMnuItm:		mDoOp(Imp,Pick,0); break;
