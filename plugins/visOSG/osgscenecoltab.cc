@@ -1,37 +1,43 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
 
-#include "visscenecoltab.h"
+#include "osgscenecoltab.h"
 #include "coltabindex.h"
 #include "coltabmapper.h"
 #include "coltabsequence.h"
 #include "fontdata.h"
 #include "osgfontcreator.h"
+#include "osgnodebundle.h"
 #include <osg/Geode>
 #include <osg/Geometry>
 #include <osg/Version>
 #include <osgGeo/ScalarBar>
 #include <osgSim/ColorRange>
 
-mCreateFactoryEntry( visBase::SceneColTab );
 constexpr int cMinLabels = 5;
 
 namespace visBase
 {
-SceneColTab::SceneColTab( const char* backendkey )
-    : VisualObjectImpl( backendkey, false )
+RefMan<OSGSceneColTab> OSGSceneColTab::create()
+{
+    return RefMan<OSGSceneColTab>( new OSGSceneColTab );
+}
+
+
+OSGSceneColTab::OSGSceneColTab()
+    : VisualObjectImpl( sKeyOSGBackend(), false )
     , osgcolorbar_(new osgGeo::ScalarBar)
     , pixeldensity_(getDefaultPixelDensity())
 {
     ref();
-    addChild( osgcolorbar_ );
+    OSGNodeBundleGroup::addChildNode( *this, osgcolorbar_ );
 
     //Set it to something to avoid osg to look for own font
     setAnnotFont( FontData() );
@@ -46,13 +52,18 @@ SceneColTab::SceneColTab( const char* backendkey )
 }
 
 
-SceneColTab::~SceneColTab()
+OSGSceneColTab::~OSGSceneColTab()
 {
-    removeChild( osgcolorbar_ );
 }
 
 
-void SceneColTab::setLegendColor( const OD::Color& col )
+const char* OSGSceneColTab::getClassName() const
+{
+    return "visBase::SceneColTab";	// main's name, kept for parity
+}
+
+
+void OSGSceneColTab::setLegendColor( const OD::Color& col )
 {
 #define col2f(rgb) float(col.rgb())/255
 
@@ -62,7 +73,7 @@ void SceneColTab::setLegendColor( const OD::Color& col )
 }
 
 
-void SceneColTab::setAnnotFont( const FontData& fd )
+void OSGSceneColTab::setAnnotFont( const FontData& fd )
 {
     osgGeo::ScalarBar::TextProperties tp = osgcolorbar_->getTextProperties();
     const float sizefactor = pixeldensity_/getDefaultPixelDensity();
@@ -73,7 +84,7 @@ void SceneColTab::setAnnotFont( const FontData& fd )
 }
 
 
-void SceneColTab::setOrientation( bool horizontal )
+void OSGSceneColTab::setOrientation( bool horizontal )
 {
     horizontal_ = horizontal;
     osgcolorbar_->setOrientation( horizontal_ ? osgGeo::ScalarBar::HORIZONTAL
@@ -81,7 +92,7 @@ void SceneColTab::setOrientation( bool horizontal )
 }
 
 
-void SceneColTab::setSize( int width, int height )
+void OSGSceneColTab::setSize( int width, int height )
 {
     width_ = horizontal_ ? std::clamp( width, ColorBarBounds::minHorWidth(),
 					      ColorBarBounds::maxHorWidth() )
@@ -101,13 +112,13 @@ void SceneColTab::setSize( int width, int height )
 }
 
 
-void SceneColTab::setPos( float x, float y )
+void OSGSceneColTab::setPos( float x, float y )
 {
     osgcolorbar_->setPosition( osg::Vec3( horizontal_? x : x+height_,y,0.0f) );
 }
 
 
-void SceneColTab::setNumLabels( int num )
+void OSGSceneColTab::setNumLabels( int num )
 {
     if ( horizontal_ )
     {
@@ -134,19 +145,19 @@ void SceneColTab::setNumLabels( int num )
 }
 
 
-int SceneColTab::getLabelCharSize()
+int OSGSceneColTab::getLabelCharSize()
 {
     return osgcolorbar_->getTextProperties()._characterSize;
 }
 
 
-int SceneColTab::getNumLabels()
+int OSGSceneColTab::getNumLabels()
 {
     return osgcolorbar_->getNumLabels();
 }
 
 
-int SceneColTab::getMinLabelWidth()
+int OSGSceneColTab::getMinLabelWidth()
 {
     float nrlabels = sequence_.nrSegments()+1;
     if ( nrlabels < cMinLabels )
@@ -165,7 +176,7 @@ int SceneColTab::getMinLabelWidth()
 }
 
 
-int SceneColTab::getMinLabelHeight()
+int OSGSceneColTab::getMinLabelHeight()
 {
     const int numlabels = sequence_.hasEqualSegments() ? sequence_.nrSegments()
 						       : cMinLabels;
@@ -174,7 +185,7 @@ int SceneColTab::getMinLabelHeight()
 }
 
 
-void SceneColTab::updateSequence()
+void OSGSceneColTab::updateSequence()
 {
     if ( !isOn() )
 	return;
@@ -213,6 +224,124 @@ void SceneColTab::updateSequence()
     const int segments = sequence_.nrSegments();
     setNumLabels( segments+1 );
     requestSingleRedraw();
+}
+
+
+void OSGSceneColTab::setPixelDensity( float dpi )
+{
+    if ( dpi==pixeldensity_ )
+	return;
+
+    VisualObjectImpl::setPixelDensity( dpi );
+
+    pixeldensity_ = dpi;
+
+    FontData fd;
+    fd.setPointSize( fontsize_ );
+
+    setAnnotFont( fd );
+}
+
+
+void OSGSceneColTab::setColTabSequence( const ColTab::Sequence& ctseq )
+{
+    if ( sequence_==ctseq )
+	return;
+
+    sequence_ = ctseq;
+    updateSequence();
+}
+
+
+void OSGSceneColTab::setWindowSize( int winx, int winy )
+{
+    winx_ = winx;
+    winy_ = winy;
+    setPos( getPos() );
+}
+
+
+void OSGSceneColTab::setPos( Pos pos )
+{
+    pos_ = pos;
+    if ( pos_ == Left )
+    {
+	setOrientation( false );
+	setPos( 10, winy_/2 - width_/2 );
+    }
+    else if ( pos_ == Right )
+    {
+	setOrientation( false );
+	setPos( winx_-(height_*1.5+getMinLabelWidth()), winy_/2 - width_/2 );
+    }
+    else if ( pos_ == Top )
+    {
+	setOrientation( true );
+	setPos( winx_/2 - width_/2, winy_ - (height_+35) );
+    }
+    else if ( pos_ == Bottom )
+    {
+	setOrientation( true );
+	setPos( winx_/2 - width_/2, 10 );
+    }
+
+    requestSingleRedraw();
+}
+
+
+Geom::Size2D<int> OSGSceneColTab::getSize() const
+{
+    Geom::Size2D<int> sz;
+    sz.setWidth( horizontal_ ? width_ : height_ );
+    sz.setHeight( horizontal_ ? height_ : width_ );
+    return sz;
+}
+
+
+void OSGSceneColTab::getSizeLimits( bool horizontal, Interval<int>& width,
+				 Interval<int>& height ) const
+{
+    if ( horizontal )
+    {
+	width.set( ColorBarBounds::minHorWidth(),
+		   ColorBarBounds::maxHorWidth() );
+	height.set( ColorBarBounds::minHorHeight(),
+		    ColorBarBounds::maxHorHeight() );
+    }
+    else
+    {
+	width.set( ColorBarBounds::minVertWidth(),
+		   ColorBarBounds::maxVertWidth() );
+	height.set( ColorBarBounds::minVertHeight(),
+		    ColorBarBounds::maxVertHeight() );
+    }
+}
+
+
+void OSGSceneColTab::setColTabMapperSetup( const ColTab::MapperSetup& ms )
+{
+    const Interval<float> rg = ms.range_;
+    if ( rg.isUdf() || (rg==rg_ && flipseq_==ms.flipseq_) )
+	return;
+
+    rg_ = rg;
+    flipseq_ = ms.flipseq_;
+
+    updateSequence();
+}
+
+
+bool OSGSceneColTab::turnOn( bool yn )
+{
+    const bool res = VisualObjectImpl::turnOn( yn );
+    updateSequence();
+    return res;
+}
+
+
+bool OSGSceneColTab::isOn() const
+{
+    return VisualObjectImpl::isOn();
 }
 
 

@@ -5,8 +5,9 @@ ________________________________________________________________________
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
- visBase::OSGNodeBundleGroup raw-node statics, ThumbWheel, Axes, Text2
- and Annotation. Checks the OSG graph they produce. No viewer, no GPU.
+ visBase::OSGNodeBundleGroup raw-node statics, ThumbWheel, Axes, Text2,
+ Annotation and SceneColTab. Checks the OSG graph they produce. No viewer,
+ no GPU.
 
 -*/
 
@@ -14,6 +15,7 @@ ________________________________________________________________________
 
 #include "osgfontcreator.h"
 #include "osgnodebundle.h"
+#include "osgscenecoltab.h"
 #include "osgthumbwheel.h"
 #include "visannot.h"
 #include "visaxes.h"
@@ -25,6 +27,9 @@ ________________________________________________________________________
 #include "visthumbwheel.h"
 #include "vistransform.h"
 
+#include "coltabmapper.h"
+#include "coltabsequence.h"
+#include "fontdata.h"
 #include "iopar.h"
 #include "moddepmgr.h"
 #include "notify.h"
@@ -38,8 +43,10 @@ ________________________________________________________________________
 #include <osg/StateSet>
 #include <osgGeo/AxesNode>
 #include <osgGeo/OneSideRender>
+#include <osgGeo/ScalarBar>
 #include <osgGeo/Text>
 #include <osgGeo/ThumbWheel>
+#include <osgSim/ColorRange>
 
 
 namespace
@@ -510,6 +517,105 @@ static bool testAnnotation()
 }
 
 
+static const osgGeo::ScalarBar* scalarBar(
+					const visBase::OSGSceneColTab& coltab )
+{
+    const osg::Node* node = visBase::OSGNodeBundle::node( coltab, true );
+    const osg::Group* grp = node ? node->asGroup() : nullptr;
+    if ( !grp )
+	return nullptr;
+
+    for ( unsigned int idx=0; idx<grp->getNumChildren(); idx++ )
+    {
+	if ( const auto* bar =
+		dCast(const osgGeo::ScalarBar*,grp->getChild(idx)) )
+	    return bar;
+    }
+
+    return nullptr;
+}
+
+
+static bool testSceneColTab()
+{
+    RefMan<visBase::OSGSceneColTab> coltab = visBase::OSGSceneColTab::create();
+    const osgGeo::ScalarBar* bar = scalarBar( *coltab );
+    mRunStandardTest( coltab && bar,
+		      "OSGSceneColTab's node holds an osgGeo::ScalarBar" );
+
+    coltab->setPos( visBase::SceneColTabBase::Left );
+    mRunStandardTest( !coltab->getOrientation() &&
+		      bar->getOrientation()==osgGeo::ScalarBar::VERTICAL,
+		      "Left is vertical" );
+    coltab->setPos( visBase::SceneColTabBase::Right );
+    mRunStandardTest( !coltab->getOrientation() &&
+		      bar->getOrientation()==osgGeo::ScalarBar::VERTICAL,
+		      "Right is vertical" );
+    coltab->setPos( visBase::SceneColTabBase::Top );
+    mRunStandardTest( coltab->getOrientation() &&
+		      bar->getOrientation()==osgGeo::ScalarBar::HORIZONTAL,
+		      "Top is horizontal" );
+    coltab->setPos( visBase::SceneColTabBase::Bottom );
+    mRunStandardTest( coltab->getOrientation() &&
+		      bar->getOrientation()==osgGeo::ScalarBar::HORIZONTAL,
+		      "Bottom is horizontal" );
+
+    coltab->setSize( 10, 5 );
+    const Geom::Size2D<int> sz = coltab->getSize();
+    mRunStandardTest( sz.width()==ColorBarBounds::minHorWidth() &&
+		      sz.height()==ColorBarBounds::minHorHeight(),
+		      "setSize clamps to ColorBarBounds" );
+
+    FontData fd;
+    fd.setPointSize( 12 );
+    coltab->setAnnotFont( fd );
+    mRunStandardTest( coltab->getLabelCharSize()==12,
+		      "getLabelCharSize follows setAnnotFont" );
+    const float defdpi = visBase::DataObject::getDefaultPixelDensity();
+    coltab->setPixelDensity( 2.f*defdpi );
+    mRunStandardTest( coltab->getLabelCharSize()==24,
+		      "getLabelCharSize follows pixel density" );
+
+    ColTab::Sequence seq;
+    seq.setColor( 0.f, 255, 0, 0 );
+    seq.setColor( 1.f, 0, 0, 255 );
+    coltab->setColTabSequence( seq );
+    ColTab::MapperSetup ms;
+    ms.range_ = Interval<float>( 0.f, 1.f );
+    coltab->setColTabMapperSetup( ms );
+    const auto* range =
+	dCast(const osgSim::ColorRange*,bar->getScalarsToColors());
+    mRunStandardTest( range && range->getColors().size()==256,
+		      "A two-colour sequence gives 256 colours in the "
+		      "ColorRange" );
+    const osg::Vec4 first = range->getColors().front();
+    const osg::Vec4 last = range->getColors().back();
+    mRunStandardTest( first.x()>0.9f && last.z()>0.9f,
+		      "Unflipped sequence runs red to blue" );
+
+    ms.flipseq_ = true;
+    coltab->setColTabMapperSetup( ms );
+    range = dCast(const osgSim::ColorRange*,bar->getScalarsToColors());
+    mRunStandardTest( range && range->getColors().front().z()>0.9f &&
+		      range->getColors().back().x()>0.9f,
+		      "Flipped sequence runs blue to red" );
+
+    const osg::Vec4 kept = range->getColors().front();
+    coltab->turnOn( false );
+    ColTab::Sequence other;
+    other.setColor( 0.f, 0, 255, 0 );
+    other.setColor( 1.f, 0, 255, 0 );
+    coltab->setColTabSequence( other );
+    range = dCast(const osgSim::ColorRange*,bar->getScalarsToColors());
+    mRunStandardTest( range &&
+		      mIsEqual(range->getColors().front().x(),kept.x(),1e-4f) &&
+		      mIsEqual(range->getColors().front().y(),kept.y(),1e-4f) &&
+		      mIsEqual(range->getColors().front().z(),kept.z(),1e-4f),
+		      "turnOn(false) skips updates" );
+    return true;
+}
+
+
 int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
@@ -519,7 +625,7 @@ int mTestMainFnName( int argc, char** argv )
     visBase::DataObject::setVisualizationThread( Threads::currentThread() );
 
     if ( !testRawNodeStatics() || !testThumbWheel() || !testAxes() ||
-	 !testText2() || !testAnnotation() )
+	 !testText2() || !testAnnotation() || !testSceneColTab() )
 	return 1;
 
     return 0;

@@ -51,7 +51,7 @@ set( OD_MODULE_SOURCES
 #	visrgbatexturechannel2rgba.cc	# Textures
 #	visscalebar.cc	# Shapes
 	visscene.cc
-#	visscenecoltab.cc	# Textures
+	visscenecoltab.cc
 	visselman.cc
 #	visshape.cc	# Shapes
 	vistext.cc

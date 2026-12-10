@@ -2,23 +2,21 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
-#include "visobject.h"
+#include "visbasemod.h"
+
 #include "coltabsequence.h"
+#include "geometry.h"
 #include "ranges.h"
 
 class FontData;
-class VisColorTab;
 
 namespace ColTab { class MapperSetup; }
-
-namespace osg { class Geode; }
-namespace osgGeo { class ScalarBar; }
 
 
 struct ColorBarBounds {
@@ -47,7 +45,8 @@ namespace visBase
 mExpClass(visBase) SceneColTabBase
 {
 public:
-    virtual			~SceneColTabBase()			{}
+				SceneColTabBase();
+    virtual			~SceneColTabBase();
 
     enum Pos			{ Left, Top, Right, Bottom };
     virtual void		setPos(Pos)				= 0;
@@ -73,69 +72,6 @@ public:
     virtual const ColTab::Sequence& getColTabSequence() const	= 0;
     virtual bool		isSeqFlipped() const			= 0;
     virtual const Interval<float>& getRange() const			= 0;
-};
-
-
-mExpClass(visBase) SceneColTab : public VisualObjectImpl
-			       , public SceneColTabBase
-{ mODTextTranslationClass(SceneColTab);
-public:
-			mCreateDataObj(SceneColTab);
-
-    void		setPos(Pos) override;
-    Pos			getPos() const override		{ return pos_; }
-
-    void		setWindowSize(int winx, int winy);
-
-    void		setOrientation(bool horizontal);
-    bool		getOrientation() const override	{ return horizontal_; }
-
-    void		setAnnotFont(const FontData&) override;
-
-    void		setColTabSequence(const ColTab::Sequence&) override;
-    void		setColTabMapperSetup(
-				const ColTab::MapperSetup&) override;
-    void		setLegendColor(const OD::Color&) override;
-
-    bool		turnOn(bool) override;
-    bool		isOn() const override;
-    void		setSize(int width,int height) override;
-    Geom::Size2D<int>	getSize() const override;
-    void		getSizeLimits(bool horizontal,Interval<int>& width,
-				      Interval<int>& height) const override;
-
-    int			getLabelCharSize();
-
-    int			getMinLabelWidth();
-    int			getMinLabelHeight();
-
-    void		setPixelDensity(float dpi) override;
-
-    const ColTab::Sequence& getColTabSequence() const override
-							{ return sequence_; }
-    bool		isSeqFlipped() const override	{ return flipseq_; }
-    const Interval<float>& getRange() const override	{ return rg_; }
-    int			getNumLabels();
-
-protected:
-			~SceneColTab();
-    void		updateSequence();
-    void		setPos(float x, float y);
-    void		setNumLabels(int numoflbls);
-
-    osgGeo::ScalarBar*	osgcolorbar_;
-    ColTab::Sequence	sequence_;
-    Interval<float>	rg_;
-    Pos			pos_		= Pos::Bottom;
-    bool		flipseq_	= false;
-    bool		horizontal_	= false;
-    int			width_		= 20;
-    int			height_		= 500;
-    float		aspratio_	= 1.f;
-    int			winx_		= 100;
-    int			winy_		= 100;
-    float		pixeldensity_;
-    int			fontsize_	= 18;
 };
 
 } // namespace visBase
