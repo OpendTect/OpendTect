@@ -494,32 +494,40 @@ void uiWellLogToolWin::applyPushedCB( CallBacker* )
     {
 	WellLogToolData& ld = *logdatas_[idldata];
 	if ( !ld.isOK() )
-	    continue;
+	    mAddErrMsg( tr("No data available for a selected well") )
 
 	const char* wllnm = ld.wellName();
 	const BufferStringSet& lognms = ld.lognms();
 	for ( const auto* lognm : lognms )
 	{
 	    const Well::Log* inplog = ld.getInpLog( lognm->buf() );
-	    if ( !inplog || !inplog->isLoaded() )
-		continue;
+	    if ( !inplog )
+		mAddErrMsg( tr("Cannot find log %1 in well %2")
+				.arg(lognm->buf()).arg(wllnm) )
+
+	    if ( !inplog->isLoaded() )
+		mAddErrMsg( tr("Log %1 in well %2 is not loaded")
+				.arg(lognm->buf()).arg(wllnm) )
 
 	    const int sz = inplog->size();
-	    if ( sz<2 )
-		continue;
+	    if ( sz < 2 )
+		mAddErrMsg( tr("Log %1 in well %2 has fewer than 2 samples")
+				.arg(lognm->buf()).arg(wllnm) )
+
+	    if ( act==0 || act==2 )
+	    {
+		const int gatesz = gatefld_->getIntValue();
+		if ( sz < 2*gatesz )
+		    mAddErrMsg( tr("Log %1 in well %2 is shorter than "
+				   "the window")
+				.arg(lognm->buf()).arg(wllnm) )
+	    }
 
 	    auto* outplog = ld.getOutpLog( lognm->buf() );
 	    if ( outplog )
 		*outplog = *inplog;
 	    else
 		outplog = ld.addOutputLog( *inplog );
-
-	    if ( act == 0 || act == 2 )
-	    {
-		const int gatesz = gatefld_->getIntValue();
-		if ( sz < 2*gatesz )
-		    continue;
-	    }
 
 	    if ( act == 0 )
 	    {
@@ -659,20 +667,51 @@ void uiWellLogToolWin::applyPushedCB( CallBacker* )
 		StepInterval<float> rg( inplog->dahRange() );
 		rg.step_ = gatefld_->getFValue();
 		Well::Log* upscaledlog = inplog->upScaleLog( rg );
+		if ( !upscaledlog )
+		{
+		    ld.outpLogs() -= outplog;
+		    delete outplog;
+		    mAddErrMsg( tr("Could not upscale log %1 in well %2")
+				.arg(lognm->buf()).arg(wllnm) )
+		}
+
 		ld.replace( outplog, upscaledlog );
+		outplog = upscaledlog;
 	    }
 	    else if ( act == 5 )
 	    {
 		StepInterval<float> rg( inplog->dahRange() );
 		rg.step_ = gatefld_->getFValue();
 		Well::Log* sampledlog = inplog->sampleLog( rg );
+		if ( !sampledlog )
+		{
+		    ld.outpLogs() -= outplog;
+		    delete outplog;
+		    mAddErrMsg( tr("Could not resample log %1 in well %2")
+				.arg(lognm->buf()).arg(wllnm) )
+		}
+
 		ld.replace( outplog, sampledlog );
+		outplog = sampledlog;
 	    }
 	    else if ( act == 6 )
 	    {
 		Well::Log* cleanudflog = inplog->cleanUdfs();
+		if ( !cleanudflog )
+		{
+		    ld.outpLogs() -= outplog;
+		    delete outplog;
+		    mAddErrMsg( tr("Could not remove undefined values from "
+				   "log %1 in well %2")
+				.arg(lognm->buf()).arg(wllnm) )
+		}
+
 		ld.replace( outplog, cleanudflog );
+		outplog = cleanudflog;
 	    }
+
+	    if ( !outplog )
+		continue;
 
 	    outplog->updateAfterValueChanges();
 	}
