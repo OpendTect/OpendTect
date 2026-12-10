@@ -5,28 +5,34 @@ ________________________________________________________________________
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
- visBase::OSGNodeBundleGroup raw-node statics, ThumbWheel and Axes.
+ visBase::OSGNodeBundleGroup raw-node statics, ThumbWheel, Axes and Text2.
  Checks the OSG graph they produce. No viewer, no GPU.
 
 -*/
 
 #include "testprog.h"
 
+#include "osgfontcreator.h"
 #include "osgnodebundle.h"
 #include "osgthumbwheel.h"
 #include "visaxes.h"
 #include "visbackend.h"
 #include "viscamera.h"
+#include "visdata.h"
 #include "visobject.h"
+#include "vistext.h"
 #include "visthumbwheel.h"
+#include "vistransform.h"
 
 #include "moddepmgr.h"
 #include "notify.h"
 #include "thread.h"
 
+#include <osg/Geode>
 #include <osg/Group>
 #include <osg/StateSet>
 #include <osgGeo/AxesNode>
+#include <osgGeo/Text>
 #include <osgGeo/ThumbWheel>
 
 
@@ -203,6 +209,110 @@ static bool testAxes()
 }
 
 
+static const osg::Geode* textGeode( const visBase::Text2& t2 )
+{
+    const osg::Node* node = visBase::OSGNodeBundle::node( t2, true );
+    const osg::Group* grp = node ? node->asGroup() : nullptr;
+    if ( !grp )
+	return nullptr;
+
+    for ( unsigned int idx=0; idx<grp->getNumChildren(); idx++ )
+    {
+	if ( const osg::Geode* geode = grp->getChild(idx)->asGeode() )
+	    return geode;
+    }
+
+    return nullptr;
+}
+
+
+static bool testText2()
+{
+    const char* key = visBase::sKeyOSGBackend();
+    RefMan<visBase::Text2> t2 = visBase::Text2::create( key );
+    const osg::Geode* geode = textGeode( *t2 );
+    mRunStandardTest( t2 && geode &&
+		      geode->getNodeMask()==~visBase::cBBoxTraversalMask() &&
+		      !geode->getCullingActive(),
+		      "Text2's node is a group holding a Geode with mask "
+		      "~cBBoxTraversalMask()" );
+
+    const int idx = t2->addText();
+    visBase::Text* txt = t2->text( idx );
+    mRunStandardTest( txt && geode->getNumDrawables()==1 &&
+		      dCast(const osgGeo::Text*,geode->getDrawable(0)),
+		      "addText adds an osgGeo::Text drawable" );
+
+    txt->setText( toUiString("Hello") );
+    mRunStandardTest( txt->getText()==toUiString("Hello"),
+		      "Text round trip" );
+
+    const OD::Color red( 255, 0, 0 );
+    txt->setColor( red );
+    mRunStandardTest( txt->getColor()==red, "Colour round trip" );
+
+    const visBase::Text::Justification justs[] = {
+	visBase::Text::Left, visBase::Text::Right, visBase::Text::Center,
+	visBase::Text::Top, visBase::Text::Bottom, visBase::Text::TopLeft,
+	visBase::Text::TopRight, visBase::Text::BottomLeft,
+	visBase::Text::BottomRight };
+    bool justok = true;
+    for ( int j=0; j<9; j++ )
+    {
+	txt->setJustification( justs[j] );
+	if ( txt->getJustification()!=justs[j] )
+	    justok = false;
+    }
+
+    mRunStandardTest( justok, "All nine justifications round trip" );
+
+    const auto* osgtext = dCast(const osgGeo::Text*,geode->getDrawable(0));
+    txt->setCharacterSizeMode( visBase::Text::Screen );
+    const float h0 = osgtext->getCharacterHeight();
+    txt->setCharacterSizeMode( visBase::Text::Object );
+    mRunStandardTest( mIsEqual(osgtext->getCharacterHeight(),h0*10.f,1e-3f),
+		      "Screen -> Object multiplies the OSG character height "
+		      "by 10" );
+    txt->setCharacterSizeMode( visBase::Text::Screen );
+    mRunStandardTest( mIsEqual(osgtext->getCharacterHeight(),h0,1e-4f),
+		      "Screen -> Object -> Screen restores the OSG "
+		      "character size" );
+
+    RefMan<visBase::Transformation> tr =
+			visBase::Transformation::create( key );
+    tr->setScale( Coord3(2.,2.,2.) );
+    txt->setDisplayTransformation( tr.ptr() );
+    const Coord3 p( 1., 2., 3. );
+    txt->setPosition( p );
+    mRunStandardTest( txt->getPosition().sqDistTo(p)<1e-6,
+		      "setPosition with a scaling Transformation reads back "
+		      "the original" );
+
+    txt->setPosition( p, true );
+    const osg::Vec3 osgpos = osgtext->getPosition();
+    mRunStandardTest( mIsEqual(osgpos.x(),sCast(float,p.x_),1e-4f) &&
+		      mIsEqual(osgpos.y(),sCast(float,p.y_),1e-4f) &&
+		      mIsEqual(osgpos.z(),sCast(float,p.z_),1e-4f),
+		      "setPosition(p,true) puts p in the OSG text" );
+
+    t2->removeText( txt );
+    mRunStandardTest( t2->nrTexts()==0 && geode->getNumDrawables()==0,
+		      "removeText empties the geode" );
+
+    t2->addText();
+    t2->addText();
+    t2->removeAll();
+    mRunStandardTest( t2->nrTexts()==0 && geode->getNumDrawables()==0,
+		      "removeAll empties the geode" );
+
+    FontData fd;
+    mRunStandardTest( !visBase::OsgFontCreator::create(fd) && t2->text(0),
+		      "OsgFontCreator::create is null without a creator "
+		      "and text still works" );
+    return true;
+}
+
+
 int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
@@ -211,7 +321,8 @@ int mTestMainFnName( int argc, char** argv )
     OD::ModDeps().ensureLoaded( "visBase" );
     visBase::DataObject::setVisualizationThread( Threads::currentThread() );
 
-    if ( !testRawNodeStatics() || !testThumbWheel() || !testAxes() )
+    if ( !testRawNodeStatics() || !testThumbWheel() || !testAxes() ||
+	 !testText2() )
 	return 1;
 
     return 0;

@@ -14,7 +14,6 @@ ________________________________________________________________________
  again (see the group tags in src/visBase/CMakeLists.txt):
    Visuals     VisualObject, VisualObjectImpl
    Arrays      Normals, TextureCoords
-   SimpleNodes Text2
    Draggers    Dragger, BoxDragger, RandomTrackDragger, DepthTabPlaneDragger
    Textures    TextureChannels, TexturePanelStrip, TextureRectangle,
 	       VolumeRenderScalarField, FlatViewer, OrthogonalSlice,
@@ -40,6 +39,7 @@ ________________________________________________________________________
 #include "visnodebundle.h"
 #include "vispolygonoffset.h"
 #include "visscene.h"
+#include "vistext.h"
 #include "visthumbwheel.h"
 #include "vistransform.h"
 
@@ -68,6 +68,8 @@ static bool testBadKeys()
 		      "No thumb wheel for an empty key" );
     mRunStandardTest( !visBase::Axes::create(""),
 		      "No axes for an empty key" );
+    mRunStandardTest( !visBase::Text2::create(""),
+		      "No text for an empty key" );
     return true;
 }
 
@@ -201,11 +203,14 @@ static bool testSceneGroup( const char* key )
 {
     RefMan<visBase::ThumbWheel> tw;
     RefMan<visBase::Axes> axes;
+    RefMan<visBase::Text2> text2;
     if ( !testCreate(key,"thumb wheel",tw) ||
-	 !testCreate(key,"axes",axes) )
+	 !testCreate(key,"axes",axes) ||
+	 !testCreate(key,"text",text2) )
 	return false;
 
-    if ( !testHasBundle(*tw,"thumb wheel") || !testHasBundle(*axes,"axes") )
+    if ( !testHasBundle(*tw,"thumb wheel") || !testHasBundle(*axes,"axes") ||
+	 !testHasBundle(*text2,"text") )
 	return false;
 
     return true;

@@ -54,7 +54,7 @@ set( OD_MODULE_SOURCES
 #	visscenecoltab.cc	# Textures
 	visselman.cc
 #	visshape.cc	# Shapes
-#	vistext.cc	# SimpleNodes
+	vistext.cc
 #	vistexturechannel2rgba.cc	# Textures
 #	vistexturechannel2voldata.cc	# Textures
 #	vistexturecoords.cc	# Arrays

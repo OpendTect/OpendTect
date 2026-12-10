@@ -1,280 +1,268 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
+#include "osgtext.h"
 
-#include "visosg.h"
-#include "vistext.h"
 #include "osgfontcreator.h"
-#include "dirlist.h"
-#include "iopar.h"
-#include "filepath.h"
-#include "keystrs.h"
-#include "oddirs.h"
-#include "separstr.h"
-#include "texttranslator.h"
-#include "vismaterial.h"
-#include <osgGeo/Text>
+#include "osgnodebundle.h"
+#include "ptrman.h"
+#include "visdata.h"
+#include "visosg.h"
 
-mCreateFactoryEntry( visBase::Text2 );
+#include <osg/Quat>
+#include <osgText/Font>
+#include <osgText/TextBase>
+
 
 namespace visBase
 {
-#define cObjectSizeToScreenSizeFactor 10 // experience const
-Text::Text()
-    : osgtext_( new osgGeo::Text )
-{
-    refOsgPtr( osgtext_ );
-    osgtext_->setAxisAlignment( osgText::TextBase::SCREEN );
-    osgtext_->setCharacterSizeMode(osgText::TextBase::SCREEN_COORDS );
-    osgtext_->setDataVariance( osg::Object::DYNAMIC );
 
-    //trigger update of font_
+static const wchar_t emptystring[] = { 0 };
+
+OSGText::OSGText()
+{
+    osgtext_ = new osgGeo::Text;
+    osgtext_->setAxisAlignment( osgText::TextBase::SCREEN );
+    osgtext_->setCharacterSizeMode( osgText::TextBase::SCREEN_COORDS );
+    osgtext_->setDataVariance( osg::Object::DYNAMIC );
     setFontData( fontdata_, DataObject::getDefaultPixelDensity() );
 }
 
 
-Text::~Text()
+OSGText::~OSGText()
 {
-    unRefOsgPtr( osgtext_ );
 }
 
 
-osg::Drawable& Text::getDrawable()
-{ return *osgtext_; }
-
-
-const osg::Drawable& Text::getDrawable() const
-{ return *osgtext_; }
-
-
-void Text::setPosition( const osg::Vec3f& pos )
+osg::Drawable& OSGText::drawable()
 {
-    osgtext_->setPosition( pos );
+    return *osgtext_;
 }
 
 
-void Text::setPosition( const Coord3& pos, bool scenespace )
+const osg::Drawable& OSGText::drawable() const
 {
-    Coord3 osgposc;
-    osg::Vec3 osgpos;
-    if( scenespace )
-	osgpos = Conv::to<osg::Vec3>(pos);
-    else
-    {
-	mVisTrans::transform( displaytrans_.ptr(), pos, osgposc );
-	osgpos = Conv::to<osg::Vec3>( osgposc );
-    }
-
-    setPosition( osgpos );
+    return *osgtext_;
 }
 
 
-Coord3 Text::getPosition() const
+void OSGText::applyPosition( const Coord3& pos )
 {
-    Coord3 pos;
-    Transformation::transformBack( displaytrans_.ptr(),
-			Conv::to<Coord3>(osgtext_->getPosition()), pos );
-    return pos;
+    if ( osgtext_ )
+	osgtext_->setPosition( Conv::to<osg::Vec3>(pos) );
 }
 
 
-void Text::setFontData( const FontData& fd, float pixeldensity )
+void OSGText::applyFont( const FontData& fd )
 {
-    fontdata_ = fd;
-    if ( osgtext_->getCharacterSizeMode() == osgText::TextBase::OBJECT_COORDS )
-    {
-	fontdata_.setPointSize(
-	    fontdata_.pointSize()*cObjectSizeToScreenSizeFactor );
-    }
+    if ( !osgtext_ )
+	return;
 
-    osg::ref_ptr<osgText::Font> osgfont = OsgFontCreator::create( fontdata_ );
+    osg::ref_ptr<osgText::Font> osgfont = OsgFontCreator::create( fd );
     if ( osgfont )
 	osgtext_->setFont( osgfont );
-
-    updateFontSize( pixeldensity );
 }
 
 
-void Text::updateFontSize( float pixeldensity )
+void OSGText::applyCharacterSize( float sz )
 {
-    const float sizefactor =
-	pixeldensity / DataObject::getDefaultPixelDensity();
-    osgtext_->setCharacterSize( fontdata_.pointSize() * sizefactor );
+    if ( osgtext_ )
+	osgtext_->setCharacterSize( sz );
 }
 
 
-void Text::setText( const uiString& newtext )
+void OSGText::applyText( const uiString& newtext )
 {
+    if ( !osgtext_ )
+	return;
+
     ArrPtrMan<wchar_t> wcharbuf = newtext.createWCharString();
-
     if ( wcharbuf )
 	osgtext_->setText( wcharbuf.ptr() );
     else
 	osgtext_->setText( emptystring );
-
-    text_ = newtext;
 }
 
 
-void Text::setRotation( float radangle, const Coord3& axis )
+void OSGText::applyRotation( float radangle, const Coord3& axis )
 {
+    if ( !osgtext_ )
+	return;
+
     osg::Quat rotation;
-    rotation.makeRotate( radangle, osg::Vec3d(axis.x_, axis.y_, axis.z_) );
+    rotation.makeRotate( radangle, osg::Vec3d(axis.x_,axis.y_,axis.z_) );
     osgtext_->setRotation( rotation );
 }
 
 
-void Text::setJustification( Justification just )
+void OSGText::applyColor( const OD::Color& col )
 {
-    if ( just == Center )
-	osgtext_->setAlignment(osgText::TextBase::CENTER_CENTER );
-    else if ( just == Left )
-	osgtext_->setAlignment( osgText::TextBase::LEFT_CENTER );
-    else if ( just == Right )
-	osgtext_->setAlignment( osgText::TextBase::RIGHT_CENTER );
-    else if ( just == Top )
-	 osgtext_->setAlignment( osgText::TextBase::CENTER_TOP );
-    else if ( just == Bottom )
-	osgtext_->setAlignment( osgText::TextBase::CENTER_BOTTOM );
-    else if ( just == TopLeft )
-	 osgtext_->setAlignment( osgText::TextBase::LEFT_TOP );
-    else if ( just == TopRight )
-	 osgtext_->setAlignment( osgText::TextBase::RIGHT_TOP );
-    else if ( just == BottomLeft )
-	 osgtext_->setAlignment( osgText::TextBase::LEFT_BOTTOM );
-    else if ( just == BottomRight )
-	 osgtext_->setAlignment( osgText::TextBase::RIGHT_BOTTOM );
+    if ( osgtext_ )
+	osgtext_->setColor( Conv::to<osg::Vec4>(col) );
 }
 
 
-int Text::getJustification() const
+void OSGText::applyJustification( Justification just )
 {
-    if ( osgtext_->getAlignment()==osgText::TextBase::LEFT_CENTER )
-	return Left;
-    if ( osgtext_->getAlignment()==osgText::TextBase::RIGHT_CENTER )
-	return Right;
-    if ( osgtext_->getAlignment()==osgText::TextBase::CENTER_TOP )
-	return Top;
-    if ( osgtext_->getAlignment()==osgText::TextBase::CENTER_BOTTOM )
-	return Bottom;
-    if ( osgtext_->getAlignment()==osgText::TextBase::LEFT_TOP )
-	return TopLeft;
-    if ( osgtext_->getAlignment()==osgText::TextBase::RIGHT_TOP )
-	return TopRight;
-    if ( osgtext_->getAlignment()==osgText::TextBase::LEFT_BOTTOM )
-	return BottomLeft;
-    if ( osgtext_->getAlignment()==osgText::TextBase::RIGHT_BOTTOM )
-	return BottomRight;
-
-    return Center;
-}
-
-
-void Text::setCharacterSizeMode( CharacterSizeMode mode )
-{
-    const osgText::TextBase::CharacterSizeMode osgmode =
-	( osgText::TextBase::CharacterSizeMode ) mode;
-
-    const osgText::TextBase::CharacterSizeMode oldosgmode =
-	osgtext_->getCharacterSizeMode();
-
-    osgtext_->setCharacterSizeMode( osgmode );
-
-    if ( osgmode == oldosgmode )
+    if ( !osgtext_ )
 	return;
 
-    if ( osgmode == osgText::TextBase::OBJECT_COORDS &&
-	oldosgmode == osgText::TextBase::SCREEN_COORDS )
+    osgText::TextBase::AlignmentType align =
+				osgText::TextBase::CENTER_CENTER;
+    switch ( just )
     {
-	osgtext_->setCharacterSize(
-	    osgtext_->getCharacterHeight()*cObjectSizeToScreenSizeFactor );
-    }
-    else if( osgmode == osgText::TextBase::SCREEN_COORDS &&
-	oldosgmode == osgText::TextBase::OBJECT_COORDS )
-    {
-	osgtext_->setCharacterSize(
-	    osgtext_->getCharacterHeight()/cObjectSizeToScreenSizeFactor);
+    case Left:
+	align = osgText::TextBase::LEFT_CENTER;
+	break;
+    case Right:
+	align = osgText::TextBase::RIGHT_CENTER;
+	break;
+    case Top:
+	align = osgText::TextBase::CENTER_TOP;
+	break;
+    case Bottom:
+	align = osgText::TextBase::CENTER_BOTTOM;
+	break;
+    case TopLeft:
+	align = osgText::TextBase::LEFT_TOP;
+	break;
+    case TopRight:
+	align = osgText::TextBase::RIGHT_TOP;
+	break;
+    case BottomLeft:
+	align = osgText::TextBase::LEFT_BOTTOM;
+	break;
+    case BottomRight:
+	align = osgText::TextBase::RIGHT_BOTTOM;
+	break;
+    case Center:
+	align = osgText::TextBase::CENTER_CENTER;
+	break;
+    default:
+	return;
     }
 
+    osgtext_->setAlignment( align );
 }
 
 
-void Text::setAxisAlignment( AxisAlignment axis )
+void OSGText::applyCharacterSizeMode( CharacterSizeMode mode )
 {
-    osgText::TextBase::AxisAlignment osgaxis =
-	( osgText::TextBase::AxisAlignment ) axis;
+    if ( !osgtext_ )
+	return;
+
+    osgText::TextBase::CharacterSizeMode osgmode =
+				osgText::TextBase::SCREEN_COORDS;
+    switch ( mode )
+    {
+    case Object:
+	osgmode = osgText::TextBase::OBJECT_COORDS;
+	break;
+    case ObjectWithScreenMaximum:
+	osgmode = osgText::TextBase::
+		OBJECT_COORDS_WITH_MAXIMUM_SCREEN_SIZE_CAPPED_BY_FONT_HEIGHT;
+	break;
+    case Screen:
+	osgmode = osgText::TextBase::SCREEN_COORDS;
+	break;
+    default:
+	return;
+    }
+
+    osgtext_->setCharacterSizeMode( osgmode );
+}
+
+
+void OSGText::applyAxisAlignment( AxisAlignment axis )
+{
+    if ( !osgtext_ )
+	return;
+
+    osgText::TextBase::AxisAlignment osgaxis = osgText::TextBase::SCREEN;
+    switch ( axis )
+    {
+    case XY:
+	osgaxis = osgText::TextBase::XY_PLANE;
+	break;
+    case ReversedXY:
+	osgaxis = osgText::TextBase::REVERSED_XY_PLANE;
+	break;
+    case XZ:
+	osgaxis = osgText::TextBase::XZ_PLANE;
+	break;
+    case ReversedXZ:
+	osgaxis = osgText::TextBase::REVERSED_XZ_PLANE;
+	break;
+    case YZ:
+	osgaxis = osgText::TextBase::YZ_PLANE;
+	break;
+    case ReversedYZ:
+	osgaxis = osgText::TextBase::REVERSED_YZ_PLANE;
+	break;
+    case User:
+	osgaxis = osgText::TextBase::USER_DEFINED_ROTATION;
+	break;
+    case OnScreen:
+	osgaxis = osgText::TextBase::SCREEN;
+	break;
+    default:
+	return;
+    }
+
     osgtext_->setAxisAlignment( osgaxis );
 }
 
 
-
-void Text::setColor( const OD::Color& col )
-{
-    osgtext_->setColor( Conv::to<osg::Vec4>(col) );
-}
-
-
-OD::Color Text::getColor() const
-{
-    return Conv::to<::OD::Color>( osgtext_->getColor() );
-}
-
-
-Text2::Text2( const char* backendkey )
-    : VisualObjectImpl( backendkey, false )
-    , geode_(new osg::Geode)
-    , pixeldensity_(getDefaultPixelDensity())
+OSGText2::OSGText2()
+    : Text2(sKeyOSGBackend())
 {
     ref();
-    mAttachCB( TrMgr().languageChange, Text2::translationChangeCB );
-    refOsgPtr( geode_ );
+    geode_ = new osg::Geode;
     geode_->setNodeMask( ~cBBoxTraversalMask() );
-    addChild( geode_ );
+    OSGNodeBundleGroup::addChildNode( *this, geode_ );
     geode_->setCullingActive( false );
     setPickable( false, false );
     unRefNoDelete();
 }
 
 
-Text2::~Text2()
+OSGText2::~OSGText2()
 {
-    detachAllNotifiers();
-    unRefOsgPtr( geode_ );
 }
 
 
-int Text2::addText()
+Text* OSGText2::createText()
 {
-    auto* newtext = new Text;
-    newtext->setDisplayTransformation( displaytransform_.ptr() );
-    texts_ += newtext;
-    geode_->addDrawable( &newtext->getDrawable() );
-    return texts_.size()-1;
+    return new OSGText;
 }
 
 
-void Text2::removeText( const Text* txt )
+void OSGText2::attachText( Text& txt )
 {
-    const int idx = texts_.indexOf( txt );
-    if ( idx<0 )
-	return;
-
-    geode_->removeDrawable( &texts_[idx]->getDrawable() );
-    texts_.removeSingle( idx );
+    auto* osgtext = dCast(OSGText*,&txt);
+    if ( geode_ && osgtext )
+	geode_->addDrawable( &osgtext->drawable() );
 }
 
 
-void Text2::removeAll()
+void OSGText2::detachText( Text& txt )
 {
-    geode_->removeDrawables( 0, geode_->getNumDrawables() );
-    texts_.erase();
+    auto* osgtext = dCast(OSGText*,&txt);
+    if ( geode_ && osgtext )
+	geode_->removeDrawable( &osgtext->drawable() );
 }
 
+
+void OSGText2::detachAllTexts()
+{
+    if ( geode_ )
+	geode_->removeDrawables( 0, geode_->getNumDrawables() );
+}
 
 } // namespace visBase

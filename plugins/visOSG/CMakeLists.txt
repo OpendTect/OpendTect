@@ -51,7 +51,7 @@ set( OD_MODULE_SOURCES
 #	osgsurvscene.cc	# Composition
 #	osgscenecoltab.cc	# Textures
 #	osgshape.cc	# Shapes
-#	osgtext.cc	# SimpleNodes
+	osgtext.cc
 #	osgtexturechannel2rgba.cc	# Textures
 #	osgtexturechannels.cc	# Textures
 #	osgtexturecoords.cc	# Arrays
