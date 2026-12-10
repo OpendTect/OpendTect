@@ -13,7 +13,7 @@ ________________________________________________________________________
 #include "coltabmapper.h"
 #include "coltabsequence.h"
 #include "fontdata.h"
-#include "vistext.h"
+#include "osgfontcreator.h"
 #include <osg/Geode>
 #include <osg/Geometry>
 #include <osg/Version>

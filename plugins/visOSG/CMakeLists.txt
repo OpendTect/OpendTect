@@ -5,7 +5,7 @@
 #________________________________________________________________________
 #
 
-set( OD_MODULE_DEPS visBase ) # visSurvey: back with group Other
+set( OD_MODULE_DEPS visBase ) # visSurvey: back with group Composition
 set( OD_IS_PLUGIN yes )
 set( OD_FOLDER "Visualization (3D)" )
 set( OD_USEOSG TRUE )
@@ -28,17 +28,18 @@ set( OD_MODULE_SOURCES
 #	osgdragger.cc	# Draggers
 	osgdrawstyle.cc
 	osgevent.cc
-#	osggeomindexedshape.cc	# Leaves
-#	osghorizonsection.cc	# Leaves
-#	osghorizonsectiontile.cc	# Leaves
-#	osghorizonsectiontileglue.cc	# Leaves
-#	osghorizontexturehandler.cc	# Leaves
-#	osghorthreadworks.cc	# Leaves
-#	osghortileresolutiondata.cc	# Leaves
-#	osghortilescreatorandupdator.cc	# Leaves
-#	osgimagerect.cc	# SimpleNodes
+	osgfontcreator.cc
+#	osggeomindexedshape.cc	# Shapes
+#	osghorizonsection.cc	# Horizon
+#	osghorizonsectiontile.cc	# Horizon
+#	osghorizonsectiontileglue.cc	# Horizon
+#	osghorizontexturehandler.cc	# Horizon
+#	osghorthreadworks.cc	# Horizon
+#	osghortileresolutiondata.cc	# Horizon
+#	osghortilescreatorandupdator.cc	# Horizon
+#	osgimagerect.cc	# Shapes
 	osglight.cc
-#	osgmarkerset.cc	# SimpleNodes
+#	osgmarkerset.cc	# Shapes
 	osgnodestate.cc
 #	osgnormals.cc	# Arrays
 	osgpolygonoffset.cc
@@ -47,7 +48,7 @@ set( OD_MODULE_SOURCES
 #	osgrandomtrackdragger.cc	# Draggers
 #	osgrgbatexturechannel2rgba.cc	# Textures
 	osgscene.cc
-#	osgsurvscene.cc	# Other
+#	osgsurvscene.cc	# Composition
 #	osgscenecoltab.cc	# Textures
 #	osgshape.cc	# Shapes
 #	osgtext.cc	# SimpleNodes
@@ -55,16 +56,16 @@ set( OD_MODULE_SOURCES
 #	osgtexturechannels.cc	# Textures
 #	osgtexturecoords.cc	# Arrays
 #	osgtexturepanelstrip.cc	# Textures
-#	osgtexturerect.cc	# SimpleNodes
+#	osgtexturerect.cc	# Textures
 #	osgthumbwheel.cc	# SimpleNodes
-#	osgtopbotimage.cc	# Textures
+#	osgtopbotimage.cc	# Shapes
 	osgtransform.cc
-#	osgvolorthoslice.cc	# Other
-#	osgvolrenscalarfield.cc	# Leaves
-#	osgwell.cc	# Leaves
+#	osgvolorthoslice.cc	# Textures
+#	osgvolrenscalarfield.cc	# Textures
+#	osgwell.cc	# Shapes
 )
 
-set( OD_TEST_PROGS visosgscene.cc visosgvisual.cc )
+set( OD_TEST_PROGS visosgscene.cc visosgvisual.cc visosgscenegroup.cc )
 set( OD_MODULE_PROGS od_osgemptyscene.cc )
 
 OD_INIT_MODULE()

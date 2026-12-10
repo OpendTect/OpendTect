@@ -22,7 +22,7 @@ ________________________________________________________________________
 #include "osglight.h"
 #include "osgmaterial.h"
 #include "osgpolygonoffset.h"
-//#include "osgsurvscene.h"		// Other
+//#include "osgsurvscene.h"		// Composition
 #include "osgtransform.h"
 #include "settings.h"
 #include "uistring.h"
@@ -124,7 +124,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGMaterial::initClass();
     visBase::OSGPolygonOffset::initClass();
     visBase::OSGScene::initClass();
-//    visSurvey::OSGScene::initClass();		// Other
+//    visSurvey::OSGScene::initClass();		// Composition
     visBase::OSGTransformation::initClass();
     initOSGRuntime();
 

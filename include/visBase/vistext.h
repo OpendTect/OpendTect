@@ -18,8 +18,6 @@ ________________________________________________________________________
 #include "vistransform.h"
 
 
-namespace osgText { class Font; }
-
 namespace osgGeo { class Text; }
 
 namespace osg { class Drawable; class Vec3f; class Geode; }
@@ -79,17 +77,6 @@ protected:
     uiString			text_;
 
     FontData			fontdata_;
-};
-
-
-mExpClass(visBase) OsgFontCreator
-{
-public:
-    virtual			~OsgFontCreator()			{}
-    static osgText::Font*	create(const FontData&);
-protected:
-    static void			setCreator(OsgFontCreator*);
-    virtual osgText::Font*	createFont(const FontData&)		= 0;
 };
 
 

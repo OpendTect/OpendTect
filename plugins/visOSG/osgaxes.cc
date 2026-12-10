@@ -11,7 +11,7 @@ ________________________________________________________________________
 #include "osgdataobject.h"
 #include "visaxes.h"
 #include "color.h"
-#include "vistext.h"
+#include "osgfontcreator.h"
 #include <osg/Camera>
 #include <osgGeo/AxesNode>
 

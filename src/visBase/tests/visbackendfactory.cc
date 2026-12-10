@@ -14,15 +14,17 @@ ________________________________________________________________________
  again (see the group tags in src/visBase/CMakeLists.txt):
    Visuals     VisualObject, VisualObjectImpl
    Arrays      Normals, TextureCoords
-   SimpleNodes Axes, ThumbWheel, Text2, MarkerSet, ImageRect,
-	       TextureRectangle
+   SimpleNodes Axes, ThumbWheel, Text2
    Draggers    Dragger, BoxDragger, RandomTrackDragger, DepthTabPlaneDragger
-   Textures    TextureChannels, TexturePanelStrip, TopBotImage, SceneColTab
-   Leaves      Annotation, PolygonSelection, GeomIndexedShape,
-	       VolumeRenderScalarField, Well, HorizonSection
+   Textures    TextureChannels, TexturePanelStrip, TextureRectangle,
+	       VolumeRenderScalarField, FlatViewer, OrthogonalSlice,
+	       SceneColTab
+   Horizon     HorizonSection
+   Leaves      Annotation, PolygonSelection
    Shapes      VertexShape, PolyLine, PolyLine3D, PointSet, Lines,
 	       TriangleStripSet
-   Other       FlatViewer, GridLines, MarchingCubesSurface, ScaleBar, ...
+   Shapes      MarkerSet, ImageRect, GeomIndexedShape, Well, TopBotImage,
+	       GridLines, MarchingCubesSurface, RandomPos2Body, ScaleBar
 
 -*/
 

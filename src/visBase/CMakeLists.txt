@@ -26,16 +26,16 @@ set( OD_MODULE_SOURCES
 #	visdragger.cc	# Draggers
 	visdrawstyle.cc
 	visevent.cc
-#	visflatviewer.cc	# Other
-#	visgeomindexedshape.cc	# Leaves
-#	visgridlines.cc	# Other
-#	vishordatahandler.cc	# Leaves
-#	vishorizonsection.cc	# Leaves
-#	visimagerect.cc	# SimpleNodes
+#	visflatviewer.cc	# Textures
+#	visgeomindexedshape.cc	# Shapes
+#	visgridlines.cc	# Shapes
+#	vishordatahandler.cc	# Horizon
+#	vishorizonsection.cc	# Horizon
+#	visimagerect.cc	# Shapes
 	vislight.cc
 #	vislines.cc	# Shapes
-#	vismarchingcubessurface.cc	# Other
-#	vismarkerset.cc	# SimpleNodes
+#	vismarchingcubessurface.cc	# Shapes
+#	vismarkerset.cc	# Shapes
 	vismaterial.cc
 	visnodebundle.cc
 	visnodestate.cc
@@ -45,10 +45,10 @@ set( OD_MODULE_SOURCES
 	vispolygonoffset.cc
 #	vispolygonselection.cc	# Leaves
 #	vispolyline.cc	# Shapes
-#	visrandompos2body.cc	# Other
+#	visrandompos2body.cc	# Shapes
 #	visrandomtrackdragger.cc	# Draggers
 #	visrgbatexturechannel2rgba.cc	# Textures
-#	visscalebar.cc	# Other
+#	visscalebar.cc	# Shapes
 	visscene.cc
 #	visscenecoltab.cc	# Textures
 	visselman.cc
@@ -58,13 +58,13 @@ set( OD_MODULE_SOURCES
 #	vistexturechannel2voldata.cc	# Textures
 #	vistexturecoords.cc	# Arrays
 #	vistexturepanelstrip.cc	# Textures
-#	vistexturerect.cc	# SimpleNodes
-#	vistopbotimage.cc	# Textures
+#	vistexturerect.cc	# Textures
+#	vistopbotimage.cc	# Shapes
 	vistransform.cc
 #	vistristripset.cc	# Shapes
-#	visvolorthoslice.cc	# Other
-#	visvolrenscalarfield.cc	# Leaves
-#	viswell.cc	# Leaves
+#	visvolorthoslice.cc	# Textures
+#	visvolrenscalarfield.cc	# Textures
+#	viswell.cc	# Shapes
 )
 
 set( OD_TEST_PROGS visbackendfactory.cc )

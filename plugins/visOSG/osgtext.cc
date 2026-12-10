@@ -10,6 +10,7 @@ ________________________________________________________________________
 
 #include "visosg.h"
 #include "vistext.h"
+#include "osgfontcreator.h"
 #include "dirlist.h"
 #include "iopar.h"
 #include "filepath.h"
@@ -273,21 +274,6 @@ void Text2::removeAll()
 {
     geode_->removeDrawables( 0, geode_->getNumDrawables() );
     texts_.erase();
-}
-
-
-PtrMan<OsgFontCreator> creator;
-
-
-osgText::Font* OsgFontCreator::create( const FontData& fd )
-{
-    return creator ? creator->createFont(fd) : nullptr;
-}
-
-
-void OsgFontCreator::setCreator( OsgFontCreator* cr)
-{
-    creator = cr;
 }
 
 

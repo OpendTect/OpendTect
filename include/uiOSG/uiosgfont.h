@@ -8,7 +8,7 @@ ________________________________________________________________________
 
 -*/
 
-#include "vistext.h"
+#include "osgfontcreator.h"
 
 #include "uiosgmod.h"
 
