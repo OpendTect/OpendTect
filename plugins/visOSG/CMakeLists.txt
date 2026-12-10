@@ -20,7 +20,7 @@ set( OD_MODULE_SOURCES
 	osgmaterial.cc
 	osg.cc
 #	osgannot.cc	# Leaves
-#	osgaxes.cc	# SimpleNodes
+	osgaxes.cc
 #	osgboxdragger.cc	# Draggers
 	osgnodebundle.cc
 	osgdataman.cc
@@ -57,7 +57,7 @@ set( OD_MODULE_SOURCES
 #	osgtexturecoords.cc	# Arrays
 #	osgtexturepanelstrip.cc	# Textures
 #	osgtexturerect.cc	# Textures
-#	osgthumbwheel.cc	# SimpleNodes
+	osgthumbwheel.cc
 #	osgtopbotimage.cc	# Shapes
 	osgtransform.cc
 #	osgvolorthoslice.cc	# Textures

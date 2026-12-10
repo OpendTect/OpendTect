@@ -14,6 +14,7 @@ ________________________________________________________________________
 #include "envvars.h"
 #include "indexedshape.h"
 #include "legal.h"
+#include "osgaxes.h"
 #include "osgcamera.h"
 #include "osgcoord.h"
 #include "osgdrawstyle.h"
@@ -23,6 +24,7 @@ ________________________________________________________________________
 #include "osgmaterial.h"
 #include "osgpolygonoffset.h"
 //#include "osgsurvscene.h"		// Composition
+#include "osgthumbwheel.h"
 #include "osgtransform.h"
 #include "settings.h"
 #include "uistring.h"
@@ -116,6 +118,7 @@ mDefODInitPlugin(visOSG)
     visBase::registerBackend( visBase::sKeyOSGBackend() );
 
     visBase::OSGNodeBundle::initClass();
+    visBase::OSGAxesPart::initClass();
     visBase::OSGCamera::initClass();
     visBase::OSGCoordinates::initClass();
     visBase::OSGDrawStyle::initClass();
@@ -125,6 +128,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGPolygonOffset::initClass();
     visBase::OSGScene::initClass();
 //    visSurvey::OSGScene::initClass();		// Composition
+    visBase::OSGThumbWheel::initClass();
     visBase::OSGTransformation::initClass();
     initOSGRuntime();
 

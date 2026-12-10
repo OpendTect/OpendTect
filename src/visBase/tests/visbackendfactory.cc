@@ -14,7 +14,7 @@ ________________________________________________________________________
  again (see the group tags in src/visBase/CMakeLists.txt):
    Visuals     VisualObject, VisualObjectImpl
    Arrays      Normals, TextureCoords
-   SimpleNodes Axes, ThumbWheel, Text2
+   SimpleNodes Text2
    Draggers    Dragger, BoxDragger, RandomTrackDragger, DepthTabPlaneDragger
    Textures    TextureChannels, TexturePanelStrip, TextureRectangle,
 	       VolumeRenderScalarField, FlatViewer, OrthogonalSlice,
@@ -30,6 +30,7 @@ ________________________________________________________________________
 
 #include "testprog.h"
 
+#include "visaxes.h"
 #include "visbackend.h"
 #include "viscamera.h"
 #include "visdata.h"
@@ -39,6 +40,7 @@ ________________________________________________________________________
 #include "visnodebundle.h"
 #include "vispolygonoffset.h"
 #include "visscene.h"
+#include "visthumbwheel.h"
 #include "vistransform.h"
 
 #include "moddepmgr.h"
@@ -62,6 +64,10 @@ static bool testBadKeys()
 		      "No camera for an empty key" );
     mRunStandardTest( !visBase::Transformation::create("NoSuchBackend"),
 		      "No transformation for an unknown key" );
+    mRunStandardTest( !visBase::ThumbWheel::create(nullptr),
+		      "No thumb wheel for an empty key" );
+    mRunStandardTest( !visBase::Axes::create(""),
+		      "No axes for an empty key" );
     return true;
 }
 
@@ -191,6 +197,21 @@ static bool testDrawStyle( const char* key )
 }
 
 
+static bool testSceneGroup( const char* key )
+{
+    RefMan<visBase::ThumbWheel> tw;
+    RefMan<visBase::Axes> axes;
+    if ( !testCreate(key,"thumb wheel",tw) ||
+	 !testCreate(key,"axes",axes) )
+	return false;
+
+    if ( !testHasBundle(*tw,"thumb wheel") || !testHasBundle(*axes,"axes") )
+	return false;
+
+    return true;
+}
+
+
 int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
@@ -202,7 +223,8 @@ int mTestMainFnName( int argc, char** argv )
     const char* osgkey = visBase::sKeyOSGBackend();
     RefMan<visBase::Scene> scene;
     if ( !testBackendLoaded(osgkey) || !testBadKeys() ||
-	 !testScene(osgkey,scene) || !testDrawStyle(osgkey) )
+	 !testScene(osgkey,scene) || !testDrawStyle(osgkey) ||
+	 !testSceneGroup(osgkey) )
 	return 1;
 
     return 0;

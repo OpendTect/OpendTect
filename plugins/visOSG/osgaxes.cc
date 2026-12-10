@@ -1,102 +1,128 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
+#include "osgaxes.h"
 
-#include "osgdataobject.h"
-#include "visaxes.h"
-#include "color.h"
+#include "fontdata.h"
+#include "osgcamera.h"
 #include "osgfontcreator.h"
-#include <osg/Camera>
-#include <osgGeo/AxesNode>
+#include "osgnodebundle.h"
+#include "visaxes.h"
+#include "visbackend.h"
 
-mCreateFactoryEntry( visBase::Axes )
+#include <osg/Vec2>
+#include <osg/Vec4>
+
 
 namespace visBase
 {
-Axes::Axes( const char* backendkey )
-    : DataObject( backendkey )
-    , axesnode_(new osgGeo::AxesNode)
-    , pixeldensity_( getDefaultPixelDensity() )
+
+void OSGAxesPart::initClass()
 {
-    OSGDataObject::setNode(*this,  axesnode_ );
+    AxesPart::factory().addCreator( createPart, sKeyOSGBackend() );
 }
 
 
-float Axes::getRadius() const
+AxesPart* OSGAxesPart::createPart( Axes& axes )
 {
-    return axesnode_->getRadius();
+    return new OSGAxesPart( axes );
 }
 
 
-void Axes::setRadius( float rad )
+OSGAxesPart::OSGAxesPart( Axes& owner )
+    : AxesPart(owner)
+    , node_(new osgGeo::AxesNode)
 {
-    axesnode_->setRadius( rad );
+    OSGNodeBundle::setNode( owner_, node_ );
 }
 
 
-float Axes::getLength() const
+OSGAxesPart::~OSGAxesPart()
 {
-    return axesnode_->getLength();
 }
 
 
-void Axes::setLength( float len )
+float OSGAxesPart::getRadius() const
 {
-    axesnode_->setLength( len );
+    return node_ ? node_->getRadius() : 0.f;
 }
 
 
-void Axes::setPosition( float x, float y )
+void OSGAxesPart::setRadius( float rad )
 {
-    axesnode_->setPosition( osg::Vec2(x,y) );
+    if ( node_ )
+	node_->setRadius( rad );
 }
 
 
-void Axes::setSize( float rad, float len )
+float OSGAxesPart::getLength() const
 {
-    axesnode_->setSize( osg::Vec2(rad,len) );
+    return node_ ? node_->getLength() : 0.f;
 }
 
 
-void Axes::setAnnotationColor( const OD::Color& annotcolor )
+void OSGAxesPart::setLength( float len )
 {
+    if ( node_ )
+	node_->setLength( len );
+}
+
+
+void OSGAxesPart::setPosition( float x, float y )
+{
+    if ( node_ )
+	node_->setPosition( osg::Vec2(x,y) );
+}
+
+
+void OSGAxesPart::setSize( float rad, float len )
+{
+    if ( node_ )
+	node_->setSize( osg::Vec2(rad,len) );
+}
+
+
+void OSGAxesPart::setAnnotationColor( const OD::Color& annotcolor )
+{
+    if ( !node_ )
+	return;
+
 #define mColTof(c) float( c/255.0f )
 
     osg::Vec4 anncol( mColTof(annotcolor.r()),
 		      mColTof(annotcolor.g()),
 		      mColTof(annotcolor.b()), 1.0f );
-    axesnode_->setAnnotationColor( anncol );
+    node_->setAnnotationColor( anncol );
 }
 
 
-void Axes::setAnnotationTextSize( int size )
+void OSGAxesPart::setAnnotationTextSize( float scaled )
 {
-    const float sizefactor = pixeldensity_/getDefaultPixelDensity();
-    axesnode_->setAnnotationTextSize(size*sizefactor);
-    annottextsize_ = size;
+    if ( node_ )
+	node_->setAnnotationTextSize( scaled );
 }
 
 
-void Axes::setAnnotationFont( const FontData& fd )
+void OSGAxesPart::setAnnotationFont( const FontData& fd )
 {
+    if ( !node_ )
+	return;
+
     osgText::Font* newfont = OsgFontCreator::create( fd );
-    axesnode_->setAnnotationFont( newfont );
-    setAnnotationTextSize( fd.pointSize() );
-    requestSingleRedraw();
+    node_->setAnnotationFont( newfont );
 }
 
 
-void Axes::setPrimaryCamera( Camera* camera )
+void OSGAxesPart::setPrimaryCamera( Camera* camera )
 {
-    primarycamera_ = camera;
-    axesnode_->setPrimaryCamera( primarycamera_->osgCamera() );
+    if ( node_ )
+	node_->setPrimaryCamera( OSGCamera::osgCamera(camera) );
 }
-
 
 } // namespace visBase

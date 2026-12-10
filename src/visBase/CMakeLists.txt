@@ -14,7 +14,8 @@ set( OD_FOLDER "Visualization (3D)" )
 set( OD_MODULE_SOURCES
 	initvisbase.cc
 #	visannot.cc	# Leaves
-#	visaxes.cc	# SimpleNodes
+	visaxes.cc
+	visaxespart.cc
 	visbackend.cc
 #	visboxdragger.cc	# Draggers
 	viscamera.cc
@@ -59,6 +60,7 @@ set( OD_MODULE_SOURCES
 #	vistexturecoords.cc	# Arrays
 #	vistexturepanelstrip.cc	# Textures
 #	vistexturerect.cc	# Textures
+	visthumbwheel.cc
 #	vistopbotimage.cc	# Shapes
 	vistransform.cc
 #	vistristripset.cc	# Shapes
