@@ -14,6 +14,7 @@ ________________________________________________________________________
 #include "envvars.h"
 #include "indexedshape.h"
 #include "legal.h"
+#include "osgannot.h"
 #include "osgaxes.h"
 #include "osgcamera.h"
 #include "osgcoord.h"
@@ -119,6 +120,7 @@ mDefODInitPlugin(visOSG)
     visBase::registerBackend( visBase::sKeyOSGBackend() );
 
     visBase::OSGNodeBundle::initClass();
+    visBase::OSGAnnotation::initClass();
     visBase::OSGAxesPart::initClass();
     visBase::OSGCamera::initClass();
     visBase::OSGCoordinates::initClass();

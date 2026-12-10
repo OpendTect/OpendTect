@@ -19,7 +19,7 @@ set( OD_MODULE_SOURCES
 	osgcoord.cc
 	osgmaterial.cc
 	osg.cc
-#	osgannot.cc	# Leaves
+	osgannot.cc
 	osgaxes.cc
 #	osgboxdragger.cc	# Draggers
 	osgnodebundle.cc

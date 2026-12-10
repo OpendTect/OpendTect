@@ -5,8 +5,8 @@ ________________________________________________________________________
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
- visBase::OSGNodeBundleGroup raw-node statics, ThumbWheel, Axes and Text2.
- Checks the OSG graph they produce. No viewer, no GPU.
+ visBase::OSGNodeBundleGroup raw-node statics, ThumbWheel, Axes, Text2
+ and Annotation. Checks the OSG graph they produce. No viewer, no GPU.
 
 -*/
 
@@ -15,6 +15,7 @@ ________________________________________________________________________
 #include "osgfontcreator.h"
 #include "osgnodebundle.h"
 #include "osgthumbwheel.h"
+#include "visannot.h"
 #include "visaxes.h"
 #include "visbackend.h"
 #include "viscamera.h"
@@ -24,14 +25,19 @@ ________________________________________________________________________
 #include "visthumbwheel.h"
 #include "vistransform.h"
 
+#include "iopar.h"
 #include "moddepmgr.h"
 #include "notify.h"
 #include "thread.h"
+#include "trckeyzsampling.h"
 
 #include <osg/Geode>
+#include <osg/Geometry>
 #include <osg/Group>
+#include <osg/StateAttribute>
 #include <osg/StateSet>
 #include <osgGeo/AxesNode>
+#include <osgGeo/OneSideRender>
 #include <osgGeo/Text>
 #include <osgGeo/ThumbWheel>
 
@@ -313,6 +319,197 @@ static bool testText2()
 }
 
 
+static const osg::Geometry* boxGeometry( const visBase::Annotation& annot )
+{
+    const osg::Node* node = visBase::OSGNodeBundle::node( annot, true );
+    const osg::Group* grp = node ? node->asGroup() : nullptr;
+    if ( !grp )
+	return nullptr;
+
+    for ( unsigned int idx=0; idx<grp->getNumChildren(); idx++ )
+    {
+	const osg::Geode* geode = grp->getChild(idx)->asGeode();
+	if ( !geode || !geode->getNumDrawables() )
+	    continue;
+
+	const auto* geom = dCast(const osg::Geometry*,geode->getDrawable(0));
+	if ( geom && geom->getName()=="Box" )
+	    return geom;
+    }
+
+    return nullptr;
+}
+
+
+static const osgGeo::OneSideRender* gridNode(
+					const visBase::Annotation& annot )
+{
+    const osg::Node* node = visBase::OSGNodeBundle::node( annot, true );
+    const osg::Group* grp = node ? node->asGroup() : nullptr;
+    if ( !grp )
+	return nullptr;
+
+    for ( unsigned int idx=0; idx<grp->getNumChildren(); idx++ )
+    {
+	if ( const auto* osr =
+		dCast(const osgGeo::OneSideRender*,grp->getChild(idx)) )
+	    return osr;
+    }
+
+    return nullptr;
+}
+
+
+static bool vertsMatch( const osg::Vec3Array& verts, const Coord3* exp )
+{
+    if ( verts.size()!=8 )
+	return false;
+
+    for ( int idx=0; idx<8; idx++ )
+    {
+	if ( !mIsEqual(verts[idx].x(),sCast(float,exp[idx].x_),1e-4f) ||
+	     !mIsEqual(verts[idx].y(),sCast(float,exp[idx].y_),1e-4f) ||
+	     !mIsEqual(verts[idx].z(),sCast(float,exp[idx].z_),1e-4f) )
+	    return false;
+    }
+
+    return true;
+}
+
+
+static bool testAnnotation()
+{
+    const char* key = visBase::sKeyOSGBackend();
+    RefMan<visBase::Annotation> annot = visBase::Annotation::create( key );
+    const osg::Geometry* box = boxGeometry( *annot );
+    const osg::StateSet* ss = visBase::OSGNodeBundle::stateSet( *annot );
+    mRunStandardTest( annot && box && ss &&
+		      ss->getMode(GL_LIGHTING)==osg::StateAttribute::OFF,
+		      "Annotation has a box geometry and GL_LIGHTING off" );
+
+    TrcKeyZSampling tkzs( false );
+    tkzs.hsamp_.start_ = BinID( 0, 0 );
+    tkzs.hsamp_.stop_ = BinID( 10, 10 );
+    tkzs.hsamp_.step_ = BinID( 10, 10 );
+    tkzs.zsamp_.set( 0.f, 10.f, 10.f );
+    annot->setTrcKeyZSampling( tkzs );
+
+    const Coord3 exp[] = {
+	Coord3( 0., 0., 0. ), Coord3( 10., 0., 0. ),
+	Coord3( 10., 10., 0. ), Coord3( 0., 10., 0. ),
+	Coord3( 0., 0., 10. ), Coord3( 10., 0., 10. ),
+	Coord3( 10., 10., 10. ), Coord3( 0., 10., 10. ) };
+    const auto* verts = dCast(const osg::Vec3Array*,box->getVertexArray());
+    mRunStandardTest( verts && vertsMatch(*verts,exp),
+		      "Box geometry has 8 vertices at the TrcKeyZSampling "
+		      "corners" );
+
+    RefMan<visBase::Transformation> tr =
+			visBase::Transformation::create( key );
+    tr->setTranslation( Coord3( 10., 20., 30. ) );
+    annot->setDisplayTransformation( tr.ptr() );
+    const Coord3 exptr[] = {
+	Coord3( 10., 20., 30. ), Coord3( 20., 20., 30. ),
+	Coord3( 20., 30., 30. ), Coord3( 10., 30., 30. ),
+	Coord3( 10., 20., 40. ), Coord3( 20., 20., 40. ),
+	Coord3( 20., 30., 40. ), Coord3( 10., 30., 40. ) };
+    mRunStandardTest( vertsMatch(*verts,exptr),
+		      "Box vertices follow the display transformation" );
+
+    annot->setDisplayTransformation( nullptr );
+    annot->setTrcKeyZSampling( tkzs );
+
+    const visBase::Text2* scaletext = annot->getAnnotTexts();
+    const osg::Node* scalenode = scaletext
+		? visBase::OSGNodeBundle::node( *scaletext, true ) : nullptr;
+    mRunStandardTest( annot->isTextShown() && annot->isScaleShown() &&
+		      scalenode && parentOf(scalenode),
+		      "The two Text2 nodes are children" );
+
+    annot->showText( false );
+    mRunStandardTest( !annot->isTextShown() && annot->isScaleShown() &&
+		      parentOf(scalenode),
+		      "showText(false) removes the names and isTextShown "
+		      "follows" );
+    annot->showScale( false );
+    mRunStandardTest( !annot->isScaleShown() && !parentOf(scalenode),
+		      "showScale(false) removes the scale and isScaleShown "
+		      "follows" );
+    annot->showText( true );
+    annot->showScale( true );
+
+    annot->showGridLines( true );
+    const osgGeo::OneSideRender* osr = gridNode( *annot );
+    mRunStandardTest( annot->isGridLinesShown() && osr &&
+		      osr->getNumDrawables()==6,
+		      "showGridLines(true) adds a OneSideRender with 6 "
+		      "geometries" );
+
+    // One-side render lines: origin and direction of the box planes, as
+    // set after the six drawables were (re)created.
+    const osg::Vec3 explpos[] = {
+	osg::Vec3(0,0,0), osg::Vec3(10,0,0), osg::Vec3(0,0,0),
+	osg::Vec3(0,10,0), osg::Vec3(0,0,0), osg::Vec3(0,0,10) };
+    const osg::Vec3 expldir[] = {
+	osg::Vec3(1,0,0), osg::Vec3(-1,0,0), osg::Vec3(0,1,0),
+	osg::Vec3(0,-1,0), osg::Vec3(0,0,1), osg::Vec3(0,0,-1) };
+    bool linesok = osr && osr->getNumDrawables()==6;
+    for ( int idx=0; linesok && idx<6; idx++ )
+    {
+	const osgGeo::Line3 line = osr->getLine( idx );
+	if ( (line._pos-explpos[idx]).length()>1e-4f ||
+	     (line._dir-expldir[idx]).length()>1e-4f )
+	    linesok = false;
+    }
+
+    mRunStandardTest( linesok,
+		      "OneSideRender lines match the box planes after "
+		      "setTrcKeyZSampling" );
+
+    // AxisLayout of 0-10: inl/crl step 2 (5 ticks after skipping start),
+    // z step 2.5 (4 ticks). Each tick adds 2 indices to 4 faces.
+    const unsigned int expidx[] = { 18, 18, 18, 18, 20, 20 };
+    bool idxok = true;
+    for ( int idx=0; idx<6; idx++ )
+    {
+	const auto* geom =
+	    dCast(const osg::Geometry*,osr->getDrawable(idx));
+	const osg::PrimitiveSet* ps =
+	    geom && geom->getNumPrimitiveSets() ? geom->getPrimitiveSet(0)
+						: nullptr;
+	if ( !ps || ps->getNumIndices()!=expidx[idx] )
+	    idxok = false;
+    }
+
+    mRunStandardTest( idxok,
+		      "Grid-line index counts match a hand count for a "
+		      "small survey" );
+
+    IOPar par;
+    annot->fillPar( par );
+    RefMan<visBase::Annotation> annot2 = visBase::Annotation::create( key );
+    mRunStandardTest( annot2 && annot2->usePar(par),
+		      "usePar accepts fillPar of the corners" );
+    IOPar par2;
+    annot2->fillPar( par2 );
+    bool cornersok = true;
+    for ( int idx=0; idx<8; idx++ )
+    {
+	BufferString keystr( "Corner " );
+	keystr.add( idx );
+	double x1, y1, z1, x2, y2, z2;
+	if ( !par.get(keystr,x1,y1,z1) || !par2.get(keystr,x2,y2,z2) ||
+	     !mIsEqual(x1,x2,1e-4) || !mIsEqual(y1,y2,1e-4) ||
+	     !mIsEqual(z1,z2,1e-4) )
+	    cornersok = false;
+    }
+
+    mRunStandardTest( cornersok,
+		      "fillPar/usePar round trip of the corners" );
+    return true;
+}
+
+
 int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
@@ -322,7 +519,7 @@ int mTestMainFnName( int argc, char** argv )
     visBase::DataObject::setVisualizationThread( Threads::currentThread() );
 
     if ( !testRawNodeStatics() || !testThumbWheel() || !testAxes() ||
-	 !testText2() )
+	 !testText2() || !testAnnotation() )
 	return 1;
 
     return 0;

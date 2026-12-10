@@ -13,7 +13,7 @@ set( OD_FOLDER "Visualization (3D)" )
 # src/visBase/tests/visbackendfactory.cc.
 set( OD_MODULE_SOURCES
 	initvisbase.cc
-#	visannot.cc	# Leaves
+	visannot.cc
 	visaxes.cc
 	visaxespart.cc
 	visbackend.cc
