@@ -25,7 +25,7 @@ ________________________________________________________________________
 #include "osgmaterial.h"
 #include "osgpolygonoffset.h"
 #include "osgpolygonselection.h"
-//#include "osgsurvscene.h"		// Composition
+#include "osgsurvscene.h"	// Composition
 #include "osgtext.h"
 #include "osgthumbwheel.h"
 #include "osgtransform.h"
@@ -132,7 +132,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGPolygonOffset::initClass();
     visBase::OSGPolygonSelection::initClass();
     visBase::OSGScene::initClass();
-//    visSurvey::OSGScene::initClass();		// Composition
+    visSurvey::OSGScene::initClass();	// Composition
     visBase::OSGText2::initClass();
     visBase::OSGThumbWheel::initClass();
     visBase::OSGTransformation::initClass();

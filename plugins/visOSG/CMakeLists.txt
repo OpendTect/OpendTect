@@ -5,7 +5,7 @@
 #________________________________________________________________________
 #
 
-set( OD_MODULE_DEPS visBase ) # visSurvey: back with group Composition
+set( OD_MODULE_DEPS visBase visSurvey )	# Composition
 set( OD_IS_PLUGIN yes )
 set( OD_FOLDER "Visualization (3D)" )
 set( OD_USEOSG TRUE )
@@ -48,7 +48,7 @@ set( OD_MODULE_SOURCES
 #	osgrandomtrackdragger.cc	# Draggers
 #	osgrgbatexturechannel2rgba.cc	# Textures
 	osgscene.cc
-#	osgsurvscene.cc	# Composition
+	osgsurvscene.cc	# Composition
 	osgscenecoltab.cc
 #	osgshape.cc	# Shapes
 	osgtext.cc
