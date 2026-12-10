@@ -8,33 +8,35 @@
 set( OD_MODULE_DEPS uiVisBase visSurvey uiMPE )
 set( OD_FOLDER "Visualization (3D)" )
 
+# Commented out: not converted to the backend design yet. Uncomment a
+# group (tag at the end) once converted.
 set( OD_MODULE_SOURCES
 	inituivis.cc
 	uiarrowdlg.cc
 	uiattribtransdlg.cc
-	uidatapointsetpickdlg.cc
-	uifltdispoptgrp.cc
-	uigridlinesdlg.cc
+#	uidatapointsetpickdlg.cc	# Draggers
+#	uifltdispoptgrp.cc	# Textures
+#	uigridlinesdlg.cc	# Textures
 	uimarkerstyledlg.cc
 	uimaterialdlg.cc
-	uimpeman.cc
-	uipickpropdlg.cc
+#	uimpeman.cc	# Horizon
+#	uipickpropdlg.cc	# Draggers
 	uiscenecolorbarmgr.cc
 	uistereodlg.cc
 	uiscenepropdlg.cc
 	uiseedpropdlg.cc
-	uisurvtopbotimg.cc
+#	uisurvtopbotimg.cc	# Shapes
 	uiviscoltabed.cc
-	uivisdatapointsetdisplaymgr.cc
+#	uivisdatapointsetdisplaymgr.cc	# Shapes
 	uivisdirlightdlg.cc
-	uivisemobj.cc
-	uivisisosurface.cc
+#	uivisemobj.cc	# Horizon
+#	uivisisosurface.cc	# Textures
 	uivismenuitemhandler.cc
 	uivispartserv.cc
 	uivispickretriever.cc
-	uivisplanedatadisplaydragprop.cc
-	uivispolygonsurfbezierdlg.cc
-	uivisslicepos3d.cc
+#	uivisplanedatadisplaydragprop.cc	# Textures
+#	uivispolygonsurfbezierdlg.cc	# Textures
+#	uivisslicepos3d.cc	# Textures
 	uiviszstretchdlg.cc
 )
 

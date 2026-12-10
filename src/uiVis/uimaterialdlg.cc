@@ -10,20 +10,20 @@ ________________________________________________________________________
 #include "uimaterialdlg.h"
 
 #include "uicolor.h"
-#include "uifltdispoptgrp.h"
+//#include "uifltdispoptgrp.h"	// Horizon
 #include "uigeninput.h"
 #include "uimarkerstyle.h"
 #include "uisellinest.h"
 #include "uislider.h"
 #include "uitabstack.h"
-#include "uivisplanedatadisplaydragprop.h"
-#include "uivispolygonsurfbezierdlg.h"
+//#include "uivisplanedatadisplaydragprop.h"	// Textures
+//#include "uivispolygonsurfbezierdlg.h"	// Textures
 
-#include "visfaultdisplay.h"
+//#include "visfaultdisplay.h"	// Horizon
 #include "vismaterial.h"
 #include "visobject.h"
-#include "visplanedatadisplay.h"
-#include "vispolygonbodydisplay.h"
+//#include "visplanedatadisplay.h"	// Textures
+//#include "vispolygonbodydisplay.h"	// Textures
 #include "vissurvobj.h"
 
 #include "envvars.h"
@@ -63,6 +63,7 @@ uiPropertiesDlg::uiPropertiesDlg( uiParent* p, visSurvey::SurveyObject* so )
     if ( survobj_->markerStyle() )
 	addGroup( new uiMarkerStyleGrp(tabstack_->tabGroup(),survobj_) );
 
+#if 0 // Textures
     mDynamicCastGet(visSurvey::PlaneDataDisplay*,pdd,survobj_)
     if ( pdd )
 	addGroup( new uiVisPlaneDataDisplayDragProp(tabstack_->tabGroup(),pdd));
@@ -70,13 +71,16 @@ uiPropertiesDlg::uiPropertiesDlg( uiParent* p, visSurvey::SurveyObject* so )
     mDynamicCastGet(visSurvey::PolygonBodyDisplay*,pbd,survobj_)
     if ( pbd )
 	addGroup( new uiVisPolygonSurfBezierDlg(tabstack_->tabGroup(),pbd) );
+#endif // Textures
 
+#if 0 // Horizon
     if ( GetEnvVarYN("USE_FAULT_RETRIANGULATION") )
     {
 	mDynamicCastGet(visSurvey::FaultDisplay*,fd,survobj_)
 	if ( fd )
 	    addGroup( new uiFaultDisplayOptGrp(tabstack_->tabGroup(),fd) );
     }
+#endif // Horizon
 
     setCancelText( uiString::emptyString() );
 

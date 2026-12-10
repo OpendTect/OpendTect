@@ -8,12 +8,13 @@ ________________________________________________________________________
 -*/
 
 #include "moddepmgr.h"
+#include "uivismod.h"
 
-#include "uivisemobj.h"
+//#include "uivisemobj.h"	// Horizon
 
 mDefModInitFn(uiVis)
 {
     mIfNotFirstTime( return );
-    
-    uiHorizonSettings::initClass();
+
+    // uiHorizonSettings::initClass();	// Horizon
 }
