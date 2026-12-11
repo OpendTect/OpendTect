@@ -140,6 +140,7 @@ void uiGenRanLinesByContour::isrelChg( CallBacker* )
 bool uiGenRanLinesByContour::acceptOK( CallBacker* )
 {
     const IOObj* horioobj = infld_->ioobj();
+    outfld_->reset();
     const IOObj* rlioobj = outfld_->ioobj();
     if ( !horioobj || !rlioobj )
 	return false;
@@ -255,6 +256,7 @@ bool uiGenRanLinesByShift::acceptOK( CallBacker* )
     if ( !ioobjin )
 	return false;
 
+    outfld_->reset();
     const IOObj* ioobjout = outfld_->ioobj();
     if ( !ioobjout )
 	return false;
@@ -338,6 +340,7 @@ bool uiGenRanLineFromPolygon::dispOnCreation()
 bool uiGenRanLineFromPolygon::acceptOK( CallBacker* )
 {
     const IOObj* psioobj = infld_->ioobj();
+    outfld_->reset();
     const IOObj* rlioobj = outfld_->ioobj();
     if ( !psioobj || !rlioobj )
 	return false;

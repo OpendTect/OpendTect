@@ -129,6 +129,7 @@ void uiBatchSetup::editPushCB( CallBacker* )
 
 bool uiBatchSetup::prepareProcessing()
 {
+    outputsel_->reset();
     if ( !setupsel_->ioobj() || !outputsel_->ioobj() )
 	return false;
 
