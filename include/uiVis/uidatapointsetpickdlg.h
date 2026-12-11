@@ -19,6 +19,7 @@ ________________________________________________________________________
 class IOObj;
 class uiGenInput;
 class uiImpPVDS;
+class uiPushButton;
 class uiTable;
 class uiToolBar;
 class uiToolButton;
@@ -42,12 +43,14 @@ protected:
     void		updateTable();
     void		updateButtons();
     void		syncDPSFromTable();
-    void		syncDPSFromTableCB(CallBacker*);
+    virtual void	doPostFinalize();
     virtual void	cleanUp();
 
+    void		postFinalizeCB(CallBacker*);
     void		valChgCB(CallBacker*);
     void		rowClickCB(CallBacker*);
-    void		pickModeCB(CallBacker*);
+    virtual void	pickModeCB(CallBacker*);
+    virtual void	pickSetChanged();
     void		clearCB(CallBacker*);
     void		openCB(CallBacker*);
     void		importCB(CallBacker*);
@@ -60,9 +63,10 @@ protected:
     void		doSave(bool saveas);
     void		pickCB(CallBacker*);
     void		locChgCB(CallBacker*);
-    bool		acceptOK(CallBacker*) override;
+    void		syncDPSFromTableCB(CallBacker*);
     void		winCloseCB(CallBacker*);
     void		objSelCB(CallBacker*);
+    bool		acceptOK(CallBacker*) override;
 
     uiVisPartServer*	vispartserv_;
     SceneID		sceneid_;
@@ -92,12 +96,18 @@ public:
 			~uiEMDataPointSetPickDlg();
 
     const DataPointSet* getData() const		{ return emdps_.ptr(); }
+    const char*		previousAttribName() const
+			{ return prevattrnm_.buf(); }
+    EM::ObjectID	emObjectID() const
+			{ return emobj_ ? emobj_->id() : EM::ObjectID::udf(); }
     Notifier<uiEMDataPointSetPickDlg> readyForDisplay;
+    Notifier<uiEMDataPointSetPickDlg> displayUpdated;
 
 protected:
 
     RefMan<DataPointSet> emdps_;
     RefMan<EM::EMObject> emobj_;
+    BufferString	prevattrnm_;
     Array2DInterpol*	interpol_				= nullptr;
 
     int			addSurfaceData();
@@ -105,7 +115,10 @@ protected:
 
     void		cleanUp() override;
     void		interpolateCB(CallBacker*);
+    void		saveHorDataCB(CallBacker*);
     void		settCB(CallBacker*);
+
+    uiPushButton*	savehorbut_				= nullptr;
 
     TrcKeySampling	tks_;
 };

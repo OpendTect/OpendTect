@@ -701,6 +701,8 @@ void uiODHorizonTreeItem::handleMenuCB( CallBacker* cb )
 						   hd->getSceneID(), emid_ );
 	mAttachCB( dpspickdlg_->readyForDisplay,
 		   uiODHorizonTreeItem::dataReadyCB );
+	mAttachCB( dpspickdlg_->displayUpdated,
+		   uiODHorizonTreeItem::displayUpdatedCB );
 	dpspickdlg_->show();
     }
     else if ( mnuid==geom2attrmnuitem_.id )
@@ -919,6 +921,34 @@ void uiODHorizonTreeItem::dataReadyCB( CallBacker* )
 	ConstRefMan<DataPointSet> dps = dpspickdlg_->getData();
 	if ( dps )
 	    emitm->setDataPointSet( *dps );
+    }
+}
+
+
+void uiODHorizonTreeItem::displayUpdatedCB( CallBacker* )
+{
+    if ( !dpspickdlg_ )
+	return;
+
+    ConstRefMan<DataPointSet> dps = dpspickdlg_->getData();
+    const char* oldnm = dpspickdlg_->previousAttribName();
+    if ( !dps || !oldnm || !*oldnm )
+	return;
+
+    uiVisPartServer* visserv = ODMainWin()->applMgr().visServer();
+    for ( int idx=0; idx<nrChildren(); idx++ )
+    {
+	mDynamicCastGet(uiODEarthModelSurfaceDataTreeItem*,dataitm,
+			getChild(idx))
+	if ( !dataitm )
+	    continue;
+
+	const Attrib::SelSpec* as =
+		visserv->getSelSpec( dataitm->displayID(), dataitm->attribNr());
+	if ( !as || StringView(as->userRef())!=oldnm )
+	    continue;
+
+	dataitm->setDataPointSet( *dps );
     }
 }
 

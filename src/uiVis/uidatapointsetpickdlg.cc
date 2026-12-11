@@ -14,6 +14,7 @@ ________________________________________________________________________
 #include "uiimppvds.h"
 #include "uiioobjseldlg.h"
 #include "uigeninput.h"
+#include "uigeninputdlg.h"
 #include "uigroup.h"
 #include "uimsg.h"
 #include "uistrings.h"
@@ -35,6 +36,7 @@ ________________________________________________________________________
 #include "datacoldef.h"
 #include "datapointset.h"
 #include "emhorizon3d.h"
+#include "emioobjinfo.h"
 #include "emmanager.h"
 #include "emsurfaceauxdata.h"
 #include "flatview.h"
@@ -44,11 +46,6 @@ ________________________________________________________________________
 #include "posvecdataset.h"
 #include "posvecdatasettr.h"
 #include "survinfo.h"
-
-#include <QSizePolicy>
-#include <QWidget>
-
-mUseQtnamespace
 
 
 uiDataPointSetPickDlg::uiDataPointSetPickDlg( uiParent* p,
@@ -92,16 +89,7 @@ uiDataPointSetPickDlg::uiDataPointSetPickDlg( uiParent* p,
 				 StringListInpSpec(BufferStringSet()) );
     valselfld_->setElemSzPol( uiObject::MedVar );
     valselfld_->setToolTip( tr("Attribute used as the Value column") );
-    if ( uiObject* fldobj = valselfld_->attachObj() )
-    {
-	if ( mQtclass(QWidget)* qw = fldobj->qwidget() )
-	{
-	    mQtclass(QSizePolicy) szpol = qw->sizePolicy();
-	    szpol.setRetainSizeWhenHidden( true );
-	    qw->setSizePolicy( szpol );
-	}
-    }
-    valselfld_->display( false );
+    valselfld_->retainSizeWhenHidden( true );
     mAttachCB( valselfld_->valueChanged, uiDataPointSetPickDlg::valueSelCB );
     valselfld_->attach( leftAlignedBelow, table_ );
 
@@ -112,6 +100,8 @@ uiDataPointSetPickDlg::uiDataPointSetPickDlg( uiParent* p,
     mAttachCB( windowClosed, uiDataPointSetPickDlg::winCloseCB );
     mAttachCB( visBase::DM().selMan().selnotifier,
 	       uiDataPointSetPickDlg::objSelCB );
+
+    mAttachCB( postFinalize(), uiDataPointSetPickDlg::postFinalizeCB );
 }
 
 
@@ -121,6 +111,18 @@ uiDataPointSetPickDlg::~uiDataPointSetPickDlg()
     delete imppvdsdlg_;
     if ( psd_ )
 	cleanUp();
+}
+
+
+void uiDataPointSetPickDlg::postFinalizeCB( CallBacker* )
+{
+    doPostFinalize();
+}
+
+
+void uiDataPointSetPickDlg::doPostFinalize()
+{
+    valselfld_->display( false );
 }
 
 
@@ -137,8 +139,11 @@ void uiDataPointSetPickDlg::objSelCB( CallBacker* cb )
     if ( dobj == psd_.ptr() )
 	return;
 
-    if ( pickbut_ )
+    if ( pickbut_ && pickbut_->isOn() )
+    {
 	pickbut_->setOn( false );
+	pickModeCB( nullptr );
+    }
 }
 
 
@@ -199,6 +204,11 @@ void uiDataPointSetPickDlg::pickModeCB( CallBacker* )
 }
 
 
+void uiDataPointSetPickDlg::pickSetChanged()
+{
+}
+
+
 void uiDataPointSetPickDlg::clearCB( CallBacker* )
 {
     NotifyStopper nstbl( table_->valueChanged );
@@ -225,6 +235,7 @@ void uiDataPointSetPickDlg::clearCB( CallBacker* )
     setValueChoice();
     changed_ = true;
     updateButtons();
+    pickSetChanged();
 }
 
 
@@ -648,6 +659,7 @@ void uiDataPointSetPickDlg::syncDPSFromTable()
     }
 
     dps_->dataChanged();
+    pickSetChanged();
 }
 
 
@@ -709,6 +721,7 @@ void uiDataPointSetPickDlg::updateDPS()
     if ( !set )
     {
 	dps_->dataChanged();
+	pickSetChanged();
 	return;
     }
 
@@ -722,6 +735,7 @@ void uiDataPointSetPickDlg::updateDPS()
     }
 
     dps_->dataChanged();
+    pickSetChanged();
 }
 
 
@@ -766,6 +780,7 @@ uiEMDataPointSetPickDlg::uiEMDataPointSetPickDlg( uiParent* p,
 						  const EM::ObjectID& emid )
     : uiDataPointSetPickDlg(p,vispartserv,sceneid)
     , readyForDisplay(this)
+    , displayUpdated(this)
     , emdps_(new DataPointSet(false,true))
 {
     setCaption( toUiString("Surface data picking") );
@@ -784,6 +799,12 @@ uiEMDataPointSetPickDlg::uiEMDataPointSetPickDlg( uiParent* p,
     auto* interpolbut = new uiPushButton( butgrp, tr("Interpolate"), true );
     mAttachCB( interpolbut->activated, uiEMDataPointSetPickDlg::interpolateCB );
     interpolbut->attach( rightOf, settbut );
+
+    savehorbut_ = new uiPushButton( butgrp, uiStrings::sSave(), "save", true );
+    savehorbut_->setToolTip( tr("Save horizon data") );
+    savehorbut_->setSensitive( false );
+    mAttachCB( savehorbut_->activated, uiEMDataPointSetPickDlg::saveHorDataCB );
+    savehorbut_->attach( rightOf, interpolbut );
 
     butgrp->attach( rightOf, valselfld_ );
 
@@ -908,7 +929,109 @@ void uiEMDataPointSetPickDlg::interpolateCB( CallBacker* )
 	    emdps_->colDef(1).name_ = "Value";
     }
 
+    savehorbut_->setSensitive( true );
     readyForDisplay.trigger();
+}
+
+
+void uiEMDataPointSetPickDlg::saveHorDataCB( CallBacker* )
+{
+    if ( !emdps_ || emdps_->isEmpty() || !emdps_->validColID(1) )
+    {
+	uiMSG().error( tr("Interpolate the horizon data before saving") );
+	return;
+    }
+
+    mDynamicCastGet(EM::Horizon3D*,hor3d,emobj_.ptr())
+    if ( !hor3d )
+	return;
+
+    const char* defnm = emdps_->colName( 1 );
+    uiGenInputDlg namedlg( this, tr("Save Horizon Data"),
+			   uiStrings::sAttribute(),
+			   new StringInpSpec(defnm) );
+    if ( !namedlg.go() )
+	return;
+
+    const BufferString attrnm = namedlg.text();
+    if ( attrnm.isEmpty() )
+    {
+	uiMSG().error( uiStrings::phrEnter(uiStrings::sAttribute()) );
+	return;
+    }
+
+    EM::IOObjInfo eminfo( hor3d->multiID() );
+    BufferStringSet attrnms;
+    eminfo.getAttribNames( attrnms );
+    const bool overwrite = attrnms.isPresent( attrnm.buf() );
+    if ( overwrite )
+    {
+	uiString msg = tr("This surface already has an attribute called:\n%1"
+			  "\nDo you wish to overwrite this data?").arg(attrnm);
+	if ( !uiMSG().askOverwrite(msg) )
+	    return;
+    }
+
+    const TrcKeySampling tks = hor3d->range();
+    const int nrinl = tks.nrInl();
+    const int nrcrl = tks.nrCrl();
+    if ( nrinl<1 || nrcrl<1 )
+	return;
+
+    Array2DImpl<float> arr( nrinl, nrcrl );
+    arr.setAll( mUdf(float) );
+    for ( int idx=0; idx<emdps_->size(); idx++ )
+    {
+	const BinID bid = emdps_->binID( idx );
+	const int inlidx = tks.inlIdx( bid.inl() );
+	const int crlidx = tks.crlIdx( bid.crl() );
+	if ( inlidx<0 || inlidx>=nrinl || crlidx<0 || crlidx>=nrcrl )
+	    continue;
+
+	arr.set( inlidx, crlidx, emdps_->value(1,idx) );
+    }
+
+    const bool waschanged = hor3d->auxdata.isChanged( -1 );
+    int auxidx = hor3d->auxdata.auxDataIndex( defnm );
+    if ( auxidx < 0 )
+	auxidx = hor3d->auxdata.auxDataIndex( attrnm.buf() );
+
+    const bool renamed = auxidx>=0 && attrnm!=defnm;
+    if ( auxidx < 0 )
+	auxidx = hor3d->auxdata.addAuxData( attrnm.buf() );
+    else if ( renamed )
+	hor3d->auxdata.setAuxDataName( auxidx, attrnm.buf() );
+
+    if ( auxidx < 0 )
+    {
+	uiMSG().error( tr("Cannot save horizon data") );
+	return;
+    }
+
+    hor3d->auxdata.setArray2D( auxidx, arr, &tks );
+
+    uiTaskRunner uitr( this );
+    PtrMan<Task> saver = hor3d->auxdata.auxDataSaver( auxidx, overwrite );
+    if ( !saver || !uitr.execute(*saver) )
+    {
+	if ( renamed )
+	    hor3d->auxdata.setAuxDataName( auxidx, defnm );
+
+	const uiString errmsg = hor3d->errMsg();
+	uiMSG().error( errmsg.isEmpty()
+		? tr("Cannot save horizon data") : errmsg );
+	return;
+    }
+
+    if ( !waschanged )
+	hor3d->auxdata.resetChangedFlag();
+
+    if ( renamed )
+	prevattrnm_ = defnm;
+
+    emdps_->colDef(1).name_ = attrnm;
+    if ( renamed )
+	displayUpdated.trigger();
 }
 
 
