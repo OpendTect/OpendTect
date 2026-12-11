@@ -75,4 +75,24 @@ private:
 			mOD_DisableCopy(ShapePart);
 };
 
+
+/*!\brief Backend side of a PolyLine3D: a polyline rendered as a tube.
+  The shape's node is the backend's polyline node, so there is no
+  geometry node for normals, colours or line styles. */
+
+mExpClass(visBase) PolyLine3DPart : public ShapePart
+{
+public:
+    static PolyLine3DPart* create(VertexShape&,const char* backendkey);
+			/*!< Null when the backend has no polyline part. */
+    static ::Factory1Param<PolyLine3DPart,VertexShape&>& factory();
+
+    virtual void	setRadius(float)				= 0;
+    virtual void	setResolution(int)				= 0;
+    virtual int		getResolution() const				= 0;
+
+protected:
+			PolyLine3DPart(VertexShape&);
+};
+
 } // namespace visBase

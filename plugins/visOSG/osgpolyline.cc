@@ -1,100 +1,124 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
+#include "osgpolyline.h"
 
-#include "osgdataobject.h"
-#include "vispolyline.h"
 #include "osgcoord.h"
-#include "viscoord.h"
-#include "visdrawstyle.h"
-#include "vismaterial.h"
-#include <osgGeo/PolyLine>
-#include <osg/Node>
-#include <osg/Geode>
-#include <osg/LineStipple>
+#include "osgnodebundle.h"
+#include "osgshape.h"
+#include "visbackend.h"
 
-mCreateFactoryEntry( visBase::PolyLine );
-mCreateFactoryEntry( visBase::PolyLine3D );
+#include <osg/StateSet>
+#include <osgGeo/PolyLine>
+
 
 namespace visBase
 {
-PolyLine3D::PolyLine3D( const char* backendkey )
-    : VertexShape( backendkey, Geometry::PrimitiveSet::Other, false, false )
-    , pixeldensity_( getDefaultPixelDensity() )
+
+void OSGPolyLine3DPart::initClass()
 {
-    node_ = osgpoly_ = new osgGeo::PolyLineNode;
-    refOsgPtr( osgpoly_ );
-    OSGDataObject::setNode(*this,  node_ );
-    setupOsgNode();
-    setPrimitiveType( Geometry::PrimitiveSet::Other );
-    if ( OSGCoordinates* osgcoords =
-		dynamic_cast<OSGCoordinates*>(coords_.ptr()) )
-	osgpoly_->setVertexArray( osgcoords->osgArray() );
+    PolyLine3DPart::factory().addCreator( createPart, sKeyOSGBackend() );
 }
 
 
-PolyLine3D::~PolyLine3D()
+PolyLine3DPart* OSGPolyLine3DPart::createPart( VertexShape& shape )
 {
-    unRefOsgPtr( osgpoly_ );
+    return new OSGPolyLine3DPart( shape );
 }
 
 
-void PolyLine3D::updateRadius()
+OSGPolyLine3DPart::OSGPolyLine3DPart( VertexShape& owner )
+    : PolyLine3DPart(owner)
+    , polyline_(new osgGeo::PolyLineNode)
 {
-    const float factor = pixeldensity_ / getDefaultPixelDensity();
-    osgpoly_->setRadius( lst_.width_ * factor );
+    OSGNodeBundle::setNode( owner_, polyline_ );
 }
 
 
-void PolyLine3D::setCoordinates( Coordinates* coords )
+OSGPolyLine3DPart::~OSGPolyLine3DPart()
 {
-    VertexShape::setCoordinates( coords );
-    if ( OSGCoordinates* osgcoords = dynamic_cast<OSGCoordinates*>(coords) )
-	osgpoly_->setVertexArray( osgcoords->osgArray() );
 }
 
 
-void PolyLine3D::setResolution( int res )
+void OSGPolyLine3DPart::setRenderMode( RenderMode mode )
 {
-    osgpoly_->setResolution( res );
+    osg::StateSet* stateset = OSGNodeBundle::stateSet( owner_ );
+    if ( stateset )
+	OSGShapePart::applyRenderMode( *stateset, mode );
 }
 
 
-int PolyLine3D::getResolution() const
+void OSGPolyLine3DPart::enableRenderLighting( bool yn )
 {
-    return osgpoly_->getResolution();
+    osg::StateSet* stateset = OSGNodeBundle::stateSet( owner_ );
+    if ( stateset )
+	OSGShapePart::applyRenderLighting( *stateset, yn );
 }
 
 
-void PolyLine3D::addPrimitiveSetToScene( osg::PrimitiveSet* ps )
+void OSGPolyLine3DPart::setCoordinates( Coordinates* coords )
 {
-    osgpoly_->addPrimitiveSet( ps );
+    auto* osgcoords = dCast(OSGCoordinates*,coords);
+    if ( osgcoords )
+	polyline_->setVertexArray( osgcoords->osgArray() );
 }
 
 
-void PolyLine3D::removePrimitiveSetFromScene( const osg::PrimitiveSet* ps )
+void OSGPolyLine3DPart::addPrimitiveSet( Geometry::PrimitiveSet& ps )
 {
-    const int idx = osgpoly_->getPrimitiveSetIndex( ps );
-    osgpoly_->removePrimitiveSet( idx );
+    auto* osgps = dCast(OSGPrimitiveSet*,&ps);
+    if ( osgps )
+	polyline_->addPrimitiveSet( osgps->getPrimitiveSet() );
 }
 
 
-void PolyLine3D::removeAllPrimitiveSetsFromScene()
+void OSGPolyLine3DPart::removePrimitiveSet( const Geometry::PrimitiveSet& ps )
 {
-    osgpoly_->removeAllPrimitiveSets();
+    // getPrimitiveSet() is not const; the OSG set is only looked up here
+    auto* osgps = dCast(OSGPrimitiveSet*,
+			const_cast<Geometry::PrimitiveSet*>(&ps));
+    if ( !osgps )
+	return;
+
+    const int idx = polyline_->getPrimitiveSetIndex(
+					osgps->getPrimitiveSet() );
+    polyline_->removePrimitiveSet( idx );
 }
 
 
-void PolyLine3D::touchPrimitiveSet( int idx )
+void OSGPolyLine3DPart::removeAllPrimitiveSets()
 {
-    osgpoly_->touchPrimitiveSet( idx );
+    polyline_->removeAllPrimitiveSets();
 }
 
+
+void OSGPolyLine3DPart::touchPrimitiveSet( int idx )
+{
+    polyline_->touchPrimitiveSet( idx );
+}
+
+
+void OSGPolyLine3DPart::setRadius( float radius )
+{
+    polyline_->setRadius( radius );
+}
+
+
+void OSGPolyLine3DPart::setResolution( int res )
+{
+    polyline_->setResolution( res );
+}
+
+
+int OSGPolyLine3DPart::getResolution() const
+{
+    return polyline_->getResolution();
+}
 
 } // namespace visBase
