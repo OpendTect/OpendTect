@@ -65,6 +65,8 @@ public:
     virtual int		width() const;	//!< Actual size in pixels
     virtual int		height() const;	//!< Actual size in pixels
 
+    void		retainSizeWhenHidden(bool);
+
     virtual void	setName(const char*) override;
 
     void		setToolTip(const uiString&);
