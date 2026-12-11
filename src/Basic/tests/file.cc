@@ -386,6 +386,42 @@ static bool testFilePathParsing()
     return true;
 }
 
+static bool testUNCFilePathParsing()
+{
+#ifdef __win__
+    const FilePath forwardunc( "//server/share/dir/file.txt" );
+    const FilePath backslashunc( "\\\\server\\share\\dir\\file.txt" );
+
+    mRunStandardTest( forwardunc.isAbsolute(),
+	    "Forward-slash UNC path is absolute" )
+    mRunStandardTest( StringView(forwardunc.prefix()) == "\\\\server",
+	    BufferString("Forward-slash UNC server prefix: ",
+			 forwardunc.prefix()) )
+    mRunStandardTest( forwardunc == backslashunc,
+	    "Forward-slash and backslash UNC parse identically" )
+
+    const FilePath base( "\\\\server\\survey\\Seismics" );
+    FilePath rel( "../Seismics/data.cbvs" );
+    rel.makeAbsolute( base );
+    mRunStandardTest(
+	StringView(rel.fullPath(FilePath::Windows))
+				== "\\\\server\\survey\\Seismics\\data.cbvs",
+	BufferString("UNC relative path made absolute: ",
+		     rel.fullPath(FilePath::Windows)) )
+
+    FilePath abs( "\\\\server\\survey\\Seismics\\data.cbvs" );
+    abs.makeRelativeTo( base );
+    mRunStandardTest( !abs.isAbsolute(),
+		      "UNC path made relative is not absolute" )
+    mRunStandardTest(
+	StringView(abs.fullPath(FilePath::Unix)) == "../Seismics/data.cbvs",
+	BufferString("UNC path made relative: ",
+		    abs.fullPath(FilePath::Unix)) )
+#endif
+
+    return true;
+}
+
 
 static bool testCleanPath()
 {
@@ -929,7 +965,6 @@ static bool testDirPermissions()
 		      "System directory permissions (unset)" )
 #endif
     return true;
-
 }
 
 
@@ -1024,6 +1059,7 @@ int mTestMainFnName( int argc, char** argv )
 	 !testUtf8FilePath() ||
 	 !testIStream(parfile.buf()) ||
 	 !testFilePathParsing() ||
+	 !testUNCFilePathParsing() ||
 	 !testCleanPath() ||
 	 !testFileReadWrite() ||
 	 !testFileTime(parfile.buf()) ||
