@@ -105,6 +105,9 @@ bool DoTransformation::doWork( od_int64 start, od_int64 stop, int )
     for ( int idx = sCast(int,start); idx<=sCast(int,stop); idx++ )
     {
 	Coord3 normal = normals_->getArrayNormal( idx );
+	if ( !normal.isDefined() )
+	    continue;
+
 	Transformation::transformBackNormal( oldtrans_, normal );
 	Transformation::transformNormal( newtrans_, normal );
 	normals_->setArrayNormal( idx, normal.normalize() );
@@ -138,6 +141,8 @@ int Normals::nextID( int previd ) const
     {
 	if ( unusednormals_.indexOf(res)==-1 )
 	    return res;
+
+	res++;
     }
 
     return -1;
@@ -152,13 +157,19 @@ void Normals::setNormal( int idx, const Coord3& n )
 	transformed = transformed.normalize();
 
     Threads::MutexLocker lock( mutex_ );
-    for ( int idy=arraySize(); idy<=idx; idy++ )
+    for ( int idy=arraySize(); idy<idx; idy++ )
     {
 	unusednormals_ += idy;
 	pushArray( Coord3::udf() );
     }
 
-    setArrayNormal( idx, transformed );
+    if ( idx==arraySize() )
+	pushArray( transformed );
+    else
+	setArrayNormal( idx, transformed );
+    const int unusedidx = unusednormals_.indexOf( idx );
+    if ( unusedidx>=0 )
+	unusednormals_.removeSingle( unusedidx );
 }
 
 
@@ -172,6 +183,7 @@ void Normals::clear()
 {
     Threads::MutexLocker lock( mutex_ );
     clearArray();
+    unusednormals_.erase();
 }
 
 
@@ -179,7 +191,11 @@ void Normals::inverse()
 {
     Threads::MutexLocker lock( mutex_ );
     for ( int idx=arraySize()-1; idx>=0; idx-- )
-	setArrayNormal( idx, getArrayNormal(idx) * -1. );
+    {
+	const Coord3 normal = getArrayNormal( idx );
+	if ( normal.isDefined() )
+	    setArrayNormal( idx, normal * -1. );
+    }
 }
 
 
@@ -188,6 +204,8 @@ void Normals::setAll( const Coord3* coords, int nmsz )
     Threads::MutexLocker lock( mutex_ );
     if ( nmsz!=arraySize() )
 	resizeArray( nmsz );
+
+    unusednormals_.erase();
 
     for ( int idx=0; idx<nmsz; idx++ )
 	setArrayNormal( idx, coords[idx] );
@@ -200,6 +218,8 @@ void Normals::setAll( const Coord3& coord, int nmsz )
     if ( nmsz!=arraySize() )
 	resizeArray( nmsz );
 
+    unusednormals_.erase();
+
     for ( int idx=0; idx<nmsz; idx++ )
 	setArrayNormal( idx, coord );
 }
@@ -210,6 +230,8 @@ void Normals::setAll( const float* vals, int coord3sz )
     Threads::MutexLocker lock( mutex_ );
     if ( coord3sz!=arraySize() )
 	resizeArray( coord3sz );
+
+    unusednormals_.erase();
 
     for ( int idx=0; idx<coord3sz; idx++ )
 	setArrayNormal( idx, Coord3(vals[idx*3],vals[idx*3+1],vals[idx*3+2]) );
@@ -223,7 +245,7 @@ int Normals::addNormal( const Coord3& n )
 
     Threads::MutexLocker lock( mutex_ );
     pushArray( transformed );
-    return arraySize();
+    return arraySize()-1;
 }
 
 
@@ -258,11 +280,16 @@ void Normals::removeNormal( int idx )
     }
 
     if ( idx==nrnormals-1 )
+    {
 	popArray();
+	const int unusedidx = unusednormals_.indexOf( idx );
+	if ( unusedidx>=0 )
+	    unusednormals_.removeSingle( unusedidx );
+    }
     else
     {
-	if ( idx>=unusednormals_.size() )
-	    unusednormals_ += 1;
+	if ( unusednormals_.indexOf(idx)<0 )
+	    unusednormals_ += idx;
 	setArrayNormal( idx, Coord3::udf() );
     }
 }

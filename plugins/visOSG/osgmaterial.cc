@@ -332,6 +332,7 @@ void visBase::OSGMaterial::detachGeometry( osg::Geometry* geom )
 	return;
 
     attachedgeoms_[idx]->setColorArray( nullptr );
+    attachedgeoms_.removeSingle( idx );
 }
 
 
