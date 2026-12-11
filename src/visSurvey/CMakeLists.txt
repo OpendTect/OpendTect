@@ -12,7 +12,7 @@ set( OD_FOLDER "Visualization (3D)" )
 # group (tag at the end) once converted.
 set( OD_MODULE_SOURCES
 	initvissurvey.cc
-#	visarrowdisplay.cc	# Geometry
+#	visarrowdisplay.cc	# Textures
 	visaxisdisplay.cc
 #	visemobjdisplay.cc	# Textures
 #	visemsticksetdisplay.cc	# Textures
