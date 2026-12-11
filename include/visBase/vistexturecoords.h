@@ -10,6 +10,7 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
+#include "factory.h"
 #include "positionlist.h"
 #include "threadlock.h"
 #include "visdata.h"
@@ -23,6 +24,7 @@ mExpClass(visBase) TextureCoords : public DataObject
 {
 public:
 				mCreateDataObj(TextureCoords);
+				mDefineFactoryInClass(TextureCoords,factory);
 
     void			copyFrom(const TextureCoords&);
     int				size(bool includedeleted=false) const;
@@ -37,20 +39,28 @@ public:
     void			removeCoord(int);
     bool			isEmpty() const { return size()==0; }
 
-    osg::Array*			osgArray()		{ return osgcoords_; }
-    const osg::Array*		osgArray() const	{ return osgcoords_; }
-
 protected:
 				~TextureCoords();
 
     int				searchFreeIdx();
     void			setPosWithoutLock(int,const Coord&);
 				/*!< Object should be locked when calling */
+    bool			isFreeIdx(int) const;
+				/*!< Object should be locked when calling */
+
+    // The backend's array. The object is locked when these are called.
+    virtual int			arraySize() const;
+    virtual void		resizeArray(int);
+    virtual void		clearArray();
+    virtual void		pushArray(const Coord&);
+    virtual void		setArrayCoord(int,const Coord&);
+    virtual Coord		getArrayCoord(int) const;
+    virtual void		popArray();
+    virtual void		copyArrayFrom(const TextureCoords&);
 
     int				lastsearchedidx_ = -1;
     int				nrfreecoords_	= 0;
 
-    osg::Array*			osgcoords_;
     mutable Threads::Lock	lock_;
 };
 

@@ -8,19 +8,18 @@ ________________________________________________________________________
  Classes are created through the backend factory. No viewer, no GPU, no
  survey. Scene, Camera, Transformation, Light, PolygonOffset and
  EventCatcher always run: the scene constructor creates the last three,
- so they are part of this set. DrawStyle (NodeStates) is checked too.
+ so they are part of this set. DrawStyle (NodeStates) and Normals,
+ TextureCoords, VertexShape, Lines, PointSet, PolyLine, PolyLine3D and
+ TriangleStripSet (Geometry) are checked too.
 
  Later conversion groups add their checks here when their files are built
  again (see the group tags in src/visBase/CMakeLists.txt):
    Visuals     VisualObject, VisualObjectImpl
-   Arrays      Normals, TextureCoords
    Draggers    Dragger, BoxDragger, RandomTrackDragger, DepthTabPlaneDragger
    Textures    TextureChannels, TexturePanelStrip, TextureRectangle,
 	       VolumeRenderScalarField, FlatViewer, OrthogonalSlice,
 	       SceneColTab
    Horizon     HorizonSection
-   Shapes      VertexShape, PolyLine, PolyLine3D, PointSet, Lines,
-	       TriangleStripSet
    Shapes      MarkerSet, ImageRect, GeomIndexedShape, Well, TopBotImage,
 	       GridLines, MarchingCubesSurface, RandomPos2Body, ScaleBar
 
@@ -32,17 +31,27 @@ ________________________________________________________________________
 #include "visaxes.h"
 #include "visbackend.h"
 #include "viscamera.h"
+#include "viscoord.h"
 #include "visdata.h"
 #include "visdrawstyle.h"
 #include "visevent.h"
 #include "vislight.h"
+#include "vislines.h"
 #include "visnodebundle.h"
+#include "visnormals.h"
+#include "vispointset.h"
 #include "vispolygonoffset.h"
 #include "vispolygonselection.h"
+#include "vispolyline.h"
 #include "visscene.h"
+#include "visshape.h"
 #include "vistext.h"
+#include "vistexturecoords.h"
 #include "visthumbwheel.h"
 #include "vistransform.h"
+#include "vistristripset.h"
+
+#include "indexedshape.h"
 
 #include "moddepmgr.h"
 #include "thread.h"
@@ -75,6 +84,18 @@ static bool testBadKeys()
 		      "No annotation for an empty key" );
     mRunStandardTest( !visBase::PolygonSelection::create(""),
 		      "No polygon selection for an empty key" );
+    mRunStandardTest( !visBase::Normals::create(""),
+		      "No normals for an empty key" );
+    mRunStandardTest( !visBase::TextureCoords::create(nullptr),
+		      "No texture coordinates for an empty key" );
+    mRunStandardTest( !visBase::VertexShape::create(""),
+		      "No vertex shape for an empty key" );
+    mRunStandardTest( !visBase::PointSet::create(nullptr),
+		      "No point set for an empty key" );
+    mRunStandardTest( !visBase::PolyLine::create(""),
+		      "No polyline for an empty key" );
+    mRunStandardTest( !visBase::PolyLine3D::create(nullptr),
+		      "No 3D polyline for an empty key" );
     return true;
 }
 
@@ -222,7 +243,63 @@ static bool testSceneGroup( const char* key )
 	 !testHasBundle(*text2,"text") || !testHasBundle(*annot,"annotation") ||
 	 !testHasBundle(*polsel,"polygon selection") )
 	return false;
+    return true;
+}
 
+
+static bool testArrays( const char* key )
+{
+    RefMan<visBase::Normals> normals;
+    RefMan<visBase::TextureCoords> texcoords;
+    if ( !testCreate(key,"normals",normals) ||
+	 !testCreate(key,"texture coordinates",texcoords) )
+	return false;
+
+    const Coord3 normal( 0., 0., 1. );
+    normals->setNormal( 0, normal );
+    mRunStandardTest( normals->nrNormals()==1 &&
+		      normals->getNormal(0).sqDistTo(normal)<1e-6,
+		      "Normals keep a normal" );
+
+    const Coord crd( 0.25, 0.75 );
+    const int idx = texcoords->addCoord( crd );
+    mRunStandardTest( idx==0 && texcoords->size()==1 &&
+		      texcoords->getCoord(idx).sqDistTo(Coord3(crd,0.))<1e-6,
+		      "Texture coordinates keep a coordinate" );
+    return true;
+}
+
+
+template <class T>
+static bool testShape( const char* key, const char* typenm )
+{
+    RefMan<T> shape;
+    if ( !testCreate(key,typenm,shape) || !testHasBundle(*shape,typenm) )
+	return false;
+
+    shape->getCoordinates()->addPos( Coord3(1.,2.,3.) );
+    mRunStandardTest( shape->getCoordinates()->size()==1,
+		      BufferString("The ",typenm," keeps its coordinates") );
+    return true;
+}
+
+
+static bool testShapes( const char* key )
+{
+    if ( !testShape<visBase::VertexShape>(key,"vertex shape") ||
+	 !testShape<visBase::Lines>(key,"lines") ||
+	 !testShape<visBase::PointSet>(key,"point set") ||
+	 !testShape<visBase::PolyLine>(key,"polyline") ||
+	 !testShape<visBase::PolyLine3D>(key,"3D polyline") ||
+	 !testShape<visBase::TriangleStripSet>(key,"triangle strip set") )
+	return false;
+
+    RefMan<Geometry::RangePrimitiveSet> rangeset(
+				Geometry::RangePrimitiveSet::create() );
+    mRunStandardTest( rangeset, "The backend gives range primitive sets" );
+    RefMan<Geometry::IndexedPrimitiveSet> indexedset(
+				Geometry::IndexedPrimitiveSet::create(false) );
+    mRunStandardTest( indexedset, "The backend gives indexed primitive sets" );
     return true;
 }
 
@@ -239,7 +316,8 @@ int mTestMainFnName( int argc, char** argv )
     RefMan<visBase::Scene> scene;
     if ( !testBackendLoaded(osgkey) || !testBadKeys() ||
 	 !testScene(osgkey,scene) || !testDrawStyle(osgkey) ||
-	 !testSceneGroup(osgkey) )
+	 !testSceneGroup(osgkey) || !testArrays(osgkey) ||
+	 !testShapes(osgkey) )
 	return 1;
 
     return 0;

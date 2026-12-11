@@ -8,123 +8,96 @@ ________________________________________________________________________
 -*/
 
 
-#include "osgdataobject.h"
-#include "osgmaterial.h"
+#include "osgshape.h"
+
 #include "osgcoord.h"
-#include "visshape.h"
-#include "iopar.h"
+#include "osgdrawstyle.h"
+#include "osgmaterial.h"
+#include "osgnodebundle.h"
+#include "osgnormals.h"
+#include "visbackend.h"
 #include "viscoord.h"
-#include "visdataman.h"
-#include "visevent.h"
+#include "visdrawstyle.h"
 #include "vismaterial.h"
 #include "visnormals.h"
+#include "visosg.h"
+#include <osg/CullFace>
+#include <osg/Geode>
+#include <osg/Geometry>
+#include <osg/LightModel>
+#include <osg/LineStipple>
+#include <osgUtil/SmoothingVisitor>
+
+#include <algorithm>
+
+// Textures: back when the Textures group is converted
+#if 0
+#include "osgtexturecoords.h"
 #include "vistexturechannels.h"
 #include "vistexturecoords.h"
-#include "vistransform.h"
-#include <osg/BlendFunc>
-#include <osg/CullFace>
-#include <osg/PrimitiveSet>
-#include <osg/StateAttribute>
-#include <osg/Switch>
-#include <osg/Geometry>
-#include <osg/Geode>
-#include <osg/Material>
-#include <osg/LightModel>
 #include <osgGeo/LayeredTexture>
-#include <osgUtil/SmoothingVisitor>
-#include <osgUtil/Optimizer>
 #include <osgUtil/CullVisitor>
+#endif // Textures
 
-mCreateFactoryEntry( visBase::VertexShape );
 
 namespace visBase
 {
-void Shape::setMaterial( Material* newitem )
-{
-    if ( material_ )
-	removeNodeState( material_.ptr() );
 
-    material_ = newitem;
-    if ( newitem )
-	addNodeState( newitem );
+void OSGShapePart::initClass()
+{
+    ShapePart::factory().addCreator( createPart, sKeyOSGBackend() );
 }
 
 
-Material* Shape::gtMaterial()
+ShapePart* OSGShapePart::createPart( VertexShape& shape )
 {
-    return material_.ptr();
+    return new OSGShapePart( shape );
 }
 
 
-const Material* Shape::gtMaterial() const
+void OSGShapePart::applyRenderLighting( osg::StateSet& stateset, bool yn )
 {
-    return material_.ptr();
+    stateset.setMode( GL_LIGHTING, yn ? osg::StateAttribute::ON
+				      : osg::StateAttribute::OFF );
 }
 
 
-void Shape::enableRenderLighting(bool yn )
+void OSGShapePart::applyRenderMode( osg::StateSet& stateset, RenderMode mode )
 {
-    osg::StateSet* stateset = OSGDataObject::stateSet(*this);
-    if ( !stateset )
-	return;
-    if ( yn )
-	stateset->setMode(GL_LIGHTING, osg::StateAttribute::ON);
-    else
-	stateset->setMode(GL_LIGHTING, osg::StateAttribute::OFF);
-}
-
-
-void Shape::setRenderMode( RenderMode mode )
-{
-    osg::StateSet* stateset = OSGDataObject::stateSet(*this);
-    if ( !stateset )
-	return;
-
     osg::ref_ptr<osg::LightModel> lightmodel = new osg::LightModel;
     lightmodel->setTwoSided( true );
-    stateset->setAttributeAndModes( lightmodel, osg::StateAttribute::ON );
-    stateset->removeAttribute( osg::StateAttribute::CULLFACE );
+    stateset.setAttributeAndModes( lightmodel, osg::StateAttribute::ON );
+    stateset.removeAttribute( osg::StateAttribute::CULLFACE );
     if ( mode == RenderBothSides )
 	return;
 
     osg::ref_ptr<osg::CullFace> cullface = new osg::CullFace;
     cullface->setMode( mode>=RenderFrontSide ? osg::CullFace::FRONT
 					     : osg::CullFace::BACK );
-    stateset->setAttributeAndModes( cullface, osg::StateAttribute::ON );
+    stateset.setAttributeAndModes( cullface, osg::StateAttribute::ON );
 }
 
 
-void Shape::fillPar( IOPar& iopar ) const
+void OSGShapePart::enableRenderLighting( bool yn )
 {
-    if ( material_ )
-    {
-	IOPar matpar;
-	material_->fillPar( matpar );
-	iopar.mergeComp( matpar, sKeyMaterial() );
-    }
-
-    iopar.setYN( sKeyOnOff(), isOn() );
+    osg::StateSet* stateset = OSGNodeBundle::stateSet( owner_ );
+    if ( stateset )
+	applyRenderLighting( *stateset, yn );
 }
 
 
-int Shape::usePar( const IOPar& par )
+void OSGShapePart::setRenderMode( RenderMode mode )
 {
-    bool ison;
-    if ( par.getYN( sKeyOnOff(), ison) )
-	turnOn( ison );
-
-    if ( material_ )
-    {
-	PtrMan<IOPar> matpar = par.subselect( sKeyMaterial() );
-	material_->usePar( *matpar );
-    }
-
-    return 1;
+    osg::StateSet* stateset = OSGNodeBundle::stateSet( owner_ );
+    if ( stateset )
+	applyRenderMode( *stateset, mode );
 }
 
 //=============================================================================
 
-
+// Textures: back when the Textures group is converted; moves into
+// OSGShapePart then
+#if 0
 class VertexShape::TextureCallbackHandler :
 				public osgGeo::LayeredTexture::Callback
 {
@@ -226,8 +199,10 @@ void VertexShape::NodeCallbackHandler::updateTexture()
     for ( int unit=0; unit<nrunits && unit<maxbuiltin; unit++ )
 	vtxshape_.osggeom_->setTexCoordArray( unit, 0 );
 
+    auto* osgtexcoords =
+		dCast(OSGTextureCoords*,vtxshape_.texturecoords_.ptr());
     osg::Vec2Array* sharedcoords =
-		mGetOsgVec2Arr( vtxshape_.texturecoords_->osgArray() );
+		osgtexcoords ? osgtexcoords->osgArray() : nullptr;
     for ( int idx=0; idx<tcdata.size(); idx++ )
     {
 	const int unit = tcdata[idx]._textureUnit;
@@ -242,177 +217,42 @@ void VertexShape::NodeCallbackHandler::updateTexture()
 
     vtxshape_.setUpdateVar( vtxshape_.needstextureupdate_ , false );
 }
+#endif // Textures
 
 
 //=============================================================================
 
-VertexShape::VertexShape( const char* backendkey )
-    : Shape( backendkey )
+OSGShapePart::OSGShapePart( VertexShape& owner )
+    : ShapePart(owner)
+    , root_(new osg::Group)
     , geode_(new osg::Geode)
-    , primitivetype_(Geometry::PrimitiveSet::Other)
-    , colorbindtype_(BIND_OFF)
-    , normalbindtype_(BIND_PER_VERTEX)
+    , geom_(new osg::Geometry)
 {
-    ref();
-    setupOsgNode();
-    if ( coords_ )
-	 mAttachCB( coords_->change, VertexShape::coordinatesChangedCB );
+    OSGNodeBundle::setNode( owner_, root_ );
 
-    unRefNoDelete();
-}
-
-
-VertexShape::VertexShape( const char* backendkey,
-			  Geometry::IndexedPrimitiveSet::PrimitiveType tp,
-			  bool creategeode, bool createnode )
-    : Shape( backendkey )
-    , geode_(creategeode ? new osg::Geode : nullptr)
-    , primitivetype_(Geometry::PrimitiveSet::Other)
-    , ownsnodeptr_(createnode)
-{
-    ref();
-    if ( createnode )
-    {
-	setupOsgNode();
-	setPrimitiveType( tp );
-    }
-
-    if ( coords_ )
-	mAttachCB( coords_->change, VertexShape::coordinatesChangedCB );
-
-    unRefNoDelete();
-}
-
-
-void VertexShape::setMaterial( Material* mt )
-{
-    if ( !mt )
-	return;
-
-    if ( material_ && osggeom_ )
-	osggeom_->setColorArray( nullptr );
-
-    Shape::setMaterial( mt );
-    materialChangeCB( nullptr );
-}
-
-
-void VertexShape::setupOsgNode()
-{
-    if ( ownsnodeptr_ )
-    {
-	node_ = new osg::Group; // Needed because pushStateSet() applied in
-	refOsgPtr( node_ );	// nodecallbackhandler_ has no effect on geodes
-	OSGDataObject::setNode(*this,  node_ );
-    }
-
-    if ( !node_ )
-    {
-	pErrMsg( "Please review the construction of objects. "
-		 "\"node_\" shouldn't be null" );
-	return;
-    }
-
+// Textures
+#if 0
     nodecallbackhandler_ = new NodeCallbackHandler( *this );
     refOsgPtr( nodecallbackhandler_ );
     node_->setCullCallback( nodecallbackhandler_ );
     texturecallbackhandler_ = new TextureCallbackHandler( *this );
     refOsgPtr( texturecallbackhandler_ );
+#endif // Textures
 
-    if ( geode_ )
-    {
-	useOsgAutoNormalComputation( false );
-	refOsgPtr( geode_ );
-	osggeom_ = new osg::Geometry;
-	setNormalBindType( BIND_PER_VERTEX );
-	setColorBindType( BIND_OVERALL );
-	osggeom_->setDataVariance( osg::Object::STATIC );
-	geode_->addDrawable( osggeom_ );
-	node_->asGroup()->addChild( geode_ );
-	useVertexBufferRender( false );
-    }
-
-    RefMan<Coordinates> coords = Coordinates::create( backendKey() );
-    setCoordinates( coords.ptr() );
-    if ( geode_ && coords_ && coords_->size() &&
-	 osggeom_ && osggeom_->getNumPrimitiveSets() )
-    {
-	osgUtil::Optimizer optimizer;
-	optimizer.optimize( geode_ );
-    }
+    geom_->setDataVariance( osg::Object::STATIC );
+    geode_->addDrawable( geom_.get() );
+    root_->addChild( geode_.get() );
+    useVertexBufferRender( false );
 }
 
 
-void VertexShape::useVertexBufferRender( bool yn )
+OSGShapePart::~OSGShapePart()
 {
-    if ( osggeom_ )
-    {
-	osggeom_->setUseDisplayList( !yn );
-	osggeom_->setUseVertexBufferObjects( yn );
-    }
-}
+    if ( owner_.getMaterial() )
+	detachMaterial( *owner_.getMaterial() );
 
-
-void VertexShape::setCoordinates( Coordinates* coords )
-{
-    if ( coords == coords_.ptr() )
-	return;
-
-    if ( coords_ )
-    {
-	 mDetachCB( coords_->change, VertexShape::coordinatesChangedCB );
-	 if ( osggeom_ ) osggeom_->setVertexArray(0);
-    }
-
-    coords_ = coords;
-    if ( coords_ )
-    {
-	mAttachCB( coords_->change, VertexShape::coordinatesChangedCB );
-	if ( osggeom_ )
-	{
-	    OSGCoordinates* osgcoords =
-			dynamic_cast<OSGCoordinates*>( coords_.ptr() );
-	    osggeom_->setVertexArray( osgcoords
-		    ? mGetOsgVec3Arr(osgcoords->osgArray()) : nullptr );
-	}
-    }
-
-}
-
-
-void VertexShape::setAttribAndMode( osg::StateAttribute* drawstyl )
-{
-    if ( !drawstyl || !osggeom_ )
-	return;
-
-    osggeom_->getOrCreateStateSet()->setAttributeAndModes( drawstyl,
-		    osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE );
-}
-
-
-void VertexShape::setPrimitiveType( Geometry::PrimitiveSet::PrimitiveType tp )
-{
-    primitivetype_ = tp;
-
-    if ( osggeom_ )
-    {
-	if ( primitivetype_==Geometry::PrimitiveSet::Lines ||
-	     primitivetype_==Geometry::PrimitiveSet::LineStrips ||
-	     primitivetype_ == Geometry::PrimitiveSet::Points )
-	{
-	    osggeom_->getOrCreateStateSet()->setMode( GL_LIGHTING,
-						    osg::StateAttribute::OFF );
-	}
-    }
-}
-
-
-VertexShape::~VertexShape()
-{
-    detachAllNotifiers();
-    if ( getMaterial() )
-	getMaterial()->change.remove( mCB(this,VertexShape,materialChangeCB) );
-
+// Textures
+#if 0
     setTextureChannels( nullptr );
     unRefOsgPtr( texturecallbackhandler_ );
     forceRedraw( false );
@@ -420,179 +260,118 @@ VertexShape::~VertexShape()
 	node_->setCullCallback( nullptr );
 
     unRefOsgPtr( nodecallbackhandler_ );
-    setCoordinates( nullptr );
-    unRefOsgPtr( geode_ );
-    if ( ownsnodeptr_ )
-	unRefOsgPtr( node_ );
+#endif // Textures
 }
 
 
-void VertexShape::dirtyCoordinates()
+void OSGShapePart::useVertexBufferRender( bool yn )
 {
-    if ( !osggeom_ ) return;
-
-    osggeom_->dirtyGLObjects();
-    osggeom_->dirtyBound();
-    if ( useosgsmoothnormal_ )
-    {
-	osgUtil::SmoothingVisitor::smooth( *osggeom_ );
-	osggeom_->setNormalBinding(
-	    osg::Geometry::AttributeBinding(normalbindtype_) );
-    }
+    geom_->setUseDisplayList( !yn );
+    geom_->setUseVertexBufferObjects( yn );
 }
 
 
-Coord3 VertexShape::getOsgNormal( int idx ) const
+void OSGShapePart::setCoordinates( Coordinates* coords )
 {
-    Coord3 nm = Coord3( 0, 0, 0 );
-    if ( osggeom_ )
-    {
-	const osg::Array* arr = osggeom_->getNormalArray();
-	const osg::Vec3Array* osgnormals = sCast(const osg::Vec3Array*,arr);
-	if ( osgnormals->size() > idx )
-	    nm = Conv::to<Coord3>( (*osgnormals)[idx] );
-    }
-    return nm;
+    auto* osgcoords = dCast(OSGCoordinates*,coords);
+    geom_->setVertexArray( osgcoords ? osgcoords->osgArray() : nullptr );
 }
 
 
-void VertexShape::useOsgAutoNormalComputation( bool yn )
+void OSGShapePart::setLineStyleOverride( DrawStyle* drawstyle )
 {
-    useosgsmoothnormal_ = yn;
-}
-
-void VertexShape::setColorBindType( BindType bt )
-{
-    colorbindtype_ =  bt;
-}
-
-
-int VertexShape::getNormalBindType()
-{
-    return normalbindtype_;
-}
-
-
-void VertexShape::setNormalBindType( BindType normalbindtype )
-{
-    normalbindtype_ = normalbindtype;
-}
-
-
-void VertexShape::materialChangeCB( CallBacker* )
-{
-    if ( !osggeom_  || !material_  || !coords_ ) return;
-
-    if ( colorbindtype_ == BIND_OFF )
-    {
-	if( coords_->size() && coords_->size() == material_->nrOfMaterial() )
-	    colorbindtype_ = BIND_PER_VERTEX;
-	else
-	    colorbindtype_ = BIND_OVERALL;
-    }
-
-    material_->setColorBindType( colorbindtype_ );
-    if ( osggeom_->getVertexArray()->getNumElements() > 0 )
-    {
-	mDynamicCastGet(OSGMaterial*,osgmat,material_.ptr())
-	if ( osgmat )
-	    osgmat->attachGeometry( osggeom_ );
-    }
-
-    osg::StateSet* ss = OSGDataObject::stateSet(*this);
-
-    const bool transparent = getMaterial()->getTransparency() > 0.0;
-
-    if ( transparent && ss->getRenderingHint()!=osg::StateSet::TRANSPARENT_BIN )
-    {
-	osg::ref_ptr<osg::BlendFunc> blendFunc = new osg::BlendFunc;
-	blendFunc->setFunction( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
-	ss->setAttributeAndModes( blendFunc );
-	ss->setRenderingHint( osg::StateSet::TRANSPARENT_BIN );
-    }
-
-    if ( !transparent && ss->getRenderingHint()!=osg::StateSet::OPAQUE_BIN )
-    {
-	ss->removeAttribute( osg::StateAttribute::BLENDFUNC );
-	ss->setRenderingHint( osg::StateSet::OPAQUE_BIN );
-    }
-    requestSingleRedraw();
-}
-
-
-void VertexShape::coordinatesChangedCB( CallBacker* )
-{
-    if ( !usecoordinateschangedcb_ )
+    auto* osgdrawstyle = dCast(OSGDrawStyle*,drawstyle);
+    osg::LineStipple* stipple =
+		osgdrawstyle ? osgdrawstyle->getLineStipple() : nullptr;
+    if ( !stipple )
 	return;
 
-    if ( osggeom_ && primitivesets_.size() && coords_->size() )
-	dirtyCoordinates();
+    geom_->getOrCreateStateSet()->setAttributeAndModes( stipple,
+		    osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE );
 }
 
 
-void VertexShape::setDisplayTransformation( const mVisTrans* tr )
+void OSGShapePart::setPrimitiveType( Geometry::PrimitiveSet::PrimitiveType tp )
 {
-    coords_->setDisplayTransformation( tr );
-    if ( osggeom_)
-	osggeom_->dirtyGLObjects();
-
-}
-
-
-const mVisTrans* VertexShape::getDisplayTransformation() const
-{ return  coords_->getDisplayTransformation(); }
-
-
-void VertexShape::setNormals( Normals* newitem )
-{
-    if ( osggeom_ && normals_.ptr() )
-	osggeom_->setNormalArray( nullptr );
-
-    normals_ = newitem;
-    if ( osggeom_ && newitem )
+    if ( tp==Geometry::PrimitiveSet::Lines ||
+	 tp==Geometry::PrimitiveSet::LineStrips ||
+	 tp==Geometry::PrimitiveSet::Points )
     {
-	osggeom_->setNormalArray( mGetOsgVec3Arr(normals_->osgArray()) );
-	osggeom_->setNormalBinding(
-		osg::Geometry::AttributeBinding( normalbindtype_ ) );
+	geom_->getOrCreateStateSet()->setMode( GL_LIGHTING,
+					       osg::StateAttribute::OFF );
     }
 }
 
 
-Normals* VertexShape::gtNormals()
+void OSGShapePart::dirtyCoordinates( bool autonormals,
+				     VertexShape::BindType normalbind )
 {
-    return normals_.ptr();
+    geom_->dirtyGLObjects();
+    geom_->dirtyBound();
+    if ( autonormals )
+    {
+	osgUtil::SmoothingVisitor::smooth( *geom_ );
+	geom_->setNormalBinding(
+		osg::Geometry::AttributeBinding(normalbind) );
+    }
 }
 
 
-const Normals* VertexShape::gtNormals() const
+void OSGShapePart::dirtyGeometry()
 {
-    return normals_.ptr();
+    geom_->dirtyGLObjects();
 }
 
 
-void VertexShape::setTextureCoords( TextureCoords* newitem )
+Coord3 OSGShapePart::getComputedNormal( int idx ) const
 {
-    if ( texturecoords_ )
-	setUpdateVar( needstextureupdate_, true );
+    const auto* osgnormals =
+		dCast(const osg::Vec3Array*,geom_->getNormalArray());
+    if ( !osgnormals || idx<0 || idx>=int(osgnormals->size()) )
+	return Coord3( 0., 0., 0. );
 
-    texturecoords_ = newitem;
-    if ( newitem )
-	setUpdateVar( needstextureupdate_, true );
+    return Conv::to<Coord3>( (*osgnormals)[idx] );
 }
 
 
-TextureCoords* VertexShape::gtTextureCoords()
+void OSGShapePart::attachMaterial( Material& mat )
 {
-    return texturecoords_.ptr();
+    auto* osgmat = dCast(OSGMaterial*,&mat);
+    if ( osgmat )
+	osgmat->attachGeometry( geom_.get() );
 }
 
 
-const TextureCoords* VertexShape::gtTextureCoords() const
+void OSGShapePart::detachMaterial( Material& mat )
 {
-    return texturecoords_.ptr();
+    auto* osgmat = dCast(OSGMaterial*,&mat);
+    if ( osgmat )
+	osgmat->detachGeometry( geom_.get() );
+
+    geom_->setColorArray( nullptr );
 }
 
 
+void OSGShapePart::setNormals( Normals* normals,
+			       VertexShape::BindType normalbind )
+{
+    auto* osgnormals = dCast(OSGNormals*,normals);
+    geom_->setNormalArray( osgnormals ? osgnormals->osgArray() : nullptr );
+    if ( normals )
+	setNormalBinding( normalbind );
+}
+
+
+void OSGShapePart::setNormalBinding( VertexShape::BindType normalbind )
+{
+    geom_->setNormalBinding( osg::Geometry::AttributeBinding(normalbind) );
+}
+
+//=============================================================================
+
+// Textures: back when the Textures group is converted; moves into
+// OSGShapePart then
+#if 0
 void VertexShape::setTextureChannels( TextureChannels* channels )
 {
     if ( channels_ && texturecallbackhandler_ )
@@ -646,123 +425,36 @@ void VertexShape::setUpdateVar( bool& variable, bool yn )
 
     variable = yn;
 }
+#endif // Textures
+
+//=============================================================================
 
 
-class OSGPrimitiveSet
+void OSGShapePart::addPrimitiveSet( Geometry::PrimitiveSet& ps )
 {
-public:
-    virtual osg::PrimitiveSet*	getPrimitiveSet()	= 0;
-
-    static GLenum getGLEnum(Geometry::PrimitiveSet::PrimitiveType tp)
-    {
-	switch ( tp )
-	{
-	    case Geometry::PrimitiveSet::Triangles:
-		return GL_TRIANGLES;
-	    case Geometry::PrimitiveSet::TriangleFan:
-		return GL_TRIANGLE_FAN;
-	    case Geometry::PrimitiveSet::TriangleStrip:
-		return GL_TRIANGLE_STRIP;
-	    case Geometry::PrimitiveSet::Lines:
-		return GL_LINES;
-	    case Geometry::PrimitiveSet::Points:
-		return GL_POINTS;
-	    case Geometry::PrimitiveSet::LineStrips:
-		return GL_LINE_STRIP;
-	    default:
-		break;
-	}
-
-	return GL_POINTS;
-    }
-};
+    auto* osgps = dCast(OSGPrimitiveSet*,&ps);
+    if ( osgps )
+	geom_->addPrimitiveSet( osgps->getPrimitiveSet() );
+}
 
 
-void VertexShape::addPrimitiveSet( Geometry::PrimitiveSet* p )
+void OSGShapePart::removePrimitiveSet( const Geometry::PrimitiveSet& ps )
 {
-    Threads::Locker lckr( lock_, Threads::Locker::WriteLock );
-    if ( !p || primitivesets_.indexOf( p ) != -1 )
+    // getPrimitiveSet() is not const; the OSG set is only looked up here
+    auto* osgps = dCast(OSGPrimitiveSet*,
+			const_cast<Geometry::PrimitiveSet*>(&ps));
+    if ( !osgps )
 	return;
 
-    p->setPrimitiveType( primitivetype_ );
-
-    mDynamicCastGet(OSGPrimitiveSet*, osgps, p );
-    addPrimitiveSetToScene( osgps->getPrimitiveSet() );
-
-    primitivesets_.add( p );
+    const int idx = geom_->getPrimitiveSetIndex( osgps->getPrimitiveSet() );
+    geom_->removePrimitiveSet( idx );
 }
 
 
-void VertexShape::removePrimitiveSet( const Geometry::PrimitiveSet* p )
+void OSGShapePart::removeAllPrimitiveSets()
 {
-    Threads::Locker lckr( lock_, Threads::Locker::WriteLock );
-    const int pidx = primitivesets_.indexOf( p );
-    if ( pidx == -1 ) return;
-    mDynamicCastGet( OSGPrimitiveSet*, osgps,primitivesets_[pidx] );
-    removePrimitiveSetFromScene( osgps->getPrimitiveSet() );
-    primitivesets_.removeSingle( pidx );
-}
-
-
-void VertexShape::removeAllPrimitiveSets()
-{
-    Threads::Locker lckr( lock_, Threads::Locker::WriteLock );
-    removeAllPrimitiveSetsFromScene();
-    primitivesets_.erase();
-}
-
-
-void VertexShape::addPrimitiveSetToScene( osg::PrimitiveSet* ps )
-{
-    osggeom_->addPrimitiveSet( ps );
-}
-
-
-void VertexShape::updatePartialGeometry( Interval<int> psrange )
-{
-    /* wait for further implementing only update psrange, rests of primitive
-       sets will be Static */
-
-   /* osg::Vec4Array* colorarr = mGetOsgVec4Arr( material_->getColorArray() );
-    osg::Vec4Array* osgcolorarr = mGetOsgVec4Arr( osggeom_->getColorArray() );*/
-
-    useVertexBufferRender( true );
-    osggeom_->dirtyBound();
-   /* Threads::Locker lckr( lock_, Threads::Locker::WriteLock );
-    for ( int idx = psrange.start; idx< psrange.stop; idx++ )
-	(*osgcolorarr)[idx] = (*colorarr)[idx];
-    lckr.unlockNow();*/
-    useVertexBufferRender( false );
-}
-
-
-int VertexShape::nrPrimitiveSets() const
-{ return primitivesets_.size(); }
-
-
-Geometry::PrimitiveSet* VertexShape::getPrimitiveSet( int idx )
-{
-    return primitivesets_[idx];
-}
-
-
-const Geometry::PrimitiveSet* VertexShape::getPrimitiveSet( int idx ) const
-{
-    return primitivesets_[idx];
-}
-
-
-void VertexShape::removePrimitiveSetFromScene( const osg::PrimitiveSet* ps )
-{
-    const int idx = osggeom_->getPrimitiveSetIndex( ps );
-    osggeom_->removePrimitiveSet( idx );
-}
-
-
-void VertexShape::removeAllPrimitiveSetsFromScene()
-{
-    for ( int idx=osggeom_->getNumPrimitiveSets()-1; idx>=0; idx-- )
-	osggeom_->removePrimitiveSet( idx );
+    for ( int idx=geom_->getNumPrimitiveSets()-1; idx>=0; idx-- )
+	geom_->removePrimitiveSet( idx );
 }
 
 
@@ -866,14 +558,14 @@ public:
 
 
 Geometry::PrimitiveSet*
-    PrimitiveSetCreator::doCreate( bool indexed, bool large )
+    OSGPrimitiveSetCreator::doCreate( bool indexed, bool large )
 {
     if ( indexed )
 	return large
-	       ? (Geometry::IndexedPrimitiveSet*)
-		new OSGIndexedPrimitiveSet<osg::DrawElementsUInt>
-	       : (Geometry::IndexedPrimitiveSet*)
-		new OSGIndexedPrimitiveSet<osg::DrawElementsUShort>;
+	       ? static_cast<Geometry::IndexedPrimitiveSet*>(
+			new OSGIndexedPrimitiveSet<osg::DrawElementsUInt> )
+	       : static_cast<Geometry::IndexedPrimitiveSet*>(
+			new OSGIndexedPrimitiveSet<osg::DrawElementsUShort> );
 
     return new OSGRangePrimitiveSet;
 }
