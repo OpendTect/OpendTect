@@ -19,6 +19,7 @@ ________________________________________________________________________
 
 #include "testprog.h"
 
+#include "indexedshape.h"
 #include "osgcoord.h"
 #include "osgnodebundle.h"
 #include "osgnormals.h"
@@ -690,6 +691,152 @@ static bool testPolyLine3D( const char* key )
 }
 
 
+static bool testNormalFixes( const char* key )
+{
+    RefMan<visBase::Normals> normals = visBase::Normals::create( key );
+    const Coord3 n( 0., 0., 1. );
+    for ( int idx=0; idx<5; idx++ )
+	normals->addNormal( n );
+
+    normals->removeNormal( 1 );
+    normals->removeNormal( 2 );
+    mRunStandardTest( normals->nrNormals()==5 &&
+		      normals->getNormal(1).isUdf() &&
+		      normals->getNormal(2).isUdf(),
+		      "Removing inner normals makes them undefined" );
+
+    // Without the increment in nextID this loop never ends at an unused slot
+    TypeSet<int> ids;
+    for ( int id=normals->nextID(-1); id!=-1 && ids.size()<10;
+	  id=normals->nextID(id) )
+	ids += id;
+
+    mRunStandardTest( ids.size()==3 && ids[0]==0 && ids[1]==3 && ids[2]==4,
+		      "nextID walks over the used normals only" );
+
+    normals->inverse();
+    mRunStandardTest( isSame(normals->getNormal(0),-n) &&
+		      normals->getNormal(1).isUdf() &&
+		      normals->getNormal(2).isUdf(),
+		      "inverse leaves undefined normals undefined" );
+
+    RefMan<visBase::Transformation> trans =
+				visBase::Transformation::create( key );
+    trans->setScale( Coord3(1.,2.,4.) );
+    normals->setDisplayTransformation( trans.ptr() );
+    mRunStandardTest( normals->getNormal(0).isDefined() &&
+		      normals->getNormal(1).isUdf() &&
+		      normals->getNormal(2).isUdf() &&
+		      normals->getNormal(3).isDefined(),
+		      "The display transformation skips undefined normals" );
+
+    const auto usedIDs = [&normals]()
+    {
+	TypeSet<int> res;
+	for ( int id=normals->nextID(-1); id!=-1 && res.size()<20;
+	      id=normals->nextID(id) )
+	    res += id;
+	return res;
+    };
+
+    // The ids an add returns are not checked against fixed numbers: any
+    // free id works, so an implementation that reuses free slots (as
+    // Coordinates::addPos does) is correct too.
+    normals->setNormal( 1, n );
+    TypeSet<int> expected;
+    expected += 0; expected += 1; expected += 3; expected += 4;
+    mRunStandardTest( usedIDs()==expected,
+		      "Setting a removed normal makes its slot used again" );
+
+    normals->setNormal( 8, n );
+    expected += 8;
+    mRunStandardTest( usedIDs()==expected &&
+		      normals->getNormal(8).isDefined() &&
+		      normals->getNormal(6).isUdf() &&
+		      normals->getNormal(7).isUdf(),
+		      "setNormal past the end lists the skipped slots unused" );
+
+    const int newid = normals->addNormal( n );
+    TypeSet<int> used = usedIDs();
+    mRunStandardTest( newid>=0 && isSame(normals->getNormal(newid),n) &&
+		      used.isPresent(newid) && used.size()==expected.size()+1,
+		      "addNormal returns the id of the new normal" );
+
+    // Several adds, so that a stale unused list would hide one of them
+    normals->clear();
+    TypeSet<int> added;
+    for ( int idx=0; idx<3; idx++ )
+	added += normals->addNormal( n );
+
+    used = usedIDs();
+    mRunStandardTest( used.size()==3 && used.isPresent(added[0]) &&
+		      used.isPresent(added[1]) && used.isPresent(added[2]),
+		      "clear forgets the unused slots" );
+
+    normals->setAll( n, 4 );
+    normals->removeNormal( 1 );
+    normals->setAll( n, 4 );
+    expected.setEmpty();
+    expected += 0; expected += 1; expected += 2; expected += 3;
+    mRunStandardTest( usedIDs()==expected,
+		      "setAll makes all slots used" );
+
+    normals->removeNormal( 2 );
+    normals->removeNormal( 3 );
+    normals->removeNormal( 2 );
+    const int lastid = normals->addNormal( n );
+    used = usedIDs();
+    mRunStandardTest( lastid>=0 && used.size()==3 && used.isPresent(0) &&
+		      used.isPresent(1) && used.isPresent(lastid),
+		      "Removing the last normal takes it off the unused list" );
+    return true;
+}
+
+
+static bool testMaterialOutlivesShape( const char* key )
+{
+    RefMan<visBase::Material> mat = visBase::Material::create( key );
+    mat->setColor( OD::Color(255,0,0), 0 );
+    mat->setColor( OD::Color(0,255,0), 1 );
+
+    osg::ref_ptr<osg::Geometry> geom;
+    {
+	RefMan<visBase::Lines> shape = visBase::Lines::create( key );
+	shape->getCoordinates()->addPos( Coord3(0.,0.,0.) );
+	shape->getCoordinates()->addPos( Coord3(1.,0.,0.) );
+	shape->setMaterial( mat.ptr() );
+	geom = getGeometry( *shape );
+	mRunStandardTest( geom && geom->getColorArray(),
+			  "The material puts its colours on the shape" );
+    }
+
+    mRunStandardTest( !geom->getColorArray(),
+		      "A deleted shape detaches the colours of its material" );
+
+    // Reaches OSGMaterial::setColorArray, which re-attaches all its geometries
+    RefMan<visBase::Material> other = visBase::Material::create( key );
+    other->setColor( OD::Color(0,0,255), 0 );
+    other->setColor( OD::Color(255,255,0), 1 );
+    mat->setFrom( *other );
+    mRunStandardTest( !geom->getColorArray(),
+		      "The material does not attach a deleted shape again" );
+    return true;
+}
+
+
+static bool testIndexedSetEmpty()
+{
+    RefMan<Geometry::IndexedPrimitiveSetImpl> ps =
+				new Geometry::IndexedPrimitiveSetImpl;
+    const int idxs[] = { 0, 1, 2, 3 };
+    ps->set( idxs, 4 );
+    mRunStandardTest( ps->size()==4, "The index set has its indices" );
+    ps->setEmpty();
+    mRunStandardTest( ps->size()==0, "setEmpty empties the index set" );
+    return true;
+}
+
+
 static bool testShapes( const char* key )
 {
     return testShapeLayout( key ) &&
@@ -701,7 +848,8 @@ static bool testShapes( const char* key )
 	testColors( key ) && testTransparency( key ) &&
 	testRenderMode( key ) && testAutoNormals( key ) &&
 	testPointSize( key ) && testPolyLine( key ) &&
-	testPolyLine3D( key ) && testPrimitiveSetCreator();
+	testPolyLine3D( key ) && testPrimitiveSetCreator() &&
+	testMaterialOutlivesShape( key );
 }
 
 
@@ -719,7 +867,8 @@ int mTestMainFnName( int argc, char** argv )
     if ( !testCreate(key,normals,texcoords) ||
 	 !testNormalValues(*normals) || !testNormalSetAll(*normals) ||
 	 !testNormalTransformation(key,*normals) ||
-	 !testTexCoords(key,*texcoords) || !testShapes(key) )
+	 !testTexCoords(key,*texcoords) || !testNormalFixes(key) ||
+	 !testIndexedSetEmpty() || !testShapes(key) )
 	return 1;
 
     return 0;

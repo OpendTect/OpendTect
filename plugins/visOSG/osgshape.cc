@@ -248,6 +248,9 @@ OSGShapePart::OSGShapePart( VertexShape& owner )
 
 OSGShapePart::~OSGShapePart()
 {
+    if ( owner_.getMaterial() )
+	detachMaterial( *owner_.getMaterial() );
+
 // Textures
 #if 0
     setTextureChannels( nullptr );
