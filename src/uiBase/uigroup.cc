@@ -560,6 +560,13 @@ uiGroup::~uiGroup()
 }
 
 
+void uiGroup::retainSizeWhenHidden( bool yn )
+{
+    if ( mainObject() )
+	mainObject()->retainSizeWhenHidden( yn );
+}
+
+
 void uiGroup::bodyDel( CallBacker* cb )
 {
     if ( body_ == cb )
