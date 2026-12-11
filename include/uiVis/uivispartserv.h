@@ -100,6 +100,7 @@ public:
     CNotifier<uiVisPartServer,VisID>		objectRemoved;
     CNotifier<uiVisPartServer,VisAttribID>	attribAdded;
     CNotifier<uiVisPartServer,VisAttribID>	attribRemoved;
+    CNotifier<uiVisPartServer,VisAttribID>	attribSelectionChanged;
     CNotifier<uiVisPartServer,VisAttribID>	datapackDisplayed;
 
     void		removeSelection();

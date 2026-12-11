@@ -122,6 +122,7 @@ uiVisPartServer::uiVisPartServer( uiApplService& a )
     , attribAdded(this)
     , attribRemoved(this)
     , datapackDisplayed(this)
+    , attribSelectionChanged(this)
     , keyEvent(this)
     , mouseEvent(this)
     , selectionmodeChange(this)
@@ -625,6 +626,8 @@ void uiVisPartServer::setSelObjectId( const VisID& id, int attrib )
 	if ( ms )
 	    so->getScene()->getSceneColTab()->setColTabMapperSetup( *ms );
     }
+
+    attribSelectionChanged.trigger( VisAttribID(eventobjid_, selattrib_) );
 }
 
 
