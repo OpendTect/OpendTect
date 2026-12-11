@@ -68,7 +68,7 @@ void OSGPolygonSelection::applySelectionType( SelectionType st )
     }
     else if ( st==Rectangle )
 	selector_->setShapeType( osgGeo::PolygonSelection::Rectangle );
-    else
+    else if ( st==Polygon )
 	selector_->setShapeType( osgGeo::PolygonSelection::Polygon );
 }
 
