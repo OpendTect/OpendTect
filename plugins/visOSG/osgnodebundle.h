@@ -100,6 +100,11 @@ public:
 			     differs from the node the parents see (as main's
 			     DataObjectGroup::osggroup_ next to osgnode_) */
 
+    static bool		addChildNode(DataObject&,osg::Node*);
+    static bool		removeChildNode(DataObject&,osg::Node*);
+    static int		childNodeIndex(const DataObject&,const osg::Node*);
+			//!< -1 if not a child
+
     void		addChild(DataObject&) override;
     void		insertChild(int idx,DataObject&) override;
     void		removeChild(DataObject&) override;

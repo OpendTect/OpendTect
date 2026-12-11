@@ -22,7 +22,7 @@ ________________________________________________________________________
 #include "uinlapartserv.h"
 #include "uiodapplmgraux.h"
 #include "uiodapplmgrattrvis.h"
-#include "uiodemsurftreeitem.h"
+//#include "uiodemsurftreeitem.h"	// Horizon
 #include "uiodmenumgr.h"
 #include "uiodscenemgr.h"
 #include "uiodstratlayermodelmgr.h"
@@ -36,22 +36,23 @@ ________________________________________________________________________
 #include "uisurvinfoed.h"
 #include "uitaskrunner.h"
 #include "uitoolbar.h"
-#include "uivisdatapointsetdisplaymgr.h"
+//#include "uivisdatapointsetdisplaymgr.h"	// Shapes
 #include "uivispartserv.h"
 #include "uivolprocpartserv.h"
 #include "uiwellattribpartserv.h"
 #include "uiwellpartserv.h"
 #include "uizaxistransform.h"
 
-#include "visfaultdisplay.h"
-#include "visfaultsetdisplay.h"
-#include "visfaultsticksetdisplay.h"
-#include "vishorizon2ddisplay.h"
-#include "vishorizondisplay.h"
-#include "vispolylinedisplay.h"
-#include "visrandomtrackdisplay.h"
-#include "visseis2ddisplay.h"
+//#include "visfaultdisplay.h"	// Horizon
+//#include "visfaultsetdisplay.h"	// Horizon
+//#include "visfaultsticksetdisplay.h"	// Horizon
+//#include "vishorizon2ddisplay.h"	// Textures
+//#include "vishorizondisplay.h"	// Horizon
+//#include "vispolylinedisplay.h"	// Geometry
+//#include "visrandomtrackdisplay.h"	// Horizon
+//#include "visseis2ddisplay.h"	// Textures
 #include "visselman.h"
+#include "vissurvobj.h"
 
 #include "attribdescset.h"
 #include "bendpointfinder.h"
@@ -100,10 +101,15 @@ uiODApplMgr::uiODApplMgr( uiODMain& a )
     wellattrserv_ = new uiWellAttribPartServer( applservice_ );
     mpeserv_ = new uiMPEPartServer( applservice_ );
 
+#if 0 // Shapes
     visdpsdispmgr_ = new uiVisDataPointSetDisplayMgr( *visserv_ );
     visdpsdispmgr_->treeToBeAdded.notify( mCB(this,uiODApplMgr,addVisDPSChild));
     wellattrserv_->setDPSDispMgr( visdpsdispmgr_ );
     attrserv_->setDPSDispMgr( visdpsdispmgr_ );
+#else
+    wellattrserv_->setDPSDispMgr( nullptr );
+    attrserv_->setDPSDispMgr( nullptr );
+#endif // Shapes
 
     if ( survChgReqAttrUpdate() )
     {
@@ -115,7 +121,9 @@ uiODApplMgr::uiODApplMgr( uiODMain& a )
 
 uiODApplMgr::~uiODApplMgr()
 {
+#if 0 // Shapes
     visdpsdispmgr_->clearDisplays();
+#endif // Shapes
     dispatcher_.survChg(true);
     attrvishandler_.survChg(true);
 
@@ -132,7 +140,9 @@ uiODApplMgr::~uiODApplMgr()
     delete wellserv_;
     delete wellattrserv_;
     delete &dispatcher_;
+#if 0 // Shapes
     delete visdpsdispmgr_;
+#endif // Shapes
 
     delete &attrvishandler_;
     delete &mousecursorexchange_;
@@ -149,7 +159,11 @@ void uiODApplMgr::resetServers()
 
     delete attrserv_;
     attrserv_ = new uiAttribPartServer( applservice_ );
+#if 0 // Shapes
     attrserv_->setDPSDispMgr( visdpsdispmgr_ );
+#else
+    attrserv_->setDPSDispMgr( nullptr );
+#endif // Shapes
 
     delete volprocserv_;
     volprocserv_ = new uiVolProcPartServer( applservice_ );
@@ -168,8 +182,13 @@ void uiODApplMgr::resetServers()
 void uiODApplMgr::setNlaServer( uiNLAPartServer* s )
 {
     nlaserv_ = s;
+#if 0 // Shapes
     if ( nlaserv_ )
 	nlaserv_->setDPSDispMgr( visdpsdispmgr_ );
+#else
+    if ( nlaserv_ )
+	nlaserv_->setDPSDispMgr( nullptr );
+#endif // Shapes
 }
 
 
@@ -262,7 +281,9 @@ void uiODApplMgr::prepSurveyChange()
 
 void uiODApplMgr::survToBeChanged()
 {
+#if 0 // Shapes
     visdpsdispmgr_->clearDisplays();
+#endif // Shapes
     dispatcher_.survChg(true);
     attrvishandler_.survChg(true);
 
@@ -289,7 +310,11 @@ void uiODApplMgr::survChanged()
 	sceneMgr().addDefaultScene();
 
     attrserv_ = new uiAttribPartServer( applservice_ );
+#if 0 // Shapes
     attrserv_->setDPSDispMgr( visdpsdispmgr_ );
+#else
+    attrserv_->setDPSDispMgr( nullptr );
+#endif // Shapes
     if ( survChgReqAttrUpdate() )
     {
 	attrserv_->setAttrsNeedUpdt();
@@ -648,6 +673,7 @@ bool uiODApplMgr::getNewData( const VisID& visid, int attrib )
 	}
 	case uiVisPartServer::Traces :
 	{
+#if 0 // Horizon
 	    const Interval<float> zrg = visserv_->getDataTraceRange( visid );
 	    attrserv_->setTargetSelSpecs( myas );
 	    mDynamicCastGet(visSurvey::RandomTrackDisplay*,rdmtdisp,
@@ -681,6 +707,9 @@ bool uiODApplMgr::getNewData( const VisID& visid, int attrib )
 	    res = visserv_->setRandomSeisDataPack( visid, attrib,
 						   newdp.getNonConstPtr() );
 	    break;
+#else
+	    break;
+#endif // Horizon
 	}
 	case uiVisPartServer::RandomPos :
 	{
@@ -731,6 +760,7 @@ void uiODApplMgr::calcShiftAttribute( int attrib, const Attrib::SelSpec& as )
 
     if ( mIsUdf(attrib) )
     {
+#if 0 // Horizon
 	auto* pitm = dCast(uiODEarthModelSurfaceTreeItem*,parent);
 	EM::ObjectID objid = pitm ? pitm->emObjectID() : EM::ObjectID::udf();
 	uiODAttribTreeItem* itm =
@@ -739,6 +769,9 @@ void uiODApplMgr::calcShiftAttribute( int attrib, const Attrib::SelSpec& as )
 	parent->addChild( itm, false );
 	attrib = visserv_->addAttrib( visserv_->getEventObjId() );
 	emattrserv_->setAttribIdx( attrib );
+#else
+	return;
+#endif // Horizon
     }
 
     attrserv_->setTargetSelSpec( as );
@@ -817,6 +850,7 @@ bool uiODApplMgr::calcRandomPosAttrib( const VisID& visid, int attrib )
 	    if ( !setRandomPosData(visid,attrib,*dps.ptr()) )
 		return false;
 
+#if 0 // Horizon
 	    mDynamicCastGet(visSurvey::HorizonDisplay*,vishor,
 			    visserv_->getObject(visid) )
 	    vishor->setAttribShift( attrib, shifts );
@@ -825,6 +859,7 @@ bool uiODApplMgr::calcRandomPosAttrib( const VisID& visid, int attrib )
 	    userrefs->add( "Section ID" );
 	    userrefs->add( userref.buf() );
 	    vishor->setUserRefs( attrib, userrefs );
+#endif // Horizon
 	}
 
 	return auxdatanr>=0;
@@ -847,6 +882,7 @@ bool uiODApplMgr::calcRandomPosAttrib( const VisID& visid, int attrib )
     if ( !attrserv_->createOutput(*dps.ptr(),colid) )
 	return false;
 
+#if 0 // Horizon
     mDynamicCastGet(visSurvey::HorizonDisplay*,hd,survobj)
     if ( hd )
     {
@@ -857,6 +893,7 @@ bool uiODApplMgr::calcRandomPosAttrib( const VisID& visid, int attrib )
 	hd->setAttribShift( attrib, shifts );
     }
     else
+#endif // Horizon
     {
 	if ( !setRandomPosData(visid,attrib,*dps.ptr()) )
 	    return false;
@@ -885,6 +922,7 @@ bool uiODApplMgr::evaluateAttribute( const VisID& visid, int attrib )
     }
     else if ( format==uiVisPartServer::Traces )
     {
+#if 0 // Horizon
 	const Interval<float> zrg = visserv_->getDataTraceRange( visid );
 	mDynamicCastGet(visSurvey::RandomTrackDisplay*,rdmtdisp,
 			visserv_->getObject(visid) );
@@ -894,6 +932,9 @@ bool uiODApplMgr::evaluateAttribute( const VisID& visid, int attrib )
 	RefMan<RandomSeisDataPack> randdp =
 	    attrserv_->createRdmTrcsOutputRM( zrg, rdmtdisp->getRandomLineID());
 	visserv_->setRandomSeisDataPack( visid, attrib, randdp.ptr() );
+#else
+	return false;
+#endif // Horizon
     }
     else if ( format==uiVisPartServer::RandomPos )
     {
@@ -914,6 +955,7 @@ bool uiODApplMgr::evaluateAttribute( const VisID& visid, int attrib )
 
 bool uiODApplMgr::evaluate2DAttribute( const VisID& visid, int attrib )
 {
+#if 0 // Textures
     mDynamicCastGet(visSurvey::Seis2DDisplay*,s2d,
 		    visserv_->getObject(visid))
     if ( !s2d )
@@ -923,6 +965,9 @@ bool uiODApplMgr::evaluate2DAttribute( const VisID& visid, int attrib )
     RefMan<RegularSeisDataPack> regsdp =
 				attrserv_->createOutputRM( tkzs, nullptr );
     return visserv_->setRegularSeisDataPack( visid, attrib, regsdp.ptr() );
+#else
+    return false;
+#endif // Textures
 }
 
 
@@ -989,6 +1034,7 @@ bool uiODApplMgr::handleMPEServEv( int evid )
 	if ( !sdid.isValid() )
 	    return false;
 
+#if 0 // Textures
 	mDynamicCastGet(visSurvey::EMObjectDisplay*,visemdisplay,
 			visserv_->getObject(sdid));
 	if ( !visemdisplay || !visemdisplay->activateTracker() )
@@ -1006,6 +1052,9 @@ bool uiODApplMgr::handleMPEServEv( int evid )
 
 	sceneMgr().updateTrees();
 	return true;
+#else
+	return false;
+#endif // Textures
     }
     else if ( evid == uiMPEPartServer::evRemoveTreeObject() )
     {
@@ -1019,6 +1068,7 @@ bool uiODApplMgr::handleMPEServEv( int evid )
 	visserv_->getSceneIds( sceneids );
 
 	TypeSet<VisID> hordisplayids;
+#if 0 // Horizon
 	visserv_->findObject( typeid(visSurvey::HorizonDisplay),
 			      hordisplayids );
 
@@ -1027,11 +1077,13 @@ bool uiODApplMgr::handleMPEServEv( int evid )
 			      hor2ddisplayids );
 
 	hordisplayids.append( hor2ddisplayids );
+#endif // Horizon
 	viewer2DMgr().removeHorizon3D( emid );
 	viewer2DMgr().removeHorizon2D( emid );
 
 	for ( int idx=0; idx<hordisplayids.size(); idx++ )
 	{
+#if 0 // Horizon
 	    mDynamicCastGet(visSurvey::EMObjectDisplay*,emod,
 			    visserv_->getObject(hordisplayids[idx]));
 	    if ( emod && emod->getObjectID()==emid )
@@ -1040,6 +1092,7 @@ bool uiODApplMgr::handleMPEServEv( int evid )
 		    visserv_->removeObject( hordisplayids[idx], sceneids[idy] );
 		sceneMgr().removeTreeItem(hordisplayids[idx] );
 	    }
+#endif // Horizon
 	}
 
 	sceneMgr().updateTrees();
@@ -1169,6 +1222,7 @@ bool uiODApplMgr::handleEMServEv( int evid )
 
 	TypeSet<VisID> emdisplayids;
 
+#if 0 // Horizon
 	TypeSet<VisID> hordisplayids;
 	visserv_->findObject( typeid(visSurvey::HorizonDisplay),
 			      hordisplayids );
@@ -1193,10 +1247,12 @@ bool uiODApplMgr::handleEMServEv( int evid )
 	visserv_->findObject( typeid(visSurvey::FaultStickSetDisplay),
 			      faultstickdisplayids );
 	emdisplayids.append( faultstickdisplayids );
+#endif // Horizon
 
 	for ( int idx=0; idx<emdisplayids.size(); idx++ )
 	{
 	    bool remove = false;
+#if 0 // Horizon
 	    mDynamicCastGet(visSurvey::EMObjectDisplay*,emod,
 		    visserv_->getObject(emdisplayids[idx]));
 	    if ( emod && emod->getObjectID()==emid )
@@ -1216,6 +1272,7 @@ bool uiODApplMgr::handleEMServEv( int evid )
 		    visserv_->getObject(emdisplayids[idx]));
 	    if ( fssd && fssd->getEMObjectID()==emid )
 		remove = true;
+#endif // Horizon
 
 	    if ( !remove ) continue;
 
@@ -1469,6 +1526,7 @@ bool uiODApplMgr::handleVisServEv( int evid )
 	sceneMgr().toHomePos(0);
     else if ( evid == uiVisPartServer::evShowMPEParentPath() )
     {
+#if 0 // Horizon
 	mDynamicCastGet(visSurvey::HorizonDisplay*,hd,
 			visserv_->getObject(visid))
 	if ( !hd || !hd->getScene() )
@@ -1476,18 +1534,26 @@ bool uiODApplMgr::handleVisServEv( int evid )
 
 	const TrcKeyValue tkv = hd->getScene()->getMousePos();
 	addMPEParentPath( visid, tkv.tk_ );
+#else
+	return false;
+#endif // Horizon
     }
     else if ( evid == uiVisPartServer::evShowMPESetupDlg() )
     {
 	const VisID selobjvisid = visserv_->getSelObjectId();
+#if 0 // Textures
 	mDynamicCastGet(visSurvey::EMObjectDisplay*,emod,
 				visserv_->getObject(selobjvisid))
 	const EM::ObjectID emid =
 		emod ? emod->getObjectID() : EM::ObjectID::udf();
+#else
+	const EM::ObjectID emid = EM::ObjectID::udf();
+#endif // Textures
 	mpeserv_->showSetupDlg( emid );
     }
     else if ( evid == uiVisPartServer::evShowSetupGroupOnTop() )
     {
+#if 0 // Textures
 	mDynamicCastGet( visSurvey::EMObjectDisplay*, emod,
 			 visserv_->getObject(visserv_->getSelObjectId()) );
 	if ( !emod )
@@ -1495,14 +1561,21 @@ bool uiODApplMgr::handleVisServEv( int evid )
 
 	return mpeserv_->showSetupGroupOnTop( emod->getObjectID(),
 					      visserv_->getTopSetupGroupName());
+#else
+	return false;
+#endif // Textures
     }
     else if ( evid == uiVisPartServer::evDisableSelTracker() )
     {
 	const VisID selobjvisid = visserv_->getSelObjectId();
+#if 0 // Textures
 	mDynamicCastGet(visSurvey::EMObjectDisplay*,emod,
 			visserv_->getObject(selobjvisid))
 	const EM::ObjectID emid =
 			emod ? emod->getObjectID() : EM::ObjectID::udf();
+#else
+	const EM::ObjectID emid = EM::ObjectID::udf();
+#endif // Textures
 	RefMan<MPE::EMTracker> tracker =  mpeserv_->getTrackerByID( emid );
 	if ( tracker )
 	    tracker->enable( false );
@@ -1529,6 +1602,7 @@ bool uiODApplMgr::handleVisServEv( int evid )
 
 void uiODApplMgr::addMPEParentPath( const VisID& visid, const TrcKey& tk )
 {
+#if 0 // Horizon
     mDynamicCastGet(visSurvey::HorizonDisplay*,hd,visserv_->getObject(visid))
     if ( !hd ) return;
 
@@ -1557,6 +1631,9 @@ void uiODApplMgr::addMPEParentPath( const VisID& visid, const TrcKey& tk )
 	sceneMgr().addRandomLineItem( rl->ID(), hd->getSceneID() );
     viewer2DMgr().displayIn2DViewer( rlvisid, 0, FlatView::Viewer::VD );
     visserv_->setSelObjectId( visid );
+#else
+    return;
+#endif // Horizon
 }
 
 
@@ -1881,11 +1958,13 @@ void uiODApplMgr::setupRdmLinePreview(const TypeSet<Coord>& coords)
     for ( const auto& sceneid : sceneids )
     {
 	RefMan<visSurvey::Scene> scene = visserv_->getScene( sceneid );
+#if 0 // Geometry
 	auto* pl = new visSurvey::PolyLineDisplay( scene->backendKey() );
 	pl->fillPolyLine( coords );
 	pl->setColor( scene->getAnnotColor() );
 	visserv_->addObject( pl, sceneid, true );
 	plids.addIfNew( pl->id() );
+#endif // Geometry
     }
 
     wellserv_->setPreviewIds( plids );
@@ -1914,6 +1993,7 @@ void uiODApplMgr::storeEMObject()
     if ( selectedids.size()!=1 || visserv_->isLocked(selectedids[0]) )
 	return;
 
+#if 0 // Textures
     mDynamicCastGet( visSurvey::EMObjectDisplay*,
 				surface, visserv_->getObject(selectedids[0]) );
     if ( !surface ) return;
@@ -1933,6 +2013,9 @@ void uiODApplMgr::storeEMObject()
 
     mpeserv_->saveSetup( mid );
     sceneMgr().updateTrees();
+#else
+    return;
+#endif // Textures
 }
 
 

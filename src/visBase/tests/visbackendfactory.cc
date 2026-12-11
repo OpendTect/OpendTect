@@ -14,20 +14,22 @@ ________________________________________________________________________
  again (see the group tags in src/visBase/CMakeLists.txt):
    Visuals     VisualObject, VisualObjectImpl
    Arrays      Normals, TextureCoords
-   SimpleNodes Axes, ThumbWheel, Text2, MarkerSet, ImageRect,
-	       TextureRectangle
    Draggers    Dragger, BoxDragger, RandomTrackDragger, DepthTabPlaneDragger
-   Textures    TextureChannels, TexturePanelStrip, TopBotImage, SceneColTab
-   Leaves      Annotation, PolygonSelection, GeomIndexedShape,
-	       VolumeRenderScalarField, Well, HorizonSection
+   Textures    TextureChannels, TexturePanelStrip, TextureRectangle,
+	       VolumeRenderScalarField, FlatViewer, OrthogonalSlice,
+	       SceneColTab
+   Horizon     HorizonSection
    Shapes      VertexShape, PolyLine, PolyLine3D, PointSet, Lines,
 	       TriangleStripSet
-   Other       FlatViewer, GridLines, MarchingCubesSurface, ScaleBar, ...
+   Shapes      MarkerSet, ImageRect, GeomIndexedShape, Well, TopBotImage,
+	       GridLines, MarchingCubesSurface, RandomPos2Body, ScaleBar
 
 -*/
 
 #include "testprog.h"
 
+#include "visannot.h"
+#include "visaxes.h"
 #include "visbackend.h"
 #include "viscamera.h"
 #include "visdata.h"
@@ -36,7 +38,10 @@ ________________________________________________________________________
 #include "vislight.h"
 #include "visnodebundle.h"
 #include "vispolygonoffset.h"
+#include "vispolygonselection.h"
 #include "visscene.h"
+#include "vistext.h"
+#include "visthumbwheel.h"
 #include "vistransform.h"
 
 #include "moddepmgr.h"
@@ -60,6 +65,16 @@ static bool testBadKeys()
 		      "No camera for an empty key" );
     mRunStandardTest( !visBase::Transformation::create("NoSuchBackend"),
 		      "No transformation for an unknown key" );
+    mRunStandardTest( !visBase::ThumbWheel::create(nullptr),
+		      "No thumb wheel for an empty key" );
+    mRunStandardTest( !visBase::Axes::create(""),
+		      "No axes for an empty key" );
+    mRunStandardTest( !visBase::Text2::create(""),
+		      "No text for an empty key" );
+    mRunStandardTest( !visBase::Annotation::create(""),
+		      "No annotation for an empty key" );
+    mRunStandardTest( !visBase::PolygonSelection::create(""),
+		      "No polygon selection for an empty key" );
     return true;
 }
 
@@ -189,6 +204,29 @@ static bool testDrawStyle( const char* key )
 }
 
 
+static bool testSceneGroup( const char* key )
+{
+    RefMan<visBase::ThumbWheel> tw;
+    RefMan<visBase::Axes> axes;
+    RefMan<visBase::Text2> text2;
+    RefMan<visBase::Annotation> annot;
+    RefMan<visBase::PolygonSelection> polsel;
+    if ( !testCreate(key,"thumb wheel",tw) ||
+	 !testCreate(key,"axes",axes) ||
+	 !testCreate(key,"text",text2) ||
+	 !testCreate(key,"annotation",annot) ||
+	 !testCreate(key,"polygon selection",polsel) )
+	return false;
+
+    if ( !testHasBundle(*tw,"thumb wheel") || !testHasBundle(*axes,"axes") ||
+	 !testHasBundle(*text2,"text") || !testHasBundle(*annot,"annotation") ||
+	 !testHasBundle(*polsel,"polygon selection") )
+	return false;
+
+    return true;
+}
+
+
 int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
@@ -200,7 +238,8 @@ int mTestMainFnName( int argc, char** argv )
     const char* osgkey = visBase::sKeyOSGBackend();
     RefMan<visBase::Scene> scene;
     if ( !testBackendLoaded(osgkey) || !testBadKeys() ||
-	 !testScene(osgkey,scene) || !testDrawStyle(osgkey) )
+	 !testScene(osgkey,scene) || !testDrawStyle(osgkey) ||
+	 !testSceneGroup(osgkey) )
 	return 1;
 
     return 0;

@@ -27,12 +27,14 @@ ________________________________________________________________________
 #include "mousecursor.h"
 #include "settings.h"
 #include "visscene.h"
+#include "osgnodebundle.h"
 #include "viscamera.h"
 
 #include <osg/Camera>
 #include <osg/Depth>
 #include <osg/GraphicsContext>
 #include <osg/Hint>
+#include <osgViewer/CompositeViewer>
 #include <osgViewer/View>
 #include <osgViewer/Viewer>
 
@@ -44,6 +46,14 @@ ________________________________________________________________________
 #endif
 
 static bool prevbuttonstate = true;
+
+static void requestSingleRedraw()
+{
+    osgViewer::CompositeViewer* viewer =
+				visBase::OSGNodeBundle::getCommonViewer();
+    if ( viewer && viewer->getNumViews() )
+	viewer->getView(0)->requestRedraw();
+}
 
 #define FOREGROUND_TRANSPARENCY 128
 #define BACKGROUND_TRANSPARENCY 255
@@ -236,7 +246,7 @@ bool ui3DViewer2Image::create()
 	ret = saveImages( mainviewimage, hudimage );
     }
 
-    visBase::DataObject::requestSingleRedraw();
+    requestSingleRedraw();
     return ret;
 }
 
@@ -515,7 +525,7 @@ bool uiPrintSceneDlg::acceptOK( CallBacker* )
     if ( prevbuttonstate )
 	writeToSettings();
 
-    visBase::DataObject::requestSingleRedraw();
+    requestSingleRedraw();
     return ret;
 }
 

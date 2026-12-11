@@ -25,7 +25,7 @@ ________________________________________________________________________
 #include "uiviscoltabed.h"
 #include "uivispartserv.h"
 
-#include "vishorizondisplay.h"
+//#include "vishorizondisplay.h"	// Horizon
 #include "vissurvobj.h"
 
 #include "attribsel.h"
@@ -319,12 +319,17 @@ void uiODDisplayTreeItem::selectRGBA( const Pos::GeomID& geomid )
 	    rgbaspecs[idx] = *as;
     }
 
+#if 0 // Horizon
     mDynamicCastGet(const visSurvey::HorizonDisplay*,hd,
 			visserv_->getObject(displayid_))
     const bool selok = hd
 	? applMgr()->EMAttribServer()->selectRGBAttribs( hd->getMultiID(),
 							 rgbaspecs )
 	: applMgr()->attrServer()->selectRGBAttribs( rgbaspecs, 0, geomid );
+#else
+    const bool selok =
+	applMgr()->attrServer()->selectRGBAttribs( rgbaspecs, 0, geomid );
+#endif // Horizon
     if ( !selok )
 	return;
 

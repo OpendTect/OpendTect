@@ -18,7 +18,7 @@ ________________________________________________________________________
 #include "uimenuhandler.h"
 #include "uimsg.h"
 #include "uiodapplmgr.h"
-#include "uiodfaulttoolman.h"
+//#include "uiodfaulttoolman.h"	// Textures
 #include "uiodhelpmenumgr.h"
 #include "uiodlangmenumgr.h"
 #include "uiodscenemgr.h"
@@ -39,7 +39,7 @@ ________________________________________________________________________
 #include "visbackend.h"
 #include "file.h"
 #include "ioman.h"
-#include "measuretoolman.h"
+//#include "measuretoolman.h"	// Draggers
 #include "oddirs.h"
 #include "odiconfile.h"
 #include "odinst.h"
@@ -103,8 +103,12 @@ uiODMenuMgr::~uiODMenuMgr()
 
     delete helpmgr_;
     delete langmnumgr_;
+#if 0 // Textures
     delete faulttoolman_;
+#endif // Textures
+#if 0 // Draggers
     delete measuretoolman_;
+#endif // Draggers
 }
 
 
@@ -127,14 +131,18 @@ void uiODMenuMgr::initSceneMgrDepObjs( uiODApplMgr* appman,
     fillManTB();
     uiSettsMgr().loadToolBarCmds( appl_ );
 
+#if 0 // Draggers
     measuretoolman_ = new MeasureToolMan( appl_ );
+#endif // Draggers
 }
 
 
 void uiODMenuMgr::createFaultToolMan()
 {
+#if 0 // Textures
     if ( !faulttoolman_ )
 	faulttoolman_ = new uiODFaultToolMan( appl_ );
+#endif // Textures
 }
 
 

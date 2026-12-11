@@ -43,13 +43,15 @@ void SceneTransformManager::setCurrentScene( Scene* scn )
 
 ConstRefMan<Scene> SceneTransformManager::currentScene() const
 {
-    return scene_.get();
+    ConstRefMan<visBase::Scene> basescene = scene_.get();	// Composition
+    return dCast( const Scene*, basescene.ptr() );	// Composition
 }
 
 
 RefMan<Scene> SceneTransformManager::currentScene()
 {
-    return scene_.get();
+    RefMan<visBase::Scene> basescene = scene_.get();	// Composition
+    return dCast( Scene*, basescene.ptr() );	// Composition
 }
 
 

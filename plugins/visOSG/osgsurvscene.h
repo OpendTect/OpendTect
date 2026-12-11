@@ -19,8 +19,10 @@ namespace visSurvey
 /*!\brief visSurvey::Scene for the OSG backend. Created by
     Scene::create( sKeyOSGBackend() ). */
 
-mExpClass(visOSG) OSGScene : public Scene
-			   , public visBase::OSGScene
+// Composition: visBase::OSGScene comes first, so its OSG nodes exist before
+// Scene's constructor runs setup() and attaches its objects.
+mExpClass(visOSG) OSGScene : public visBase::OSGScene
+			   , public Scene
 {
 public:
 			mDefaultFactoryInstantiation( Scene, OSGScene,

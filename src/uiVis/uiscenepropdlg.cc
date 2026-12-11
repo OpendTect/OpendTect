@@ -29,6 +29,14 @@ ________________________________________________________________________
 
 bool uiScenePropertyDlg::savestatus_ = true;
 
+
+RefMan<visSurvey::Scene> uiScenePropertyDlg::getScene()	// Composition
+{
+    RefMan<visBase::Scene> basescene = scene_.get();
+    return dCast( visSurvey::Scene*, basescene.ptr() );
+}
+
+
 uiScenePropertyDlg::uiScenePropertyDlg( uiParent* p,
 		const ObjectSet<ui3DViewerBase>& viewers, int curvwridx )
     : uiDialog(p,Setup(tr("Scene properties"),
@@ -61,7 +69,7 @@ uiScenePropertyDlg::uiScenePropertyDlg( uiParent* p,
 	    oldmarkercolor_ = scene->getMarkerColor();
 	    oldfactor_ = scene->getPolygonOffset()->getFactor();
 	    oldunits_ = scene->getPolygonOffset()->getUnits();
-	    scene_ = scene;
+	    scene_ = scene.ptr();
 	}
     }
 
@@ -146,7 +154,7 @@ uiScenePropertyDlg::~uiScenePropertyDlg()
 
 void uiScenePropertyDlg::selAnnotFontCB( CallBacker* )
 {
-    RefMan<visSurvey::Scene> scene = scene_.get();
+    RefMan<visSurvey::Scene> scene = getScene();
     if ( !scene )
 	return;
 
@@ -186,7 +194,7 @@ uiSelSubvol*	rangefld_;
 
 void uiScenePropertyDlg::setAnnotScaleCB( CallBacker* )
 {
-    RefMan<visSurvey::Scene> scene = scene_.get();
+    RefMan<visSurvey::Scene> scene = getScene();
     if ( !scene )
 	return;
 
@@ -231,7 +239,7 @@ void uiScenePropertyDlg::setAnnotScaleCB( CallBacker* )
 
 void uiScenePropertyDlg::updateCB( CallBacker* )
 {
-    RefMan<visSurvey::Scene> scene = scene_.get();
+    RefMan<visSurvey::Scene> scene = getScene();
     if ( scene )
 	updateScene( scene.ptr() );
 
@@ -275,7 +283,7 @@ void uiScenePropertyDlg::updateScene( visSurvey::Scene* scene )
 
 bool uiScenePropertyDlg::rejectOK( CallBacker* )
 {
-    RefMan<visSurvey::Scene> scene = scene_.get();
+    RefMan<visSurvey::Scene> scene = getScene();
     if ( scene )
     {
 	scene->showAnnot( hadsurveybox_ );
@@ -309,7 +317,7 @@ bool uiScenePropertyDlg::rejectOK( CallBacker* )
 
 void uiScenePropertyDlg::setOffsetCB( CallBacker* )
 {
-    RefMan<visSurvey::Scene> scene = scene_.get();
+    RefMan<visSurvey::Scene> scene = getScene();
     if ( !separationdlg_ && scene )
     {
 	auto* entries = new ObjectSet<uiGenInputDlgEntry>;
@@ -350,7 +358,7 @@ void uiScenePropertyDlg::setOffsetCB( CallBacker* )
 
 bool uiScenePropertyDlg::acceptOK( CallBacker* )
 {
-    RefMan<visSurvey::Scene> curscene = scene_.get();
+    RefMan<visSurvey::Scene> curscene = getScene();
     if ( curscene )
     {
 	curscene->savePropertySettings();

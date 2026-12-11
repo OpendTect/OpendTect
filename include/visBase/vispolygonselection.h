@@ -2,7 +2,7 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
@@ -11,6 +11,7 @@ ________________________________________________________________________
 #include "visbasemod.h"
 
 #include "draw.h"
+#include "factory.h"
 #include "selector.h"
 #include "thread.h"
 #include "viscamera.h"
@@ -19,14 +20,11 @@ ________________________________________________________________________
 #include "vistransform.h"
 
 
-namespace osgGeo{ class PolygonSelection; }
-
 template <class T> class ODPolygon;
 
 namespace visBase
 {
 class Material;
-class SelectionCallBack;
 class DrawStyle;
 class Camera;
 
@@ -39,7 +37,14 @@ inside or outside the polygon.
 mExpClass(visBase) PolygonSelection : public VisualObjectImpl
 {
 public:
-				mCreateDataObj(PolygonSelection);
+
+    static RefMan<PolygonSelection>	create(const char* backendkey);
+    static void			initClass();
+    static const char*		getStaticClassName();
+    static const char*		sFactoryKeyword();
+				mDefineFactoryInClass(PolygonSelection,factory)
+
+    const char*			getClassName() const override;
 
     enum			SelectionType { Off, Rectangle, Polygon };
     void			setSelectionType(SelectionType);
@@ -82,12 +87,20 @@ public:
     PolygonSelection*		copy() const;
 
 protected:
-				PolygonSelection(const char* backendkey,
-				    const osgGeo::PolygonSelection*);
+				explicit PolygonSelection(
+						const char* backendkey);
 				~PolygonSelection();
 
-    void			polygonChangeCB(CallBacker*);
+    virtual void		applySelectionType(SelectionType)	= 0;
+    virtual void		clearShape()				= 0;
+    virtual int			nrShapePoints() const			= 0;
+    virtual void		getShapePoints(TypeSet<Coord>&) const	= 0;
+    virtual Coord		projectToScreen(const Coord3&) const	= 0;
+    virtual bool		applyPrimaryCamera(Camera*)		= 0;
+    virtual void		applyHUDCamera(Camera*)			= 0;
+    virtual void		copyShapeFrom(const PolygonSelection&)	= 0;
 
+    void			polygonChangeCB(CallBacker*);
 
     ConstRefMan<mVisTrans>		utm2disptransform_;
 
@@ -95,10 +108,12 @@ protected:
     mutable ODPolygon<double>*		polygon_ = nullptr;
     mutable Threads::ReadWriteLock	polygonlock_;
 
-
-    osgGeo::PolygonSelection*		selector_;
     RefMan<Camera>			primarycamera_;
-    SelectionCallBack*			selectorcb_ = nullptr;
+    SelectionType			seltype_	= Polygon;
+
+private:
+				mOD_DisableCopy(PolygonSelection)
+    static DataObject*		createInternal(const char*);
 
 public:
     mDeprecated("Use setPrimaryCamera")

@@ -2,19 +2,21 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
-#include "color.h"
+#include "visbasemod.h"
 
+#include "color.h"
+#include "ptrman.h"
+#include "visaxespart.h"
 #include "viscamera.h"
 #include "visdata.h"
 
 class FontData;
-namespace osgGeo{ class AxesNode; }
 
 namespace visBase
 {
@@ -29,7 +31,7 @@ public:
     void			setLength(float);
     float			getLength() const;
     void			setPosition(float,float);
-    void			setSize(float rad, float len);
+    void			setSize(float rad,float len);
     void			setAnnotationColor(const OD::Color&);
     void			setAnnotationTextSize(int);
     void			setAnnotationFont(const FontData&);
@@ -40,16 +42,14 @@ public:
 protected:
 				~Axes();
 
-    osgGeo::AxesNode*		axesnode_;
+    PtrMan<AxesPart>		part_;
     RefMan<Camera>		primarycamera_;
-    bool			ison_;
     float			pixeldensity_;
     int				annottextsize_	= 18;
 
 public:
     mDeprecated("Use setPrimaryCamera")
     void			setMasterCamera(visBase::Camera*);
-
 };
 
 } // namespace visBase

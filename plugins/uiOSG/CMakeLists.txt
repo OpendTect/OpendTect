@@ -5,12 +5,11 @@
 #________________________________________________________________________
 #
 
-set( OD_MODULE_DEPS uiVisBase visSurvey uiTools )
+set( OD_MODULE_DEPS uiVisBase visSurvey uiTools visOSG )
 set( OD_IS_PLUGIN TRUE )
 set( OD_FOLDER "Visualization (3D)" )
 set( OD_USEQT OpenGL )
 set( OD_USEOSG TRUE )
-list( APPEND OD_MODULE_INCLUDEPATH ${CMAKE_SOURCE_DIR}/include/visOSG )
 
 set( OD_MODULE_SOURCES
 	inituiosg.cc

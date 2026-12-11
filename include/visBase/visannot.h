@@ -2,7 +2,7 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
@@ -11,36 +11,20 @@ ________________________________________________________________________
 #include "visbasemod.h"
 
 #include "color.h"
+#include "factory.h"
 #include "position.h"
-#include "sets.h"
 #include "trckeyzsampling.h"
-#include "visosg.h"
+#include "typeset.h"
 #include "visobject.h"
 #include "visscene.h"
+#include "vistext.h"
 #include "vistransform.h"
 
-class AxisInfo;
 class FontData;
 class uiString;
 
-namespace osg
-{
-    class Geode;
-    class Array;
-    class Group;
-    class Geometry;
-    class Vec3f;
-}
-
-namespace osgGeo
-{
-    class OneSideRender;
-}
-
 namespace visBase
 {
-class DataObjectGroup;
-class Text2;
 
 /*!\brief
     Annotation is a simple wireframe box with text on its
@@ -50,7 +34,14 @@ class Text2;
 mExpClass(visBase) Annotation : public VisualObjectImpl
 {
 public:
-			mCreateDataObj(Annotation);
+
+    static RefMan<Annotation>	create(const char* backendkey);
+    static void			initClass();
+    static const char*		getStaticClassName();
+    static const char*		sFactoryKeyword();
+				mDefineFactoryInClass(Annotation,factory)
+
+    const char*			getClassName() const override;
 
     void		showText(bool yn);
     bool		isTextShown() const;
@@ -68,7 +59,7 @@ public:
     void		setTrcKeyZSampling(const TrcKeyZSampling&);
     const TrcKeyZSampling& getTrcKeyZSampling() const;
     void		setScale(const TrcKeyZSampling&,
-				 const double* scalefacs=nullptr, int nrvals=0,
+				 const double* scalefacs=nullptr,int nrvals=0,
 				 bool makescalenice=false);
 			/*<! TrcKeyZSampling(false) as input takes default
 			     axis scale of survey box instead */
@@ -87,8 +78,24 @@ public:
     void		setScene(Scene*);
     void		allowShading(bool yn) { allowshading_=yn; }
 
-private:
+protected:
+			explicit Annotation(const char* backendkey);
 			~Annotation();
+
+    virtual void	applyBox(const Coord3* corners)			= 0;
+    virtual void	applyGridLines(const TypeSet<Coord3>& coords,
+				       const TypeSet<int>* faceidxs)	= 0;
+    virtual void	applyGridLinePlane(int idx,const Coord3& origin,
+					   const Coord3& dir)		= 0;
+    virtual void	showGridLinesImpl(bool)			= 0;
+    virtual bool	gridLinesShown() const				= 0;
+    virtual void	enableShading()					= 0;
+
+    Coord3		corners_[8];
+
+private:
+				mOD_DisableCopy(Annotation)
+    static DataObject*	createInternal(const char*);
 
     void		firstTraversal(CallBacker*);
     void		initGridLines();
@@ -96,8 +103,8 @@ private:
     void		updateGridLines();
     void		updateTextPos();
     void		updateTextColor(CallBacker*);
-    void		getAxisCoords(int,osg::Vec3f&,osg::Vec3f&) const;
-    void		setCorner( int, float, float, float );
+    void		getAxisCoords(int,Coord3&,Coord3&) const;
+    void		setCorner(int,float,float,float);
 
     double		scalefactor_[3];
 
@@ -105,10 +112,6 @@ private:
     TrcKeyZSampling		tkzsdefaultscale_;
     TrcKeyZSampling		scale_;
     bool			autoscale_		= true;
-    osg::Geometry*		box_;
-    osg::Array*			gridlinecoords_;
-    osg::Geode*			geode_;
-    osgGeo::OneSideRender*	gridlines_;
     RefMan<Text2>		axisnames_;
     RefMan<Text2>		axisannot_;
     WeakPtr<DataObject>		scene_;

@@ -320,6 +320,43 @@ void visBase::OSGNodeBundleGroup::setChildGroup( DataObject& obj,
 }
 
 
+bool visBase::OSGNodeBundleGroup::addChildNode( DataObject& obj,
+						osg::Node* node )
+{
+    auto* nb = dCast(OSGNodeBundleGroup*,obj.nodeBundle());
+    osg::Group* group = nb ? nb->getGroup() : nullptr;
+    if ( !group || !node )
+	return false;
+
+    return group->addChild( node );
+}
+
+
+bool visBase::OSGNodeBundleGroup::removeChildNode( DataObject& obj,
+						   osg::Node* node )
+{
+    auto* nb = dCast(OSGNodeBundleGroup*,obj.nodeBundle());
+    osg::Group* group = nb ? nb->getGroup() : nullptr;
+    if ( !group || !node )
+	return false;
+
+    return group->removeChild( node );
+}
+
+
+int visBase::OSGNodeBundleGroup::childNodeIndex( const DataObject& obj,
+						 const osg::Node* node )
+{
+    const auto* nb = dCast(const OSGNodeBundleGroup*,obj.nodeBundle());
+    const osg::Group* group = nb ? nb->getGroup() : nullptr;
+    if ( !group || !node )
+	return -1;
+
+    const unsigned int idx = group->getChildIndex( node );
+    return idx<group->getNumChildren() ? int(idx) : -1;
+}
+
+
 osg::Group* visBase::OSGNodeBundleGroup::getGroup()
 {
     if ( childgroup_ )

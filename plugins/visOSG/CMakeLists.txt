@@ -5,7 +5,7 @@
 #________________________________________________________________________
 #
 
-set( OD_MODULE_DEPS visBase ) # visSurvey: back with group Other
+set( OD_MODULE_DEPS visBase visSurvey )	# Composition
 set( OD_IS_PLUGIN yes )
 set( OD_FOLDER "Visualization (3D)" )
 set( OD_USEOSG TRUE )
@@ -19,8 +19,8 @@ set( OD_MODULE_SOURCES
 	osgcoord.cc
 	osgmaterial.cc
 	osg.cc
-#	osgannot.cc	# Leaves
-#	osgaxes.cc	# SimpleNodes
+	osgannot.cc
+	osgaxes.cc
 #	osgboxdragger.cc	# Draggers
 	osgnodebundle.cc
 	osgdataman.cc
@@ -28,43 +28,44 @@ set( OD_MODULE_SOURCES
 #	osgdragger.cc	# Draggers
 	osgdrawstyle.cc
 	osgevent.cc
-#	osggeomindexedshape.cc	# Leaves
-#	osghorizonsection.cc	# Leaves
-#	osghorizonsectiontile.cc	# Leaves
-#	osghorizonsectiontileglue.cc	# Leaves
-#	osghorizontexturehandler.cc	# Leaves
-#	osghorthreadworks.cc	# Leaves
-#	osghortileresolutiondata.cc	# Leaves
-#	osghortilescreatorandupdator.cc	# Leaves
-#	osgimagerect.cc	# SimpleNodes
+	osgfontcreator.cc
+#	osggeomindexedshape.cc	# Shapes
+#	osghorizonsection.cc	# Horizon
+#	osghorizonsectiontile.cc	# Horizon
+#	osghorizonsectiontileglue.cc	# Horizon
+#	osghorizontexturehandler.cc	# Horizon
+#	osghorthreadworks.cc	# Horizon
+#	osghortileresolutiondata.cc	# Horizon
+#	osghortilescreatorandupdator.cc	# Horizon
+#	osgimagerect.cc	# Shapes
 	osglight.cc
-#	osgmarkerset.cc	# SimpleNodes
+#	osgmarkerset.cc	# Shapes
 	osgnodestate.cc
 #	osgnormals.cc	# Arrays
 	osgpolygonoffset.cc
-#	osgpolygonselection.cc	# Leaves
+	osgpolygonselection.cc
 #	osgpolyline.cc	# Shapes
 #	osgrandomtrackdragger.cc	# Draggers
 #	osgrgbatexturechannel2rgba.cc	# Textures
 	osgscene.cc
-#	osgsurvscene.cc	# Other
-#	osgscenecoltab.cc	# Textures
+	osgsurvscene.cc	# Composition
+	osgscenecoltab.cc
 #	osgshape.cc	# Shapes
-#	osgtext.cc	# SimpleNodes
+	osgtext.cc
 #	osgtexturechannel2rgba.cc	# Textures
 #	osgtexturechannels.cc	# Textures
 #	osgtexturecoords.cc	# Arrays
 #	osgtexturepanelstrip.cc	# Textures
-#	osgtexturerect.cc	# SimpleNodes
-#	osgthumbwheel.cc	# SimpleNodes
-#	osgtopbotimage.cc	# Textures
+#	osgtexturerect.cc	# Textures
+	osgthumbwheel.cc
+#	osgtopbotimage.cc	# Shapes
 	osgtransform.cc
-#	osgvolorthoslice.cc	# Other
-#	osgvolrenscalarfield.cc	# Leaves
-#	osgwell.cc	# Leaves
+#	osgvolorthoslice.cc	# Textures
+#	osgvolrenscalarfield.cc	# Textures
+#	osgwell.cc	# Shapes
 )
 
-set( OD_TEST_PROGS visosgscene.cc visosgvisual.cc )
+set( OD_TEST_PROGS visosgscene.cc visosgvisual.cc visosgscenegroup.cc )
 set( OD_MODULE_PROGS od_osgemptyscene.cc )
 
 OD_INIT_MODULE()

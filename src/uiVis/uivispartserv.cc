@@ -32,33 +32,34 @@ ________________________________________________________________________
 #include "uimainwin.h"
 #include "uimapperrangeeditordlg.h"
 #include "uimaterialdlg.h"
-#include "uimpeman.h"
+//#include "uimpeman.h"	// Horizon
 #include "uimsg.h"
 #include "uiposprovider.h"
 #include "uiscenecolorbarmgr.h"
 #include "uiselsurvranges.h"
-#include "uisurvtopbotimg.h"
+//#include "uisurvtopbotimg.h"	// Shapes
 #include "uitaskrunner.h"
 #include "uitoolbar.h"
 #include "uivisdirlightdlg.h"
-#include "uivisslicepos3d.h"
+//#include "uivisslicepos3d.h"	// Textures
 #include "uiviszstretchdlg.h"
 
 #include "uivisbackend.h"
 #include "visbackend.h"
 #include "visdataman.h"
 #include "visevent.h"
-#include "vishorizondisplay.h"
-#include "vishorizon2ddisplay.h"
-#include "vismpeseedcatcher.h"
+#include "vissurvobj.h"
+//#include "vishorizondisplay.h"	// Horizon
+//#include "vishorizon2ddisplay.h"	// Textures
+//#include "vismpeseedcatcher.h"	// Textures
 #include "visobject.h"
-#include "visplanedatadisplay.h"
-#include "visrandomtrackdisplay.h"
-#include "visseis2ddisplay.h"
+//#include "visplanedatadisplay.h"	// Textures
+//#include "visrandomtrackdisplay.h"	// Horizon
+//#include "visseis2ddisplay.h"	// Textures
 #include "visscenecoltab.h"
 #include "visselman.h"
-#include "vistexturechannels.h"
-#include "visvolumedisplay.h"
+//#include "vistexturechannels.h"	// Textures
+//#include "visvolumedisplay.h"	// Textures
 
 
 int uiVisPartServer::evUpdateTree()			{ return 0; }
@@ -163,13 +164,17 @@ uiVisPartServer::~uiVisPartServer()
     delete vismgr_;
 
     delete &eventmutex_;
+#if 0 // Horizon
     delete mpetools_;
+#endif // Horizon
     menu_ = nullptr;
     toolbar_ = nullptr;
     pickretriever_ = nullptr;
     delete multirgeditwin_;
     delete dirlightdlg_;
+#if 0 // Shapes
     delete topbotdlg_;
+#endif // Shapes
     mousecursorexchange_ = nullptr;
 }
 
@@ -316,6 +321,7 @@ int uiVisPartServer::nrScenes() const
 bool uiVisPartServer::clickablesInScene( const char* trackertype,
 					 const SceneID& sceneid ) const
 {
+#if 0 // Textures
     TypeSet<VisID> sceneobjids;
     getSceneChildIds( sceneid, sceneobjids );
     for ( int idx=0; idx<sceneobjids.size(); idx++ )
@@ -333,6 +339,7 @@ bool uiVisPartServer::clickablesInScene( const char* trackertype,
 	    }
 	}
     }
+#endif // Textures
 
     uiMSG().warning(tr("The scene does not yet contain any object "
 		       "on which seeds\nfor a '%1' can be picked.")
@@ -354,6 +361,7 @@ bool uiVisPartServer::getClickableAttributesInScene(
     for ( int idx=0; idx<sceneobjids.size(); idx++ )
     {
 	const VisID objid = sceneobjids[idx];
+#if 0 // Textures
 	if ( !visSurvey::MPEClickCatcher::isClickable(trackertype,objid) )
 	    continue;
 
@@ -377,6 +385,7 @@ bool uiVisPartServer::getClickableAttributesInScene(
 		    attribspecs.add( spec );
 	    }
 	}
+#endif // Textures
     }
 
     return !attribnames.isEmpty();
@@ -385,7 +394,11 @@ bool uiVisPartServer::getClickableAttributesInScene(
 
 bool uiVisPartServer::selectAttribForTracking()
 {
+#if 0 // Horizon
     return mpetools_ && mpetools_->selectAttribForTracking();
+#else
+    return false;
+#endif // Horizon
 }
 
 
@@ -399,23 +412,29 @@ bool uiVisPartServer::disabMenus( bool yn )
 
 void uiVisPartServer::createToolBars()
 {
+#if 0 // Horizon
     mpetools_ = new uiMPEMan( appserv().parent(), this );
+#endif // Horizon
 
     toolbar_ = new uiTreeItemTBHandler( appserv().parent() );
     mAttachCB( toolbar_->createnotifier, uiVisPartServer::addToToolBarCB );
     mAttachCB( toolbar_->handlenotifier, uiVisPartServer::handleMenuCB );
+#if 0 // Textures
     slicepostools_ = new uiSlicePos3DDisp( appserv().parent(), this );
+#endif // Textures
 }
 
 
 bool uiVisPartServer::disabToolBars( bool yn )
 {
     bool res = false;
+#if 0 // Textures
     if ( slicepostools_ )
     {
 	res = !slicepostools_->getToolBar()->sensitive();
 	slicepostools_->getToolBar()->setSensitive( !yn );
     }
+#endif // Textures
     return res;
 }
 
@@ -811,10 +830,14 @@ TrcKeyZSampling uiVisPartServer::getTrcKeyZSampling( const VisID& id,
 int uiVisPartServer::currentVersion( const VisID& id, int attrib ) const
 {
     mDynamicCastGet(const visSurvey::SurveyObject*,so,getObject(id));
+#if 0 // Textures
     if ( !so || !so->getChannels() )
 	return -1;
 
     return so->getChannels()->currentVersion( attrib );
+#else
+    return -1;
+#endif // Textures
 }
 
 
@@ -837,6 +860,7 @@ ConstRefMan<DataPack> uiVisPartServer::getDisplayedDataPack(
 bool uiVisPartServer::setRegularSeisDataPack( const VisID& id, int attrib,
 					      RegularSeisDataPack* seisdp )
 {
+#if 0 // Textures
     const visBase::DataObject* visobj = getObject( id );
     mDynamicCastGet(const visSurvey::PlaneDataDisplay*,pdd,visobj);
     mDynamicCastGet(const visSurvey::Seis2DDisplay*,s2dd,visobj);
@@ -845,15 +869,22 @@ bool uiVisPartServer::setRegularSeisDataPack( const VisID& id, int attrib,
 	return false;
 
     return setVolumeDataPack( id, attrib, seisdp );
+#else
+    return false;
+#endif // Textures
 }
 
 
 bool uiVisPartServer::setRandomSeisDataPack( const VisID& id, int attrib,
 					     RandomSeisDataPack* randsdp )
 {
+#if 0 // Horizon
     const visBase::DataObject* visobj = getObject( id );
     mDynamicCastGet(const visSurvey::RandomTrackDisplay*,rtd,visobj);
     return rtd ? setVolumeDataPack( id, attrib, randsdp ) : false;
+#else
+    return false;
+#endif // Horizon
 }
 
 
@@ -1251,14 +1282,18 @@ bool uiVisPartServer::hasSingleColorFallback( const VisID& id ) const
 
 bool uiVisPartServer::deleteAllObjects()
 {
+#if 0 // Horizon
     mpetools_->deleteVisObjects();
+#endif // Horizon
 
     NotifyStopper ns( nrscenesChange );
     while ( !scenes_.isEmpty() )
 	removeScene( scenes_.first()->getID() );
 
     closeAndNullPtr( multirgeditwin_ );
+#if 0 // Shapes
     closeAndNullPtr( topbotdlg_ );
+#endif // Shapes
     objectRemoved.trigger( VisID::udf() );
     ns.enableNotification();
     nrscenesChange.trigger();
@@ -1457,10 +1492,12 @@ void uiVisPartServer::setTopBotImg( const SceneID& sceneid )
     if ( !scene )
 	return;
 
+#if 0 // Shapes
     delete topbotdlg_;
     topbotdlg_ = new uiSurvTopBotImageDlg( appserv().parent(), *scene.ptr() );
     topbotdlg_->setModal( false );
     topbotdlg_->show();
+#endif // Shapes
 }
 
 
@@ -1609,7 +1646,9 @@ bool uiVisPartServer::usePar( const IOPar& par )
 {
     float step0=-1, step1=-1, step2=-1;
     par.get( sKeySliceSteps(), step0, step1, step2 );
+#if 0 // Textures
     slicepostools_->setSteps( mNINT32(step0), mNINT32(step1), step2 );
+#endif // Textures
 
     if ( !visBase::DM().usePar( par ) )
 	return false;
@@ -1672,7 +1711,9 @@ bool uiVisPartServer::usePar( const IOPar& par )
 
     objectAdded.trigger( VisID::udf() );
 
+#if 0 // Horizon
     mpetools_->initFromDisplay();
+#endif // Horizon
 
     return true;
 }
@@ -1682,6 +1723,7 @@ void uiVisPartServer::movePlaneAndCalcAttribs( const VisID& id,
 					       const TrcKeyZSampling& tkzs,
 					       bool moveplane )
 {
+#if 0 // Textures
     mDynamicCastGet(visSurvey::PlaneDataDisplay*,pdd,getObject(id))
     if ( !pdd )
 	return;
@@ -1703,6 +1745,7 @@ void uiVisPartServer::movePlaneAndCalcAttribs( const VisID& id,
 	pdd->displayDraggerPlane( !moveplane );
 	triggerTreeUpdate();
     }
+#endif // Textures
 }
 
 
@@ -1710,6 +1753,7 @@ void uiVisPartServer::moveRandomLineAndCalcAttribs( const VisID& id,
 					       const TrcKeyZSampling& tkzs,
 					       bool moveplane )
 {
+#if 0 // Horizon
     mDynamicCastGet(visSurvey::RandomTrackDisplay*,rtd,getObject(id))
     if ( !rtd || rtd->nrNodes()!=2 )
 	return;
@@ -1731,6 +1775,7 @@ void uiVisPartServer::moveRandomLineAndCalcAttribs( const VisID& id,
 	rtd->acceptManipulation();
 	rtd->displayDraggerPlane( true );
     }
+#endif // Horizon
 }
 
 
@@ -1773,10 +1818,12 @@ void uiVisPartServer::fillPar( IOPar& par ) const
     fms += cs.zsamp_.stop_;
     par.set( sKeyWorkArea(), fms );
 
+#if 0 // Textures
     par.set( sKeySliceSteps(),
 	     sCast(float,slicepostools_->getStep(OD::SliceType::Inline)),
 	     sCast(float,slicepostools_->getStep(OD::SliceType::Crossline)),
 	     slicepostools_->getZStep() );
+#endif // Textures
 
     for ( int idx=0; idx<nrScenes(); idx++ )
     {
@@ -1859,7 +1906,9 @@ bool uiVisPartServer::isTrackingSetupActive() const
 
 void uiVisPartServer::turnSeedPickingOn( bool yn )
 {
+#if 0 // Horizon
     mpetools_->turnSeedPickingOn( yn );
+#endif // Horizon
 }
 
 
@@ -1868,8 +1917,10 @@ bool uiVisPartServer::isPicking() const
     if ( isViewMode() )
 	return false;
 
+#if 0 // Horizon
     if ( mpetools_ && mpetools_->isSeedPickingOn() )
 	return true;
+#endif // Horizon
 
     const TypeSet<VisID>& sel = visBase::DM().selMan().selected();
     if ( sel.size()!=1 )
@@ -2046,8 +2097,10 @@ bool uiVisPartServer::calculateAttrib( const VisID& id, int attrib,
     if ( sendEvent(evGetNewData()) )
 	return true;
 
+#if 0 // Textures
     if ( so->getChannels() )
 	so->getChannels()->unfreezeOldData( attrib );
+#endif // Textures
 
     return false;
 }
@@ -2168,7 +2221,9 @@ void uiVisPartServer::setUpConnections( const VisID& id )
     NotifierAccess* na = so ? so->getManipulationNotifier() : nullptr;
     if ( na ) na->notify( mCB(this,uiVisPartServer,interactionCB) );
     na = so ? so->getLockNotifier() : nullptr;
+#if 0 // Horizon
     if ( na ) na->notify( mCB(mpetools_,uiMPEMan,visObjectLockedCB) );
+#endif // Horizon
 
     mDynamicCastGet(visBase::VisualObject*,vo,getObject(id))
     if ( vo && vo->rightClicked() )
@@ -2196,7 +2251,9 @@ void uiVisPartServer::removeConnections( const VisID& id )
     NotifierAccess* na = so ? so->getManipulationNotifier() : nullptr;
     if ( na ) na->remove( mCB(this,uiVisPartServer,interactionCB) );
     na = so ? so->getLockNotifier() : nullptr;
+#if 0 // Horizon
     if ( na ) na->remove( mCB(mpetools_,uiMPEMan,visObjectLockedCB) );
+#endif // Horizon
 
     mDynamicCastGet(visBase::VisualObject*,vo,getObject(id));
     if ( vo && vo->rightClicked() )
@@ -2551,6 +2608,7 @@ void uiVisPartServer::colTabChangeCB( CallBacker* )
 
 void uiVisPartServer::initMPEStuff()
 {
+#if 0 // Horizon
     TypeSet<VisID> visids;
     findObject( typeid(visSurvey::HorizonDisplay), visids );
     findObject( typeid(visSurvey::Horizon2DDisplay), visids );
@@ -2570,6 +2628,7 @@ void uiVisPartServer::initMPEStuff()
     }
 
     mpetools_->initFromDisplay();
+#endif // Horizon
 }
 
 

@@ -17,6 +17,7 @@ ________________________________________________________________________
 #include "fontdata.h"
 #include "iopar.h"
 #include "keystrs.h"
+#include "mousecursor.h"
 #include "separstr.h"
 #include "settingsaccess.h"
 #include "survinfo.h"
@@ -27,13 +28,13 @@ ________________________________________________________________________
 #include "zdomain.h"
 
 #include "visevent.h"
-#include "visfaultdisplay.h"
+//#include "visfaultdisplay.h"	// Horizon
 #include "vismaterial.h"
-#include "visrandomtrackdisplay.h"
+//#include "visrandomtrackdisplay.h"	// Horizon
 #include "visselman.h"
 #include "vissurvobj.h"
 #include "vistransmgr.h"
-#include "visvolumedisplay.h"
+//#include "visvolumedisplay.h"	// Textures
 
 
 mImplFactory( visSurvey::Scene, visSurvey::Scene::factory )
@@ -545,8 +546,12 @@ void Scene::addObject( visBase::DataObject* obj )
 
 	so->setScene( this );
 	STM().setCurrentScene( this );
+#if 0 // Textures
 	mDynamicCastGet( const VolumeDisplay*, voldisplay, so );
 	so->allowShading( SettingsAccess().doesUserWantShading(voldisplay) );
+#else
+	so->allowShading( SettingsAccess().doesUserWantShading(false) );
+#endif // Textures
     }
 
     if ( vo )
@@ -799,8 +804,12 @@ void Scene::objectMoved( CallBacker* cb )
 	mDynamicCastGet(SurveyObject*,so,getObject(idx))
 
 	// ABI preservation: fault got no getMovementNotifier() (virtual!)
+#if 0 // Horizon
 	mDynamicCastGet(FaultDisplay*,fd,so);
 	const bool shouldhavemovementnotifier = fd;
+#else
+	const bool shouldhavemovementnotifier = false;
+#endif // Horizon
 
 	if ( !so || (!so->getMovementNotifier() && !shouldhavemovementnotifier)
 	       || (!so->isAnyAttribEnabled() && !so->hasSingleColorFallback()) )
@@ -984,6 +993,7 @@ void Scene::mouseCB( CallBacker* cb )
 	const visBase::DataObject* dataobj =
 				visBase::DM().getObject( selectedids[idx] );
 	mDynamicCastGet( const SurveyObject*, so, dataobj );
+#if 0 // Horizon
 	mDynamicCastGet( const RandomTrackDisplay*, rtd, so );
 
 	if ( rtd && rtd->getSelMousePosInfo(eventinfo, xytmousepos_,
@@ -996,6 +1006,7 @@ void Scene::mouseCB( CallBacker* cb )
 	    mouseposchange.trigger();
 	    return;
 	}
+#endif // Horizon
     }
 
     const int sz = eventinfo.pickedobjids.size();
@@ -1184,6 +1195,7 @@ const ZAxisTransform* Scene::getZAxisTransform() const
 
 void Scene::setMarkerPos( const TrcKeyValue& trkv, const SceneID& sceneid )
 {
+#if 0 // Shapes
     Coord3 displaypos( Survey::GM().toCoord( trkv.tk_ ), trkv.val_ );
     if ( sceneid == getID() )
 	displaypos = Coord3::udf();
@@ -1208,9 +1220,11 @@ void Scene::setMarkerPos( const TrcKeyValue& trkv, const SceneID& sceneid )
     markerset_->clearMarkers();
     markerset_->addPos( displaypos );
     markerset_->turnOn( true );
+#endif // Shapes
 }
 
 
+#if 0 // Shapes
 RefMan<visBase::MarkerSet> Scene::createMarkerSet() const
 {
     RefMan<visBase::MarkerSet> markerset = visBase::MarkerSet::create( backendKey() );
@@ -1219,10 +1233,12 @@ RefMan<visBase::MarkerSet> Scene::createMarkerSet() const
     markerset->setScreenSize( 6 );
     return markerset;
 }
+#endif // Shapes
 
 
 void Scene::setMarkerSize( float nv )
 {
+#if 0 // Shapes
     if ( !markerset_ )
     {
 	markerset_ = createMarkerSet();
@@ -1231,20 +1247,26 @@ void Scene::setMarkerSize( float nv )
     }
 
     markerset_->setScreenSize( nv );
+#endif // Shapes
 }
 
 
 float Scene::getMarkerSize() const
 {
+#if 0 // Shapes
     if ( !markerset_ )
 	return visBase::MarkerSet::cDefaultScreenSize();
 
     return markerset_->getScreenSize();
+#else
+    return 6.f;
+#endif // Shapes
 }
 
 
 void Scene::setMarkerColor( const OD::Color& nc )
 {
+#if 0 // Shapes
     if ( !markerset_ )
     {
 	markerset_ = createMarkerSet();
@@ -1253,17 +1275,22 @@ void Scene::setMarkerColor( const OD::Color& nc )
     }
 
     markerset_->setMarkersSingleColor( nc );
+#endif // Shapes
 }
 
 
 const OD::Color& Scene::getMarkerColor() const
 {
+#if 0 // Shapes
     if ( !markerset_ )
 	return cDefaultMarkerColor();
 
     mDefineStaticLocalObject( OD::Color, singlecolor, );
     singlecolor = markerset_->getMarkersSingleColor();
     return singlecolor;
+#else
+    return cDefaultMarkerColor();
+#endif // Shapes
 }
 
 
@@ -1303,6 +1330,7 @@ void Scene::fillPar( IOPar& par ) const
     tkzs_.fillPar( par );
     par.set( sKey::Scale(), zscale_ );
 
+#if 0 // Shapes
     if ( topimg_ )
     {
 	IOPar topimgpar;
@@ -1322,6 +1350,7 @@ void Scene::fillPar( IOPar& par ) const
 	botimg_->fillPar( botimgpar );
 	par.mergeComp( botimgpar, sKeyBottomImage() );
     }
+#endif // Shapes
 
     int nrchildren = 0;
     for ( int idx=0;  idx<size(); idx++ )
@@ -1356,7 +1385,9 @@ void Scene::removeAll()
     tempzstretchtrans_ = nullptr;
     inlcrlrotation_ = nullptr;
     annot_ = nullptr;
+#if 0 // Shapes
     markerset_ = nullptr;
+#endif // Shapes
 
     deleteAndNullPtr( coordselector_ );
     polyselector_ = nullptr;
@@ -1464,6 +1495,7 @@ bool Scene::usePar( const IOPar& par )
 	addObject( dobj.ptr() );
     }
 
+#if 0 // Shapes
     PtrMan<IOPar> topimgpar = par.subselect( sKeyTopImage() );
     if ( topimgpar )
     {
@@ -1477,6 +1509,7 @@ bool Scene::usePar( const IOPar& par )
 	createTopBotImage( false );
 	botimg_->usePar( *botimgpar );
     }
+#endif // Shapes
 
     par.getYN( sKeyShowColTab(), ctshownusepar_ );
 
@@ -1521,6 +1554,7 @@ bool Scene::usePar( const IOPar& par )
 int Scene::getImageFromPar( const IOPar& par, const char* key,
 			    visBase::TopBotImage*& image )
 {
+#if 0 // Shapes
     VisID imgid;
     if ( par.get(key,imgid) )
     {
@@ -1540,11 +1574,15 @@ int Scene::getImageFromPar( const IOPar& par, const char* key,
     }
 
     return 1;
+#else
+    return 1;
+#endif // Shapes
 }
 
 
 void Scene::setTopBotImage( bool istop, visBase::TopBotImageBase* img )
 {
+#if 0 // Shapes
     RefMan<SharedObject> ref = dCast( SharedObject*, img );
     if ( istop )
     {
@@ -1556,11 +1594,13 @@ void Scene::setTopBotImage( bool istop, visBase::TopBotImageBase* img )
 	botimg_ = img;
 	botimgref_ = ref;
     }
+#endif // Shapes
 }
 
 
 void Scene::createTopBotImage( bool istop )
 {
+#if 0 // Shapes
     if ( getTopBotImageBase(istop) )
 	return;
 
@@ -1574,12 +1614,17 @@ void Scene::createTopBotImage( bool istop )
     img->turnOn( false );
     setTopBotImage( istop, img.ptr() );
     addUTMObject( img.ptr() );
+#endif // Shapes
 }
 
 
 visBase::TopBotImage* Scene::getTopBotImage( bool istop )
 {
+#if 0 // Shapes
     return dCast( visBase::TopBotImage*, getTopBotImageBase(istop) );
+#else
+    return nullptr;
+#endif // Shapes
 }
 
 
@@ -1670,7 +1715,9 @@ void Scene::savePropertySettings()
     mSaveProp( setYN, sKeyShowAnnot(), isAnnotTextShown() );
     mSaveProp( setYN, sKeyShowScale(), isAnnotScaleShown() );
     mSaveProp( setYN, sKeyShowGrid(), isAnnotGridShown() );
+#if 0 // Shapes
     mSaveProp( set, sKeyMarkerColor(), getMarkerColor() );
+#endif // Shapes
 
     setts.removeWithKey( sKeyAnnotFont() );
     setts.removeWithKey( sKeyAnnotColor() );

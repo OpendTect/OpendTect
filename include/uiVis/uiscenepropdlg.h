@@ -40,6 +40,7 @@ public:
 private:
 
     void		updateScene(visSurvey::Scene*);
+    RefMan<visSurvey::Scene> getScene();	// Composition
     void		updateCB(CallBacker*);
     void		setOffsetCB(CallBacker*);
     void		selAnnotFontCB(CallBacker*);
@@ -49,7 +50,7 @@ private:
 
     const ObjectSet<ui3DViewerBase>& viewers_;
     int				curvwridx_;
-    WeakPtr<visSurvey::Scene>	scene_;
+    WeakPtr<visBase::Scene>	scene_;	// Composition
     bool			hadsurveybox_	= true;
     bool			hadannot_	= true;
     bool			hadannotscale_	= true;

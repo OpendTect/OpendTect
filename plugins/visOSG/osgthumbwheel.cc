@@ -1,106 +1,107 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
+#include "osgthumbwheel.h"
 
-#include "osgdataobject.h"
-#include "visthumbwheel.h"
-#include <osgGeo/ThumbWheel>
+#include "osgnodebundle.h"
 
-mCreateFactoryEntry( visBase::ThumbWheel );
+#include <osg/Vec2>
+#include <osg/Vec4>
+
+
 #define col2f(rgb) float(col.rgb())/255
 
 namespace visBase
 {
-class ThumbWheelMessenger : public osg::NodeCallback
+
+ThumbWheelMessenger::ThumbWheelMessenger( ThumbWheel* t )
+    : visthumbwheel_(t)
 {
-public:
-		ThumbWheelMessenger( ThumbWheel* t )
-		    : visthumbwheel_( t )
-		{}
-
-    void	operator()(osg::Node* node, osg::NodeVisitor* nv ) override
-		{
-		    RefMan<ThumbWheel> visthumbwheel = visthumbwheel_.get();
-		    if ( visthumbwheel && nv )
-		    {
-			osgGeo::ThumbWheelEventNodeVisitor* thnv =
-			    (osgGeo::ThumbWheelEventNodeVisitor*) nv;
-
-			visthumbwheel->rotation.trigger(
-				thnv->getDeltaAngle(), visthumbwheel.ptr() ) ;
-		    }
-		}
-
-    void	detach() { visthumbwheel_ = nullptr; }
-
-protected:
-		ThumbWheelMessenger()
-		{}
-
-    WeakPtr<ThumbWheel> visthumbwheel_;
-};
+}
 
 
+void ThumbWheelMessenger::operator()( osg::Node*, osg::NodeVisitor* nv )
+{
+    RefMan<ThumbWheel> visthumbwheel = visthumbwheel_.get();
+    auto* thnv = dCast(osgGeo::ThumbWheelEventNodeVisitor*,nv);
+    if ( visthumbwheel && thnv )
+    {
+	visthumbwheel->rotation.trigger(
+		thnv->getDeltaAngle(), visthumbwheel.ptr() );
+    }
+}
 
-ThumbWheel::ThumbWheel( const char* backendkey )
-    : DataObject( backendkey )
-    , rotation(this)
-    , thumbwheel_(new osgGeo::ThumbWheel)
+
+OSGThumbWheel::OSGThumbWheel()
+    : ThumbWheel(sKeyOSGBackend())
 {
     ref();
-    refOsgPtr( thumbwheel_ );;
-    OSGDataObject::setNode(*this,  thumbwheel_ );
+    thumbwheel_ = new osgGeo::ThumbWheel;
+    OSGNodeBundle::setNode( *this, thumbwheel_ );
     messenger_ = new ThumbWheelMessenger( this );
-    refOsgPtr( messenger_ );
     thumbwheel_->addRotateCallback( messenger_ );
     unRefNoDelete();
 }
 
 
-ThumbWheel::~ThumbWheel()
+OSGThumbWheel::~OSGThumbWheel()
 {
-    unRefOsgPtr( messenger_ );
-    unRefOsgPtr( thumbwheel_ );
+    if ( thumbwheel_ && messenger_ )
+	thumbwheel_->removeRotateCallback( messenger_ );
 }
 
 
-void ThumbWheel::setPosition(bool horizontal, float x, float y, float len,
-			     float width, float zval)
+void OSGThumbWheel::applyShape( int dim, const Coord& min, const Coord& max,
+				float z )
 {
-    const osg::Vec2 min( horizontal ? x-len/2 : x-width/2,
-                        horizontal ? y-width/2 : y-len/2 );
-    const osg::Vec2 max( horizontal ? x+len/2 : x+width/2,
-			 horizontal ? y+width/2 : y+len/2 );
+    if ( !thumbwheel_ )
+	return;
 
-    thumbwheel_->setShape( horizontal ? 0 : 1, min, max, zval );
+    thumbwheel_->setShape( sCast(short,dim),
+	    osg::Vec2(sCast(float,min.x_),sCast(float,min.y_)),
+	    osg::Vec2(sCast(float,max.x_),sCast(float,max.y_)), z );
 }
 
 
-void ThumbWheel::enableFadeInOut( bool yn )
-{ thumbwheel_->enableFadeInOut( yn ); }
-
-
-bool ThumbWheel::isFadeInOutEnabled() const
-{ return thumbwheel_->isFadeInOutEnabled(); }
-
-
-void ThumbWheel::setAnnotationColor( const OD::Color& col )
+void OSGThumbWheel::enableFadeInOut( bool yn )
 {
-    osg::Vec4 osgcol( col2f(r),col2f(g),col2f(b), 0.2 );
+    if ( thumbwheel_ )
+	thumbwheel_->enableFadeInOut( yn );
+}
+
+
+bool OSGThumbWheel::isFadeInOutEnabled() const
+{
+    return thumbwheel_ ? thumbwheel_->isFadeInOutEnabled() : false;
+}
+
+
+void OSGThumbWheel::setAnnotationColor( const OD::Color& col )
+{
+    if ( !thumbwheel_ )
+	return;
+
+    osg::Vec4 osgcol( col2f(r), col2f(g), col2f(b), 0.2 );
     thumbwheel_->setBorderColor( osgcol );
 }
 
 
-float ThumbWheel::getAngle() const
-{ return thumbwheel_->getAngle(); }
+float OSGThumbWheel::getAngle() const
+{
+    return thumbwheel_ ? thumbwheel_->getAngle() : 0.f;
+}
 
-void ThumbWheel::setAngle( float angle, float rotationtime )
-{ thumbwheel_->setAngle( angle, rotationtime ); }
+
+void OSGThumbWheel::setAngle( float angle, float rotationtime )
+{
+    if ( thumbwheel_ )
+	thumbwheel_->setAngle( angle, rotationtime );
+}
 
 } // namespace visBase
