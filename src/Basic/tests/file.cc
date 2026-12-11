@@ -400,21 +400,22 @@ static bool testUNCFilePathParsing()
     mRunStandardTest( forwardunc == backslashunc,
 	    "Forward-slash and backslash UNC parse identically" )
 
-    const FilePath base( "\\\\server\\survey\\Seismics" );
+    const FilePath base( "\\\\server\\survey\\Proc" );
     FilePath rel( "../Seismics/data.cbvs" );
     rel.makeAbsolute( base );
     mRunStandardTest(
-	StringView(rel.fullPath(FilePath::Windows))
+	rel.fullPath(FilePath::Windows)
 				== "\\\\server\\survey\\Seismics\\data.cbvs",
 	BufferString("UNC relative path made absolute: ",
 		     rel.fullPath(FilePath::Windows)) )
 
     FilePath abs( "\\\\server\\survey\\Seismics\\data.cbvs" );
-    abs.makeRelativeTo( base );
+    const FilePath relbase( "\\\\server\\survey\\Proc" );
+    abs.makeRelativeTo( relbase );
     mRunStandardTest( !abs.isAbsolute(),
 		      "UNC path made relative is not absolute" )
     mRunStandardTest(
-	StringView(abs.fullPath(FilePath::Unix)) == "../Seismics/data.cbvs",
+	abs.fullPath(FilePath::Unix) == "../Seismics/data.cbvs",
 	BufferString("UNC path made relative: ",
 		    abs.fullPath(FilePath::Unix)) )
 #endif
