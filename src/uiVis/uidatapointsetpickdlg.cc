@@ -45,6 +45,11 @@ ________________________________________________________________________
 #include "posvecdatasettr.h"
 #include "survinfo.h"
 
+#include <QSizePolicy>
+#include <QWidget>
+
+mUseQtnamespace
+
 
 uiDataPointSetPickDlg::uiDataPointSetPickDlg( uiParent* p,
 					      uiVisPartServer* vispartserv,
@@ -87,6 +92,15 @@ uiDataPointSetPickDlg::uiDataPointSetPickDlg( uiParent* p,
 				 StringListInpSpec(BufferStringSet()) );
     valselfld_->setElemSzPol( uiObject::MedVar );
     valselfld_->setToolTip( tr("Attribute used as the Value column") );
+    if ( uiObject* fldobj = valselfld_->attachObj() )
+    {
+	if ( mQtclass(QWidget)* qw = fldobj->qwidget() )
+	{
+	    mQtclass(QSizePolicy) szpol = qw->sizePolicy();
+	    szpol.setRetainSizeWhenHidden( true );
+	    qw->setSizePolicy( szpol );
+	}
+    }
     valselfld_->display( false );
     mAttachCB( valselfld_->valueChanged, uiDataPointSetPickDlg::valueSelCB );
     valselfld_->attach( leftAlignedBelow, table_ );
@@ -874,10 +888,7 @@ void uiEMDataPointSetPickDlg::interpolateCB( CallBacker* )
     }
 
     uiTaskRunner uitr( this );
-    if ( !interpol_->setArray(arr,&uitr) )
-	return;
-
-    if ( !uitr.execute(*interpol_) )
+    if ( !interpol_->setArray(arr,&uitr) || !uitr.execute(*interpol_) )
 	return;
 
     BinIDValueSet& bivs = emdps_->bivSet();
@@ -885,11 +896,16 @@ void uiEMDataPointSetPickDlg::interpolateCB( CallBacker* )
     Array2DCopier<float> copier( arr, tks_, tks_, adapter );
     copier.executeParallel( true );
 
-    if ( emdps_ && emdps_->validColID(1) && srcdps_ && valselfld_ )
+    if ( emdps_ && emdps_->validColID(1) )
     {
-	const int colid = valselfld_->getIntValue();
-	if ( srcdps_->validColID(colid) )
-	    emdps_->colDef(1).name_ = srcdps_->colName(colid);
+	if ( srcdps_ && valselfld_ )
+	{
+	    const int colid = valselfld_->getIntValue();
+	    emdps_->colDef(1).name_ = srcdps_->validColID(colid)
+				       ? srcdps_->colName(colid) : "Value";
+	}
+	else
+	    emdps_->colDef(1).name_ = "Value";
     }
 
     readyForDisplay.trigger();
