@@ -135,7 +135,14 @@ bool FilePath::operator != ( const char* fnm ) const
 static bool isServerPath( const char* path )
 {
     const StringView pathstr = path;
-    return pathstr.size()>1 && path[0]=='\\' && path[1]=='\\';
+    if ( pathstr.size() < 2 )
+	return false;
+
+    // UNC server paths use "\\server". Qt (e.g. QDir::absoluteFilePath) returns
+    // them with forward slashes as "//server", so accept both on Windows.
+    const bool backslashunc = path[0]=='\\' && path[1]=='\\';
+    const bool forwardunc = __iswin__ && path[0]=='/' && path[1]=='/';
+    return backslashunc || forwardunc;
 }
 
 
@@ -284,10 +291,18 @@ FilePath& FilePath::set( const char* inpfnm )
 	{
 	    prefix_ = fnm;
 	    char* prefixptr = prefix_.getCStr();
+	    // Normalize the leading UNC separators so the stored prefix is
+	    // always "\\server", regardless of the separator style of the input
+	    prefixptr[0] = prefixptr[1] = '\\';
 	    prefixptr += 2;
 	    char* endptr = firstOcc( prefixptr, '\\' );
+	    char* otherendptr = firstOcc( prefixptr, '/' );
+	    if ( otherendptr && (!endptr || otherendptr < endptr) )
+		endptr = otherendptr;
+
 	    if ( endptr )
 		*endptr = '\0';
+
 	    fnm += prefix_.size();
 	}
 
@@ -471,9 +486,53 @@ bool FilePath::makeCanonical()
 
 bool FilePath::makeRelativeTo( const FilePath& oth )
 {
-    const BufferString file = fullPath();
-    const BufferString path = oth.fullPath();
-    set( File::getRelativePath( path.buf(), file.buf() ) );
+/* Qt's path canonicalization is unreliable for UNC server paths,
+   so for those compute the relative path structurally
+   from the parsed levels instead. Other paths keep the Qt-based behavior. */
+    const bool unc = isServerPath( prefix_.buf() ) ||
+		     isServerPath( oth.prefix_.buf() );
+    if ( !unc )
+    {
+	const BufferString file = fullPath();
+	const BufferString path = oth.fullPath();
+	set( File::getRelativePath( path.buf(), file.buf() ) );
+	return true;
+    }
+
+    // A relative path only exists when both are absolute and rooted on the
+    // same server (prefix) and domain; otherwise keep the absolute path.
+    if ( !isabs_ || !oth.isabs_ || prefix_ != oth.prefix_ ||
+	 domain_ != oth.domain_ )
+	return true;
+
+    const int nrlvls = nrLevels();
+    const int othnrlvls = oth.nrLevels();
+    int common = 0;
+    while ( common < nrlvls && common < othnrlvls &&
+	    *lvls_[common] == *oth.lvls_[common] )
+	common++;
+
+    BufferString rel;
+    for ( int idx=common; idx<othnrlvls; idx++ )
+    {
+	if ( !rel.isEmpty() )
+	    rel.add( "/" );
+
+	rel.add( ".." );
+    }
+
+    for ( int idx=common; idx<nrlvls; idx++ )
+    {
+	if ( !rel.isEmpty() )
+	    rel.add( "/" );
+
+	rel.add( lvls_[idx]->buf() );
+    }
+
+    if ( rel.isEmpty() )
+	rel.set( "." );
+
+    set( rel.buf() );
     return true;
 }
 
