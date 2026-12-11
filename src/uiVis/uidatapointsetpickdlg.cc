@@ -885,6 +885,13 @@ void uiEMDataPointSetPickDlg::interpolateCB( CallBacker* )
     Array2DCopier<float> copier( arr, tks_, tks_, adapter );
     copier.executeParallel( true );
 
+    if ( emdps_ && emdps_->validColID(1) && srcdps_ && valselfld_ )
+    {
+	const int colid = valselfld_->getIntValue();
+	if ( srcdps_->validColID(colid) )
+	    emdps_->colDef(1).name_ = srcdps_->colName(colid);
+    }
+
     readyForDisplay.trigger();
 }
 
