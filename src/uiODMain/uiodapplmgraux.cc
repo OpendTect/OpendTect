@@ -161,8 +161,6 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 		emserv.import3DHorGeom( true );
 	    else if ( opt == 4 )
 		emserv.importBulk2DHorizon();
-	    else if ( opt == 5 )
-		emserv.importHorFromZMap();
 	break;
 	case uiODApplMgr::Exp:
 	    if ( opt == 0 )
