@@ -12,7 +12,8 @@ ________________________________________________________________________
  visBase::VertexShape and its subclasses keep their data in visBase and
  render through the OSG shape part. Checks the node layout, the arrays and
  primitive sets on the geometry, the colours and state the shape and its
- material and draw style set. No viewer, no GPU.
+ material and draw style set. visBase::PolyLine3D renders through the OSG
+ polyline part, whose node is an osgGeo::PolyLineNode. No viewer, no GPU.
 
 -*/
 
@@ -21,6 +22,7 @@ ________________________________________________________________________
 #include "osgcoord.h"
 #include "osgnodebundle.h"
 #include "osgnormals.h"
+#include "osgpolyline.h"
 #include "osgshape.h"
 #include "osgtexturecoords.h"
 #include "stringview.h"
@@ -28,6 +30,7 @@ ________________________________________________________________________
 #include "vislines.h"
 #include "vismaterial.h"
 #include "vispointset.h"
+#include "vispolyline.h"
 #include "visshape.h"
 #include "vistransform.h"
 #include "vistristripset.h"
@@ -41,7 +44,9 @@ ________________________________________________________________________
 #include <osg/Geode>
 #include <osg/Geometry>
 #include <osg/LightModel>
+#include <osg/LineStipple>
 #include <osg/Point>
+#include <osgGeo/PolyLine>
 
 
 static const double sEps = 1e-5;
@@ -587,6 +592,104 @@ static bool testPrimitiveSetCreator()
 }
 
 
+static bool testPolyLine( const char* key )
+{
+    RefMan<visBase::PolyLine> line = visBase::PolyLine::create( key );
+    osg::Geometry* geom = line ? getGeometry( *line ) : nullptr;
+    mRunStandardTest( geom, "PolyLine is made with a geometry" );
+    mRunStandardTest( line->nrPrimitiveSets()==1 &&
+		      geom->getNumPrimitiveSets()==1 &&
+		      geom->getPrimitiveSet(0)->getMode()==GL_LINE_STRIP,
+		      "PolyLine has one line strip primitive set" );
+
+    line->addPoint( Coord3(0.,0.,0.) );
+    line->addPoint( Coord3(1.,0.,0.) );
+    line->addPoint( Coord3(1.,1.,0.) );
+    const auto* range =
+		dCast(const osg::DrawArrays*,geom->getPrimitiveSet(0));
+    mRunStandardTest( line->size()==3 && range && range->getFirst()==0 &&
+		      range->getCount()==3,
+		      "Adding points keeps the range" );
+    line->removePoint( 1 );
+    mRunStandardTest( line->size()==2 && range->getCount()==2 &&
+		      isSame(line->getPoint(1),Coord3(1.,1.,0.)),
+		      "Removing a point keeps the range" );
+
+    line->setLineStyle( OD::LineStyle(OD::LineStyle::Dash,2) );
+    mRunStandardTest( line->isOn(), "A line with a width is on" );
+    const osg::StateSet* ss = geom->getStateSet();
+    mRunStandardTest( ss && ss->getAttribute(osg::StateAttribute::LINESTIPPLE),
+		      "The geometry has the line stipple" );
+    mRunStandardTest( ss->getMode(GL_LINE_STIPPLE) &
+				osg::StateAttribute::ON,
+		      "The line stipple mode is on" );
+    mRunStandardTest( ss->getMode(GL_LINE_STIPPLE) &
+				osg::StateAttribute::OVERRIDE,
+		      "The line stipple mode overrides the parents" );
+    mRunStandardTest( line->lineStyle().type_==OD::LineStyle::Dash,
+		      "The line keeps its style" );
+
+    line->setLineStyle( OD::LineStyle(OD::LineStyle::Solid,0) );
+    mRunStandardTest( !line->isOn(), "A line without width is off" );
+    return true;
+}
+
+
+static bool testPolyLine3D( const char* key )
+{
+    RefMan<visBase::PolyLine3D> line = visBase::PolyLine3D::create( key );
+    mRunStandardTest( line, "PolyLine3D is created" );
+
+    osg::Node* node = visBase::OSGNodeBundle::node( *line, true );
+    auto* polyline = dCast(osgGeo::PolyLineNode*,node);
+    mRunStandardTest( polyline, "The node is an osgGeo::PolyLineNode" );
+
+    RefMan<Geometry::IndexedPrimitiveSet> first(
+			Geometry::IndexedPrimitiveSet::create(false) );
+    RefMan<Geometry::IndexedPrimitiveSet> second(
+			Geometry::IndexedPrimitiveSet::create(false) );
+    line->addPrimitiveSet( first.ptr() );
+    line->addPrimitiveSet( second.ptr() );
+    mRunStandardTest( line->nrPrimitiveSets()==2 &&
+		      polyline->getPrimitiveSetIndex(osgSet(first.ptr()))==0 &&
+		      polyline->getPrimitiveSetIndex(osgSet(second.ptr()))==1,
+		      "The primitive sets go to the polyline node" );
+    line->touchPrimitiveSet( 0 );
+    line->removePrimitiveSet( first.ptr() );
+    mRunStandardTest( line->nrPrimitiveSets()==1 &&
+		      polyline->getPrimitiveSetIndex(osgSet(first.ptr()))<0 &&
+		      polyline->getPrimitiveSetIndex(osgSet(second.ptr()))==0,
+		      "A primitive set is removed from the polyline node" );
+    line->removeAllPrimitiveSets();
+    mRunStandardTest( line->nrPrimitiveSets()==0 &&
+		      polyline->getPrimitiveSetIndex(osgSet(second.ptr()))<0,
+		      "All primitive sets are removed from the polyline node" );
+
+    const float defdensity = visBase::DataObject::getDefaultPixelDensity();
+    line->setLineStyle( OD::LineStyle(OD::LineStyle::Solid,4) );
+    mRunStandardTest( mIsEqual(polyline->getRadius(),4.f,1e-5f),
+		      "The radius is the line width" );
+    line->setPixelDensity( 2.f * defdensity );
+    mRunStandardTest( mIsEqual(polyline->getRadius(),8.f,1e-5f) &&
+		      mIsEqual(line->getPixelDensity(),2.f*defdensity,1e-5f),
+		      "The radius follows the pixel density" );
+
+    line->setResolution( 12 );
+    mRunStandardTest( line->getResolution()==12 &&
+		      polyline->getResolution()==12,
+		      "The resolution goes to the polyline node" );
+
+    line->getCoordinates()->addPos( Coord3(1.,2.,3.) );
+    RefMan<visBase::Transformation> trans =
+				visBase::Transformation::create( key );
+    trans->setTranslation( Coord3(1.,0.,0.) );
+    line->setDisplayTransformation( trans.ptr() );
+    mRunStandardTest( line->getDisplayTransformation()==trans.ptr(),
+		      "The 3D polyline keeps its display transformation" );
+    return true;
+}
+
+
 static bool testShapes( const char* key )
 {
     return testShapeLayout( key ) &&
@@ -597,7 +700,8 @@ static bool testShapes( const char* key )
 					      true ) &&
 	testColors( key ) && testTransparency( key ) &&
 	testRenderMode( key ) && testAutoNormals( key ) &&
-	testPointSize( key ) && testPrimitiveSetCreator();
+	testPointSize( key ) && testPolyLine( key ) &&
+	testPolyLine3D( key ) && testPrimitiveSetCreator();
 }
 
 

@@ -9,8 +9,8 @@ ________________________________________________________________________
  survey. Scene, Camera, Transformation, Light, PolygonOffset and
  EventCatcher always run: the scene constructor creates the last three,
  so they are part of this set. DrawStyle (NodeStates) and Normals,
- TextureCoords, VertexShape, Lines, PointSet and TriangleStripSet
- (Geometry) are checked too.
+ TextureCoords, VertexShape, Lines, PointSet, PolyLine, PolyLine3D and
+ TriangleStripSet (Geometry) are checked too.
 
  Later conversion groups add their checks here when their files are built
  again (see the group tags in src/visBase/CMakeLists.txt):
@@ -20,7 +20,6 @@ ________________________________________________________________________
 	       VolumeRenderScalarField, FlatViewer, OrthogonalSlice,
 	       SceneColTab
    Horizon     HorizonSection
-   Geometry    PolyLine, PolyLine3D
    Shapes      MarkerSet, ImageRect, GeomIndexedShape, Well, TopBotImage,
 	       GridLines, MarchingCubesSurface, RandomPos2Body, ScaleBar
 
@@ -43,6 +42,7 @@ ________________________________________________________________________
 #include "vispointset.h"
 #include "vispolygonoffset.h"
 #include "vispolygonselection.h"
+#include "vispolyline.h"
 #include "visscene.h"
 #include "visshape.h"
 #include "vistext.h"
@@ -92,6 +92,10 @@ static bool testBadKeys()
 		      "No vertex shape for an empty key" );
     mRunStandardTest( !visBase::PointSet::create(nullptr),
 		      "No point set for an empty key" );
+    mRunStandardTest( !visBase::PolyLine::create(""),
+		      "No polyline for an empty key" );
+    mRunStandardTest( !visBase::PolyLine3D::create(nullptr),
+		      "No 3D polyline for an empty key" );
     return true;
 }
 
@@ -285,6 +289,8 @@ static bool testShapes( const char* key )
     if ( !testShape<visBase::VertexShape>(key,"vertex shape") ||
 	 !testShape<visBase::Lines>(key,"lines") ||
 	 !testShape<visBase::PointSet>(key,"point set") ||
+	 !testShape<visBase::PolyLine>(key,"polyline") ||
+	 !testShape<visBase::PolyLine3D>(key,"3D polyline") ||
 	 !testShape<visBase::TriangleStripSet>(key,"triangle strip set") )
 	return false;
 

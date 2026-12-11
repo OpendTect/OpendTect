@@ -35,6 +35,7 @@ ________________________________________________________________________
 #include "settings.h"
 #include "uistring.h"
 #include "osgnodebundle.h"
+#include "osgpolyline.h"
 //#include "visrgbatexturechannel2rgba.h"	// Textures
 //#include "vistexturechannel2rgba.h"	// Textures
 
@@ -132,6 +133,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGLight::initClass();
     visBase::OSGMaterial::initClass();
     visBase::OSGNormals::initClass();
+    visBase::OSGPolyLine3DPart::initClass();
     visBase::OSGPolygonOffset::initClass();
     visBase::OSGPolygonSelection::initClass();
     visBase::OSGScene::initClass();
