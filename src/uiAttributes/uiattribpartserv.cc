@@ -38,8 +38,6 @@ ________________________________________________________________________
 #include "seisioobjinfo.h"
 #include "seisparallelreader.h"
 #include "seispreload.h"
-#include "seisread.h"
-#include "seisselectionimpl.h"
 #include "seistrc.h"
 #include "settingsaccess.h"
 #include "survinfo.h"
@@ -995,30 +993,19 @@ RefMan<RegularSeisDataPack> uiAttribPartServer::createOutputRM(
 					  ( islargevolume && showvolprogress );
 			TaskRunner* taskr = needsuitr ? &uitaskr : nullptr;
 
-			// Very fast for few translators
-			SeisTrcReader trcrdr( *ioobj.ptr() );
-			trcrdr.setSelData( new Seis::RangeSelData(tkzs) );
-			RefMan<RegularSeisDataPack> sdp =
-				new RegularSeisDataPack(
-					    VolumeDataPack::categoryStr(tkzs) );
-			if ( trcrdr.getDataPack(*sdp,selcomps,taskr) )
-			    return sdp;
-			else if ( taskr &&
-				  uitaskr.uiResult()==uiDialog::Rejected )
-			    aborted = true;
-
-			sdp = nullptr;
-			// Somewhat fast, but for all formats
 			Seis::SequentialReader seqrdr( *ioobj.ptr(), &tkzs,
 						       &selcomps );
 			if ( TaskRunner::execute(taskr,seqrdr) )
 			{
-			    sdp = seqrdr.getDataPack().getNonConstPtr();
+			    RefMan<RegularSeisDataPack> sdp =
+				seqrdr.getDataPack().getNonConstPtr();
 			    if ( sdp )
 				return sdp;
 			}
 			else if ( uitaskr.uiResult()==uiDialog::Rejected )
 			    aborted = true;
+			else
+			    return nullptr;
 		    }
 		}
 	    }

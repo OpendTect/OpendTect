@@ -43,6 +43,9 @@ CBVSSeisTrcTranslator::CBVSSeisTrcTranslator( const char* nm, const char* unm )
 {
     if ( Survey::isValidGeomID(geomid_) )
 	auxinf_.trckey_.setGeomID( geomid_ );
+
+    setSupportsReadDataPack(
+	    GetEnvVarYN("OD_ENABLE_TRANSLATOR_DATAPACK",false) );
 }
 
 
