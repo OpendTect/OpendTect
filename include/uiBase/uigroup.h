@@ -60,6 +60,8 @@ public:
     virtual		~uiGroup();
 			mOD_DisableCopy(uiGroup)
 
+    void		retainSizeWhenHidden(bool);
+
     inline operator	const uiGroupObj*() const { return grpobj_; }
     inline operator	uiGroupObj*() 		{ return grpobj_; }
     inline operator	const uiObject&() const	{ return *grpobj_; }
