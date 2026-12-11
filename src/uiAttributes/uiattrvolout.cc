@@ -262,6 +262,7 @@ bool uiAttrVolOut::prepareProcessing()
     seloutnms_.erase();
     seloutputs_.erase();
 
+    objfld_->reset();
     const IOObj* outioobj = objfld_->ioobj();
     if ( !outioobj )
 	return false;
@@ -278,19 +279,20 @@ bool uiAttrVolOut::prepareProcessing()
 	    outputnm.replace( '|', '_' );
 	    if( nroccuer )
 	    {
-		uiString msg = tr("Invalid charactor '|' "
-				  " found in output name. "
-				  "It will be renamed to: '%1'"
-				  "\n\nDo you want to continue?")
-			     .arg(outputnm.buf());
+		const uiString msg = tr("Invalid character '|' "
+					"found in output name. "
+					"It will be renamed to: '%1'\n\n"
+					"Do you want to continue?")
+					    .arg(outputnm.buf());
+
 		if ( !uiMSG().askContinue(msg) )
 		    return false;
 	    }
 
 	    if ( outputnm.isEmpty() )
 	    {
-		uiMSG().error(
-		    tr("No dataset name given. Please provide a valid name.") );
+		uiMSG().error( tr("No dataset name given. "
+				  "Please provide a valid name.") );
 		return false;
 	    }
 
@@ -304,10 +306,11 @@ bool uiAttrVolOut::prepareProcessing()
 	    if ( (!singline && lnms.size()) ||
 		 (singline && lnms.isPresent(lnm.buf())) )
 	    {
-		const bool rv = uiMSG().askGoOn(
-		    tr("Output attribute already exists."),
-		       uiStrings::sOverwrite(), uiStrings::sCancel());
-		if ( !rv ) return false;
+		const uiString msg = tr("Output attribute '%1' already exists. "
+					"Overwrite?").arg( outputnm.buf() );
+		const bool rv = uiMSG().askOverwrite( msg );
+		if ( !rv )
+		    return false;
 	    }
 	}
 
