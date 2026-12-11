@@ -157,6 +157,7 @@ bool acceptOK( CallBacker* ) override
     if (  geomid.isUdf() )
 	return false;
 
+    outfld_->reset();
     const IOObj* ioobj = outfld_->ioobj();
     if ( !ioobj )
 	return false;

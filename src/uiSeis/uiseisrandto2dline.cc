@@ -27,20 +27,20 @@ ________________________________________________________________________
 
 uiSeisRandTo2DBase::uiSeisRandTo2DBase( uiParent* p, bool rdlsel )
     : uiGroup(p,"Base group")
-    , rdlfld_(0)
     , change(this)
 {
     if ( rdlsel )
     {
 	rdlfld_ = new uiIOObjSel( this, mIOObjContext(RandomLineSet),
 				  tr("Input RandomLine") );
-	rdlfld_->selectionDone.notify( mCB(this,uiSeisRandTo2DBase,selCB) );
+	mAttachCB( rdlfld_->selectionDone, uiSeisRandTo2DBase::selCB );
     }
 
     IOObjContext ctxt( mIOObjContext(SeisTrc) );
     inpfld_ = new uiSeisSel( this, ctxt, uiSeisSel::Setup(Seis::Vol) );
-    inpfld_->selectionDone.notify( mCB(this,uiSeisRandTo2DBase,selCB) );
-    if ( rdlfld_ ) inpfld_->attach( alignedBelow, rdlfld_ );
+    mAttachCB( inpfld_->selectionDone, uiSeisRandTo2DBase::selCB );
+    if ( rdlfld_ )
+	inpfld_->attach( alignedBelow, rdlfld_ );
 
     outpfld_ = new uiSeisSel( this, uiSeisSel::ioContext(Seis::Line,false),
 				    uiSeisSel::Setup(true,false) );
@@ -51,11 +51,15 @@ uiSeisRandTo2DBase::uiSeisRandTo2DBase( uiParent* p, bool rdlsel )
 
 
 uiSeisRandTo2DBase::~uiSeisRandTo2DBase()
-{}
+{
+    detachAllNotifiers();
+}
 
 
 void uiSeisRandTo2DBase::selCB( CallBacker* )
-{ change.trigger(); }
+{
+    change.trigger();
+}
 
 
 #define mErrRet(s) { uiMSG().error(s); return false; }
@@ -64,6 +68,7 @@ bool uiSeisRandTo2DBase::checkInputs()
     if ( rdlfld_ && !rdlfld_->ioobj() )
 	return false;
 
+    outpfld_->reset();
     if ( !inpfld_->ioobj() || !outpfld_->ioobj() )
 	return false;
 
@@ -72,10 +77,14 @@ bool uiSeisRandTo2DBase::checkInputs()
 
 
 const IOObj* uiSeisRandTo2DBase::getInputIOObj() const
-{ return inpfld_->ioobj(true); }
+{
+    return inpfld_->ioobj(true);
+}
 
 const IOObj* uiSeisRandTo2DBase::getOutputIOObj() const
-{ return outpfld_->ioobj(true); }
+{
+    return outpfld_->ioobj(true);
+}
 
 
 bool uiSeisRandTo2DBase::getRandomLineGeom( Geometry::RandomLineSet& geom) const
@@ -132,6 +141,7 @@ bool uiSeisRandTo2DLineDlg::acceptOK( CallBacker* )
 	basegrp_->getRandomLineGeom( geom );
 	rdl = geom.isEmpty() ? 0 : geom.lines()[0];
     }
+
     if ( !rdl )
 	mErrRet( tr("Selected Random line is empty") );
 
@@ -152,7 +162,7 @@ bool uiSeisRandTo2DLineDlg::acceptOK( CallBacker* )
 
     if ( !SI().has2D() )
 	uiMSG().warning( tr("You need to change survey type to 'Both 2D and 3D'"
-			 " in survey setup to display the 2D line") );
+			    " in survey setup to display the 2D line") );
 
     return true;
 }

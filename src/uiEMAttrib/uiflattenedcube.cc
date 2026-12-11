@@ -86,17 +86,22 @@ uiWriteFlattenedCube::~uiWriteFlattenedCube()
 
 bool uiWriteFlattenedCube::acceptOK( CallBacker* )
 {
-    if ( !seisselin_ ) return true;
+    if ( !seisselin_ )
+	return true;
 
     const IOObj* inioobj = seisselin_->ioobj();
     if ( !inioobj )
 	return false;
+
+    seisselout_->reset();
     const IOObj* outioobj = seisselout_->ioobj();
     if ( !outioobj )
 	return false;
 
     float zval = zvalfld_->getFValue();
-    if ( mIsUdf(zval) ) zval = defzval_;
+    if ( mIsUdf(zval) )
+	zval = defzval_;
+
     zval /= SI().zDomain().userFactor();
     if ( !SI().zRange(false).includes(zval,false) )
 	mErrRet(tr("Please provide a Z value inside the survey Z Range"))
