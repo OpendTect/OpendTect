@@ -116,6 +116,7 @@ uiSeisPreLoadMgr::uiSeisPreLoadMgr( uiParent* p )
 
 uiSeisPreLoadMgr::~uiSeisPreLoadMgr()
 {
+    detachAllNotifiers();
 }
 
 
@@ -740,12 +741,24 @@ void uiSeisPreLoadSel::seisSel( CallBacker* )
 {
     const IOObj* ioobj = seissel_->ioobj();
     if ( !ioobj )
+    {
+	toStatusBar( uiString::empty() );
 	return;
+    }
 
     NotifyStopper ns( subselfld_->selChange );
     const SeisIOObjInfo info( ioobj );
     if ( !info.isOK() )
+    {
+	toStatusBar( uiString::empty() );
 	return;
+    }
+
+    if ( info.isLocal() )
+	toStatusBar( uiString::empty() );
+    else
+	toStatusBar( tr("The selected volume is remote. Pre-load may take a "
+			"while and depends on your connection speed.") );
 
     typefld_->setValue( 0 );
     subselfld_->setInput( *ioobj );

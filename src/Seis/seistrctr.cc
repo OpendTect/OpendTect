@@ -11,6 +11,7 @@ ________________________________________________________________________
 
 #include "bufstringset.h"
 #include "envvars.h"
+#include "hiddenparam.h"
 #include "filepath.h"
 #include "ioman.h"
 #include "ioobj.h"
@@ -101,6 +102,9 @@ SeisTrcTranslatorGroup::getSurveyDefaultKey( const IOObj* ioobj ) const
 }
 
 
+static HiddenParam<SeisTrcTranslator,char> hp_supportsreaddp_( 0 );
+
+
 SeisTrcTranslator::SeisTrcTranslator( const char* nm, const char* unm )
     : Translator(nm,unm)
     , pinfo_(*new SeisPacketInfo)
@@ -110,16 +114,31 @@ SeisTrcTranslator::SeisTrcTranslator( const char* nm, const char* unm )
     , warnings_(*new BufferStringSet)
     , lastinlwritten_(SI().sampling(false).hsamp_.start_.inl())
 {
+    hp_supportsreaddp_.setParam( this, 0 );
 }
 
 
 SeisTrcTranslator::~SeisTrcTranslator()
 {
+    hp_supportsreaddp_.removeParam( this );
     cleanUp();
     delete compnms_;
     delete &trcblock_;
     delete &pinfo_;
     delete &warnings_;
+}
+
+
+bool SeisTrcTranslator::supportsReadDataPack() const
+{
+    return hp_supportsreaddp_.hasParam( this ) &&
+	   hp_supportsreaddp_.getParam( this );
+}
+
+
+void SeisTrcTranslator::setSupportsReadDataPack( bool yn )
+{
+    hp_supportsreaddp_.setParam( this, yn ? 1 : 0 );
 }
 
 

@@ -185,6 +185,8 @@ public:
     virtual bool	readData(TraceData* extbuf=nullptr) { return false; }
     virtual bool	readDataPack(RegularSeisDataPack&,
 				     TaskRunner* =nullptr)  { return false; }
+    bool		supportsReadDataPack() const;
+    void		setSupportsReadDataPack( bool yn );
     virtual bool	skip( int nrtrcs=1 )		{ return false; }
     virtual bool	write(const SeisTrc&);
 
