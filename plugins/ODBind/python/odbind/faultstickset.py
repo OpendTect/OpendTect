@@ -16,6 +16,61 @@ class FaultStickSet(_SurveyObject):
         clss._initbasebindings(bindnm)
         clss._getstick = wrap_function(LIBODB, f'{bindnm}_getstick', None, [ct.c_void_p, ct.c_int, NumpyAllocator.CFUNCTYPE])
         clss._getstickcount = wrap_function(LIBODB, f'{bindnm}_stickcount', ct.c_int, [ct.c_void_p])
+        newoutargs = [  ct.c_void_p, ct.c_char_p,
+                        np.ctypeslib.ndpointer(dtype=np.float64, ndim=1, flags="C_CONTIGUOUS"),
+                        np.ctypeslib.ndpointer(dtype=np.float64, ndim=1, flags="C_CONTIGUOUS"),
+                        np.ctypeslib.ndpointer(dtype=np.float64, ndim=1, flags="C_CONTIGUOUS"),
+                        np.ctypeslib.ndpointer(dtype=np.int32, ndim=1, flags="C_CONTIGUOUS"),
+                        ct.c_int, ct.c_bool
+                    ]
+        clss._newout = wrap_function(LIBODB, f'{bindnm}_newout', ct.c_void_p, newoutargs)
+
+    @classmethod
+    def create(clss, survey: Survey, name: str, sticks: list[dict], overwrite: bool=False):
+        """Create a new OpendTect FaultStickSet from a list of fault sticks
+
+        Each stick is a dict with 'x', 'y' and 'z' arrays of the same size, the shape getstick() returns,
+        so a stickset is copied with FaultStickSet.create(survey, name, [fss[i] for i in range(len(fss))]).
+        Z is in the unit getstick() returns: two-way time in seconds in a time survey, depth in the survey's
+        depth unit in a depth survey. Only sticks in 3D space are written, not sticks picked on a 2D line
+
+        Parameters
+        ----------
+        survey : Survey
+            An OpendTect survey object
+        name : str
+            OpendTect FaultStickSet name
+        sticks : list[dict]
+            The fault sticks, each a dict with 1D 'x', 'y' and 'z' arrays of at least one point
+        overwrite : bool=False
+            Flag to indicate if the new stickset can replace an existing stickset of the same name
+
+        Returns
+        -------
+        A FaultStickSet object with the written sticks
+
+        """
+
+        sizes = []
+        for stick in sticks:
+            if not np.size(stick['x'])==np.size(stick['y'])==np.size(stick['z']):
+                raise ValueError("x, y and z of a fault stick must be the same size")
+            sizes.append(np.size(stick['x']))
+
+        def flat(key):
+            return np.ascontiguousarray(np.concatenate([np.ravel(stick[key]) for stick in sticks] or [[]]),
+                                        dtype=np.float64)
+
+        newfss = clss.__new__(clss)
+        newfss._survey = survey
+        newfss._handle = clss._newout(survey._handle, name.encode(), flat('x'), flat('y'), flat('z'),
+                                      np.array(sizes, dtype=np.int32), len(sizes), overwrite)
+        if not newfss._handle or not survey.isok:
+            raise TypeError(survey.errmsg)
+        elif not newfss.isok:
+            raise TypeError(newfss.errmsg)
+
+        return newfss
 
     def __init__(self, survey: Survey, name: str):
         """Initialise an OpendTect FaultStickSet
