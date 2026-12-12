@@ -11,6 +11,7 @@ ________________________________________________________________________
 
 #include "datapointset.h"
 #include "emhorizon2d.h"
+#include "stringview.h"
 #include "emhorizon3d.h"
 #include "emmanager.h"
 #include "emioobjinfo.h"
@@ -696,12 +697,12 @@ void uiODHorizonTreeItem::handleMenuCB( CallBacker* cb )
     }
     else if ( mnuid==pickdatamnuitem_.id )
     {
-	delete dpspickdlg_;
-	dpspickdlg_ = new uiEMDataPointSetPickDlg( getUiParent(), visserv_,
-						   hd->getSceneID(), emid_ );
-	mAttachCB( dpspickdlg_->readyForDisplay,
-		   uiODHorizonTreeItem::dataReadyCB );
-	dpspickdlg_->show();
+	auto* dlg = new uiEMDataPointSetPickDlgExt( getUiParent(), visserv_,
+						    hd->getSceneID(), emid_ );
+	dlg->setDeleteOnClose( true );
+	mAttachCB( dlg->readyForDisplay, uiODHorizonTreeItem::dataReadyCB );
+	mAttachCB( dlg->displayUpdated, uiODHorizonTreeItem::displayUpdatedCB );
+	dlg->show();
     }
     else if ( mnuid==geom2attrmnuitem_.id )
     {
@@ -910,15 +911,47 @@ VisID uiODHorizonTreeItem::reloadEMObject()
 }
 
 
-void uiODHorizonTreeItem::dataReadyCB( CallBacker* )
+void uiODHorizonTreeItem::dataReadyCB( CallBacker* cb )
 {
+    mDynamicCastGet(uiEMDataPointSetPickDlgExt*,dlg,cb)
+    if ( !dlg )
+	return;
+
     uiODDataTreeItem* itm = addAttribItem();
-    mDynamicCastGet(uiODEarthModelSurfaceDataTreeItem*,emitm,itm);
-    if ( emitm && dpspickdlg_ )
+    mDynamicCastGet(uiODEarthModelSurfaceDataTreeItem*,emitm,itm)
+    if ( !emitm )
+	return;
+
+    ConstRefMan<DataPointSet> dps = dlg->getData();
+    if ( dps )
+	emitm->setDataPointSet( *dps );
+}
+
+
+void uiODHorizonTreeItem::displayUpdatedCB( CallBacker* cb )
+{
+    mDynamicCastGet(uiEMDataPointSetPickDlgExt*,dlg,cb)
+    if ( !dlg )
+	return;
+
+    ConstRefMan<DataPointSet> dps = dlg->getData();
+    const char* oldnm = dlg->previousAttribName();
+    if ( !dps || !oldnm || !*oldnm )
+	return;
+
+    for ( int idx=0; idx<nrChildren(); idx++ )
     {
-	ConstRefMan<DataPointSet> dps = dpspickdlg_->getData();
-	if ( dps )
-	    emitm->setDataPointSet( *dps );
+	mDynamicCastGet(uiODEarthModelSurfaceDataTreeItem*,dataitm,
+			getChild(idx))
+	if ( !dataitm )
+	    continue;
+
+	const Attrib::SelSpec* as =
+	    visserv_->getSelSpec( dataitm->displayID(), dataitm->attribNr() );
+	if ( !as || StringView(as->userRef())!=oldnm )
+	    continue;
+
+	dataitm->setDataPointSet( *dps );
     }
 }
 
