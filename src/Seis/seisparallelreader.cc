@@ -46,7 +46,7 @@ static bool addComponents( RegularSeisDataPack& dp, const IOObj& ioobj,
 			    // dp.nrKBytes() cannot be used before allocation
 
     BufferString memszstr( nbstr.getString( reqsz ) );
-    if ( reqsz >= freemem )
+    if ( reqsz >= sCast(od_uint64,freemem) )
     {
 	msg = od_static_tr("Seis::addComponents",
 		"Insufficient memory for allocating %1").arg( memszstr );
@@ -184,13 +184,13 @@ ArrayFiller( const RawTrcsSequence& databuf, const StepInterval<float>& zsamp,
 	     Task* parenttask = nullptr )
     : databuf_(databuf)
     , zsamp_(zsamp)
-    , samedatachar_(samedatachar)
-    , needresampling_(needresampling)
     , components_(components)
     , compscalers_(compscalers)
     , outcomponents_(outcomponents)
-    , dp_(dp),is2d_(is2d)
-    , trcscalers_(0)
+    , dp_(dp)
+    , is2d_(is2d)
+    , samedatachar_(samedatachar)
+    , needresampling_(needresampling)
     , parenttask_(parenttask)
 {
     startidx0_ = dp.sampling().zsamp_.nearestIndex( zsamp_.start_ );
@@ -220,6 +220,7 @@ void setTrcScalers( const ObjectSet<Scaler>* trcscalers )
 {
     if ( trcscalers_ )
 	deepErase( const_cast<ObjectSet<Scaler>&>( *trcscalers_ ) );
+
     delete trcscalers_;
     trcscalers_ = trcscalers;
 }
@@ -511,7 +512,7 @@ bool shouldContinue() override
     const StepInterval<float>&	zsamp_;
     const TypeSet<int>&		components_;
     const ObjectSet<Scaler>&	compscalers_;
-    const ObjectSet<Scaler>*	trcscalers_;
+    const ObjectSet<Scaler>*	trcscalers_	= nullptr;
     const TypeSet<int>&		outcomponents_;
     RegularSeisDataPack&	dp_;
     bool			is2d_;
@@ -715,7 +716,8 @@ bool Seis::ParallelReader::doPrepare( int nrthreads )
 }
 
 
-bool Seis::ParallelReader::doWork( od_int64 start, od_int64, int threadid )
+bool Seis::ParallelReader::doWork( od_int64 /*start*/, od_int64 /*stop*/,
+				   int threadid )
 {
     if ( !tks_.validIdx(threadid) )
 	return false;
@@ -1257,8 +1259,9 @@ static VolumeReadResult
 		    uiString& msg )
 {
     VolumeReadResult result;
-    if ( is2d || components.size()!=1 || components[0]!=0 ||
-	 !canReadVolumesAtOnce(tkzs,components.size()) )
+    if ( is2d_ || !tkzs.zsamp_.isCompatible(seissummary_->zRange()) ||
+	 components.size()!=1 || components[0]!=0 ||
+	 !canReadVolumesAtOnce(tkzs,components_.size()) )
 	return result;
 
     for ( int idx=0; idx<compscalers.size(); idx++ )
@@ -1388,7 +1391,9 @@ bool Seis::SequentialReader::init()
 
 	seistkzs.hsamp_.limitTo( tkzs_.hsamp_ );
 	seistkzs.hsamp_.step_ = tkzs_.hsamp_.step_;
-	const VolumeReadResult res = readFullVolume( *ioobj_, seistkzs, is2d_,
+	TrcKeyZSampling readtkzs( seistkzs );
+	readtkzs.zsamp_ = tkzs_.zsamp_;
+	const VolumeReadResult res = readFullVolume( *ioobj_, readtkzs, is2d_,
 		components_, compscalers_, scaler_, dc_, zdomdata, msg_ );
 	if ( res.status == VolumeReadResult::Status::Done )
 	{
