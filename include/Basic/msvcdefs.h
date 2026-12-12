@@ -12,7 +12,9 @@ ________________________________________________________________________
 
 #include <cmath>
 
-#define NOMINMAX	// Otherwise Windows will define min/max
+#ifndef NOMINMAX
+# define NOMINMAX	// Otherwise Windows will define min/max
+#endif
 
 #if defined(_MSC_VER) && _MSC_VER == 1500 // && _MSC_FULL_VER >= 150030729
 # define Interval StructuredQueryInterval
