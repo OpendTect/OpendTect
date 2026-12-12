@@ -11,7 +11,6 @@ ________________________________________________________________________
 
 #include "file.h"
 #include "filepath.h"
-#include "genc.h"
 #include "od_istream.h"
 #include "od_ostream.h"
 #include "oscommand.h"
@@ -28,6 +27,7 @@ ________________________________________________________________________
 #  include "winstreambuf.h"
 # endif
 #else
+# include "genc.h"
 # include <fcntl.h>
 # include <fstream>
 # include "sys/stat.h"
