@@ -70,6 +70,7 @@ protected:
     uiString		createDisplayName() const override;
     void		dispChangeCB(CallBacker*);
     void		dataReadyCB(CallBacker*);
+    void		displayUpdatedCB(CallBacker*);
     const char*		parentType() const override
 			{ return typeid(uiODHorizonParentTreeItem).name(); }
 
