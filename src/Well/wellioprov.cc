@@ -9,6 +9,7 @@ ________________________________________________________________________
 
 #include "wellioprov.h"
 
+#include "genc.h"
 #include "transl.h"
 
 
@@ -25,6 +26,12 @@ WellDataIOProvider::~WellDataIOProvider()
 
 // WellDataIOProviderFactory
 
+static void deleteWDIOPFProviders()
+{
+    WDIOPF().setEmpty();
+}
+
+
 WellDataIOProviderFactory& WDIOPF()
 {
     mDefineStaticLocalObject( WellDataIOProviderFactory, theinst, );
@@ -36,8 +43,17 @@ WellDataIOProviderFactory::~WellDataIOProviderFactory()
 {}
 
 
+void WellDataIOProviderFactory::setEmpty()
+{
+    provs_.erase();
+}
+
+
 void WellDataIOProviderFactory::add( WellDataIOProvider* prov )
 {
+    if ( provs_.isEmpty() )
+	NotifyExitProgram( &deleteWDIOPFProviders );
+
     provs_.add( prov );
 }
 
