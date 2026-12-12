@@ -1252,16 +1252,17 @@ struct VolumeReadResult
 
 
 static VolumeReadResult
-    readFullVolume( const IOObj& ioobj, const TrcKeyZSampling& tkzs, bool is2d,
+    readFullVolume( const IOObj& ioobj, const TrcKeyZSampling& tkzs,
+		    const ZSampling& zsamp, bool is2d,
 		    const TypeSet<int>& components,
 		    const ObjectSet<Scaler>& compscalers, const Scaler* scaler,
 		    const DataCharacteristics& dc, const ZDomain::Info& zdom,
 		    uiString& msg )
 {
     VolumeReadResult result;
-    if ( is2d_ || !tkzs.zsamp_.isCompatible(seissummary_->zRange()) ||
+    if ( is2d || !tkzs.zsamp_.isCompatible(zsamp) ||
 	 components.size()!=1 || components[0]!=0 ||
-	 !canReadVolumesAtOnce(tkzs,components_.size()) )
+	 !canReadVolumesAtOnce(tkzs,components.size()) )
 	return result;
 
     for ( int idx=0; idx<compscalers.size(); idx++ )
@@ -1393,7 +1394,9 @@ bool Seis::SequentialReader::init()
 	seistkzs.hsamp_.step_ = tkzs_.hsamp_.step_;
 	TrcKeyZSampling readtkzs( seistkzs );
 	readtkzs.zsamp_ = tkzs_.zsamp_;
-	const VolumeReadResult res = readFullVolume( *ioobj_, readtkzs, is2d_,
+	const ZSampling zsamp = seissummary_->zRange();
+	const VolumeReadResult res = readFullVolume( *ioobj_, readtkzs,
+		zsamp, is2d_,
 		components_, compscalers_, scaler_, dc_, zdomdata, msg_ );
 	if ( res.status == VolumeReadResult::Status::Done )
 	{
