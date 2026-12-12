@@ -27,6 +27,7 @@ ________________________________________________________________________
 #  include "winstreambuf.h"
 # endif
 #else
+# include "genc.h"
 # include <fcntl.h>
 # include <fstream>
 # include "sys/stat.h"
