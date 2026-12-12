@@ -11,7 +11,6 @@ ________________________________________________________________________
 
 #include "file.h"
 #include "filepath.h"
-#include "genc.h"
 #include "od_istream.h"
 #include "od_ostream.h"
 #include "oscommand.h"
