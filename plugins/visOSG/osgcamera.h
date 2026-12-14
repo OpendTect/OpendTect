@@ -29,9 +29,6 @@ public:
 				OSGCamera, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
     osg::Camera*	osgCamera() const;
     static osg::Camera* osgCamera(const Camera*);
 			//!<Null when not an OSGCamera

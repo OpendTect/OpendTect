@@ -38,50 +38,7 @@ ________________________________________________________________________
 
 
 mImplFactory( visSurvey::Scene, visSurvey::Scene::factory )
-
-RefMan<visSurvey::Scene> visSurvey::Scene::create( const char* backendkey )
-{
-    return RefMan<Scene>( dynamic_cast<Scene*>(createInternal(backendkey)) );
-}
-
-
-visBase::DataObject* visSurvey::Scene::createInternal( const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    RefMan<Scene> ret = factory().create( backendkey );
-    if ( !ret )
-	return nullptr;
-
-    ret.setNoDelete( true );
-    return ret.ptr();
-}
-
-
-const char* visSurvey::Scene::getStaticClassName()
-{
-    return "visSurvey::Scene";
-}
-
-
-const char* visSurvey::Scene::getClassName() const
-{
-    return getStaticClassName();
-}
-
-
-const char* visSurvey::Scene::sFactoryKeyword()
-{
-    return getStaticClassName();
-}
-
-
-void visSurvey::Scene::initClass()
-{
-    visBase::DataManager::factory().addCreator( createInternal,
-						getStaticClassName() );
-}
+mCreateFactoryEntry( visSurvey::Scene )
 
 
 namespace visSurvey {

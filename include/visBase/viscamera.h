@@ -24,13 +24,8 @@ mExpClass(visBase) Camera : public DataObject
 {
 public:
 
-    static RefMan<Camera>	create(const char* backendkey);
-    static void			initClass();
-    static const char*		getStaticClassName();
-    static const char*		sFactoryKeyword();
-				mDefineFactoryInClass(Camera,factory)
-
-    const char*			getClassName() const override;
+				mCreateDataObj(Camera);
+				mDefineFactoryInClass(Camera,factory);
 
     virtual OD::Color		getBackgroundColor() const;
     virtual Coord3		getTranslation() const;
@@ -43,13 +38,7 @@ public:
     Notifier<Camera>		postDraw;
 
 protected:
-				explicit Camera(const char* backendkey);
 				~Camera();
-
-private:
-				mOD_DisableCopy(Camera)
-    static DataObject*		createInternal(const char*);
-
 };
 
 } // namespace visBase

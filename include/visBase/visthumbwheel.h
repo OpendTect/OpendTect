@@ -26,13 +26,8 @@ mExpClass(visBase) ThumbWheel : public DataObject
 {
 public:
 
-    static RefMan<ThumbWheel>	create(const char* backendkey);
-    static void			initClass();
-    static const char*		getStaticClassName();
-    static const char*		sFactoryKeyword();
-				mDefineFactoryInClass(ThumbWheel,factory)
-
-    const char*			getClassName() const override;
+				mCreateDataObj(ThumbWheel);
+				mDefineFactoryInClass(ThumbWheel,factory);
 
     void			setPosition(bool horizontal,
 					    float center_x,float center_y,
@@ -52,15 +47,10 @@ public:
 				//!<passes rotation since last notification
 
 protected:
-				explicit ThumbWheel(const char* backendkey);
 				~ThumbWheel();
 
     virtual void		applyShape(int dim,const Coord& min,
 					   const Coord& max,float z)	= 0;
-
-private:
-				mOD_DisableCopy(ThumbWheel)
-    static DataObject*		createInternal(const char*);
 };
 
 } // namespace visBase

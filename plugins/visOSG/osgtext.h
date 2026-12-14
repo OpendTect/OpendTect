@@ -54,9 +54,6 @@ public:
 				OSGText2, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
 protected:
 			OSGText2();
 			~OSGText2();

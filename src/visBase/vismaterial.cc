@@ -15,7 +15,7 @@ ________________________________________________________________________
 #include <cmath>
 
 
-mImplFactory( visBase::Material, visBase::Material::factory )
+mCreateNodeStateEntry( visBase::Material )
 
 static const char* sKeyColor()			{ return "Color"; }
 static const char* sKeyAmbience()		{ return "Ambient Intensity"; }
@@ -30,15 +30,6 @@ static const char* sKeyTransparency()		{ return "Transparency"; }
 
 #define mGetReadLock(nm) \
     Threads::Locker nm( lock_, Threads::Locker::ReadLock )
-
-
-RefMan<visBase::Material> visBase::Material::create( const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    return factory().create( backendkey );
-}
 
 
 visBase::Material::Material()

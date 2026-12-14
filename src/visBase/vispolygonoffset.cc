@@ -12,20 +12,10 @@ ________________________________________________________________________
 #include "stringview.h"
 #include "visbackend.h"
 
-mImplFactory( visBase::PolygonOffset,
-	      visBase::PolygonOffset::factory )
+mCreateNodeStateEntry( visBase::PolygonOffset )
 
 namespace visBase
 {
-
-RefMan<PolygonOffset> PolygonOffset::create( const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    return factory().create( backendkey );
-}
-
 
 PolygonOffset::PolygonOffset( const char* backendkey )
     : backendkey_(backendkey)

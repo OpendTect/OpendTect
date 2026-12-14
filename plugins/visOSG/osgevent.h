@@ -29,9 +29,6 @@ public:
 				OSGEventCatcher, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
 protected:
 			OSGEventCatcher();
 			~OSGEventCatcher();

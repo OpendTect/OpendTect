@@ -26,9 +26,6 @@ public:
 				OSGNormals, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
     osg::Vec3Array*	osgArray();
     const osg::Vec3Array* osgArray() const;
 

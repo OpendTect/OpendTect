@@ -14,50 +14,7 @@ ________________________________________________________________________
 
 
 mImplFactory( visBase::Camera, visBase::Camera::factory )
-
-RefMan<visBase::Camera> visBase::Camera::create( const char* backendkey )
-{
-    DataObject* created = createInternal( backendkey );
-    return RefMan<Camera>( dCast(Camera*,created) );
-}
-
-
-visBase::DataObject* visBase::Camera::createInternal( const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    RefMan<Camera> ret = factory().create( backendkey );
-    if ( !ret )
-	return nullptr;
-
-    ret.setNoDelete( true );
-    return ret.ptr();
-}
-
-
-const char* visBase::Camera::getStaticClassName()
-{
-    return "visBase::Camera";
-}
-
-
-const char* visBase::Camera::getClassName() const
-{
-    return getStaticClassName();
-}
-
-
-const char* visBase::Camera::sFactoryKeyword()
-{
-    return getStaticClassName();
-}
-
-
-void visBase::Camera::initClass()
-{
-    DataManager::factory().addCreator( createInternal, getStaticClassName() );
-}
+mCreateFactoryEntry( visBase::Camera )
 
 
 visBase::Camera::Camera( const char* backendkey )

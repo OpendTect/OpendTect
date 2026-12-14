@@ -35,13 +35,8 @@ mExpClass(visBase) Annotation : public VisualObjectImpl
 {
 public:
 
-    static RefMan<Annotation>	create(const char* backendkey);
-    static void			initClass();
-    static const char*		getStaticClassName();
-    static const char*		sFactoryKeyword();
-				mDefineFactoryInClass(Annotation,factory)
-
-    const char*			getClassName() const override;
+				mCreateDataObj(Annotation);
+				mDefineFactoryInClass(Annotation,factory);
 
     void		showText(bool yn);
     bool		isTextShown() const;
@@ -79,7 +74,6 @@ public:
     void		allowShading(bool yn) { allowshading_=yn; }
 
 protected:
-			explicit Annotation(const char* backendkey);
 			~Annotation();
 
     virtual void	applyBox(const Coord3* corners)			= 0;
@@ -94,9 +88,6 @@ protected:
     Coord3		corners_[8];
 
 private:
-				mOD_DisableCopy(Annotation)
-    static DataObject*	createInternal(const char*);
-
     void		firstTraversal(CallBacker*);
     void		initGridLines();
     void		updateAutoScale();

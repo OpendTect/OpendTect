@@ -26,9 +26,6 @@ public:
 				OSGTextureCoords, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
     osg::Vec2Array*	osgArray();
     const osg::Vec2Array* osgArray() const;
 

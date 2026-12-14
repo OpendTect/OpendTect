@@ -14,6 +14,8 @@ ________________________________________________________________________
 #include "uistring.h"
 #include "visdataman.h"
 
+#include <type_traits>
+
 class SoNode;
 
 
@@ -209,6 +211,16 @@ private:
 template <class T> struct VisCBClass		{ using Type = T; };
 template <class T> struct VisCBClass<T&>	{ using Type = T; };
 
+/*!True when T declares its own backend factory, i.e.
+   mDefineFactoryInClass(T,factory). A class that only inherits the factory
+   of its base class does not count. */
+template <class T,class=void>
+struct hasOwnFactory : std::false_type {};
+
+template <class T>
+struct hasOwnFactory<T,std::void_t<decltype(T::factory())>>
+    : std::is_same<decltype(T::factory()),::Factory<T>&> {};
+
 } // namespace visBase
 
 /* Same arguments as mAttachCB / mDetachCB / mCB. Use these when the method
@@ -225,6 +237,10 @@ template <class T> struct VisCBClass<T&>	{ using Type = T; };
 #define mDetachVisCB( notifier, method ) \
     detachCB( (notifier), mVisCB(method) )
 
+/* A class with its own backend factory (mDefineFactoryInClass in the class,
+   mImplFactory in its .cc) is made by the subclass registered for the backend
+   key; any other class is made directly. The generic lambda keeps the branch
+   not taken from being compiled, and has the access of createInternal. */
 #define mCreateDataObjImpl(clss)				\
 RefMan<clss> clss::create( const char* backendkey )		\
 {								\
@@ -236,7 +252,15 @@ visBase::DataObject* clss::createInternal( const char* backendkey ) \
     if ( StringView(backendkey).isEmpty() )			\
 	return nullptr;						\
 								\
-    RefMan<clss> ret = new clss( backendkey );			\
+    const auto makeobj = [backendkey]( auto* typeptr )		\
+    {								\
+	using T = std::remove_pointer_t<decltype(typeptr)>;	\
+	if constexpr ( visBase::hasOwnFactory<T>::value )	\
+	    return T::factory().create( backendkey );		\
+	else							\
+	    return new T( backendkey );				\
+    };								\
+    RefMan<clss> ret = makeobj( static_cast<clss*>(nullptr) );	\
     if ( !ret )							\
 	return nullptr;						\
 								\
@@ -244,6 +268,10 @@ visBase::DataObject* clss::createInternal( const char* backendkey ) \
     return ret.ptr();						\
 }								\
 
+/* mCreateDataObj in the class declaration, mCreateFactoryEntry in the .cc.
+   A class made per backend also has mDefineFactoryInClass(clss,factory) in
+   its declaration and mImplFactory(clss,clss::factory) in its .cc; its
+   backend subclasses register with mDefaultFactoryInstantiation. */
 #define mCreateDataObj(clss)					\
 private:							\
 				mOD_DisableCopy(clss);		\

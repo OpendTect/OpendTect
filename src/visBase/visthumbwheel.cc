@@ -14,53 +14,7 @@ ________________________________________________________________________
 
 
 mImplFactory( visBase::ThumbWheel, visBase::ThumbWheel::factory )
-
-
-RefMan<visBase::ThumbWheel> visBase::ThumbWheel::create(
-						const char* backendkey )
-{
-    DataObject* created = createInternal( backendkey );
-    return RefMan<ThumbWheel>( dCast(ThumbWheel*,created) );
-}
-
-
-visBase::DataObject* visBase::ThumbWheel::createInternal(
-						const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    RefMan<ThumbWheel> ret = factory().create( backendkey );
-    if ( !ret )
-	return nullptr;
-
-    ret.setNoDelete( true );
-    return ret.ptr();
-}
-
-
-const char* visBase::ThumbWheel::getStaticClassName()
-{
-    return "visBase::ThumbWheel";
-}
-
-
-const char* visBase::ThumbWheel::getClassName() const
-{
-    return getStaticClassName();
-}
-
-
-const char* visBase::ThumbWheel::sFactoryKeyword()
-{
-    return getStaticClassName();
-}
-
-
-void visBase::ThumbWheel::initClass()
-{
-    DataManager::factory().addCreator( createInternal, getStaticClassName() );
-}
+mCreateFactoryEntry( visBase::ThumbWheel )
 
 
 visBase::ThumbWheel::ThumbWheel( const char* backendkey )

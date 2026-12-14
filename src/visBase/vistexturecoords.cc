@@ -17,52 +17,7 @@ ________________________________________________________________________
 
 
 mImplFactory( visBase::TextureCoords, visBase::TextureCoords::factory )
-
-RefMan<visBase::TextureCoords> visBase::TextureCoords::create(
-						const char* backendkey )
-{
-    return RefMan<TextureCoords>(
-		dCast(TextureCoords*,createInternal(backendkey)) );
-}
-
-
-visBase::DataObject* visBase::TextureCoords::createInternal(
-						const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    RefMan<TextureCoords> ret = factory().create( backendkey );
-    if ( !ret )
-	return nullptr;
-
-    ret.setNoDelete( true );
-    return ret.ptr();
-}
-
-
-const char* visBase::TextureCoords::getStaticClassName()
-{
-    return "visBase::TextureCoords";
-}
-
-
-const char* visBase::TextureCoords::getClassName() const
-{
-    return getStaticClassName();
-}
-
-
-const char* visBase::TextureCoords::sFactoryKeyword()
-{
-    return getStaticClassName();
-}
-
-
-void visBase::TextureCoords::initClass()
-{
-    DataManager::factory().addCreator( createInternal, getStaticClassName() );
-}
+mCreateFactoryEntry( visBase::TextureCoords )
 
 
 namespace visBase

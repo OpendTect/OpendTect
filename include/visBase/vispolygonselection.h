@@ -38,13 +38,8 @@ mExpClass(visBase) PolygonSelection : public VisualObjectImpl
 {
 public:
 
-    static RefMan<PolygonSelection>	create(const char* backendkey);
-    static void			initClass();
-    static const char*		getStaticClassName();
-    static const char*		sFactoryKeyword();
-				mDefineFactoryInClass(PolygonSelection,factory)
-
-    const char*			getClassName() const override;
+				mCreateDataObj(PolygonSelection);
+				mDefineFactoryInClass(PolygonSelection,factory);
 
     enum			SelectionType { Off, Rectangle, Polygon };
     void			setSelectionType(SelectionType);
@@ -87,8 +82,6 @@ public:
     PolygonSelection*		copy() const;
 
 protected:
-				explicit PolygonSelection(
-						const char* backendkey);
 				~PolygonSelection();
 
     virtual void		applySelectionType(SelectionType)	= 0;
@@ -110,10 +103,6 @@ protected:
 
     RefMan<Camera>			primarycamera_;
     SelectionType			seltype_	= Polygon;
-
-private:
-				mOD_DisableCopy(PolygonSelection)
-    static DataObject*		createInternal(const char*);
 
 public:
     mDeprecated("Use setPrimaryCamera")

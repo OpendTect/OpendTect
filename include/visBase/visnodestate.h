@@ -10,7 +10,9 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
+#include "factory.h"
 #include "sharedobject.h"
+#include "stringview.h"
 
 
 namespace visBase
@@ -48,3 +50,23 @@ protected:
 };
 
 } // namespace visBase
+
+
+/* mCreateNodeState in the class declaration, mCreateNodeStateEntry in the .cc.
+   For a NodeState made per backend: create() returns the subclass registered
+   for the backend key (mDefaultFactoryInstantiation), or null for an empty
+   key. Same role as mCreateDataObj / mCreateFactoryEntry for DataObjects. */
+#define mCreateNodeState(clss)					\
+public:								\
+    static RefMan<clss>		create(const char* backendkey);	\
+				mDefineFactoryInClass(clss,factory)
+
+#define mCreateNodeStateEntry(clss)				\
+mImplFactory( clss, clss::factory )				\
+RefMan<clss> clss::create( const char* backendkey )		\
+{								\
+    if ( StringView(backendkey).isEmpty() )			\
+	return nullptr;						\
+								\
+    return clss::factory().create( backendkey );		\
+}

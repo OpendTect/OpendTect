@@ -25,9 +25,6 @@ public:
 				VSGCamera, sKeyVSGBackend(),
 				::toUiString("VSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
 protected:
 			VSGCamera();
 			~VSGCamera();
