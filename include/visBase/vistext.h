@@ -91,8 +91,7 @@ mExpClass(visBase) Text2 : public VisualObjectImpl
 {
 public:
 
-				mCreateDataObj(Text2);
-				mDefineFactoryInClass(Text2,factory);
+				mCreateBackendDataObj(Text2);
 
     int				nrTexts() const		{return texts_.size();}
     int				addText();

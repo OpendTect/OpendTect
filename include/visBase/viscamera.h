@@ -24,8 +24,7 @@ mExpClass(visBase) Camera : public DataObject
 {
 public:
 
-				mCreateDataObj(Camera);
-				mDefineFactoryInClass(Camera,factory);
+				mCreateBackendDataObj(Camera);
 
     virtual OD::Color		getBackgroundColor() const;
     virtual Coord3		getTranslation() const;

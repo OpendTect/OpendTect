@@ -15,8 +15,7 @@ ________________________________________________________________________
 #include "timer.h"
 #include "visdataman.h"
 
-mImplFactory( visBase::EventCatcher, visBase::EventCatcher::factory )
-mCreateFactoryEntry( visBase::EventCatcher )
+mCreateBackendFactoryEntry( visBase::EventCatcher )
 
 namespace visBase
 {

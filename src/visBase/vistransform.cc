@@ -12,8 +12,7 @@ ________________________________________________________________________
 #include "visdataman.h"
 
 
-mImplFactory( visBase::Transformation, visBase::Transformation::factory )
-mCreateFactoryEntry( visBase::Transformation )
+mCreateBackendFactoryEntry( visBase::Transformation )
 
 
 visBase::Transformation::Transformation( const char* backendkey )

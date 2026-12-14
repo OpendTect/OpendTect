@@ -30,8 +30,7 @@ given by the backend, through the protected array functions.
 mExpClass(visBase) Normals : public DataObject
 {
 public:
-			mCreateDataObj(Normals);
-			mDefineFactoryInClass(Normals,factory);
+			mCreateBackendDataObj(Normals);
 
     void		inverse();
 			//!<Sets all normals to -normal

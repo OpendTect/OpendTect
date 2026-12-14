@@ -17,8 +17,7 @@ ________________________________________________________________________
 #include "visdrawstyle.h"
 
 
-mImplFactory( visBase::PolygonSelection, visBase::PolygonSelection::factory )
-mCreateFactoryEntry( visBase::PolygonSelection )
+mCreateBackendFactoryEntry( visBase::PolygonSelection )
 
 
 namespace visBase

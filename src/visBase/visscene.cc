@@ -28,8 +28,7 @@ ________________________________________________________________________
 #define mDefaultUnits	200
 
 
-mImplFactory( visBase::Scene, visBase::Scene::factory )
-mCreateFactoryEntry( visBase::Scene )
+mCreateBackendFactoryEntry( visBase::Scene )
 
 
 namespace visBase

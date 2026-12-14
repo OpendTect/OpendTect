@@ -13,8 +13,7 @@ ________________________________________________________________________
 #include "visdataman.h"
 
 
-mImplFactory( visBase::ThumbWheel, visBase::ThumbWheel::factory )
-mCreateFactoryEntry( visBase::ThumbWheel )
+mCreateBackendFactoryEntry( visBase::ThumbWheel )
 
 
 visBase::ThumbWheel::ThumbWheel( const char* backendkey )

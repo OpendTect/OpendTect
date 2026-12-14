@@ -13,8 +13,7 @@ ________________________________________________________________________
 #include "visdataman.h"
 
 
-mImplFactory( visBase::Camera, visBase::Camera::factory )
-mCreateFactoryEntry( visBase::Camera )
+mCreateBackendFactoryEntry( visBase::Camera )
 
 
 visBase::Camera::Camera( const char* backendkey )

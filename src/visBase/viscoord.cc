@@ -14,8 +14,7 @@ ________________________________________________________________________
 #include "visdataman.h"
 
 
-mImplFactory( visBase::Coordinates, visBase::Coordinates::factory )
-mCreateFactoryEntry( visBase::Coordinates )
+mCreateBackendFactoryEntry( visBase::Coordinates )
 
 
 namespace visBase

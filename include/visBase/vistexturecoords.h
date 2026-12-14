@@ -23,8 +23,7 @@ namespace visBase
 mExpClass(visBase) TextureCoords : public DataObject
 {
 public:
-				mCreateDataObj(TextureCoords);
-				mDefineFactoryInClass(TextureCoords,factory);
+				mCreateBackendDataObj(TextureCoords);
 
     void			copyFrom(const TextureCoords&);
     int				size(bool includedeleted=false) const;

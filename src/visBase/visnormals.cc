@@ -17,8 +17,7 @@ ________________________________________________________________________
 #include "visdataman.h"
 
 
-mImplFactory( visBase::Normals, visBase::Normals::factory )
-mCreateFactoryEntry( visBase::Normals )
+mCreateBackendFactoryEntry( visBase::Normals )
 
 
 namespace visBase

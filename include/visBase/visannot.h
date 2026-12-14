@@ -35,8 +35,7 @@ mExpClass(visBase) Annotation : public VisualObjectImpl
 {
 public:
 
-				mCreateDataObj(Annotation);
-				mDefineFactoryInClass(Annotation,factory);
+				mCreateBackendDataObj(Annotation);
 
     void		showText(bool yn);
     bool		isTextShown() const;

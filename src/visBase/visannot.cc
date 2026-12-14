@@ -21,8 +21,7 @@ ________________________________________________________________________
 #include "vistext.h"
 
 
-mImplFactory( visBase::Annotation, visBase::Annotation::factory )
-mCreateFactoryEntry( visBase::Annotation )
+mCreateBackendFactoryEntry( visBase::Annotation )
 
 
 namespace visBase

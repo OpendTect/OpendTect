@@ -17,8 +17,7 @@ ________________________________________________________________________
 
 #define cObjectSizeToScreenSizeFactor 10 // experience const
 
-mImplFactory( visBase::Text2, visBase::Text2::factory )
-mCreateFactoryEntry( visBase::Text2 )
+mCreateBackendFactoryEntry( visBase::Text2 )
 
 
 namespace visBase

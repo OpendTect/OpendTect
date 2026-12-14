@@ -16,8 +16,7 @@ ________________________________________________________________________
 #include "visdataman.h"
 
 
-mImplFactory( visBase::TextureCoords, visBase::TextureCoords::factory )
-mCreateFactoryEntry( visBase::TextureCoords )
+mCreateBackendFactoryEntry( visBase::TextureCoords )
 
 
 namespace visBase

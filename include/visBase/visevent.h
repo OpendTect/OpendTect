@@ -85,8 +85,7 @@ mExpClass(visBase) EventCatcher : public DataObject
 
 public:
 
-				mCreateDataObj(EventCatcher);
-				mDefineFactoryInClass(EventCatcher,factory);
+				mCreateBackendDataObj(EventCatcher);
 
     void			setEventType(EventType);
     EventType			eventType() const { return type_; }

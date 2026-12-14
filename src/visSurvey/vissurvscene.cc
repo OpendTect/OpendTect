@@ -37,8 +37,7 @@ ________________________________________________________________________
 //#include "visvolumedisplay.h"	// Textures
 
 
-mImplFactory( visSurvey::Scene, visSurvey::Scene::factory )
-mCreateFactoryEntry( visSurvey::Scene )
+mCreateBackendFactoryEntry( visSurvey::Scene )
 
 
 namespace visSurvey {

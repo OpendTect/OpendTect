@@ -38,8 +38,7 @@ mExpClass(visBase) PolygonSelection : public VisualObjectImpl
 {
 public:
 
-				mCreateDataObj(PolygonSelection);
-				mDefineFactoryInClass(PolygonSelection,factory);
+				mCreateBackendDataObj(PolygonSelection);
 
     enum			SelectionType { Off, Rectangle, Polygon };
     void			setSelectionType(SelectionType);

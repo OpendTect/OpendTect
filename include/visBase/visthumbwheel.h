@@ -26,8 +26,7 @@ mExpClass(visBase) ThumbWheel : public DataObject
 {
 public:
 
-				mCreateDataObj(ThumbWheel);
-				mDefineFactoryInClass(ThumbWheel,factory);
+				mCreateBackendDataObj(ThumbWheel);
 
     void			setPosition(bool horizontal,
 					    float center_x,float center_y,
