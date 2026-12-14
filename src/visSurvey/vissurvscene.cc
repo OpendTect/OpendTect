@@ -1271,7 +1271,6 @@ void Scene::fillPar( IOPar& par ) const
     tkzs_.fillPar( par );
     par.set( sKey::Scale(), zscale_ );
 
-#if 0 // Shapes
     if ( topimg_ )
     {
 	IOPar topimgpar;
@@ -1291,7 +1290,6 @@ void Scene::fillPar( IOPar& par ) const
 	botimg_->fillPar( botimgpar );
 	par.mergeComp( botimgpar, sKeyBottomImage() );
     }
-#endif // Shapes
 
     int nrchildren = 0;
     for ( int idx=0;  idx<size(); idx++ )
@@ -1434,7 +1432,6 @@ bool Scene::usePar( const IOPar& par )
 	addObject( dobj.ptr() );
     }
 
-#if 0 // Shapes
     PtrMan<IOPar> topimgpar = par.subselect( sKeyTopImage() );
     if ( topimgpar )
     {
@@ -1448,7 +1445,6 @@ bool Scene::usePar( const IOPar& par )
 	createTopBotImage( false );
 	botimg_->usePar( *botimgpar );
     }
-#endif // Shapes
 
     par.getYN( sKeyShowColTab(), ctshownusepar_ );
 
@@ -1493,7 +1489,6 @@ bool Scene::usePar( const IOPar& par )
 int Scene::getImageFromPar( const IOPar& par, const char* key,
 			    visBase::TopBotImage*& image )
 {
-#if 0 // Shapes
     VisID imgid;
     if ( par.get(key,imgid) )
     {
@@ -1513,15 +1508,11 @@ int Scene::getImageFromPar( const IOPar& par, const char* key,
     }
 
     return 1;
-#else
-    return 1;
-#endif // Shapes
 }
 
 
 void Scene::setTopBotImage( bool istop, visBase::TopBotImageBase* img )
 {
-#if 0 // Shapes
     RefMan<SharedObject> ref = dCast( SharedObject*, img );
     if ( istop )
     {
@@ -1533,13 +1524,11 @@ void Scene::setTopBotImage( bool istop, visBase::TopBotImageBase* img )
 	botimg_ = img;
 	botimgref_ = ref;
     }
-#endif // Shapes
 }
 
 
 void Scene::createTopBotImage( bool istop )
 {
-#if 0 // Shapes
     if ( getTopBotImageBase(istop) )
 	return;
 
@@ -1553,17 +1542,12 @@ void Scene::createTopBotImage( bool istop )
     img->turnOn( false );
     setTopBotImage( istop, img.ptr() );
     addUTMObject( img.ptr() );
-#endif // Shapes
 }
 
 
 visBase::TopBotImage* Scene::getTopBotImage( bool istop )
 {
-#if 0 // Shapes
     return dCast( visBase::TopBotImage*, getTopBotImageBase(istop) );
-#else
-    return nullptr;
-#endif // Shapes
 }
 
 

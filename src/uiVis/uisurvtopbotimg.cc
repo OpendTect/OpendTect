@@ -84,7 +84,7 @@ void fillCurrent()
 
 void newImageCB( CallBacker* )
 {
-    RefMan<visSurvey::Scene> scene = dlg_->scene_.get();
+    RefMan<visSurvey::Scene> scene = dlg_->getScene();
     if ( !scene )
 	return;
 
@@ -99,7 +99,7 @@ void onOffCB( CallBacker* )
     const bool ison = imagefld_->isChecked();
     if ( ison && !dlg_->getImageBase(istop_) )
     {
-	RefMan<visSurvey::Scene> scene = dlg_->scene_.get();
+	RefMan<visSurvey::Scene> scene = dlg_->getScene();
 	if ( scene )
 	{
 	    scene->createTopBotImage( istop_ );
@@ -184,9 +184,16 @@ uiSurvTopBotImageDlg::~uiSurvTopBotImageDlg()
 }
 
 
+RefMan<visSurvey::Scene> uiSurvTopBotImageDlg::getScene() const	// Composition
+{
+    RefMan<visBase::Scene> basescene = scene_.get();
+    return dCast( visSurvey::Scene*, basescene.ptr() );
+}
+
+
 RefMan<visBase::TopBotImage> uiSurvTopBotImageDlg::getImage( bool istop )
 {
-    RefMan<visSurvey::Scene> scene = scene_.get();
+    RefMan<visSurvey::Scene> scene = getScene();
     return scene ? scene->getTopBotImage( istop ) : nullptr;
 }
 
@@ -194,7 +201,7 @@ RefMan<visBase::TopBotImage> uiSurvTopBotImageDlg::getImage( bool istop )
 visBase::TopBotImageBase* uiSurvTopBotImageDlg::getImageBase(
 							bool istop ) const
 {
-    RefMan<visSurvey::Scene> scene = scene_.get();
+    RefMan<visSurvey::Scene> scene = getScene();
     return scene ? scene->getTopBotImageBase( istop ) : nullptr;
 }
 

@@ -17,7 +17,6 @@ ________________________________________________________________________
 #include "vistransform.h"
 
 namespace OD{ class RGBImage; }
-namespace osgGeo { class LayeredTexture; class TexturePlaneNode; }
 
 
 namespace visBase
@@ -62,7 +61,7 @@ mExpClass(visBase) TopBotImage : public VisualObjectImpl
 			       , public TopBotImageBase
 {
 public:
-				mCreateDataObj(TopBotImage);
+				mCreateBackendDataObj(TopBotImage);
 
     void			setDisplayTransformation(
 						const mVisTrans*) override;
@@ -86,33 +85,29 @@ public:
     bool			turnOn(bool) override;
     bool			isOn() const override;
 
-    bool			getImageInfo(int& w,int& h,int& pixsz)
-							const override;
-    const unsigned char*	getTextureData() const override;
-    bool			getTextureDataInfo(TypeSet<Coord3>& coords,
-						   TypeSet<Coord>& texcoords,
-						   TypeSet<int>& ps )
-							const override;
-
     void			fillPar(IOPar&) const override;
     bool			usePar(const IOPar&) override;
 
-private:
+protected:
 				~TopBotImage();
+
+    // Hooks: implemented by the backend class
+    virtual void		applyPlane(const Coord3& width,
+					   const Coord3& centre)	= 0;
+				//!<The size and the centre of the image plane
+    virtual void		applyImageFile(const char*)		= 0;
+    virtual void		setRGBImage(const OD::RGBImage&)	= 0;
+
+private:
 
     void			setRGBImageFromFile(const char*);
     void			updateCoords();
-    void			setRGBImage(const OD::RGBImage&);
 
     ConstRefMan<mVisTrans>	trans_;
     Coord3			pos0_;
     Coord3			pos1_;
     ImageDef			imagedef_;
     MultiID			odimageid_;
-
-    int				layerid_;
-    osgGeo::LayeredTexture*	laytex_;
-    osgGeo::TexturePlaneNode*	texplane_;
 
     static const char*		sKeyTopLeftCoord();
     static const char*		sKeyBottomRightCoord();

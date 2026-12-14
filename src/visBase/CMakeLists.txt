@@ -62,7 +62,7 @@ set( OD_MODULE_SOURCES
 #	vistexturepanelstrip.cc	# Textures
 #	vistexturerect.cc	# Textures
 	visthumbwheel.cc
-#	vistopbotimage.cc	# Shapes
+	vistopbotimage.cc
 	vistransform.cc
 	vistristripset.cc
 #	visvolorthoslice.cc	# Textures

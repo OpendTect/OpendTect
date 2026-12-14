@@ -33,6 +33,7 @@ ________________________________________________________________________
 #include "osgtext.h"
 #include "osgtexturecoords.h"
 #include "osgthumbwheel.h"
+#include "osgtopbotimage.h"
 #include "osgtransform.h"
 #include "settings.h"
 #include "uistring.h"
@@ -146,6 +147,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGText2::initClass();
     visBase::OSGTextureCoords::initClass();
     visBase::OSGThumbWheel::initClass();
+    visBase::OSGTopBotImage::initClass();
     visBase::OSGTransformation::initClass();
     initOSGRuntime();
 

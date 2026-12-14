@@ -22,7 +22,7 @@ ________________________________________________________________________
 #include "vispolygonselection.h"
 #include "visscene.h"
 #include "visscenecoltab.h"
-//#include "vistopbotimage.h"	// Shapes
+#include "vistopbotimage.h"
 #include "vistransform.h"
 #include "zaxistransform.h"
 

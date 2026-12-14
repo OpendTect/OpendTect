@@ -1,81 +1,68 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
+#include "osgtopbotimage.h"
 
-#include "vistopbotimage.h"
-#include "filespec.h"
-#include "imagedeftr.h"
-#include "ioman.h"
-#include "iopar.h"
-#include "keystrs.h"
 #include "odimage.h"
+#include "osgnodebundle.h"
 #include "settingsaccess.h"
 #include "vismaterial.h"
+
 #include <osgGeo/TexturePlane>
 #include <osgGeo/LayeredTexture>
 #include <osg/Image>
 #include <osgDB/ReadFile>
 
-mCreateFactoryEntry( visBase::TopBotImage )
 
 namespace visBase
 {
-TopBotImage::TopBotImage( const char* backendkey )
-    : VisualObjectImpl( backendkey, true )
+
+OSGTopBotImage::OSGTopBotImage()
+    : TopBotImage(sKeyOSGBackend())
     , laytex_(new osgGeo::LayeredTexture)
     , texplane_(new osgGeo::TexturePlaneNode)
 {
     ref();
-    refOsgPtr( laytex_ );
-    refOsgPtr( texplane_ );
     layerid_ = laytex_->addDataLayer();
     laytex_->addProcess( new osgGeo::IdentityLayerProcess(*laytex_, layerid_) );
     laytex_->allowShaders( SettingsAccess().doesUserWantShading(false) );
-    texplane_->setLayeredTexture( laytex_ );
-    addChild( texplane_ );
+    texplane_->setLayeredTexture( laytex_.get() );
+    OSGNodeBundleGroup::addChildNode( *this, texplane_.get() );
 
     setTransparency( 0.0 );
     unRefNoDelete();
 }
 
 
-TopBotImage::~TopBotImage()
+OSGTopBotImage::~OSGTopBotImage()
 {
-    unRefOsgPtr( laytex_ );
-    unRefOsgPtr( texplane_ );
+    laytex_ = nullptr;
+    texplane_ = nullptr;
 }
 
 
-void TopBotImage::updateCoords()
+void OSGTopBotImage::applyPlane( const Coord3& width, const Coord3& centre )
 {
-    Coord3 pos0, pos1;
-    Transformation::transform( trans_.ptr(), pos0_, pos0 );
-    Transformation::transform( trans_.ptr(), pos1_, pos1 );
-
-    const Coord3 dif = pos1 - pos0;
-    texplane_->setWidth( osg::Vec3(dif.x_, -dif.y_, 0.0) );
-
-    const Coord3 avg = 0.5 * (pos0+pos1);
-    texplane_->setCenter( osg::Vec3(avg.x_, avg.y_, avg.z_) );
+    texplane_->setWidth( osg::Vec3(width.x_, width.y_, width.z_) );
+    texplane_->setCenter( osg::Vec3(centre.x_, centre.y_, centre.z_) );
 }
 
 
-void TopBotImage::setImageFilename( const char* fnm )
+void OSGTopBotImage::applyImageFile( const char* fnm )
 {
-    imagedef_.setFileName( fnm );
     osg::ref_ptr<osg::Image> image = osgDB::readImageFile( fnm );
     laytex_->setDataLayerImage( layerid_, image );
     texplane_->setTextureBrickSize( laytex_->maxTextureSize() );
 }
 
 
-void TopBotImage::setRGBImage( const OD::RGBImage& rgbimg )
+void OSGTopBotImage::setRGBImage( const OD::RGBImage& rgbimg )
 {
     const int totsz = rgbimg.getSize(true) * rgbimg.getSize(false) * 4;
     unsigned char* imgdata = new unsigned char[totsz];
@@ -90,7 +77,7 @@ void TopBotImage::setRGBImage( const OD::RGBImage& rgbimg )
 }
 
 
-bool TopBotImage::getImageInfo( int& width, int& height, int& pixsz ) const
+bool OSGTopBotImage::getImageInfo( int& width, int& height, int& pixsz ) const
 {
     const osg::Image* image = laytex_ ? laytex_->getCompositeTextureImage()
 				      : nullptr;
@@ -104,7 +91,7 @@ bool TopBotImage::getImageInfo( int& width, int& height, int& pixsz ) const
 }
 
 
-unsigned const char* TopBotImage::getTextureData() const
+unsigned const char* OSGTopBotImage::getTextureData() const
 {
     const osg::Image* image = laytex_ ? laytex_->getCompositeTextureImage()
 				      : nullptr;
@@ -112,9 +99,9 @@ unsigned const char* TopBotImage::getTextureData() const
 }
 
 
-bool TopBotImage::getTextureDataInfo( TypeSet<Coord3>& coords,
-				      TypeSet<Coord>& texcoords,
-				      TypeSet<int>& ps ) const
+bool OSGTopBotImage::getTextureDataInfo( TypeSet<Coord3>& coords,
+					     TypeSet<Coord>& texcoords,
+					     TypeSet<int>& ps ) const
 {
     const std::vector<osg::Geometry*>& geometries = texplane_->getGeometries();
     Interval<float> xrg( mUdf(float), -mUdf(float) );

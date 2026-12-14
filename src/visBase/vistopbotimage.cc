@@ -15,14 +15,25 @@ ________________________________________________________________________
 #include "iopar.h"
 #include "keystrs.h"
 #include "odimage.h"
-#include "settingsaccess.h"
 #include "vismaterial.h"
+
+mCreateBackendFactoryEntry( visBase::TopBotImage )
 
 namespace visBase
 {
 const char* TopBotImage::sKeyTopLeftCoord()		{ return "TopLeft"; }
 const char*	TopBotImage::sKeyBottomRightCoord()	{ return "BotRight"; }
 
+
+TopBotImage::TopBotImage( const char* backendkey )
+    : VisualObjectImpl(backendkey,true)
+{
+}
+
+
+TopBotImage::~TopBotImage()
+{
+}
 
 void TopBotImage::setImageID( const MultiID& id )
 {
@@ -45,6 +56,18 @@ void TopBotImage::setPos( const Coord3& c1, const Coord3& c2 )
     pos0_ = c1;
     pos1_ = c2;
     updateCoords();
+}
+
+
+void TopBotImage::updateCoords()
+{
+    Coord3 pos0, pos1;
+    Transformation::transform( trans_.ptr(), pos0_, pos0 );
+    Transformation::transform( trans_.ptr(), pos1_, pos1 );
+
+    const Coord3 dif = pos1 - pos0;
+    const Coord3 avg = 0.5 * (pos0+pos1);
+    applyPlane( Coord3(dif.x_,-dif.y_,0.0), avg );
 }
 
 
@@ -79,6 +102,13 @@ bool TopBotImage::isOn() const
 
 float TopBotImage::getTransparency() const
 { return getMaterial()->getTransparency(); }
+
+
+void TopBotImage::setImageFilename( const char* fnm )
+{
+    imagedef_.setFileName( fnm );
+    applyImageFile( fnm );
+}
 
 
 const char* TopBotImage::getImageFilename() const

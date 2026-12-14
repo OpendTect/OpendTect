@@ -58,7 +58,7 @@ set( OD_MODULE_SOURCES
 #	osgtexturepanelstrip.cc	# Textures
 #	osgtexturerect.cc	# Textures
 	osgthumbwheel.cc
-#	osgtopbotimage.cc	# Shapes
+	osgtopbotimage.cc
 	osgtransform.cc
 #	osgvolorthoslice.cc	# Textures
 #	osgvolrenscalarfield.cc	# Textures
