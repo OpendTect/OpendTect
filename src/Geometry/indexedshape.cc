@@ -99,7 +99,7 @@ void IndexedPrimitiveSetImpl::append( const int* arr, int num )
 { indexset_.append( arr, num ); }
 
 void IndexedPrimitiveSetImpl::setEmpty()
-{ indexset_.size(); }
+{ indexset_.setEmpty(); }
 
 void IndexedPrimitiveSetImpl::getAll( TypeSet<int>& valset, bool ) const
 { valset = indexset_; }

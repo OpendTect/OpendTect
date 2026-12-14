@@ -15,7 +15,7 @@ namespace visBase
 {
 
 TriangleStripSet::TriangleStripSet( const char* backendkey )
-    : VertexShape( backendkey, Geometry::PrimitiveSet::TriangleStrip, true )
+    : VertexShape( backendkey, Geometry::PrimitiveSet::TriangleStrip )
 {}
 
 

@@ -20,7 +20,7 @@ RefMan<visBase::Coordinates> visBase::Coordinates::create(
 						const char* backendkey )
 {
     return RefMan<Coordinates>(
-		dynamic_cast<Coordinates*>(createInternal(backendkey)) );
+		dCast(Coordinates*,createInternal(backendkey)) );
 }
 
 

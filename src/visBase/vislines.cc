@@ -15,7 +15,7 @@ namespace visBase
 {
 
 Lines::Lines( const char* backendkey )
-    : VertexShape( backendkey, Geometry::PrimitiveSet::Lines,true )
+    : VertexShape( backendkey, Geometry::PrimitiveSet::Lines )
 {}
 
 

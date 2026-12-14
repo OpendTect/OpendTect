@@ -122,7 +122,7 @@ void OSGCoordinates::dirtyArray() const
 
 void OSGCoordinates::copyArrayFrom( const Coordinates& oth )
 {
-    const auto* src = dynamic_cast<const OSGCoordinates*>( &oth );
+    const auto* src = dCast(const OSGCoordinates*,&oth);
     if ( arr_ && src && src->arr_ )
 	*arr_ = *src->arr_;
 }

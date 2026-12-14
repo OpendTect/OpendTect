@@ -34,18 +34,18 @@ set( OD_MODULE_SOURCES
 #	vishorizonsection.cc	# Horizon
 #	visimagerect.cc	# Shapes
 	vislight.cc
-#	vislines.cc	# Shapes
+	vislines.cc
 #	vismarchingcubessurface.cc	# Shapes
 #	vismarkerset.cc	# Shapes
 	vismaterial.cc
 	visnodebundle.cc
 	visnodestate.cc
-#	visnormals.cc	# Arrays
+	visnormals.cc
 	visobject.cc
-#	vispointset.cc	# Shapes
+	vispointset.cc
 	vispolygonoffset.cc
 	vispolygonselection.cc
-#	vispolyline.cc	# Shapes
+	vispolyline.cc
 #	visrandompos2body.cc	# Shapes
 #	visrandomtrackdragger.cc	# Draggers
 #	visrgbatexturechannel2rgba.cc	# Textures
@@ -53,17 +53,18 @@ set( OD_MODULE_SOURCES
 	visscene.cc
 	visscenecoltab.cc
 	visselman.cc
-#	visshape.cc	# Shapes
+	visshape.cc
+	visshapepart.cc
 	vistext.cc
 #	vistexturechannel2rgba.cc	# Textures
 #	vistexturechannel2voldata.cc	# Textures
-#	vistexturecoords.cc	# Arrays
+	vistexturecoords.cc
 #	vistexturepanelstrip.cc	# Textures
 #	vistexturerect.cc	# Textures
 	visthumbwheel.cc
 #	vistopbotimage.cc	# Shapes
 	vistransform.cc
-#	vistristripset.cc	# Shapes
+	vistristripset.cc
 #	visvolorthoslice.cc	# Textures
 #	visvolrenscalarfield.cc	# Textures
 #	viswell.cc	# Shapes

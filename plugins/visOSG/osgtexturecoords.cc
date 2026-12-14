@@ -7,156 +7,90 @@ ________________________________________________________________________
 
 -*/
 
+#include "osgtexturecoords.h"
 
-#include "vistexturecoords.h"
-#include "position.h"
-#include "thread.h"
-#include <osg/Array>
-
-mCreateFactoryEntry( visBase::TextureCoords );
 
 namespace visBase
 {
-#define mFreeTag	1e32f	// preferably different than OD undef value
-#define mIsFreeTag(x)	( ((x)>9.99999e31f) && ((x)<1.00001e32f) )
-#define mFreeOsgVec2	osg::Vec2( mFreeTag, mFreeTag )
-#define mIsFreeIdx(idx)	mIsFreeTag( (*mGetOsgVec2Arr(osgcoords_))[idx][0] )
 
-
-TextureCoords::TextureCoords( const char* backendkey )
-    : DataObject( backendkey )
-    , lock_( Threads::Lock::MultiRead )
-    , osgcoords_( new osg::Vec2Array )
+OSGTextureCoords::OSGTextureCoords()
+    : TextureCoords(sKeyOSGBackend())
+    , arr_(new osg::Vec2Array)
 {
-    refOsgPtr( mGetOsgVec2Arr(osgcoords_) );
 }
 
 
-TextureCoords::~TextureCoords()
+OSGTextureCoords::~OSGTextureCoords()
 {
-    unRefOsgPtr( mGetOsgVec2Arr(osgcoords_) );
 }
 
 
-void TextureCoords::copyFrom( const TextureCoords& tc )
+int OSGTextureCoords::arraySize() const
 {
-    Threads::Locker locker( lock_ );
-
-    *mGetOsgVec2Arr(osgcoords_) = *mGetOsgVec2Arr(tc.osgcoords_);
-
-    nrfreecoords_ = tc.nrfreecoords_;
+    return int( arr_->size() );
 }
 
 
-int TextureCoords::size( bool includedeleted ) const
+void OSGTextureCoords::resizeArray( int sz )
 {
-    Threads::Locker locker( lock_ );
-    const int sz = mGetOsgVec2Arr(osgcoords_)->size();
-    return includedeleted ? sz : sz-nrfreecoords_;
+    arr_->resize( sz );
 }
 
 
-void TextureCoords::setPosWithoutLock( int idx,const Coord& pos )
+void OSGTextureCoords::clearArray()
 {
-    int sz = mGetOsgVec2Arr(osgcoords_)->size();
-
-    while(idx >= sz)
-    {
-	mGetOsgVec2Arr(osgcoords_)->push_back( mFreeOsgVec2 );
-	nrfreecoords_++;
-	sz++;
-    }
-
-    if( mIsFreeIdx(idx) )
-	nrfreecoords_--;
-
-    ( *mGetOsgVec2Arr(osgcoords_) )[idx] = Conv::to<osg::Vec2>( pos );
-
+    arr_->clear();
 }
 
 
-Coord3 TextureCoords::getCoord( int idx ) const
+void OSGTextureCoords::pushArray( const Coord& pos )
 {
-    Threads::Locker locker( lock_ );
-    const int sz = mGetOsgVec2Arr(osgcoords_)->size();
-
-    if ( idx<0 || idx>=sz || mIsFreeIdx(idx) )
-	return Coord3::udf();
-
-    return Coord3( Conv::to<Coord>((*mGetOsgVec2Arr(osgcoords_))[idx]), 0.0 );
+    arr_->push_back( Conv::to<osg::Vec2f>(pos) );
 }
 
 
-void TextureCoords::clear()
+void OSGTextureCoords::setArrayCoord( int idx, const Coord& pos )
 {
-    Threads::Locker locker( lock_, Threads::Locker::WriteLock );
-    mGetOsgVec2Arr( osgcoords_ )->clear();
-    nrfreecoords_ = 0;
-    lastsearchedidx_ = -1;
-}
-
-
-int TextureCoords::nextID( int previd ) const
-{
-    if ( previd < -1 )
-	return -1;
-
-    Threads::Locker locker( lock_ );
-    const int sz = mGetOsgVec2Arr(osgcoords_)->size();
-
-    for ( int idx=previd+1; idx<sz; idx++ )
-    {
-	if ( !mIsFreeIdx(idx) )
-	    return idx;
-    }
-
-    return -1;
-}
-
-
-void TextureCoords::removeCoord( int idx )
-{
-    Threads::Locker locker( lock_ );
-    int sz = mGetOsgVec2Arr(osgcoords_)->size();
-
-    if ( idx<0 || idx>=sz || mIsFreeIdx(idx) )
+    if ( idx<0 || idx>=arraySize() )
 	return;
 
-    locker.convertToWriteLock();
-    (*mGetOsgVec2Arr(osgcoords_))[idx] = mFreeOsgVec2;
-    nrfreecoords_++;
-
-    while ( sz && mIsFreeIdx(sz-1) )
-    {
-	mGetOsgVec2Arr(osgcoords_)->pop_back();
-	nrfreecoords_--;
-	sz--;
-    }
+    (*arr_)[idx] = Conv::to<osg::Vec2f>( pos );
 }
 
 
-int TextureCoords::searchFreeIdx()
+Coord OSGTextureCoords::getArrayCoord( int idx ) const
 {
-    Threads::Locker locker( lock_ );
-    const int sz = mGetOsgVec2Arr(osgcoords_)->size();
+    if ( idx<0 || idx>=arraySize() )
+	return Coord::udf();
 
-    if ( nrfreecoords_ > 0 )
-    {
-	locker.convertToWriteLock();
-
-	for ( int count=0; count<sz; count++ )
-	{
-	    lastsearchedidx_++;
-	    if ( lastsearchedidx_ >= sz )
-		lastsearchedidx_ = 0;
-
-	    if ( mIsFreeIdx(lastsearchedidx_) )
-		return lastsearchedidx_;
-	}
-    }
-
-    return sz;
+    return Conv::to<Coord>( (*arr_)[idx] );
 }
 
+
+void OSGTextureCoords::popArray()
+{
+    if ( !arr_->empty() )
+	arr_->pop_back();
+}
+
+
+void OSGTextureCoords::copyArrayFrom( const TextureCoords& oth )
+{
+    const auto* src = dCast(const OSGTextureCoords*,&oth);
+    if ( src )
+	*arr_ = *src->arr_;
+}
+
+
+osg::Vec2Array* OSGTextureCoords::osgArray()
+{
+    return arr_.get();
+}
+
+
+const osg::Vec2Array* OSGTextureCoords::osgArray() const
+{
+    return arr_.get();
+}
 
 } // namespace visBase

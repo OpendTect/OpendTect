@@ -190,7 +190,7 @@ private:
     template <class T, void (T::*M)(CallBacker*)>
     void			dispatchVisCB( CallBacker* sender )
 				{
-				    if ( T* self = dynamic_cast<T*>(this) )
+				    if ( T* self = dCast(T*,this) )
 					(self->*M)( sender );
 				}
 
@@ -228,7 +228,7 @@ template <class T> struct VisCBClass<T&>	{ using Type = T; };
 #define mCreateDataObjImpl(clss)				\
 RefMan<clss> clss::create( const char* backendkey )		\
 {								\
-    return RefMan<clss>( dynamic_cast<clss*>(			\
+    return RefMan<clss>( dCast(clss*,				\
 			    clss::createInternal(backendkey)) ); \
 }								\
 visBase::DataObject* clss::createInternal( const char* backendkey ) \

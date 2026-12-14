@@ -18,7 +18,7 @@ RefMan<visBase::Transformation> visBase::Transformation::create(
 						const char* backendkey )
 {
     return RefMan<Transformation>(
-		dynamic_cast<Transformation*>(createInternal(backendkey)) );
+		dCast(Transformation*,createInternal(backendkey)) );
 }
 
 

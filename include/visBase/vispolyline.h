@@ -14,14 +14,11 @@ ________________________________________________________________________
 #include "position.h"
 #include "visshape.h"
 
-namespace osgGeo {
-    class PolyLineNode;
-}
-
 namespace visBase
 {
 
 class DrawStyle;
+class PolyLine3DPart;
 
 /*!\brief
 
@@ -65,12 +62,6 @@ public:
     const OD::LineStyle& lineStyle() const;
     void		setResolution(int);
     int			getResolution() const;
-    void		addPrimitiveSetToScene(osg::PrimitiveSet*) override;
-    void		removePrimitiveSetFromScene(
-					const osg::PrimitiveSet*) override;
-    void		removeAllPrimitiveSetsFromScene() override;
-    void		touchPrimitiveSet(int) override;
-    void		setCoordinates(Coordinates*) override;
     void		setDisplayTransformation(const mVisTrans*) override;
 			/*!<\note The transformation is forwarded to the
 			     the coordinates, if you change coordinates,
@@ -84,7 +75,8 @@ protected:
 				~PolyLine3D();
 
     void			updateRadius();
-    osgGeo::PolyLineNode*	osgpoly_;
+    PolyLine3DPart*		p3dpart_	= nullptr;
+				//!< Same object as part_
     OD::LineStyle		lst_;
     float			pixeldensity_;
 };
