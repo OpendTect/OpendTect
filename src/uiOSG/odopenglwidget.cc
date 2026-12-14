@@ -270,8 +270,8 @@ void ODOpenGLWidget::mouseDoubleClickEvent( QMouseEvent* ev  )
     }
 
     setKeyboardModifiers( ev  );
-    getEventQueue()->mouseButtonPress( getX(ev)*scalex_, getY(ev)*scaley_,
-				       button );
+    getEventQueue()->mouseDoubleButtonPress( getX(ev)*scalex_, getY(ev)*scaley_,
+					     button );
 }
 
 
@@ -458,8 +458,8 @@ void ODOpenGLWindow::mouseDoubleClickEvent( QMouseEvent* ev  )
     }
 
     setKeyboardModifiers( ev  );
-    getEventQueue()->mouseButtonPress( getX(ev)*scalex_, getY(ev)*scaley_,
-				       button );
+    getEventQueue()->mouseDoubleButtonPress( getX(ev)*scalex_, getY(ev)*scaley_,
+					     button );
 }
 
 
