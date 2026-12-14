@@ -37,9 +37,7 @@ Strat::LaySeqAttrib::LaySeqAttrib( LaySeqAttribSet& s,const PropertyRef& p,
 				   const char* nm )
     : NamedObject(nm)
     , prop_(p)
-    , islocal_(false)
     , transform_(Pow)
-    , transformval_(mUdf(float))
     , set_(&s)
 {}
 
@@ -64,6 +62,7 @@ Strat::LaySeqAttrib* Strat::LaySeqAttribSet::gtAttr( const char* nm ) const
 	if ( attr(idx).name() == nm )
 	    return const_cast<Strat::LaySeqAttrib*>( (*this)[idx] );
     }
+
     return nullptr;
 }
 
@@ -86,11 +85,13 @@ void Strat::LaySeqAttribSet::putTo( IOPar& iop ) const
 	    mDoIOPar( set, LaySeqAttrib::sKeyUnits(), lsa.units_ );
 	    mDoIOPar( set, LaySeqAttrib::sKeyLithos(), lsa.liths_ );
 	}
+
 	FileMultiString fms( LaySeqAttrib::TransformNames()[lsa.transform_] );
 	if ( mIsUdf(lsa.transformval_) )
 	    fms += sKey::FloatUdf();
 	else
 	    fms += lsa.transformval_;
+
 	mDoIOPar( set, LaySeqAttrib::sKeyTransform(), fms );
     }
 }
@@ -138,7 +139,8 @@ void Strat::LaySeqAttribSet::getFrom( const IOPar& iop )
 	    if ( lsa->transform_==LaySeqAttrib::Log && lsa->transformval_<0 )
 		mSetUdf( lsa->transformval_ );
 	}
-	*this += lsa;
+
+	add( lsa );
     }
 }
 
@@ -376,7 +378,7 @@ void Strat::LaySeqAttribCalc::applyTransform( TypeSet<float>& vals ) const
 	return;
 
     float tval = attr_.transformval_;
-    if ( tval != LaySeqAttrib::Pow )
+    if ( attr_.transform_ != LaySeqAttrib::Pow )
 	tval = Math::Log( tval );
 
     for ( int idx=0; idx<vals.size(); idx++ )
