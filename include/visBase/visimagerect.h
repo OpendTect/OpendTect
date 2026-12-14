@@ -16,7 +16,6 @@ ________________________________________________________________________
 
 namespace OD { class RGBImage; }
 namespace Pick { class Location; }
-namespace osgGeo { class LayeredTexture; class TexturePlaneNode; }
 
 namespace visBase
 {
@@ -26,7 +25,7 @@ namespace visBase
 mExpClass(visBase) ImageRect : public VisualObjectImpl
 {
 public:
-			mCreateDataObj( ImageRect );
+			mCreateBackendDataObj( ImageRect );
 
     void		setPick(const Pick::Location&);
 
@@ -39,10 +38,15 @@ public:
 protected:
 			    ~ImageRect();
 
+    // Hooks: implemented by the backend class
+    virtual void	setPlaneCenter(const Coord3&)		= 0;
+    virtual void	setPlaneRotation(float phi)		= 0;
+			//!<Rotation around the Z axis
+    virtual void	setPlaneWidth(const Coord3&)		= 0;
+    virtual void	setImage(const OD::RGBImage&)		= 0;
+			//!<The image has data
+
     ConstRefMan<mVisTrans>	trans_;
-    int				layerid_;
-    osgGeo::LayeredTexture*	laytex_;
-    osgGeo::TexturePlaneNode*	texplane_;
     RefMan<PolygonOffset>	polyoffset_;
 };
 

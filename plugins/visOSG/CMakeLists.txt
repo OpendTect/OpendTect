@@ -37,7 +37,7 @@ set( OD_MODULE_SOURCES
 #	osghorthreadworks.cc	# Horizon
 #	osghortileresolutiondata.cc	# Horizon
 #	osghortilescreatorandupdator.cc	# Horizon
-#	osgimagerect.cc	# Shapes
+	osgimagerect.cc
 	osglight.cc
 	osgmarkerset.cc
 	osgnodestate.cc

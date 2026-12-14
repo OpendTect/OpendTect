@@ -32,7 +32,7 @@ set( OD_MODULE_SOURCES
 #	visgridlines.cc	# Shapes
 #	vishordatahandler.cc	# Horizon
 #	vishorizonsection.cc	# Horizon
-#	visimagerect.cc	# Shapes
+	visimagerect.cc
 	vislight.cc
 	vislines.cc
 #	vismarchingcubessurface.cc	# Shapes

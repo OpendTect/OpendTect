@@ -1,87 +1,82 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
+#include "osgimagerect.h"
 
-#include "visimagerect.h"
-#include "pickset.h"
 #include "odimage.h"
-#include "viscoord.h"
+#include "osgnodebundle.h"
+#include "osgpolygonoffset.h"
 #include "vismaterial.h"
+
 #include <osgGeo/TexturePlane>
 #include <osgGeo/LayeredTexture>
 #include <osg/Image>
+#include <osg/Quat>
 #include <osgDB/ReadFile>
 
-mCreateFactoryEntry( visBase::ImageRect );
 
 namespace visBase
 {
-ImageRect::ImageRect( const char* backendkey )
-    : VisualObjectImpl( backendkey, true )
+
+OSGImageRect::OSGImageRect()
+    : ImageRect(sKeyOSGBackend())
     , laytex_(new osgGeo::LayeredTexture)
     , texplane_(new osgGeo::TexturePlaneNode)
 {
     ref();
-    refOsgPtr( laytex_ );
-    refOsgPtr( texplane_ );
     layerid_ = laytex_->addDataLayer();
     laytex_->addProcess( new osgGeo::IdentityLayerProcess(*laytex_, layerid_) );
-    texplane_->setLayeredTexture( laytex_ );
+    texplane_->setLayeredTexture( laytex_.get() );
 
     polyoffset_ = PolygonOffset::create( backendKey() );
     polyoffset_->setFactor( -1.0f );
     polyoffset_->setUnits( 1.0f );
 
     polyoffset_->setMode( PolygonOffset::Protected | PolygonOffset::On	);
-    polyoffset_->attachStateSet( texplane_->getOrCreateStateSet() );
-    addChild( texplane_ );
+    dCast(OSGPolygonOffset*,polyoffset_.ptr())->attachStateSet(
+					texplane_->getOrCreateStateSet() );
+
+    OSGNodeBundleGroup::addChildNode( *this, texplane_.get() );
     getMaterial()->setTransparency( 0.0 );
     unRefNoDelete();
 }
 
 
-ImageRect::~ImageRect()
+OSGImageRect::~OSGImageRect()
 {
-    unRefOsgPtr( laytex_ );
-    unRefOsgPtr( texplane_ );
+    laytex_ = nullptr;
+    texplane_ = nullptr;
 }
 
 
-void ImageRect::setPick( const Pick::Location& loc )
+void OSGImageRect::setPlaneCenter( const Coord3& pos )
 {
-    setCenterPos( loc.pos() );
-    const osg::Quat rot( loc.dir().phi, osg::Vec3(0,0,1) );
+    texplane_->setCenter( osg::Vec3(pos.x_, pos.y_, pos.z_) );
+}
+
+
+void OSGImageRect::setPlaneRotation( float phi )
+{
+    const osg::Quat rot( phi, osg::Vec3(0,0,1) );
     texplane_->setRotation( rot );
 }
 
 
-void ImageRect::setCenterPos( const Coord3& pos )
+void OSGImageRect::setPlaneWidth( const Coord3& diff )
 {
-    Coord3 newpos;
-    Transformation::transform( trans_.ptr(), pos, newpos );
-    texplane_->setCenter( osg::Vec3(newpos.x_, newpos.y_, newpos.z_) );
-}
-
-
-void ImageRect::setCornerPos( const Coord3& tl, const Coord3& br )
-{
-    const Coord3 diff = tl - br;
     osg::Vec3 width( diff.x_, diff.y_, diff.z_ );
     texplane_->setWidth( width );
 }
 
 
-void ImageRect::setRGBImage( const OD::RGBImage& rgbimg )
+void OSGImageRect::setImage( const OD::RGBImage& rgbimg )
 {
-    if ( !rgbimg.getData() )
-	return;
-
     const int totsz = rgbimg.getSize(true) * rgbimg.getSize(false) * 4;
     unsigned char* imgdata = new unsigned char[totsz];
     OD::memCopy( imgdata, rgbimg.getData(), totsz );
