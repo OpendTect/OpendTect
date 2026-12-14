@@ -27,7 +27,6 @@ ________________________________________________________________________
 #include "rangeposprovider.h"
 #include "survinfo.h"
 
-#include "uibutton.h"
 #include "uigeninput.h"
 #include "uiioobjsel.h"
 #include "uimsg.h"
@@ -217,6 +216,8 @@ uiCopySurface::uiCopySurface( uiParent* p, const IOObj& ioobj,
     : uiDialog(p,Setup(mGetWinStr(ioobj),mGetHelpID(ioobj)))
     , ctio_(*mkCtxtIOObj(ioobj))
 {
+    setOkText( uiStrings::sCopy() );
+
     inpfld = new uiSurfaceRead( this, su );
     inpfld->setIOObj( ioobj.key() );
 

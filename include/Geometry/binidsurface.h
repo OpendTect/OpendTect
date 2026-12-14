@@ -33,7 +33,7 @@ public:
     bool		isEmpty() const override { return !depths_; }
 
     Coord3		computePosition(const Coord& param) const override;
-    Interval<float>	zRange();
+    Interval<float>	zRange() const;
     Interval<float>	zRange(Coord, Coord) const;
     Coord3		lineSegmentIntersection(Coord3, Coord3,
 						float zshift=0.0);
@@ -65,7 +65,7 @@ public:
     Coord3		getKnot(const RowCol&,bool computeifudf) const override;
 
     Coord		getKnotCoord(const RowCol&) const;
-    RowCol		getNearestKnotRowCol(Coord) const;
+    RowCol		getNearestKnotRowCol(const Coord&) const;
     bool		isKnotDefined(const RowCol&) const override;
     float		getZ(const BinID&) const;
 
@@ -74,8 +74,8 @@ protected:
     int			nrRows() const override;
     int			nrCols() const override;
 
-    Array2D<float>*	depths_			=nullptr;
-    Interval<float>	zrange_			=Interval<float>::udf();
+    Array2D<float>*	depths_			= nullptr;
+    mutable Interval<float> zrange_		= Interval<float>::udf();
 };
 
 } // namespace Geometry

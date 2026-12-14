@@ -22,18 +22,19 @@ ________________________________________________________________________
 #include "seistrc.h"
 #include "survinfo.h"
 #include "uistrings.h"
+#include "zdomain.h"
 
 
 SEGY::Scanner::Scanner( const FileSpec& fs, Seis::GeomType gt, const IOPar& i )
     : Executor("SEG-Y file scan")
-    , trc_(*new SeisTrc)
+    , geom_(gt)
     , pars_(*new IOPar(i))
     , fds_(*new FileDataSet(i))
+    , clipsmplr_(*new DataClipSampler)
+    , trc_(*new SeisTrc)
+    , msg_(Openff())
     , dtctor_(*new PosInfo::Detector( PosInfo::Detector::Setup(Seis::is2D(gt))
 			.isps(Seis::isPS(gt)).reqsorting(true) ) )
-    , clipsmplr_(*new DataClipSampler)
-    , geom_(gt)
-    , msg_(Openff())
 {
     init( fs );
 }
@@ -104,7 +105,11 @@ void SEGY::Scanner::getReport( StringPairSet& report,
 
     FileReadOpts fro( geom_ );
     fro.usePar( *inppars );
-    fro.getReport( report, isrev0 );
+    const ZDomain::Info* zinfo = ZDomain::Info::getFrom( pars_ );
+    if ( !zinfo )
+	zinfo = ZDomain::Info::getFrom( *inppars );
+
+    fro.getReport( report, isrev0, zinfo );
 
     if ( fds_.isEmpty() )
     {
@@ -122,6 +127,7 @@ void SEGY::Scanner::getReport( StringPairSet& report,
 	report.add( StringPairSet::sKeyH1(), "Clipping data" );
 	clipsmplr_.report( report );
     }
+
     addErrReport( report );
 
     fds_.getReport( report );
@@ -166,10 +172,21 @@ void SEGY::Scanner::getReport( IOPar& iop, const IOPar* inppars ) const
 
     if ( !inppars )
 	inppars = &pars_;
+
     iop.add( IOPar::sKeyHdr(), "Provided information" );
-    FileSpec fs; fs.usePar( *inppars ); fs.getReport( iop );
-    FilePars fp(true); fp.usePar( *inppars ); fp.getReport( iop, isrev0 );
-    FileReadOpts fro(geom_); fro.usePar( *inppars ); fro.getReport(iop,isrev0);
+    FileSpec fs;
+    fs.usePar( *inppars );
+    fs.getReport( iop );
+    FilePars fp(true);
+    fp.usePar( *inppars );
+    fp.getReport( iop, isrev0 );
+    FileReadOpts fro(geom_);
+    fro.usePar( *inppars );
+    const ZDomain::Info* zinfo = ZDomain::Info::getFrom( pars_ );
+    if ( !zinfo )
+	zinfo = ZDomain::Info::getFrom( *inppars );
+
+    fro.getReport( iop, isrev0, zinfo );
 
     if ( fds_.isEmpty() )
     {
@@ -187,6 +204,7 @@ void SEGY::Scanner::getReport( IOPar& iop, const IOPar* inppars ) const
 	iop.add( IOPar::sKeyHdr(), "Clipping data" );
 	clipsmplr_.report( iop );
     }
+
     addErrReport( iop );
 
     fds_.getReport( iop );

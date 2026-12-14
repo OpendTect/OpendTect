@@ -152,17 +152,23 @@ void uiSEGYReadFinisher::crSeisFields()
     const BufferStringSet trnotallowed( "SEGYDirect" );
     uiSeisSel::Setup copysu( gt );
     copysu.withwriteopts(true).trsnotallwed(trnotallowed);
+    // Keep the file Z domain. The default selector setup replaces it with
+    // the survey domain, and the copy route snapshots that context.
+    copysu.enabotherdomain( true );
     IOObjContext ctxt( uiSeisSel::ioContext( gt, false ) );
+    ctxt.requireZDomain( *zdomain_ );
     outimpfld_ = new uiSeisSel( this, ctxt, copysu );
-    outimpfld_->requireZDomain( *zdomain_ );
+    outimpfld_->setZDomain( *zdomain_ );
     outimpfld_->attach( alignedBelow, attgrp );
     if ( !is2d )
 	outimpfld_->setInputText( objname_ );
 
     uiSeisSel::Setup scansu( gt );
     scansu.withwriteopts( false );
+    scansu.enabotherdomain( true );
     ctxt.toselect_.allownonuserselectable_ = true;
     ctxt.fixTranslator( SEGYDirectSeisTrcTranslator::translKey() );
+    ctxt.requireZDomain( *zdomain_ );
     outscanfld_ = new uiSeisSel( this, ctxt, scansu );
     outscanfld_->setZDomain( *zdomain_ );
     outscanfld_->attach( alignedBelow, attgrp );

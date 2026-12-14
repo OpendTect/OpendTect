@@ -38,7 +38,6 @@ class uiExport2DHorizon;
 class uiImportFault3D;
 class uiImportFaultStickSet2D;
 class uiImportHorizon;
-class uiImpHorFromZMap;
 class uiSurfaceMan;
 class uiVariogramDisplay;
 
@@ -66,7 +65,6 @@ public:
 			// Services
     bool		import3DHorGeom(bool bulk=false);
     bool		import3DHorAttr();
-    bool		importHorFromZMap();
     bool		export3DHorizon(bool bulk=false);
     bool		export2DHorizon(bool bulk=false);
     bool		importFault();
@@ -235,7 +233,6 @@ protected:
     uiImportHorizon*		imphorattrdlg_		= nullptr;
     uiImportHorizon*		imphorgeomdlg_		= nullptr;
     uiBulkHorizonImport*	impbulkhordlg_		= nullptr;
-    uiImpHorFromZMap*		impzmapdlg_		= nullptr;
     uiBulkFaultImport*		impbulkfltdlg_		= nullptr;
     uiBulkFaultImport*		impfltsetdlg_		= nullptr;
     uiImportFault3D*		impfltdlg_		= nullptr;

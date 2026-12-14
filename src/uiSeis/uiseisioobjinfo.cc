@@ -15,8 +15,8 @@ ________________________________________________________________________
 #include "od_strstream.h"
 #include "ptrman.h"
 #include "seiscbvs.h"
-#include "survinfo.h"
 #include "systeminfo.h"
+#include "zdomain.h"
 
 #include "uimsg.h"
 
@@ -64,7 +64,8 @@ bool uiSeisIOObjInfo::provideUserInfo() const
 
     od_ostrstream strm;
     strm << "The cube is available for work.\n\n";
-    trans->readMgr()->dumpInfo( strm, false );
+    const ZDomain::Info& zdom = zDomain();
+    trans->readMgr()->dumpInfo( strm, false, &zdom );
     uiMSG().message( mToUiStringTodo(strm.result()) );
 
     return true;
@@ -87,8 +88,9 @@ bool uiSeisIOObjInfo::provideUserInfo2D( const TypeSet<Pos::GeomID>* sel ) const
     uiString msg = nrlines < 2 ?
 	tr("The following line was added to dataset %2:\n").arg(datanm)
 	: tr("%1 lines were added to dataset %2:\n").arg(nrlines).arg(datanm);
-    const uiString zunitstr( SI().getUiZUnitString() );
-    const float zfac = SI().showZ2UserFactor();
+    const ZDomain::Info& zdom = zDomain();
+    const float zfac = zdom.userFactor() > 0
+		     ? sCast(float,zdom.userFactor()) : 1.f;
     for ( int idx=0; idx<geomids.size(); idx++ )
     {
 	const BufferString linenm = Survey::GM().getName( geomids[idx] );
@@ -98,9 +100,10 @@ bool uiSeisIOObjInfo::provideUserInfo2D( const TypeSet<Pos::GeomID>* sel ) const
 	    zrg.scale( zfac );
 
 	msg.append( tr("Line: %1, Trace range: %2 to %3 (step %4), "
-		    "Z range %5: %6 to %7 (step %8)\n")
-                    .arg(linenm).arg(trcrg.start_).arg(trcrg.stop_).arg(trcrg.step_)
-                    .arg(zunitstr).arg(zrg.start_).arg(zrg.stop_).arg(zrg.step_) );
+		    "%5: %6 to %7 (step %8)\n")
+		    .arg(linenm).arg(trcrg.start_).arg(trcrg.stop_)
+		    .arg(trcrg.step_).arg(zdom.getRange())
+		    .arg(zrg.start_).arg(zrg.stop_).arg(zrg.step_) );
     }
 
     uiMSG().message( msg);
@@ -123,7 +126,7 @@ bool uiSeisIOObjInfo::checkSpaceLeft( const SeisIOObjInfo::SpaceInfo& si ) const
     if ( szbyte < 0 ) // Unknown, but probably small
 	return true;
 
-    const double szmb = szbyte / mDef1MB;
+    const double szmb = sCast(double,szbyte) / mDef1MB;
     if ( __iswin__ )
     {
 	const BufferString fsysname =

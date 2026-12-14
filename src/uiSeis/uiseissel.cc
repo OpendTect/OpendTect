@@ -82,10 +82,10 @@ static IOObjContext adaptCtxtWithSetup( const IOObjContext& ct,
 	    allowedtranlators.add( nm );
 	}
 
-	if ( allowedtranlators.isEmpty() )
-	    ctxt.fixTranslator( CBVSSeisTrcTranslator::translKey() );
-	else
+	if ( !allowedtranlators.isEmpty() )
 	    ctxt.toselect_.allowtransls_ = allowedtranlators.buf();
+	else if ( ctxt.toselect_.allowtransls_.isEmpty() )
+	    ctxt.fixTranslator( CBVSSeisTrcTranslator::translKey() );
     }
 
     return ctxt;
