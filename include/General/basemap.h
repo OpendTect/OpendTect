@@ -82,6 +82,8 @@ public:
     virtual void		getXYScale(int idx,float& scx,float& scy) const
 				{ scx = scy = 1.f; }
     virtual void		setXYScale(int idx,float scx,float scy)	{}
+    virtual float		getImageRotation(int shapeidx) const
+				{ return 0.f; } //!< degrees
 
     virtual void		setLineStyle(int idx,const OD::LineStyle&)    {}
     virtual const OD::LineStyle* getLineStyle(int shapeidx) const { return 0; }

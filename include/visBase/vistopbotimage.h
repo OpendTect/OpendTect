@@ -32,8 +32,12 @@ public:
     virtual MultiID		getImageID() const			= 0;
 
     virtual void		setPos(const Coord3& tl,const Coord3& br) = 0;
+    virtual void		setPos(const Coord3& tl,const Coord3& tr,
+				       const Coord3& br,const Coord3& bl) = 0;
     virtual const Coord3&	topLeft() const				= 0;
+    virtual const Coord3&	topRight() const			= 0;
     virtual const Coord3&	bottomRight() const			= 0;
+    virtual const Coord3&	bottomLeft() const			= 0;
 
     virtual void		setImageFilename(const char*)		= 0;
     virtual const char*		getImageFilename() const		= 0;
@@ -75,8 +79,13 @@ public:
 
     void			setPos(const Coord3& tl,const Coord3& br)
 								override;
+    void			setPos(const Coord3& tl,const Coord3& tr,
+				       const Coord3& br,const Coord3& bl)
+								override;
     const Coord3&		topLeft() const override    { return pos0_; }
+    const Coord3&		topRight() const override   { return pos2_; }
     const Coord3&		bottomRight() const override { return pos1_; }
+    const Coord3&		bottomLeft() const override { return pos3_; }
 
     void			setImageFilename(const char*) override;
     const char*			getImageFilename() const override;
@@ -106,8 +115,10 @@ private:
     void			setRGBImage(const OD::RGBImage&);
 
     ConstRefMan<mVisTrans>	trans_;
-    Coord3			pos0_;
-    Coord3			pos1_;
+    Coord3			pos0_		= Coord3::udf(); // TL
+    Coord3			pos1_		= Coord3::udf(); // BR
+    Coord3			pos2_		= Coord3::udf(); // TR
+    Coord3			pos3_		= Coord3::udf(); // BL
     ImageDef			imagedef_;
     MultiID			odimageid_;
 

@@ -9,7 +9,6 @@ ________________________________________________________________________
 
 #include "vistopbotimage.h"
 
-#include "filespec.h"
 #include "imagedeftr.h"
 #include "ioman.h"
 #include "iopar.h"
@@ -21,6 +20,7 @@ ________________________________________________________________________
 #include <osgGeo/TexturePlane>
 #include <osgGeo/LayeredTexture>
 #include <osg/Image>
+#include <osg/Matrix>
 #include <osgDB/ReadFile>
 
 mCreateFactoryEntry( visBase::TopBotImage )
@@ -68,31 +68,71 @@ void TopBotImage::setImageID( const MultiID& id )
     imagedef_.setBaseDir( IOM().rootDir().fullPath() );
     ODImageDefTranslator::readDef( imagedef_, *ioobj );
     setRGBImageFromFile( getImageFilename() );
-    const Coord3 tlcrd( imagedef_.tlcoord_.coord(), topLeft().z_ );
-    const Coord3 brcrd( imagedef_.brcoord_.coord(), bottomRight().z_ );
-    setPos( tlcrd, brcrd );
+
+    const double zval = topLeft().isDefined() ? topLeft().z_
+					      : bottomRight().z_;
+    const Coord3 tlcrd( imagedef_.topLeft(), zval );
+    const Coord3 trcrd( imagedef_.topRight(), zval );
+    const Coord3 brcrd( imagedef_.bottomRight(), zval );
+    const Coord3 blcrd( imagedef_.bottomLeft(), zval );
+    setPos( tlcrd, trcrd, brcrd, blcrd );
 }
 
 
-void TopBotImage::setPos( const Coord3& c1, const Coord3& c2 )
+void TopBotImage::setPos( const Coord3& tl, const Coord3& br )
 {
-    pos0_ = c1;
-    pos1_ = c2;
+    setPos( tl, Coord3(br.x_,tl.y_,tl.z_), br, Coord3(tl.x_,br.y_,tl.z_) );
+}
+
+
+void TopBotImage::setPos( const Coord3& tl, const Coord3& tr,
+			  const Coord3& br, const Coord3& bl )
+{
+    pos0_ = tl;
+    pos2_ = tr;
+    pos1_ = br;
+    pos3_ = bl;
     updateCoords();
 }
 
 
 void TopBotImage::updateCoords()
 {
-    Coord3 pos0, pos1;
-    Transformation::transform( trans_.ptr(), pos0_, pos0 );
-    Transformation::transform( trans_.ptr(), pos1_, pos1 );
+    if ( !pos0_.isDefined() || !pos1_.isDefined() ||
+	 !pos2_.isDefined() || !pos3_.isDefined() )
+	return;
 
-    const Coord3 dif = pos1 - pos0;
-    texplane_->setWidth( osg::Vec3(dif.x_, -dif.y_, 0.0) );
+    Coord3 tl, tr, br, bl;
+    Transformation::transform( trans_.ptr(), pos0_, tl );
+    Transformation::transform( trans_.ptr(), pos2_, tr );
+    Transformation::transform( trans_.ptr(), pos1_, br );
+    Transformation::transform( trans_.ptr(), pos3_, bl );
 
-    const Coord3 avg = 0.5 * (pos0+pos1);
-    texplane_->setCenter( osg::Vec3(avg.x_, avg.y_, avg.z_) );
+    const Coord3 span0 = tr - tl;
+    const Coord3 span1 = tl - bl;
+    osg::Vec3 v0( sCast(float,span0.x_), sCast(float,span0.y_),
+		  sCast(float,span0.z_) );
+    osg::Vec3 v1( sCast(float,span1.x_), sCast(float,span1.y_),
+		  sCast(float,span1.z_) );
+    if ( !v0.length() || !v1.length() )
+	return;
+
+    const float width0 = v0.length();
+    const float width1 = v1.length();
+    v0.normalize();
+    v1.normalize();
+    const osg::Vec3 v2 = v0 ^ v1;
+    const osg::Matrix mat( v0[0], v1[0], v2[0], 0.0,
+			   v0[1], v1[1], v2[1], 0.0,
+			   v0[2], v1[2], v2[2], 0.0,
+			     0.0,   0.0,   0.0, 1.0 );
+    texplane_->setRotation( osg::Matrix::inverse(mat).getRotate() );
+    texplane_->setWidth( osg::Vec3(width0, width1, 0.0f) );
+
+    const Coord3 avg = 0.25 * (tl + tr + br + bl);
+    texplane_->setCenter( osg::Vec3(sCast(float,avg.x_),
+				    sCast(float,avg.y_),
+				    sCast(float,avg.z_)) );
 }
 
 
@@ -110,11 +150,15 @@ const mVisTrans* TopBotImage::getDisplayTransformation() const
 
 
 void TopBotImage::setTransparency( float val )
-{ getMaterial()->setTransparency( val ); }
+{
+    getMaterial()->setTransparency( val );
+}
 
 
 float TopBotImage::getTransparency() const
-{ return getMaterial()->getTransparency(); }
+{
+    return getMaterial()->getTransparency();
+}
 
 
 bool TopBotImage::turnOn( bool yn )
@@ -287,7 +331,17 @@ bool TopBotImage::usePar( const IOPar& iopar )
     Coord3 brpos;
     iopar.get( sKeyTopLeftCoord(), ltpos );
     iopar.get( sKeyBottomRightCoord(), brpos );
-    setPos( ltpos, brpos );
+    const double zval = ltpos.isDefined() ? ltpos.z_
+			: (brpos.isDefined() ? brpos.z_ : topLeft().z_);
+    if ( imagedef_.hasCorners() )
+    {
+	setPos( Coord3(imagedef_.topLeft(),zval),
+		Coord3(imagedef_.topRight(),zval),
+		Coord3(imagedef_.bottomRight(),zval),
+		Coord3(imagedef_.bottomLeft(),zval) );
+    }
+    else
+	setPos( ltpos, brpos );
 
     float transparency = 0.f;
     if ( iopar.get(sKey::Transparency(),transparency) )

@@ -222,9 +222,11 @@ void uiSurvTopBotImageDlg::setZ( bool istop, float zval )
 	return;
 
     Coord3 tl = image->topLeft();
+    Coord3 tr = image->topRight();
     Coord3 br = image->bottomRight();
-    tl.z_ = br.z_ = zval;
-    image->setPos( tl, br );
+    Coord3 bl = image->bottomLeft();
+    tl.z_ = tr.z_ = br.z_ = bl.z_ = zval;
+    image->setPos( tl, tr, br, bl );
 }
 
 

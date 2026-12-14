@@ -26,8 +26,8 @@ namespace vsg { class Node; }
 namespace ODVsg
 {
 
-/*!\brief Counterpart of visBase::TopBotImage: an image at one Z, between two
-  corners in UTM coordinates.
+/*!\brief Counterpart of visBase::TopBotImage: an image at one Z, placed from
+  four (or two) corners in UTM coordinates.
 */
 
 mExpClass(vsgBase) TopBotImage : public VisualObjectImpl
@@ -48,8 +48,13 @@ public:
 
     void			setPos(const Coord3& tl,const Coord3& br)
 								override;
+    void			setPos(const Coord3& tl,const Coord3& tr,
+				       const Coord3& br,const Coord3& bl)
+								override;
     const Coord3&		topLeft() const override    { return pos0_; }
+    const Coord3&		topRight() const override   { return pos2_; }
     const Coord3&		bottomRight() const override { return pos1_; }
+    const Coord3&		bottomLeft() const override { return pos3_; }
 
     void			setImageFilename(const char*) override;
     const char*			getImageFilename() const override;
@@ -82,8 +87,10 @@ private:
     Coord3			toDisplay(const Coord3&) const;
 
     ConstRefMan<mDGBVisTrans>	displaytrans_;
-    Coord3			pos0_;
-    Coord3			pos1_;
+    Coord3			pos0_		= Coord3::udf(); // TL
+    Coord3			pos1_		= Coord3::udf(); // BR
+    Coord3			pos2_		= Coord3::udf(); // TR
+    Coord3			pos3_		= Coord3::udf(); // BL
     float			transparency_ = 0.f;
     bool			hasalpha_ = false;
     ImageDef			imagedef_;
