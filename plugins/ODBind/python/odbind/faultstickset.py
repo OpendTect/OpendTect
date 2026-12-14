@@ -31,8 +31,8 @@ class FaultStickSet(_SurveyObject):
 
         Each stick is a dict with 'x', 'y' and 'z' arrays of the same size, the shape getstick() returns,
         so a stickset is copied with FaultStickSet.create(survey, name, [fss[i] for i in range(len(fss))]).
-        Z is in the unit getstick() returns: two-way time in seconds in a time survey, depth in the survey's
-        depth unit in a depth survey. Only sticks in 3D space are written, not sticks picked on a 2D line
+        Z is in user units, the unit getstick() returns: two-way time in milliseconds in a time survey, depth
+        in the survey's depth unit in a depth survey. All sticks are written as 3D fault sticks.
 
         Parameters
         ----------
@@ -54,7 +54,7 @@ class FaultStickSet(_SurveyObject):
         sizes = []
         for stick in sticks:
             if not np.size(stick['x'])==np.size(stick['y'])==np.size(stick['z']):
-                raise ValueError("x, y and z of a fault stick must be the same size")
+                raise TypeError("x, y and z of a fault stick must be the same size")
             sizes.append(np.size(stick['x']))
 
         def flat(key):
@@ -71,6 +71,12 @@ class FaultStickSet(_SurveyObject):
             raise TypeError(newfss.errmsg)
 
         return newfss
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, type, value, traceback):
+        pass
 
     def __init__(self, survey: Survey, name: str):
         """Initialise an OpendTect FaultStickSet

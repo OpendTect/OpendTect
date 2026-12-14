@@ -157,6 +157,9 @@ void odFaultObject::getStick( int idx, hAllocator allocator ) const
     if ( !stick )
 	return;
 
+    const ZDomain::Info& zdom = emobj->zDomain();
+    const float zfac = zdom.isTime() ? (float) zdom.userFactor() : 1.f;
+
     dims_xy[0] = stick->size();
     double* xdata =
 	static_cast<double*>(allocator(ndim_xy, dims_xy.ptr(), 'd'));
@@ -170,7 +173,7 @@ void odFaultObject::getStick( int idx, hAllocator allocator ) const
 	const Coord3& crd = loc.pos();
         *xdata++ = crd.x_;
         *ydata++ = crd.y_;
-        *zdata++ = crd.z_;
+        *zdata++ = crd.z_ * zfac;
     }
 }
 
@@ -277,6 +280,36 @@ odFaultStickSet::odFaultStickSet( const odSurvey& thesurvey, const char* name,
     if ( !errmsg_.isEmpty() )
 	return;
 
+    if ( !x || !y || !z || !sizes || nrsticks < 1 )
+    {
+	errmsg_ = "odFaultStickSet::odFaultStickSet - "
+		  "a fault stick set needs at least one stick.";
+	return;
+    }
+
+    int knotidx = 0;
+    for ( int sticknr=0; sticknr<nrsticks; sticknr++ )
+    {
+	if ( sizes[sticknr] < 1 )
+	{
+	    errmsg_ = "odFaultStickSet::odFaultStickSet - "
+		      "a fault stick needs at least one point.";
+	    return;
+	}
+
+	for ( int idx=0; idx<sizes[sticknr]; idx++, knotidx++ )
+	{
+	    if ( !Math::IsNormalNumber(x[knotidx]) ||
+		 !Math::IsNormalNumber(y[knotidx]) ||
+		 !Math::IsNormalNumber(z[knotidx]) )
+	    {
+		errmsg_ = "odFaultStickSet::odFaultStickSet - "
+			  "undefined value in the fault sticks.";
+		return;
+	    }
+	}
+    }
+
     ConstPtrMan<IOObj> ioobj( ioobj_ptr() );
     if ( !ioobj )
 	return;
@@ -291,13 +324,16 @@ odFaultStickSet::odFaultStickSet( const odSurvey& thesurvey, const char* name,
     }
 
     fss->setMultiID( ioobj->key() );
+    // Z is given in user units
+    const ZDomain::Info& zdom = fss->zDomain();
+    const float zfac = zdom.isTime() ? (float) zdom.userFactor() : 1.f;
     // As the fault stick set import does (uiBulkFaultImport)
-    int knotidx = 0;
+    knotidx = 0;
     for ( int sticknr=0; sticknr<nrsticks; sticknr++ )
     {
 	Geometry::FaultStick stick( sticknr );
 	for ( int idx=0; idx<sizes[sticknr]; idx++, knotidx++ )
-	    stick.locs_ += Coord3( x[knotidx], y[knotidx], z[knotidx] );
+	    stick.locs_ += Coord3( x[knotidx], y[knotidx], z[knotidx]/zfac );
 
 	fss->geometry().insertStick( sticknr, 0, stick.locs_[0].pos(),
 				     stick.getNormal(), false );
@@ -312,7 +348,8 @@ odFaultStickSet::odFaultStickSet( const odSurvey& thesurvey, const char* name,
     PtrMan<Task> saver = fss->saver();
     if ( !saver || !saver->execute() )
     {
-	errmsg_ = "odFaultStickSet::odFaultStickSet - error during save.";
+	errmsg_ = "odFaultStickSet::odFaultStickSet - error during save: ";
+	errmsg_.add( fss->errMsg().getString() );
 	return;
     }
 
@@ -387,36 +424,6 @@ hFaultStickSet faultstickset_newout( hSurvey survey, const char* name,
     auto* p = static_cast<odSurvey*>(survey);
     if ( !p || !name )
 	return nullptr;
-
-    // Checked before the object is created: with overwrite the existing
-    // stick set is removed first
-    p->setErrMsg( nullptr );
-    if ( !x || !y || !z || !sizes || nrsticks < 1 )
-    {
-	p->setErrMsg( "a fault stick set needs at least one stick." );
-	return nullptr;
-    }
-
-    int knotidx = 0;
-    for ( int sticknr=0; sticknr<nrsticks; sticknr++ )
-    {
-	if ( sizes[sticknr] < 1 )
-	{
-	    p->setErrMsg( "a fault stick needs at least one point." );
-	    return nullptr;
-	}
-
-	for ( int idx=0; idx<sizes[sticknr]; idx++, knotidx++ )
-	{
-	    if ( !Math::IsNormalNumber(x[knotidx]) ||
-		 !Math::IsNormalNumber(y[knotidx]) ||
-		 !Math::IsNormalNumber(z[knotidx]) )
-	    {
-		p->setErrMsg( "undefined value in the fault sticks." );
-		return nullptr;
-	    }
-	}
-    }
 
     return new odFaultStickSet( *p, name, x, y, z, sizes, nrsticks,
 				overwrite );
