@@ -339,7 +339,7 @@ bool execute() override
 
 	PtrMan<Array2D<float> > arr =
 		new Array2DImpl<float>( hs_.nrInl(), hs_.nrCrl() );
-	if ( !arr || arr->isOK() )
+	if ( !arr || !arr->isOK() )
 	{
 	    msg_ = tr("No valid positions");
 	    return false;
