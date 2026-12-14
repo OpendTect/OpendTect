@@ -66,6 +66,10 @@ private:
 
     ManagedObjectSet<WellDataIOProvider> provs_;
 
+public:
+    void			setEmpty();
+    				//!< only for application shutdown
+
 };
 
 mGlobal(Well) WellDataIOProviderFactory& WDIOPF();

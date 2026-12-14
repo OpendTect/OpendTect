@@ -48,6 +48,14 @@ class Well(_SurveyObject):
                             ct.c_int
                         ]
         clss._puttrack = wrap_function(LIBODB, f'{bindnm}_puttrack', None, puttrackargs)
+        putd2targs = [  ct.c_void_p,
+                        np.ctypeslib.ndpointer(dtype=np.float32, ndim=1, flags="C_CONTIGUOUS"),
+                        np.ctypeslib.ndpointer(dtype=np.float32, ndim=1, flags="C_CONTIGUOUS"),
+                        ct.c_int
+                    ]
+        clss._putd2tmodel = wrap_function(LIBODB, f'{bindnm}_putd2tmodel', None, putd2targs)
+        putinfoargs = [ct.c_void_p] + [ct.c_char_p]*7 + [ct.POINTER(ct.c_float)]
+        clss._putinfo = wrap_function(LIBODB, f'{bindnm}_putinfo', None, putinfoargs)
         clss._tvdss = wrap_function(LIBODB, f'{bindnm}_tvdss', None, [ct.c_void_p, ct.c_float, ct.POINTER(ct.c_float)])
         clss._tvd = wrap_function(LIBODB, f'{bindnm}_tvd', None, [ct.c_void_p, ct.c_float, ct.POINTER(ct.c_float)])
         clss._commonmarkernames = wrap_function(LIBODB, f'{bindnm}_commonmarkernames', ct.c_void_p, [ct.c_void_p, ct.c_void_p])
@@ -401,13 +409,12 @@ class Well(_SurveyObject):
             1D float32 numpy array with the log data, NaN for undefined values. Leading and trailing
             undefined values are not stored, so once reloaded the log starts and ends at a defined value
         uom : str
-            the unit of measure of the new log, a unit OpendTect does not recognise is not stored
-            and the log has no unit of measure
+            the unit of measure of the new log, a unit OpendTect does not recognise is stored as given
         mnem : str
             the Mnemonic of the new log
         overwrite : bool=False
             whether to overwrite if lognm already exists in the well. If False and lognm exists, nothing
-            is written and no error is raised. If True the existing log is deleted before the new log is written
+            is written and a ValueError is raised. If True the existing log is deleted before the new log is written
 
         """
         if dah.size!=logdata.size:
@@ -513,6 +520,60 @@ class Well(_SurveyObject):
             raise ValueError("dah, tvdss, x and y must be the same size")
 
         self._puttrack(self._handle, dah, tvdss, x, y, dah.size)
+        if not self.isok:
+            raise ValueError(self.errmsg)
+
+    def put_d2t_model(self, dah: np.ndarray, twt: np.ndarray):
+        """Replace the active time-depth model of this well, or add one if the well has none
+
+        The arguments are the arrays d2t_model() returns, so well.put_d2t_model(**d2t) writes such a dict back.
+        The model keeps its name. It is checked against the well track as OpendTect does when it imports a model:
+        sorted by depth, starting at the seismic reference datum or the well head, truncated at the well's TD,
+        and without points that do not change the interval velocity, so d2t_model() can return fewer points.
+        If the replacement velocity is the default one it is set from the model, as on import
+
+        Parameters
+        ----------
+        dah : np.ndarray
+            1D float32 numpy array with the depth-along-hole (MD) of each point in the survey's default depth unit,
+            at least two points and increasing
+        twt : np.ndarray
+            1D float32 numpy array with the two-way time of each point in milliseconds, increasing
+
+        """
+        if not dah.size==twt.size:
+            raise ValueError("dah and twt must be the same size")
+
+        self._putd2tmodel(self._handle, dah, twt, dah.size)
+        if not self.isok:
+            raise ValueError(self.errmsg)
+
+    def put_info(self, uwid: str|None=None, operator: str|None=None, field: str|None=None,
+                 county: str|None=None, state: str|None=None, province: str|None=None,
+                 country: str|None=None, ground_elevation: float|None=None):
+        """Change the info fields of this well that OpendTect lets a user edit
+
+        The arguments have the names of the info() keys, so well.put_info(field=well.info()['field']) writes a
+        value back. A field that is not given (None) is left as it is; an empty string clears a text field.
+        The name, surface coordinate (x, y), KB and TD follow the track (see put_track) and the replacement
+        velocity follows the time-depth model (see put_d2t_model), so they are not written here
+
+        Parameters
+        ----------
+        uwid, operator, field, county, state, province, country : str|None=None
+            (Optional) the new text of each field, on a single line
+        ground_elevation : float|None=None
+            (Optional) the ground level elevation in the survey's default depth unit. The undefined value
+            info() returns (1e30) makes it undefined
+
+        """
+        texts = [uwid, operator, field, county, state, province, country]
+        for key, val in zip(['uwid', 'operator', 'field', 'county', 'state', 'province', 'country'], texts):
+            if val is not None and not isinstance(val, str):
+                raise ValueError(f"{key} must be a string or None, got {val!r}")
+
+        gl = None if ground_elevation is None else ct.byref(ct.c_float(ground_elevation))
+        self._putinfo(self._handle, *[val.encode() if val is not None else None for val in texts], gl)
         if not self.isok:
             raise ValueError(self.errmsg)
 

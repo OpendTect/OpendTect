@@ -36,11 +36,12 @@ public:
     enum Transform	{ Pow, Log, Exp };
 			mDeclareEnumUtils(Transform)
 
-			LaySeqAttrib( LaySeqAttribSet& s,const PropertyRef& p,
-				      const char* nm=0 );
+			LaySeqAttrib(LaySeqAttribSet&,const PropertyRef&,
+				     const char* nm=nullptr);
 			~LaySeqAttrib();
+
     const PropertyRef&	prop_;
-    bool		islocal_;
+    bool		islocal_			= false;
     BufferString	stat_; // either Stats::Type or Stats::UpscaleType
 
     // non-local only
@@ -48,7 +49,7 @@ public:
     BufferStringSet	liths_;
 
     Transform		transform_;
-    float		transformval_;
+    float		transformval_		= mUdf(float);
     inline bool		hasTransform() const
 			{ return !mIsUdf(transformval_); }
 
@@ -83,7 +84,7 @@ mExpClass(Strat) LaySeqAttribSet : public NamedObject
 { mODTextTranslationClass(LaySeqAttribSet);
 public:
 
-			LaySeqAttribSet(const char* nm=0);
+			LaySeqAttribSet(const char* nm=nullptr);
 			~LaySeqAttribSet();
 
     LaySeqAttrib&	attr( int idx )		{ return *(*this)[idx]; }

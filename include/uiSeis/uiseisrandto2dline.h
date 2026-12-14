@@ -38,9 +38,9 @@ public:
 
 protected:
 
-    uiIOObjSel*		rdlfld_;
+    uiIOObjSel*		rdlfld_			= nullptr;
     uiSeisSel*		inpfld_;
-    uiSeisSel*          outpfld_;
+    uiSeisSel*		outpfld_;
 
     void		selCB(CallBacker*);
 

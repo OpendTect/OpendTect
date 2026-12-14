@@ -147,6 +147,7 @@ protected:
 
     void		initDlg(CallBacker*);
     void		firstSel(CallBacker*);
+    void		applyZDomainToLoadDef();
     void		zDomChg(CallBacker*);
     void		typChg(CallBacker*);
     void		inpChg(CallBacker*);

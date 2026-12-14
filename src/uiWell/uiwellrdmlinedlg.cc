@@ -18,7 +18,6 @@ ________________________________________________________________________
 #include "ptrman.h"
 #include "randomlinegeom.h"
 #include "randomlinetr.h"
-#include "survgeometry.h"
 #include "survinfo.h"
 #include "transl.h"
 
@@ -482,11 +481,13 @@ void uiWell2RandomLineDlg::previewPush( CallBacker* )
 
 bool uiWell2RandomLineDlg::acceptOK( CallBacker* )
 {
+    outfld_->reset();
     const IOObj* ioobj = outfld_->ioobj();
     if ( !ioobj )
 	return false;
 
-    TypeSet<Coord> wellcoord; getCoordinates( wellcoord );
+    TypeSet<Coord> wellcoord;
+    getCoordinates( wellcoord );
     if ( wellcoord.size() < 2 )
     {
 	uiMSG().error( tr("Please define at least two points") );

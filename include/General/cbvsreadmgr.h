@@ -17,6 +17,7 @@ class CBVSReader;
 class TraceData;
 class TrcKeyZSampling;
 class od_ostream;
+namespace ZDomain { class Info; }
 
 
 /*!\brief Manager for reading CBVS file-packs.
@@ -73,7 +74,10 @@ public:
     int			pruneReaders(const TrcKeyZSampling&);
 			//!< returns number of readers left.
 
-    void		dumpInfo(od_ostream&,bool include_compinfo) const;
+    void		dumpInfo(od_ostream&,bool include_compinfo,
+				 const ZDomain::Info* =nullptr) const;
+			//!< Displays Z in the given domain's user unit.
+			//!< Falls back to ZDomain::SI() when no domain is given
     const TypeSet<Coord>& trailerCoords() const;
     void		getPositions(TypeSet<BinID>&) const;
     void		getPositions(TypeSet<Coord>&) const;

@@ -88,6 +88,7 @@ public:
 					       bool mappedtosource) const;
     void			setHeaderVisible(OD::Orientation,bool yn);
     bool			isHeaderVisible(OD::Orientation) const;
+    void			setShowGrid(bool yn);
 
     void			setRowsAndColsHidden(const TypeSet<int>& rows,
 						     const TypeSet<int>& cols,

@@ -161,7 +161,7 @@ Coord3 BinIDSurface::computePosition( const Coord& param ) const
 }
 
 
-Interval<float> BinIDSurface::zRange()
+Interval<float> BinIDSurface::zRange() const
 {
     const float* zvals = depths_ ? depths_->getData() : 0;
     if ( !zvals )
@@ -578,7 +578,7 @@ Coord BinIDSurface::getKnotCoord( const RowCol& rc) const
 }
 
 
-RowCol BinIDSurface::getNearestKnotRowCol( Coord pos ) const
+RowCol BinIDSurface::getNearestKnotRowCol( const Coord& pos ) const
 {
     const Coord spos = SI().binID2Coord().transformBackNoSnap( pos );
     const StepInterval<int> rrg = rowRange();

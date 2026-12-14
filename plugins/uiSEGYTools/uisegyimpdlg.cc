@@ -268,6 +268,7 @@ bool doImp( const FilePath& fp )
 
 bool uiSEGYImpDlg::doWork( const IOObj& inioobj )
 {
+    seissel_->reset();
     const IOObj* outioobj = seissel_->ioobj();
     if ( !outioobj )
 	return false;

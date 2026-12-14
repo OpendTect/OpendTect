@@ -297,6 +297,18 @@ uiObject::SzPolicy uiObject::szPol( bool hor ) const
 }
 
 
+void uiObject::retainSizeWhenHidden( bool yn )
+{
+    QWidget* qw = qwidget();
+    if ( !qw )
+	return;
+
+    QSizePolicy szpol = qw->sizePolicy();
+    szpol.setRetainSizeWhenHidden( yn );
+    qw->setSizePolicy( szpol );
+}
+
+
 void uiObject::setName( const char* nm )
 {
     uiBaseObject::setName( getCleanName(nm) );

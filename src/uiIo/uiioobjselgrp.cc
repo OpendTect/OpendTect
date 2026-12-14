@@ -39,7 +39,9 @@ ________________________________________________________________________
 
 
 static const char* NoIconNm = "empty";
-static OD::Color sNotOKColor( OD::Color::Red().lighter(0.9f) );
+static const char* NotFoundIconNm = "abort.small";
+static const char* DefaultIconNm = "makedefault";
+static OD::Color sNotOKColor( 200, 200, 200 );
 
 static bool requireIcon()
 {
@@ -408,12 +410,29 @@ void EntryDataSet::fillStringTable( StringTableContents& contents ) const
 	BufferString icnnm;
 	if ( requireIcon() )
 	{
-	    icnnm = ed->getIcnNm();
-	    if ( icnnm.isEmpty() )
-		icnnm = NoIconNm;
+	    if ( isBad(ed->getMID()) )
+		icnnm = NotFoundIconNm;
+	    else
+	    {
+		icnnm = ed->getIcnNm();
+		if ( icnnm.isEmpty() )
+		    icnnm = NoIconNm;
+	    }
+	}
+
+	BufferString secondaryicn;
+	BufferString tooltip;
+	if ( ed->isDef() )
+	{
+	    secondaryicn = DefaultIconNm;
+	    uiString deftt = tr( "'%1' is default object" );
+	    deftt.arg( ed->getDispNm() );
+	    tooltip = deftt.getString();
 	}
 
 	contents.icons_.add( icnnm );
+	contents.secondaryicons_.add( secondaryicn );
+	contents.tooltips_.add( tooltip );
 	contents.rowcolors_ += isBad(ed->getMID()) ? sNotOKColor
 						   : OD::Color::NoColor();
     }
@@ -651,17 +670,21 @@ uiTableView* uiIOObjSelGrp::getTableField()
 void uiIOObjSelGrp::mkTopFlds( const uiString& )
 {
     topgrp_ = new uiGroup( this, "Top group" );
+    const bool hideuniform = true;
     auto* model = new StringTableModel<EntryDataSet>;
+    model->hideUniformIcons( hideuniform );
     model->setBaseData( &dataset_ );
     tablemodel_ = model;
 
     uiStringTableViewGrp::Setup tsu;
     tsu.sorting_ = true;
+    tsu.hideuniformcolumns_ = hideuniform;
     tsu.showverticalheader_ = false;
     tsu.multiselection_ = isMultiChoice();
     tsu.checkboxes_ = isMultiChoice();
     tsu.choicemode_ = setup_.choicemode_;
     tsu.compactrows_ = true;
+    tsu.alternatingrowcolors_ = true;
     tablegrp_ = new uiStringTableViewGrp( topgrp_, tablemodel_, tsu,
 					  "Objects" );
     tablegrp_->view().setPrefHeightInChar( 8 );
@@ -1319,10 +1342,11 @@ void uiIOObjSelGrp::fullUpdate( int curidx )
 	BufferString ioobjnm;
 	MultiID objid;
 	bool isdef = false;
+	bool issel = false;
 	if ( ioobj )
 	{
 	    objid = ioobj->key();
-	    const bool issel = ctio_.ioobj_ && ctio_.ioobj_->key() == objid;
+	    issel = ctio_.ioobj_ && ctio_.ioobj_->key() == objid;
 	    if ( setup_.allowsetdefault_ )
 	    {
 		const StringBase& grpnm = ioobj->group();
@@ -1349,20 +1373,21 @@ void uiIOObjSelGrp::fullUpdate( int curidx )
 
 	    ioobjnm = ioobj->name();
 	    dispnm = ioobj->name();
-
-	    if ( curidx < 0 &&
-		 (issel || (isdef && !ctio_.ioobj_ && ctio_.ctxt_.forread_)) )
-	    {
-		curidxs += idx;
-		if ( defkeys.size() < curidxs.size() )
-		    defkeys.add( BufferString::empty() );
-	    }
 	}
 	else
 	    ioobjnm = dispnm;
 
 	//TODO cleaner is to put this into one object: uiIOObjEntryInfo
+	const int newidx = dataset_.size();
 	dataset_.add( objid, ioobjnm, dispnm, isdef );
+	const bool added = dataset_.size() == newidx + 1;
+	if ( added && curidx<0 && ioobj &&
+	     (issel || (isdef && !ctio_.ioobj_ && ctio_.ctxt_.forread_)) )
+	{
+	    curidxs += newidx;
+	    if ( defkeys.size() < curidxs.size() )
+		defkeys.add( BufferString::empty() );
+	}
     }
 
     if ( defkeys.isEmpty() )

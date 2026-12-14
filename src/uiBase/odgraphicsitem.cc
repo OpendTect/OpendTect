@@ -55,18 +55,14 @@ static void snapToSceneRect( QGraphicsItem* itm )
 
 static float getNrPixelsFromPoints( int nrpts, const QPainter* painter )
 {
-    int dpi = 72;
     if ( !painter )
-	dpi = uiMain::getMinDPI();
-    else
-    {
-	const QPaintDevice* qpd = painter->device();
-	if ( !qpd )
-	    return float( nrpts );
+	return uiMain::getNrPixelsFromPoints( float(nrpts) );
 
-	dpi = mMIN(qpd->logicalDpiX(),qpd->logicalDpiY());
-    }
+    const QPaintDevice* qpd = painter->device();
+    if ( !qpd )
+	return float( nrpts );
 
+    const int dpi = mMIN(qpd->logicalDpiX(),qpd->logicalDpiY());
     return float( nrpts * dpi / 72.f );
 }
 

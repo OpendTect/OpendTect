@@ -8,10 +8,11 @@ ________________________________________________________________________
 
 -*/
 
+#include "seismod.h"
+
 #include "executor.h"
 #include "paralleltask.h"
 #include "seisrawtrcsseq.h"
-#include "sets.h"
 #include "trckeyzsampling.h"
 #include "uistring.h"
 
@@ -154,6 +155,8 @@ protected:
     rdr.execute();
 */
 
+struct VolumeReadResult;
+
 mExpClass(Seis) SequentialReader : public Executor
 { mODTextTranslationClass(SequentialReader);
 public:
@@ -198,6 +201,8 @@ protected:
     virtual bool	goImpl(od_ostream*,bool,bool,int) override;
 
 private:
+
+    VolumeReadResult	readFullVolume(const TrcKeyZSampling&);
 
     void		adjustDPDescToScalers(const BinDataDesc& trcdesc);
     bool		getTrcsPosForRead(int& desirednrpos,

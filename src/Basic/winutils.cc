@@ -31,6 +31,7 @@ ________________________________________________________________________
 # include <windows.h>
 # include <aclapi.h>
 # include <lm.h>
+# include <winnetwk.h>
 # include <lmcons.h>
 # include <process.h>
 # include <regstr.h>
@@ -41,6 +42,7 @@ ________________________________________________________________________
 # include <security.h>
 # include <tchar.h>
 # ifdef __msvc__
+#  pragma comment(lib, "mpr.lib")
 #  pragma comment(lib, "netapi32.lib")
 #  pragma comment(lib, "secur32.lib")
 # endif
@@ -416,21 +418,93 @@ void GetUserName( BufferString& name )
 }
 
 
-bool GetSessionUserNm( PSID sid, BufferString& name )
+static void accountNameFromSid( PSID sid, BufferString& name,
+				LPCTSTR system, bool withdomain )
 {
+    name.setEmpty();
     if ( !sid )
-	return false;
+	return;
 
     TCHAR account[512];
     TCHAR domain[512];
     DWORD accountsz = 512;
     DWORD domainsz = 512;
     SID_NAME_USE use;
-    if ( !LookupAccountSid(nullptr,sid,account,&accountsz,
+    if ( !LookupAccountSid(system,sid,account,&accountsz,
 			   domain,&domainsz,&use) )
+	return;
+
+    BufferString accountnm, domainnm;
+    copyWString( account, accountnm );
+    copyWString( domain, domainnm );
+    if ( accountnm.isEmpty() )
+	return;
+
+    if ( withdomain && !domainnm.isEmpty() &&
+	 !domainnm.isEqual(accountnm.buf(),OD::CaseInsensitive) )
+	name.set( domainnm ).add( '\\' ).add( accountnm );
+    else
+	name = accountnm;
+}
+
+
+static BufferString remoteServerName( const char* fnm )
+{
+    BufferString server;
+    if ( StringView(fnm).isEmpty() )
+	return server;
+
+    const FilePath fp( fnm );
+    const StringView prefix( fp.prefix() );
+    if ( prefix.startsWith("\\\\") )
+	server = prefix.buf() + 2;
+    else if ( prefix.size() == 1 )
+    {
+	const char drive = prefix[0];
+	if ( (drive<'A' || drive>'Z') && (drive<'a' || drive>'z') )
+	    return server;
+
+	TCHAR localnm[3] = { sCast(TCHAR,drive), __TEXT(':'), __TEXT('\0') };
+	TCHAR remotenm[1024];
+	DWORD remsz = 1024;
+	if ( WNetGetConnection(localnm,remotenm,&remsz) != NO_ERROR )
+	    return server;
+
+	TCHAR* start = remotenm;
+	if ( start[0] == __TEXT('\\') && start[1] == __TEXT('\\') )
+	    start += 2;
+
+	TCHAR* end = start;
+	while ( *end && *end != __TEXT('\\') && *end != __TEXT('/') )
+	    ++end;
+
+	*end = __TEXT('\0');
+	copyWString( start, server );
+    }
+
+    return server;
+}
+
+
+static bool remoteAccountName( const char* fnm, PSID sid, BufferString& name )
+{
+    const BufferString server = remoteServerName( fnm );
+    if ( server.isEmpty() )
 	return false;
 
-    WinUtils::copyWString( account, name );
+#ifdef UNICODE
+    const std::wstring wserver = StringView(server.buf()).toStdWString();
+    accountNameFromSid( sid, name, wserver.c_str(), true );
+#else
+    accountNameFromSid( sid, name, server.buf(), true );
+#endif
+    return !name.isEmpty();
+}
+
+
+bool GetSessionUserNm( PSID sid, BufferString& name )
+{
+    accountNameFromSid( sid, name, nullptr, false );
     return !name.isEmpty();
 }
 
@@ -560,11 +634,25 @@ bool GetUserName( const char* fnm, BufferString& owner, BufferString* group,
     const bool res = rc == ERROR_SUCCESS;
     if ( res )
     {
-	if ( owner.isEmpty() )
-	    owner = GetSessionUserNmFromID( ownersid );
+	const bool needowner = owner.isEmpty();
+	const bool needgroup = group && group->isEmpty();
+	if ( needowner )
+	    GetSessionUserNm( ownersid, owner );
 
-	if ( group && group->isEmpty() )
-	    *group = GetSessionUserNmFromID( groupsid );
+	if ( needgroup )
+	    GetSessionUserNm( groupsid, *group );
+
+	// Samba and other file servers own the account domain. The SID is
+	// readable here, but only that server can turn it into a name.
+	if ( (needowner && owner.isEmpty()) ||
+	     (needgroup && group->isEmpty()) )
+	{
+	    if ( needowner && owner.isEmpty() )
+		remoteAccountName( fnm, ownersid, owner );
+
+	    if ( needgroup && group->isEmpty() )
+		remoteAccountName( fnm, groupsid, *group );
+	}
 
 	BufferString display;
 	if ( resolve && GetDisplayName(ownersid,display) )

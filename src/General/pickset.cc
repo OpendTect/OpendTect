@@ -15,7 +15,8 @@ ________________________________________________________________________
 #include "ioman.h"
 #include "ioobj.h"
 #include "iopar.h"
-#include "od_iostream.h"
+#include "od_istream.h"
+#include "od_ostream.h"
 #include "oddirs.h"
 #include "polygon.h"
 #include "posimpexppars.h"
@@ -24,8 +25,6 @@ ________________________________________________________________________
 #include "tabledef.h"
 #include "unitofmeasure.h"
 
-#include <ctype.h>
-#include <iostream>
 
 static const char*		sKeyStartIdx()	{ return "Start index"; }
 static const char*		sKeyNrPts()	{ return "Nr points"; }
@@ -777,6 +776,12 @@ bool Set::Disp::operator==( const Disp& oth ) const
 
     return false;
 }
+
+
+bool Set::Disp::operator!=( const Disp& oth ) const
+{
+    return !operator==( oth );
+}
 mStopAllowDeprecatedSection
 
 
@@ -864,6 +869,12 @@ bool Set::Disp3D::operator==( const Disp& oth ) const
 }
 
 
+bool Set::Disp3D::operator!=( const Disp& oth ) const
+{
+    return !operator==( oth );
+}
+
+
 int Set::Disp3D::type() const
 {
     return markerstyle_.type_;
@@ -904,6 +915,12 @@ bool Set::Disp2D::operator==( const Disp& oth ) const
 
     bool ret = Set::Disp::operator==( *oth2d );
     return ret && markerstyle_==oth2d->markerstyle_;
+}
+
+
+bool Set::Disp2D::operator!=( const Disp& oth ) const
+{
+    return !operator==( oth );
 }
 
 
@@ -1858,8 +1875,9 @@ bool PickSetAscIO::get( od_istream& strm, ObjectSet<Pick::Set>& picksets,
 
 	if ( ret < 0 )
 	    mErrRet( errmsg_ )
-		else if ( ret==0 || currentname=="" )
-		break;
+
+	if ( ret==0 || currentname=="" )
+	    break;
 
 	if ( ps==nullptr || psname!=currentname )
 	{

@@ -107,7 +107,6 @@ void uiEMPartServer::cleanup()
 {
     closeAndNullPtr( imphorattrdlg_ );
     closeAndNullPtr( imphorgeomdlg_ );
-    closeAndNullPtr( impzmapdlg_ );
     closeAndNullPtr( impfltdlg_ );
     closeAndNullPtr( impbulkfltdlg_ );
     closeAndNullPtr( impfltsetdlg_ );
@@ -317,21 +316,6 @@ bool uiEMPartServer::import3DHorGeom( bool bulk )
 }
 
 
-bool uiEMPartServer::importHorFromZMap()
-{
-    if ( !impzmapdlg_ )
-    {
-	impzmapdlg_ = new uiImpHorFromZMap( parent() );
-	impzmapdlg_->importReady.notify(
-		mCB(this,uiEMPartServer,importReadyCB) );
-    }
-    else
-	impzmapdlg_->raise();
-
-    return impzmapdlg_->go();
-}
-
-
 bool uiEMPartServer::importBulk2DHorizon()
 {
     if ( !impbulk2dhordlg_ )
@@ -350,10 +334,6 @@ void uiEMPartServer::importReadyCB( CallBacker* cb )
     mDynamicCastGet(uiImportHorizon*,dlg,cb)
     if ( dlg && dlg->saveButtonChecked() )
 	mid = dlg->getSelID( noerror );
-
-    mDynamicCastGet(uiImpHorFromZMap*,zmapdlg,cb)
-    if ( zmapdlg && zmapdlg->saveButtonChecked() )
-	mid = zmapdlg->getSelID();
 
     mDynamicCastGet(uiImportFault*,fltdlg,cb)
     if ( fltdlg && fltdlg->saveButtonChecked() )

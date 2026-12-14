@@ -175,7 +175,7 @@ public:
 					TypeSet<EM::ObjectID>&) const;
     virtual void		addHorizon3Ds(const TypeSet<EM::ObjectID>&);
     virtual void		addNewTrackingHorizon3D(EM::ObjectID);
-    void			setupTrackingHorizon3D(EM::ObjectID);
+    virtual void		setupTrackingHorizon3D(EM::ObjectID);
 
     //Horizon2D
     virtual void		getHor2DVwr2DIDs(EM::ObjectID emid,
@@ -185,17 +185,17 @@ public:
 					TypeSet<EM::ObjectID>&) const;
     virtual void		addHorizon2Ds(const TypeSet<EM::ObjectID>&);
     virtual void		addNewTrackingHorizon2D(EM::ObjectID emid);
-    void			setupTrackingHorizon2D(EM::ObjectID);
+    virtual void		setupTrackingHorizon2D(EM::ObjectID);
 
     //Fault
-    void			getFaultVwr2DIDs(EM::ObjectID emid,
+    virtual void		getFaultVwr2DIDs(EM::ObjectID emid,
 						 TypeSet<Vis2DID>&) const;
     virtual void		removeFault(EM::ObjectID emid);
     virtual void		getLoadedFaults(
 					TypeSet<EM::ObjectID>&) const;
     virtual void		addFaults(const TypeSet<EM::ObjectID>&);
     virtual void		addNewTempFault(EM::ObjectID emid);
-    void			setupNewTempFault(EM::ObjectID emid);
+    virtual void		setupNewTempFault(EM::ObjectID emid);
 
     //FaultStickSet
     virtual void		getFaultSSVwr2DIDs(EM::ObjectID emid,
@@ -205,17 +205,17 @@ public:
 					TypeSet<EM::ObjectID>&) const;
     virtual void		addFaultSSs(const TypeSet<EM::ObjectID>&);
     virtual void		addNewTempFaultSS(EM::ObjectID emid);
-    void			setupNewTempFaultSS(EM::ObjectID emid);
+    virtual void		setupNewTempFaultSS(EM::ObjectID emid);
 
     //FaultStickSet2D
-    void			removeFaultSS2D(EM::ObjectID emid);
-    void			getLoadedFaultSS2Ds(
+    virtual void		removeFaultSS2D(EM::ObjectID emid);
+    virtual void		getLoadedFaultSS2Ds(
 					TypeSet<EM::ObjectID>&) const;
-    void			addFaultSS2Ds(const TypeSet<EM::ObjectID>&);
-    void			addNewTempFaultSS2D(EM::ObjectID emid);
-    void			getFaultSS2DVwr2DIDs(EM::ObjectID emid,
+    virtual void		addFaultSS2Ds(const TypeSet<EM::ObjectID>&);
+    virtual void		addNewTempFaultSS2D(EM::ObjectID emid);
+    virtual void		getFaultSS2DVwr2DIDs(EM::ObjectID emid,
 						TypeSet<Vis2DID>&) const;
-    void			setupNewTempFaultSS2D(EM::ObjectID emid);
+    virtual void		setupNewTempFaultSS2D(EM::ObjectID emid);
 
 
     //PickSets
@@ -224,7 +224,7 @@ public:
     virtual void		removePickSet(const MultiID&);
     virtual void		getLoadedPickSets(TypeSet<MultiID>&) const;
     virtual void		addPickSets(const TypeSet<MultiID>&);
-    void			setupNewPickSet(const MultiID&);
+    virtual void		setupNewPickSet(const MultiID&);
 
 protected:
 

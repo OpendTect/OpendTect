@@ -34,6 +34,7 @@ ________________________________________________________________________________
 class odSurvey;
 template <class T>
 class Array2D;
+namespace EM { class EMObject; }
 
 class odFaultObject : public odSurveyObject
 {
@@ -51,7 +52,7 @@ public:
     int		getNrSticks() const;
 
 protected:
-    Geometry::FaultStickSet*	stickset() const;
+    const Geometry::FaultStickSet* stickset(ConstRefMan<EM::EMObject>&) const;
 };
 
 

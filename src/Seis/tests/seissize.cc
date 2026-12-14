@@ -103,7 +103,7 @@ static bool testOwner( const IOObj& obj, const char* expectedowner,
 }
 
 
-bool testCBVSSize( const IOObj& obj, od_ostream& strm )
+bool testCBVSSize( const IOObj& obj, od_ostream& /*strm*/ )
 {
     const BufferString testname( "Single CBVS file size" );
     BufferString msg;
@@ -139,7 +139,7 @@ bool testCBVSSize( const IOObj& obj, od_ostream& strm )
 }
 
 
-bool testZSliceCBVSSize( const IOObj& obj, od_ostream& strm )
+bool testZSliceCBVSSize( const IOObj& obj, od_ostream& /*strm*/ )
 {
     const BufferString testname( "Z-Slice CBVS file size" );
     BufferString msg;
@@ -187,7 +187,7 @@ bool testZSliceCBVSSize( const IOObj& obj, od_ostream& strm )
 }
 
 
-bool test2DSize( const IOObj& obj, od_ostream& strm )
+bool test2DSize( const IOObj& obj, od_ostream& /*strm*/ )
 {
     const BufferString testname( "2D file size" );
     BufferString msg;
@@ -231,7 +231,7 @@ bool test2DSize( const IOObj& obj, od_ostream& strm )
 }
 
 
-bool testSEGYDirectSize( const IOObj& obj, od_ostream& strm )
+bool testSEGYDirectSize( const IOObj& obj, od_ostream& /*strm*/ )
 {
     const BufferString testname( "SEGY-Direct file size" );
     BufferString msg;

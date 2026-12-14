@@ -84,7 +84,7 @@ protected:
 
 mExpClass(uiIo) EntryDataSet : public ManagedObjectSet<EntryData>
 			       , public CallBacker
-{
+{ mODTextTranslationClass(EntryDataSet);
 public:
 				EntryDataSet();
 				~EntryDataSet();
