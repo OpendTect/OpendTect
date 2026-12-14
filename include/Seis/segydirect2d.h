@@ -49,6 +49,11 @@ public:
 private:
 
     static int		factid_;
+
+public:
+
+    static void		initClass();
+
 };
 
 

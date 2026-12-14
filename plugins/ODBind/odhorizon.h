@@ -30,7 +30,6 @@ ________________________________________________________________________________
 #include "odbind.h"
 #include "odsurvey_object.h"
 
-#include <tuple>
 
 class odSurvey;
 template <class T>
@@ -41,7 +40,7 @@ class odEMObject : public odSurveyObject
 public:
     odEMObject(const odSurvey& thesurvey, const char* name, const char* tgname);
     odEMObject(const odSurvey& thesurvey, const char* name, const char* tgname,
-	       bool overwrite );
+	       bool overwrite, const char* fmt=nullptr );
     ~odEMObject();
 
     virtual BufferStringSet*	getAttribNames() const;
@@ -55,7 +54,8 @@ public:
     odHorizon3D(const odSurvey& thesurvey, const char* name);
     odHorizon3D(const odSurvey& thesurvey, const char* name,
 		const StepInterval<int>& inl_rg,
-		const StepInterval<int>& crl_rg, bool overwrite=false);
+		const StepInterval<int>& crl_rg, bool overwrite=false,
+		const char* fmt=nullptr);
     ~odHorizon3D();
 
     void		getZ(hAllocator);
@@ -77,10 +77,11 @@ public:
 protected:
     TrcKeySampling		tk_;
     PtrMan<Array2D<float>>	array_;
+    RefMan<EM::Horizon3D>	hor3d_;
     size_t			writecount_ = 0;
 
-    EM::Horizon3D*		getHorizonObj(bool create=false);
-    void			save();
+    RefMan<EM::Horizon3D>	getHorizonObj(bool create=false);
+    void			save(EM::Horizon3D&);
 
 };
 
@@ -120,7 +121,8 @@ mDeclareRemoveBindings(Horizon3D, horizon3d)
 mExternC(ODBind) hHorizon3D	horizon3d_newout(hSurvey, const char* name,
 						 const int inlrg[3],
 						 const int crlrg[3],
-						 bool overwrite);
+						 bool overwrite,
+						 const char* fmt);
 mExternC(ODBind) hStringSet	horizon3d_attribnames(hHorizon3D);
 mExternC(ODBind) void		horizon3d_getz(hHorizon3D, hAllocator);
 mExternC(ODBind) void		horizon3d_getxy(hHorizon3D, hAllocator);

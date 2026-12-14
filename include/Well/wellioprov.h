@@ -67,6 +67,9 @@ private:
     ManagedObjectSet<WellDataIOProvider> provs_;
 
 public:
+    void			setEmpty();
+				//!< only for application shutdown
+
     mDeprecatedObs
     const ObjectSet<WellDataIOProvider>& providers() const
 				{ return provs_; }

@@ -100,6 +100,11 @@ protected:
 
 };
 
+
+// Ensures the 2D geometries of the active survey have been loaded.
+// Returns false and sets errmsg if the data cannot be used.
+bool waitForGeom2DLoad( BufferString& errmsg );
+
 typedef void* hStringSet;
 typedef void* hSurvey;
 

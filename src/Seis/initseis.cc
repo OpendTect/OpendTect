@@ -14,6 +14,7 @@ ________________________________________________________________________
 #include "seis2dto3dinterpol.h"
 #include "seisblockstr.h"
 #include "seiscbvs.h"
+#include "seiscbvs2d.h"
 #include "seismulticubeps.h"
 #include "seispacketinfo.h"
 #include "seisposprovider.h"
@@ -87,6 +88,9 @@ mDefModInitFn(Seis)
     mIfNotFirstTime( return );
 
     SeisPacketInfo::initClass();
+
+    SeisCBVS2DLineIOProvider::initClass();
+    SEGYDirect2DLineIOProvider::initClass();
 
     SeisTrcTranslatorGroup::initClass();
     SeisTrc2DTranslatorGroup::initClass();

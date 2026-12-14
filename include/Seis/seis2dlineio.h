@@ -120,8 +120,30 @@ protected:
 };
 
 
+mDeprecated("Use Seis2DLineIOProviderFactory")
 mGlobal(Seis) ObjectSet<Seis2DLineIOProvider>& S2DLIOPs();
 //!< Sort of factory. Add a new type via this function.
+
+mExpClass(Seis) Seis2DLineIOProviderFactory
+{
+public:
+			~Seis2DLineIOProviderFactory();
+
+    int			add(Seis2DLineIOProvider*);
+
+    const Seis2DLineIOProvider* provider(const char* typ) const;
+    Seis2DLineIOProvider* provider(const char* typ);
+
+private:
+
+    ManagedObjectSet<Seis2DLineIOProvider> provs_;
+
+public:
+    void		setEmpty();
+			//!< only for application shutdown
+};
+
+mGlobal(Seis) Seis2DLineIOProviderFactory& S2DLIOPF();
 
 
 //------

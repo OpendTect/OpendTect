@@ -1,7 +1,7 @@
 import numpy as np
 import ctypes as ct
 from collections import namedtuple
-from odbind import wrap_function, LIBODB, makestrlist, NumpyAllocator, pyjsonstr, pystr, pystrlist, stringset_del 
+from odbind import wrap_function, LIBODB, makestrlist, NumpyAllocator, pyjsonstr, pystr, pystrlist, stringset_del
 from odbind.survey import Survey, _SurveyObject
 
 class Horizon3D(_SurveyObject):
@@ -11,12 +11,15 @@ class Horizon3D(_SurveyObject):
     @classmethod
     def _initbindings(clss, bindnm):
         clss._initbasebindings(bindnm)
-        clss._newout = wrap_function(LIBODB, f'{bindnm}_newout', ct.c_void_p, [ct.c_void_p, ct.c_char_p, ct.POINTER(ct.c_int), ct.POINTER(ct.c_int), ct.c_bool])
+        clss._newout = wrap_function(LIBODB, f'{bindnm}_newout', ct.c_void_p,
+                                     [ct.c_void_p, ct.c_char_p,
+                                      ct.POINTER(ct.c_int), ct.POINTER(ct.c_int),
+                                      ct.c_bool, ct.c_char_p])
         clss._attribnames = wrap_function(LIBODB, f'{bindnm}_attribnames', ct.c_void_p, [ct.c_void_p])
         clss._getz = wrap_function(LIBODB, f'{bindnm}_getz', ct.c_void_p, [ct.c_void_p, NumpyAllocator.CFUNCTYPE])
         clss._getxy = wrap_function(LIBODB, f'{bindnm}_getxy', ct.c_void_p, [ct.c_void_p, NumpyAllocator.CFUNCTYPE])
         clss._getauxdata = wrap_function(LIBODB, f'{bindnm}_getauxdata', ct.c_void_p, [ct.c_void_p, NumpyAllocator.CFUNCTYPE, ct.c_char_p])
-        putzargs = [ct.c_void_p, 
+        putzargs = [ct.c_void_p,
                     np.ctypeslib.ndpointer(dtype=np.float32, ndim=2, flags="C_CONTIGUOUS"),
                     ct.POINTER(ct.c_int), ct.POINTER(ct.c_int)
                     ]
@@ -41,7 +44,8 @@ class Horizon3D(_SurveyObject):
         return Sampling(info['inl_range'], info['crl_range'])
 
     @classmethod
-    def create(clss, survey: Survey, name: str, inl_rg: list[int], crl_rg: list[int], overwrite: bool=False):
+    def create(clss, survey: Survey, name: str, inl_rg: list[int],
+               crl_rg: list[int], overwrite: bool=False, fmt: str|None=None):
         """Create a new OpendTect 3D horizon object
 
         Parameters
@@ -56,6 +60,9 @@ class Horizon3D(_SurveyObject):
             The crossline range (start, stop and step) for the horizon
         overwrite : bool=False
             Flag to indicate if the new horizon can replace an existing horizon of the same name
+        fmt : str|None=None
+            Output translator key, e.g. 'dGB'. Default uses the
+            software's default horizon translator.
 
         Returns
         -------
@@ -67,14 +74,16 @@ class Horizon3D(_SurveyObject):
         newhor._survey = survey
         ct_inlrg = (ct.c_int * 3)(*inl_rg)
         ct_crlrg = (ct.c_int * 3)(*crl_rg)
-        newhor._handle = clss._newout(survey._handle, name.encode(), ct_inlrg, ct_crlrg, overwrite)
+        newhor._handle = clss._newout(survey._handle, name.encode(), ct_inlrg,
+                                      ct_crlrg, overwrite,
+                                      fmt.encode() if fmt else None)
         if not newhor._handle or not survey.isok:
             raise TypeError(survey.errmsg)
         elif not newhor.isok:
             raise TypeError(newhor.errmsg)
 
         return newhor
-    
+
     def __enter__(self):
         return self
 
@@ -96,7 +105,7 @@ class Horizon3D(_SurveyObject):
             raise ValueError(self.errmsg)
 
         return allocator.allocated_arrays[0]
-     
+
     def get_xy(self):
         """Get the 3D horizon X,Y values as Numpy arrays
 
@@ -141,7 +150,7 @@ class Horizon3D(_SurveyObject):
         """Return the 3D horizon data
 
         Return format determined by current setting of Horizon3D.use_xarray.
-        
+
         For Horizon3D.use_xarray == True:
             - The data is returned as a 2D Xarray.Dataset with the z values and horizon data as data variables.
             - The axes of the data variables are inline number (first) and crossline (second).
@@ -160,7 +169,7 @@ class Horizon3D(_SurveyObject):
                 -  'comp': list[str] names of data components as they are present in the data array, at minumum "z"
                 -  'iline': list[int] with the inline start, stop and step
                 -  'xline': list[int] with the crossline start, stop and step
-                -  'x': double | np.ndarray(double) with the x coordinates of the traces  
+                -  'x': double | np.ndarray(double) with the x coordinates of the traces
                 -  'y': double | np.ndarray(double) with the y coordinates of the traces
 
         Parameters
@@ -179,7 +188,7 @@ class Horizon3D(_SurveyObject):
         """
         xy = self.get_xy()
         z = self.get_z()
-        inlrg, crlrg = self.ranges 
+        inlrg, crlrg = self.ranges
         info =  {
                     'comp': ['z'],
                     'iline': inlrg[0] if inlrg[0]==inlrg[1] else inlrg,
@@ -225,7 +234,7 @@ class Horizon3D(_SurveyObject):
                         'iline': np.arange(inlrg[0],inlrg[1]+inlrg[2],inlrg[2], dtype=np.int32),
                         'xline': np.arange(crlrg[0],crlrg[1]+crlrg[2],crlrg[2], dtype=np.int32),
                     }
-        if set(("x","y")) <= info.keys():   
+        if set(("x","y")) <= info.keys():
             coords['x'] = DataArray(info['x'], dims=dims, attrs=xyattrs)
             coords['y'] = DataArray(info['y'], dims=dims, attrs=xyattrs)
 
@@ -276,7 +285,7 @@ class Horizon3D(_SurveyObject):
         - if number of components>len(comp_names), extra data items are ignored
         - if number of components<len(comp_names), missing data items are zero filled
         - raises ValueError if geometry in info dict is incompatible with data shape
-        - only data compatible with the ranges specified in the seismic volume creation call 
+        - only data compatible with the ranges specified in the seismic volume creation call
         (ie inside and on the sample grid) are saved
 
         Parameters
@@ -383,4 +392,4 @@ class Horizon3D(_SurveyObject):
         return res
 
 Horizon3D._initbindings('horizon3d')
- 
+

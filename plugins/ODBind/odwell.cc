@@ -26,7 +26,6 @@ ________________________________________________________________________________
 #include "ioobj.h"
 #include "latlong.h"
 #include "math2.h"
-#include "position.h"
 #include "timedepthmodel.h"
 #include "welld2tmodel.h"
 #include "welllog.h"
@@ -617,6 +616,15 @@ void odWell::putTrack( const float* dah, const float* tvdss,
     Well::Track track;
     for ( uint32_t idx=0; idx<sz; idx++ )
     {
+	if ( !Math::IsNormalNumber(dah[idx]) ||
+	     !Math::IsNormalNumber(tvdss[idx]) ||
+	     !Math::IsNormalNumber(x[idx]) ||
+	     !Math::IsNormalNumber(y[idx]) )
+	{
+	    errmsg_ = "odWell::putTrack - undefined value in the track.";
+	    return;
+	}
+
 	const float md = getConvertedValue( dah[idx], zduom, zsuom );
 	const float z = getConvertedValue( tvdss[idx], zduom, zsuom );
 	if ( mIsUdf(md) || mIsUdf(z) || mIsUdf(x[idx]) || mIsUdf(y[idx]) ||
@@ -744,6 +752,13 @@ void odWell::putD2TModel( const float* dah, const float* twt, uint32_t sz )
     Well::D2TModel newd2t;
     for ( uint32_t idx=0; idx<sz; idx++ )
     {
+	if ( !Math::IsNormalNumber(dah[idx]) ||
+	     !Math::IsNormalNumber(twt[idx]) )
+	{
+	    errmsg_ = "odWell::putD2TModel - undefined value in the model.";
+	    return;
+	}
+
 	const float md = getConvertedValue( dah[idx], zduom, zsuom );
 	const float t = getConvertedValue( twt[idx], tduom, tsuom );
 	if ( mIsUdf(md) || mIsUdf(t) ||
