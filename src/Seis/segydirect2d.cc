@@ -30,9 +30,6 @@ ________________________________________________________________________
 
 static const char* sExtSEGDirect = "sgydef";
 
-int SEGYDirect2DLineIOProvider::factid_
-	= (S2DLIOPs() += new SEGYDirect2DLineIOProvider).size() - 1;
-
 static Pos::GeomID getGeomIDFromFileName( const char* fnm )
 {
     Pos::GeomID geomid;
@@ -302,6 +299,12 @@ Executor* SEGYDirect2DLineIOProvider::getFetcher( const IOObj& obj,
 Seis2DLinePutter* SEGYDirect2DLineIOProvider::getPutter( const IOObj& obj,
 						       Pos::GeomID geomid )
 { return new SEGYDirect2DLinePutter( obj, geomid ); }
+
+
+void SEGYDirect2DLineIOProvider::initClass()
+{
+    S2DLIOPF().add( new SEGYDirect2DLineIOProvider );
+}
 
 
 //-------------------SEGYDirect2DLinePutter-----------------

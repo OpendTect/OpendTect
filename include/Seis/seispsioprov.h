@@ -148,8 +148,7 @@ mExpClass(Seis) SeisPSIOProviderFactory final
 public:
     virtual			~SeisPSIOProviderFactory();
 
-    int				add( SeisPSIOProvider* prov )
-				{ return (provs_ += prov).size(); }
+    int				add(SeisPSIOProvider*);
     const ObjectSet<SeisPSIOProvider>&	providers() const
 				{ return provs_; }
 
@@ -179,6 +178,10 @@ public:
 protected:
 
     ObjectSet<SeisPSIOProvider>	provs_;
+
+public:
+    void			setEmpty();
+				//!< Only for application shutdown
 
 };
 

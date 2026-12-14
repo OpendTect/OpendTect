@@ -40,7 +40,7 @@ def test_Horizon3D_class(survey):
 # Save the test data to storage
     inlrg = data_info['iline']
     crlrg = data_info['xline']
-    with Horizon3D.create(survey, 'pytest', inlrg, crlrg, True) as test:
+    with Horizon3D.create(survey, 'pytest', inlrg, crlrg, True, fmt='dGB') as test:
         test.putdata((data, data_info,))
 #
 # Verify the saved data

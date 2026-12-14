@@ -57,8 +57,8 @@ odEMObject::odEMObject( const odSurvey& thesurvey, const char* name,
 
 
 odEMObject::odEMObject( const odSurvey& thesurvey, const char* name,
-			const char* tgname, bool overwrite )
-    : odSurveyObject(thesurvey, name, tgname, overwrite)
+			const char* tgname, bool overwrite, const char* fmt )
+    : odSurveyObject(thesurvey, name, tgname, overwrite, fmt)
 {}
 
 
@@ -109,7 +109,7 @@ odHorizon3D::odHorizon3D( const odSurvey& thesurvey, const char* name )
 	return;
 
     const EM::IOObjInfo eminfo( ioobj.ptr() );
-    if ( eminfo.isOK() )
+    if ( eminfo.isOK() && eminfo.type() == EM::ObjectType::Hor3D )
 	tk_.set( eminfo.getInlRange(), eminfo.getCrlRange() );
     else
     {
@@ -123,8 +123,9 @@ odHorizon3D::odHorizon3D( const odSurvey& thesurvey, const char* name )
 
 odHorizon3D::odHorizon3D( const odSurvey& thesurvey, const char* name,
 			  const StepInterval<int>& inl_rg,
-			  const StepInterval<int>& crl_rg, bool overwrite )
-    : odEMObject(thesurvey, name, translatorGrp(), overwrite)
+			  const StepInterval<int>& crl_rg, bool overwrite,
+			  const char* fmt )
+    : odEMObject(thesurvey, name, translatorGrp(), overwrite, fmt)
 {
     tk_.set( inl_rg, crl_rg );
     array_ = new Array2DImpl<float>( tk_.nrInl(), tk_.nrCrl() );
@@ -137,65 +138,77 @@ odHorizon3D::~odHorizon3D()
 }
 
 
-EM::Horizon3D* odHorizon3D::getHorizonObj( bool create )
+RefMan<EM::Horizon3D> odHorizon3D::getHorizonObj( bool create )
 {
     errmsg_.setEmpty();
+    if ( hor3d_ )
+	return hor3d_;
+
     ConstPtrMan<IOObj> ioobj( ioobj_ptr() );
     if ( !ioobj )
 	return nullptr;
 
-    const EM::IOObjInfo eminfo( ioobj.ptr() );
-    EM::Horizon3D* hor3d = nullptr;
-    if ( eminfo.isOK() && EM::isHorizon(eminfo.type()) )
+    const MultiID hor3dkey = ioobj->key();
+    // Prefer an in-memory object already bound to this MultiID (e.g. after
+    // putZ) so putAuxData does not create a second, empty horizon.
+    if ( EM::EMObject* existing = EM::EMM().getObject(hor3dkey) )
     {
-	const MultiID hor3dkey = ioobj->key();
-	EM::EMObject* obj = EM::EMM().loadIfNotFullyLoaded(hor3dkey);
-	if ( !obj )
+	hor3d_ = static_cast<EM::Horizon3D*>( existing );
+	return hor3d_;
+    }
+
+    const EM::IOObjInfo eminfo( ioobj.ptr() );
+    if ( eminfo.isOK() && eminfo.type() == EM::ObjectType::Hor3D )
+    {
+	RefMan<EM::EMObject> emobj = EM::EMM().loadIfNotFullyLoaded( hor3dkey );
+	if ( !emobj )
 	{
 	    errmsg_ = "odHorizon3D::getHorizonObj - invalid emobject.";
 	    return nullptr;
 	}
 
-	hor3d = static_cast<EM::Horizon3D*>( obj );
+	hor3d_ = static_cast<EM::Horizon3D*>( emobj.ptr() );
     }
     else if ( create )
     {
-	hor3d = static_cast<EM::Horizon3D*>(
-			EM::EMM().createTempObject(EM::Horizon3D::typeStr()) );
-	if ( !hor3d )
+	RefMan<EM::EMObject> emobj =
+			EM::EMM().createTempObject(EM::Horizon3D::typeStr());
+	if ( !emobj )
 	    return nullptr;
 
-	if ( hor3d )
-	    hor3d->setMultiID( ioobj->key() );
+	hor3d_ = static_cast<EM::Horizon3D*>( emobj.ptr() );
+	if ( hor3d_ )
+	    hor3d_->setMultiID( hor3dkey );
     }
 
-    if ( !hor3d )
+    if ( !hor3d_ )
 	errmsg_ = "odHorizon3D::getHorizonObj - invalid horizon object.";
 
-    return hor3d;
+    return hor3d_;
 }
 
 
-void odHorizon3D::save()
+void odHorizon3D::save( EM::Horizon3D& hor3d )
 {
     errmsg_.setEmpty();
     if ( array_ && writecount_ )
     {
-	RefMan<EM::Horizon3D> hor3d = getHorizonObj( true );
-	if ( !hor3d )
-	    return;
-
 	// Do not let the horizon take over array_: it stays owned by this
 	// object and is reused for subsequent putZ calls.
-	if ( hor3d->setArray2D(array_.ptr(),tk_.start_,tk_.step_,false) )
+	if ( !hor3d.setArray2D(array_.ptr(),tk_.start_,tk_.step_,false) )
 	{
-	    hor3d->setFullyLoaded( true );
-	    PtrMan<Task> saver = hor3d->saver();
-	    if ( !saver || !saver->execute() )
-	    {
-		errmsg_ = "odHorizon3D::save - error during save.";
-		return;
-	    }
+	    errmsg_ = "odHorizon3D::save - cannot set horizon Z array.";
+	    writecount_ = 0;
+	    return;
+	}
+
+	hor3d.setFullyLoaded( true );
+	PtrMan<Task> saver = hor3d.saver();
+	if ( !saver || !saver->execute() )
+	{
+	    errmsg_ = "odHorizon3D::save - error during save.";
+	    writecount_ = 0;
+	    return;
 	}
     }
 
@@ -360,7 +373,7 @@ void odHorizon3D::putZ( const float* data, const TrcKeySampling& tk )
     if ( !canWrite() )
 	return;
 
-    ConstRefMan<EM::Horizon3D> hor3d = getHorizonObj( true );
+    RefMan<EM::Horizon3D> hor3d = getHorizonObj( true );
     if ( !hor3d )
 	return;
 
@@ -385,7 +398,7 @@ void odHorizon3D::putZ( const float* data, const TrcKeySampling& tk )
 	writecount_++;
     }
 
-    save();
+    save( *hor3d.ptr() );
 }
 
 
@@ -403,6 +416,7 @@ void odHorizon3D::putAuxData( const char* name, const float* data,
     int auxidx = hor3d->auxdata.auxDataIndex( name );
     if ( auxidx==-1 )
 	auxidx = hor3d->auxdata.addAuxData( name );
+
     for ( od_int64 idx=0; idx<tk.totalNr(); idx++ )
     {
 	const TrcKey trckey = tk.trcKeyAt( idx );
@@ -766,21 +780,25 @@ mDefineRemoveBindings(Horizon3D, horizon3d)
 
 hHorizon3D horizon3d_newout( hSurvey survey, const char* name,
 			     const int* inl_rg, const int* crl_rg,
-			     bool overwrite )
+			     bool overwrite, const char* fmt )
 {
     const auto* p = static_cast<odSurvey*>(survey);
-    if ( !p ) return nullptr;
+    if ( !p )
+	return nullptr;
+
     return new odHorizon3D( *p, name,
 			    StepInterval<int>(inl_rg[0], inl_rg[1], inl_rg[2]),
 			    StepInterval<int>(crl_rg[0], crl_rg[1], crl_rg[2]),
-			    overwrite  );
+			    overwrite, fmt );
 }
 
 
 hStringSet horizon3d_attribnames( hHorizon3D self )
 {
     const auto* p = static_cast<odHorizon3D*>(self);
-    if ( !p ) return nullptr; \
+    if ( !p )
+	return nullptr;
+
     return p->getAttribNames();
 }
 

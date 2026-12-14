@@ -1,7 +1,7 @@
 import re
 import numpy as np
 import ctypes as ct
-from odbind import wrap_function, LIBODB, makestrlist, NumpyAllocator, pyjsonstr, pystr, pystrlist, stringset_del 
+from odbind import wrap_function, LIBODB, makestrlist, NumpyAllocator, pyjsonstr, pystr, pystrlist, stringset_del
 from odbind.survey import Survey, _SurveyObject
 
 _COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -146,7 +146,7 @@ class Well(_SurveyObject):
         ----------
         forlognms : list[str]=[]
             (Optional) a list of log names to use. For an empty list information for all logs in the well is provided.
-        
+
         Returns
         -------
         dict
@@ -159,12 +159,12 @@ class Well(_SurveyObject):
 
     def log_info_dataframe(self, forlognms: list=[]) ->dict:
         """Return basic information for all or a subset of logs in this well as a Pandas DataFrame.
-        
+
         Parameters
         ----------
         forlognms : list[str]=[]
             (Optional) a list of log names to use. For an empty list information for all logs in the well is provided.
-        
+
         Returns
         -------
         Pandas Dataframe
@@ -176,12 +176,12 @@ class Well(_SurveyObject):
 
     def marker_info(self, formarkernms: list[str]=[]) ->dict:
         """Return basic information for all or a subset of markers in this well.
-        
+
         Parameters
         ----------
         formarkernms : list[str]=[]
             (Optional) a list of marker names to use. For an empty list information for all markers in the well is provided.
-        
+
         Returns
         -------
         dict
@@ -194,12 +194,12 @@ class Well(_SurveyObject):
 
     def marker_info_dataframe(self, formarkernms: list[str]=[]) ->dict:
         """Return basic information for all or a subset of markers in this well as a Pandas DataFrame.
-        
+
         Parameters
         ----------
         formarkernms : list[str]=[]
             (Optional) a list of marker names to use. For an empty list information for all markers in the well is provided.
-        
+
         Returns
         -------
         Pandas Dataframe
@@ -239,7 +239,7 @@ class Well(_SurveyObject):
 
         """
         from pandas import DataFrame
-        return DataFrame(self.track()) 
+        return DataFrame(self.track())
 
     def d2t_model(self, name: str=None, index: int=None, checkshot: bool=False):
         """Return dict of numpy arrays with a time-depth model of this well, or a checkshot model
@@ -417,7 +417,7 @@ class Well(_SurveyObject):
         if dah.size!=logdata.size:
             raise ValueError("dah and logdata must be the same size")
 
-        self._putlog(self._handle, lognm.encode(), dah, logdata, dah.size, uom.encode() if uom else None, 
+        self._putlog(self._handle, lognm.encode(), dah, logdata, dah.size, uom.encode() if uom else None,
                      mnem.encode() if mnem else None, overwrite)
         if not self.isok:
             raise ValueError(self.errmsg)
@@ -573,9 +573,9 @@ class Well(_SurveyObject):
 
         """
         wellnmsptr = makestrlist(forwells)
-        res = pystrlist(self._commonmakernames(survey._handle, wellnmsptr))
+        res = pystrlist(Well._commonmarkernames(survey._handle, wellnmsptr))
         stringset_del(wellnmsptr)
         return res
 
 Well._initbindings('well')
- 
+

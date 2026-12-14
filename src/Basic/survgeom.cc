@@ -353,11 +353,13 @@ const Geometry* GeometryManager::getGeometry( const char* nm ) const
     if ( StringView(nm).isEmpty() )
 	return nullptr;
 
+    Threads::Locker locker( lock_ );
     auto it = namemap_.find( nm );
     if ( it != namemap_.end() )
     {
 	const int geomidx = it->second;
-	return geometries_[geomidx];
+	if ( geometries_.validIdx(geomidx) )
+	    return geometries_[geomidx];
     }
 
     return nullptr;
@@ -372,11 +374,13 @@ Pos::GeomID GeometryManager::getGeomID( const char* nm ) const
     if ( StringView(nm).isEmpty() )
 	return Pos::GeomID::udf();
 
+    Threads::Locker locker( lock_ );
     auto it = namemap_.find( nm );
     if ( it != namemap_.cend() )
     {
 	const int geomidx = it->second;
-	return geometries_[geomidx]->getID();
+	if ( geometries_.validIdx(geomidx) )
+	    return geometries_[geomidx]->getID();
     }
 
     return Pos::GeomID::udf();
@@ -622,19 +626,19 @@ Pos::GeomID GeometryManager::addNewEntry( Geometry* geom, uiString& errmsg )
     if ( !geom->is2D() )
 	return default3DGeomID();
 
-    Pos::GeomID geomid = getGeomID( geom->getName() );
+    Threads::Locker locker( lock_ );
+    const Pos::GeomID geomid = getGeomID( geom->getName() );
     if ( geomid.isValid() )
 	return geomid;
 
-    PtrMan<GeometryWriter> geomwriter =
-			    GeometryWriter::factory().create( sKey::TwoD() );
+    locker.unlockNow();
 
-    Threads::Locker locker( lock_ );
-    geomid = geomwriter->createNewGeomID( geom->getName() );
+    // write() creates the IOObj once via createEntry(); do not call
+    // createNewGeomID() first - that would create double MultiIDs
     if ( !write(*geom,errmsg) )
 	return Pos::GeomID::udf();
 
-    return geomid;
+    return geom->getID();
 }
 
 
@@ -651,10 +655,50 @@ bool GeometryManager::removeGeometry( const Pos::GeomID& geomid )
 	namemap_.erase( geom->getName() );
 	geomidmap_.erase( geom->getID().asInt() );
 	geometries_.removeSingle( index );
+	for ( auto& entry : namemap_ )
+	{
+	    if ( entry.second > index )
+		entry.second--;
+	}
+	for ( auto& entry : geomidmap_ )
+	{
+	    if ( entry.second > index )
+		entry.second--;
+	}
 	return true;
     }
 
     return false;
+}
+
+
+bool GeometryManager::renameGeometry( const Pos::GeomID& geomid,
+				      const char* newname )
+{
+    if ( StringView(newname).isEmpty() )
+	return false;
+
+    Threads::Locker locker( lock_ );
+    const int index = indexOf( geomid );
+    if ( !geometries_.validIdx(index) )
+	return false;
+
+    Geometry* geom = geometries_[index];
+    Geometry2D* geom2d = geom ? geom->as2D() : nullptr;
+    if ( !geom2d )
+	return false;
+
+    for ( auto it=namemap_.begin(); it!=namemap_.end(); )
+    {
+	if ( it->second==index )
+	    it = namemap_.erase( it );
+	else
+	    ++it;
+    }
+
+    namemap_[newname] = index;
+    geom2d->dataAdmin().setLineName( newname );
+    return true;
 }
 
 

@@ -10,6 +10,7 @@ ________________________________________________________________________
 #include "seispsioprov.h"
 
 #include "file.h"
+#include "genc.h"
 #include "iodir.h"
 #include "ioman.h"
 #include "iopar.h"
@@ -190,6 +191,13 @@ const char* SeisPSIOProvider::sKeyOffsetUnit()
 }
 
 
+// SeisPSIOProviderFactory
+
+static void deleteSeisIOPFProviders()
+{
+    SPSIOPF().setEmpty();
+}
+
 
 SeisPSIOProviderFactory& SPSIOPF()
 {
@@ -204,18 +212,37 @@ SeisPSIOProviderFactory::~SeisPSIOProviderFactory()
 }
 
 
-const SeisPSIOProvider* SeisPSIOProviderFactory::provider( const char* t ) const
+void SeisPSIOProviderFactory::setEmpty()
+{
+    deepErase( provs_ );
+}
+
+
+int SeisPSIOProviderFactory::add( SeisPSIOProvider* prov )
+{
+    if ( provs_.isEmpty() )
+	NotifyExitProgram( &deleteSeisIOPFProviders );
+
+    provs_.add( prov );
+    return provs_.size();
+}
+
+
+
+const SeisPSIOProvider* SeisPSIOProviderFactory::provider(
+						const char* typ ) const
 {
     if ( provs_.isEmpty() )
 	return nullptr;
 
-    if ( !t )
-	return provs_[0];
+    const StringView typstr( typ );
+    if ( typstr.isEmpty() )
+	return provs_.first();
 
-    for ( int idx=0; idx<provs_.size(); idx++ )
+    for ( const auto* prov : provs_ )
     {
-	if ( provs_[idx]->type()==t )
-	    return provs_[idx];
+	if ( prov->type() == typ )
+	    return prov;
     }
 
     return nullptr;

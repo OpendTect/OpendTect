@@ -27,9 +27,6 @@ ________________________________________________________________________
 #define mCapChar '^'
 static const char* sExtCBVS = "cbvs";
 
-int SeisCBVS2DLineIOProvider::factid_
-	= (S2DLIOPs() += new SeisCBVS2DLineIOProvider).size() - 1;
-
 static Pos::GeomID getGeomIDFromFileName( const char* fnm )
 {
     Pos::GeomID geomid;
@@ -351,6 +348,12 @@ Executor* SeisCBVS2DLineIOProvider::getFetcher( const IOObj& obj,
 Seis2DLinePutter* SeisCBVS2DLineIOProvider::getPutter( const IOObj& obj,
 						       Pos::GeomID geomid )
 { return new SeisCBVS2DLinePutter( obj, geomid ); }
+
+
+void SeisCBVS2DLineIOProvider::initClass()
+{
+    S2DLIOPF().add( new SeisCBVS2DLineIOProvider );
+}
 
 
 //-------------------SeisCBVS2DLinePutter-----------------
