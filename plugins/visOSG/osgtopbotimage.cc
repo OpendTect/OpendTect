@@ -17,6 +17,7 @@ ________________________________________________________________________
 #include <osgGeo/TexturePlane>
 #include <osgGeo/LayeredTexture>
 #include <osg/Image>
+#include <osg/Matrix>
 #include <osgDB/ReadFile>
 
 
@@ -47,10 +48,34 @@ OSGTopBotImage::~OSGTopBotImage()
 }
 
 
-void OSGTopBotImage::applyPlane( const Coord3& width, const Coord3& centre )
+void OSGTopBotImage::applyCorners( const Coord3& tl, const Coord3& tr,
+				   const Coord3& br, const Coord3& bl )
 {
-    texplane_->setWidth( osg::Vec3(width.x_, width.y_, width.z_) );
-    texplane_->setCenter( osg::Vec3(centre.x_, centre.y_, centre.z_) );
+    const Coord3 span0 = tr - tl;
+    const Coord3 span1 = tl - bl;
+    osg::Vec3 v0( sCast(float,span0.x_), sCast(float,span0.y_),
+		  sCast(float,span0.z_) );
+    osg::Vec3 v1( sCast(float,span1.x_), sCast(float,span1.y_),
+		  sCast(float,span1.z_) );
+    if ( !v0.length() || !v1.length() )
+	return;
+
+    const float width0 = v0.length();
+    const float width1 = v1.length();
+    v0.normalize();
+    v1.normalize();
+    const osg::Vec3 v2 = v0 ^ v1;
+    const osg::Matrix mat( v0[0], v1[0], v2[0], 0.0,
+			   v0[1], v1[1], v2[1], 0.0,
+			   v0[2], v1[2], v2[2], 0.0,
+			     0.0,   0.0,   0.0, 1.0 );
+    texplane_->setRotation( osg::Matrix::inverse(mat).getRotate() );
+    texplane_->setWidth( osg::Vec3(width0, width1, 0.0f) );
+
+    const Coord3 avg = 0.25 * (tl + tr + br + bl);
+    texplane_->setCenter( osg::Vec3(sCast(float,avg.x_),
+				    sCast(float,avg.y_),
+				    sCast(float,avg.z_)) );
 }
 
 

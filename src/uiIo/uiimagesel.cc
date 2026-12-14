@@ -9,10 +9,12 @@ ________________________________________________________________________
 
 #include "uiimagesel.h"
 
+#include "commondefs.h"
 #include "filepath.h"
 #include "imagedeftr.h"
 #include "ioman.h"
 #include "ioobj.h"
+#include "keystrs.h"
 #include "oddirs.h"
 #include "survinfo.h"
 
@@ -121,14 +123,11 @@ void uiImageSel::editDoneCB( CallBacker* )
 
 uiImageSel::Setup::Setup( const uiString& seltxt )
     : uiIOObjSel::Setup(seltxt)
-    , withimport_(true)
-    , withedit_(true)
 {}
 
 
 uiImageSel::Setup::~Setup()
-{
-}
+{}
 
 
 // uiImportImageDlg
@@ -146,38 +145,59 @@ uiImportImageDlg::uiImportImageDlg( uiParent* p )
     inputfld_ = new uiFileInput( this, tr("Input image file"), su );
     mAttachCB( inputfld_->valueChanged, uiImportImageDlg::fileSelectedCB );
 
+    coordgrp_ = new uiImageCoordGrp( this );
+
     const Coord mincrd = SI().minCoord(true);
     const Coord maxcrd = SI().maxCoord(true);
-    tlcrdfld_ = new uiGenInput( this, tr("NorthWest (TopLeft) coordinate"),
-                                PositionInpSpec(Coord(mincrd.x_,maxcrd.y_)) );
-    tlcrdfld_->setElemSzPol( uiObject::MedVar );
-    tlcrdfld_->attach( alignedBelow, inputfld_ );
+    coordgrp_->setCoords( mincrd, maxcrd );
 
-    brcrdfld_ = new uiGenInput( this, tr("SouthEast (BottomRight) coordinate"),
-                                PositionInpSpec(Coord(maxcrd.x_,mincrd.y_)) );
-    brcrdfld_->setElemSzPol( uiObject::MedVar );
-    brcrdfld_->attach( alignedBelow, tlcrdfld_ );
+    const TrcKeySampling& hs = SI().sampling( true ).hsamp_;
+    TypeSet<Coord> corners(4 );
+    for ( int idx=0; idx<corners.size(); idx++ )
+	corners[idx] = SI().transform( hs.corner(idx) );
+
+    // Label as NW/NE/SE/SW (image TL/TR/BR/BL), not by BinID order.
+    int nw = 0, ne = 0, se = 0, sw = 0;
+    for ( int idx=1; idx<corners.size(); idx++ )
+    {
+	if ( corners[idx].y_ - corners[idx].x_ >
+	     corners[nw].y_ - corners[nw].x_ )
+	    nw = idx;
+
+	if ( corners[idx].x_ + corners[idx].y_ >
+	     corners[ne].x_ + corners[ne].y_ )
+	    ne = idx;
+
+	if ( corners[idx].x_ - corners[idx].y_ >
+	     corners[se].x_ - corners[se].y_ )
+	    se = idx;
+
+	if ( corners[idx].x_ + corners[idx].y_ <
+	     corners[sw].x_ + corners[sw].y_ )
+	    sw = idx;
+    }
+
+    coordgrp_->setCoords( corners[nw], corners[ne],
+			  corners[se], corners[sw] );
+
+    const float anglexinl = Math::Abs(SI().angleXInl());
+    const float anglexcrl = Math::Abs(SI().angleXCrl());
+    const bool isnorthup = mIsZero(anglexinl,1e-6f) ||
+			   mIsZero(anglexcrl,1e-6f) ||
+			   mIsEqual(anglexinl,M_PI_2f,1e-6f) ||
+			   mIsEqual(anglexcrl,M_PI_2f,1e-6f);
+
+    coordgrp_->setNorthUpMode( isnorthup );
+    coordgrp_->attach( alignedBelow, inputfld_ );
 
     outputfld_ = new uiImageSel( this, false, uiImageSel::Setup() );
-    outputfld_->attach( alignedBelow, brcrdfld_ );
-
-    mAttachCB( postFinalize(), uiImportImageDlg::finalizeCB );
+    outputfld_->attach( alignedBelow, coordgrp_ );
 }
 
 
 uiImportImageDlg::~uiImportImageDlg()
 {
     detachAllNotifiers();
-}
-
-
-void uiImportImageDlg::finalizeCB( CallBacker* )
-{
-    const int nrdec = SI().nrXYDecimals();
-    tlcrdfld_->setNrDecimals( nrdec, 0 );
-    tlcrdfld_->setNrDecimals( nrdec, 1 );
-    brcrdfld_->setNrDecimals( nrdec, 0 );
-    brcrdfld_->setNrDecimals( nrdec, 1 );
 }
 
 
@@ -225,8 +245,23 @@ bool uiImportImageDlg::acceptOK( CallBacker* )
 
     ImageDef def;
     def.setBaseDir( IOM().rootDir().fullPath() ).setFileName( fnm );
-    def.tlcoord_.coord() = tlcrdfld_->getCoord();
-    def.brcoord_.coord() = brcrdfld_->getCoord();
+    Coord tl, br;
+    if ( coordgrp_->isNorthUpMode() )
+    {
+	coordgrp_->getCoords( tl, br );
+	def.tlcoord_.coord() = tl;
+	def.brcoord_.coord() = br;
+    }
+    else
+    {
+	Coord trcrd, bl;
+	coordgrp_->getCoords( tl, trcrd, br, bl );
+	def.tlcoord_.coord() = tl;
+	def.trcoord_.coord() = trcrd;
+	def.brcoord_.coord() = br;
+	def.blcoord_.coord() = bl;
+    }
+
     if ( !imgtr->write(def,*ioobj) )
 	return false;
 
@@ -259,21 +294,142 @@ void uiImportImageDlg::fileSelectedCB( CallBacker* )
 uiImageCoordGrp::uiImageCoordGrp( uiParent* p )
     : uiGroup(p,"Image Coordinate Group")
 {
+    modefld_ = new uiGenInput( this, tr("Corner setup"),
+		BoolInpSpec(true,tr("North-up"),tr("Four corners")) );
+    mAttachCB( modefld_->valueChanged, uiImageCoordGrp::modeChgCB );
+
     tlcrdfld_ = new uiGenInput( this, tr("NorthWest (TopLeft) coordinate"),
-			     PositionInpSpec(Coord()) );
+			    PositionInpSpec(Coord()) );
     tlcrdfld_->setElemSzPol( uiObject::MedVar );
+    tlcrdfld_->attach( alignedBelow, modefld_ );
 
     brcrdfld_ = new uiGenInput( this, tr("SouthEast (BottomRight) coordinate"),
-			     PositionInpSpec(Coord()) );
+			    PositionInpSpec(Coord()) );
     brcrdfld_->setElemSzPol( uiObject::MedVar );
     brcrdfld_->attach( alignedBelow, tlcrdfld_ );
 
-    setHAlignObj( tlcrdfld_->attachObj() );
+    rtlcrdfld_ = new uiGenInput( this, tr("NorthWest (TopLeft) coordinate"),
+			    PositionInpSpec(Coord()) );
+    rtlcrdfld_->setElemSzPol( uiObject::MedVar );
+    rtlcrdfld_->attach( alignedBelow, modefld_ );
+
+    rtrcrdfld_ = new uiGenInput( this, tr("NorthEast (TopRight) coordinate"),
+			     PositionInpSpec(Coord()) );
+    rtrcrdfld_->setElemSzPol( uiObject::MedVar );
+    rtrcrdfld_->attach( alignedBelow, rtlcrdfld_ );
+
+    rbrcrdfld_ = new uiGenInput( this, tr("SouthEast (BottomRight) coordinate"),
+			    PositionInpSpec(Coord()) );
+    rbrcrdfld_->setElemSzPol( uiObject::MedVar );
+    rbrcrdfld_->attach( alignedBelow, rtrcrdfld_ );
+
+    rblcrdfld_ = new uiGenInput( this, tr("SouthWest (BottomLeft) coordinate"),
+			     PositionInpSpec(Coord()) );
+    rblcrdfld_->setElemSzPol( uiObject::MedVar );
+    rblcrdfld_->attach( alignedBelow, rbrcrdfld_ );
+
+    setNrDecimals();
+    setHAlignObj( modefld_->attachObj() );
+    mAttachCB( postFinalize(), uiImageCoordGrp::initGrpCB );
 }
 
 
 uiImageCoordGrp::~uiImageCoordGrp()
-{}
+{
+    detachAllNotifiers();
+}
+
+
+void uiImageCoordGrp::setNrDecimals()
+{
+    const int nrdec = SI().nrXYDecimals();
+    tlcrdfld_->setNrDecimals( nrdec, 0 );
+    tlcrdfld_->setNrDecimals( nrdec, 1 );
+    brcrdfld_->setNrDecimals( nrdec, 0 );
+    brcrdfld_->setNrDecimals( nrdec, 1 );
+    rtlcrdfld_->setNrDecimals( nrdec, 0 );
+    rtlcrdfld_->setNrDecimals( nrdec, 1 );
+    rtrcrdfld_->setNrDecimals( nrdec, 0 );
+    rtrcrdfld_->setNrDecimals( nrdec, 1 );
+    rbrcrdfld_->setNrDecimals( nrdec, 0 );
+    rbrcrdfld_->setNrDecimals( nrdec, 1 );
+    rblcrdfld_->setNrDecimals( nrdec, 0 );
+    rblcrdfld_->setNrDecimals( nrdec, 1 );
+}
+
+
+void uiImageCoordGrp::initGrpCB( CallBacker* )
+{
+    modeChgCB( nullptr );
+}
+
+
+bool uiImageCoordGrp::isNorthUpMode() const
+{
+    return modefld_->getBoolValue();
+}
+
+
+void uiImageCoordGrp::setNorthUpMode( bool yn )
+{
+    NotifyStopper ns( modefld_->valueChanged );
+    modefld_->setValue( yn );
+    modeChgCB( nullptr );
+}
+
+
+void uiImageCoordGrp::modeChgCB( CallBacker* )
+{
+    const bool northup = isNorthUpMode();
+    tlcrdfld_->display( northup );
+    brcrdfld_->display( northup );
+    rtlcrdfld_->display( !northup );
+    rtrcrdfld_->display( !northup );
+    rbrcrdfld_->display( !northup );
+    rblcrdfld_->display( !northup );
+}
+
+
+void uiImageCoordGrp::setCoords( const Coord& tl, const Coord& br )
+{
+    NotifyStopper ns( modefld_->valueChanged );
+    setNorthUpMode( true );
+    tlcrdfld_->setValue( tl );
+    brcrdfld_->setValue( br );
+    setNrDecimals();
+    modeChgCB( nullptr );
+}
+
+
+void uiImageCoordGrp::setCoords( const Coord& tl, const Coord& trcrd,
+				 const Coord& br, const Coord& bl )
+{
+    NotifyStopper ns( modefld_->valueChanged );
+    setNorthUpMode( false );
+    rtlcrdfld_->setValue( tl );
+    rtrcrdfld_->setValue( trcrd );
+    rbrcrdfld_->setValue( br );
+    rblcrdfld_->setValue( bl );
+    setNrDecimals();
+    modeChgCB( nullptr );
+}
+
+
+void uiImageCoordGrp::getCoords( Coord& tl, Coord& br ) const
+{
+    tl = tlcrdfld_->getCoord();
+    br = brcrdfld_->getCoord();
+}
+
+
+void uiImageCoordGrp::getCoords( Coord& tl, Coord& trcrd,
+				 Coord& br, Coord& bl ) const
+{
+    tl = rtlcrdfld_->getCoord();
+    br = rbrcrdfld_->getCoord();
+    trcrd = rtrcrdfld_->getCoord();
+    bl = rblcrdfld_->getCoord();
+}
 
 
 void uiImageCoordGrp::fillCoords( const IOObj& ioobj )
@@ -281,15 +437,11 @@ void uiImageCoordGrp::fillCoords( const IOObj& ioobj )
     ImageDef def;
     def.setBaseDir( IOM().rootDir().fullPath() );
     ODImageDefTranslator::readDef( def, ioobj );
-
-    tlcrdfld_->setValue( def.tlcoord_.coord() );
-    brcrdfld_->setValue( def.brcoord_.coord() );
-
-    const int nrdec = SI().nrXYDecimals();
-    tlcrdfld_->setNrDecimals( nrdec, 0 );
-    tlcrdfld_->setNrDecimals( nrdec, 1 );
-    brcrdfld_->setNrDecimals( nrdec, 0 );
-    brcrdfld_->setNrDecimals( nrdec, 1 );
+    if ( def.isNorthUp() || !def.hasFourCorners() )
+	setCoords( def.topLeft(), def.bottomRight() );
+    else
+	setCoords( def.topLeft(), def.topRight(),
+		   def.bottomRight(), def.bottomLeft() );
 }
 
 
@@ -299,21 +451,61 @@ bool uiImageCoordGrp::saveCoords( const IOObj& ioobj )
     def.setBaseDir( IOM().rootDir().fullPath() );
     ODImageDefTranslator::readDef( def, ioobj );
 
-    def.tlcoord_.coord() = tlcrdfld_->getCoord();
-    def.brcoord_.coord() = brcrdfld_->getCoord();
-    if ( !ODImageDefTranslator::writeDef(def,ioobj) )
-	return false;
+    if ( isNorthUpMode() )
+    {
+	Coord tl, br;
+	getCoords( tl, br );
+	def.tlcoord_.coord() = tl;
+	def.brcoord_.coord() = br;
+    }
+    else
+    {
+	Coord tl, trcrd, br, bl;
+	getCoords( tl, trcrd, br, bl );
+	def.tlcoord_.coord() = tl;
+	def.trcoord_.coord() = trcrd;
+	def.brcoord_.coord() = br;
+	def.blcoord_.coord() = bl;
+    }
 
-    return true;
+    return ODImageDefTranslator::writeDef( def, ioobj );
 }
 
 
 void uiImageCoordGrp::fillPar( IOPar& par ) const
-{}
+{
+    if ( isNorthUpMode() )
+    {
+	Coord tl, br;
+	getCoords( tl, br );
+	par.set( IOPar::compKey(sKey::Position(),0), Coord3(tl,mUdf(double)) );
+	par.set( IOPar::compKey(sKey::Position(),1), Coord3(br,mUdf(double)) );
+    }
+    else
+    {
+	Coord tl, trcrd, br, bl;
+	getCoords( tl, trcrd, br, bl );
+	par.set( IOPar::compKey(sKey::Position(),0), Coord3(tl,mUdf(double)) );
+	par.set( IOPar::compKey(sKey::Position(),1), Coord3(br,mUdf(double)) );
+	par.set( IOPar::compKey(sKey::Position(),2),
+		 Coord3(trcrd,mUdf(double)) );
+	par.set( IOPar::compKey(sKey::Position(),3), Coord3(bl,mUdf(double)) );
+    }
+}
 
 
 bool uiImageCoordGrp::usePar( const IOPar& par )
 {
+    ImageDef def;
+    if ( !def.usePar(par) || !def.hasCorners() )
+	return false;
+
+    if ( def.isNorthUp() || !def.hasFourCorners() )
+	setCoords( def.topLeft(), def.bottomRight() );
+    else
+	setCoords( def.topLeft(), def.topRight(),
+		def.bottomRight(), def.bottomLeft() );
+
     return true;
 }
 

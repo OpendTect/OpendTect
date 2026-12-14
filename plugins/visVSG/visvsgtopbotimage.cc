@@ -44,10 +44,13 @@ TopBotImage::~TopBotImage()
 {}
 
 
-void TopBotImage::applyPlane( const Coord3& width, const Coord3& centre )
+void TopBotImage::applyCorners( const Coord3& tl, const Coord3& tr,
+				const Coord3& br, const Coord3& bl )
 {
-    planewidth_ = width;
-    planecentre_ = centre;
+    disptl_ = tl;
+    disptr_ = tr;
+    dispbr_ = br;
+    dispbl_ = bl;
     rebuild();
 }
 
@@ -118,14 +121,15 @@ Coord3 TopBotImage::toDisplay( const Coord3& pos ) const
 
 void TopBotImage::rebuild()
 {
-    if ( !image_ )
+    if ( !image_ || !disptl_.isDefined() || !disptr_.isDefined() ||
+	 !dispbr_.isDefined() || !dispbl_.isDefined() )
 	return;
 
     const float transparency = getTransparency();
     vsg::GeometryInfo gi;
-    gi.dx = toVec3( Coord3(planewidth_.x_,0.,0.) );
-    gi.dy = toVec3( Coord3(0.,planewidth_.y_,0.) );
-    gi.position = toVec3( planecentre_ );
+    gi.dx = toVec3( disptr_ - disptl_ );
+    gi.dy = toVec3( disptl_ - dispbl_ );
+    gi.position = toVec3( (disptl_ + disptr_ + dispbr_ + dispbl_) * 0.25 );
     gi.color = vsg::vec4( 1.f, 1.f, 1.f, 1.f-transparency );
 
     vsg::StateInfo si;
@@ -163,20 +167,15 @@ bool TopBotImage::getTextureDataInfo( TypeSet<Coord3>& coords,
 				      TypeSet<Coord>& texcoords,
 				      TypeSet<int>& ps ) const
 {
-    if ( !image_ )
+    if ( !image_ || !topLeft().isDefined() || !bottomRight().isDefined() ||
+	 !topRight().isDefined() || !bottomLeft().isDefined() )
 	return false;
 
-    const Coord3& pos0 = topLeft();
-    const Coord3& pos1 = bottomRight();
-    const Coord3 tr( pos1.x_, pos0.y_, pos0.z_ );
-    const Coord3 br( pos1.x_, pos1.y_, pos0.z_ );
-    const Coord3 bl( pos0.x_, pos1.y_, pos0.z_ );
-
     coords.setEmpty();
-    coords += toDisplay( bl );
-    coords += toDisplay( br );
-    coords += toDisplay( tr );
-    coords += toDisplay( pos0 );
+    coords += toDisplay( bottomLeft() );
+    coords += toDisplay( bottomRight() );
+    coords += toDisplay( topRight() );
+    coords += toDisplay( topLeft() );
 
     // The texture data has its top row first
     texcoords.setEmpty();

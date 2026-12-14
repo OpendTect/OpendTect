@@ -22,8 +22,8 @@ namespace OD{ class RGBImage; }
 namespace visBase
 {
 
-/*!\brief An image at one Z, between two corners in UTM coordinates. Made
-  per backend. */
+/*!\brief An image at one Z, placed from four (or two) corners in UTM
+  coordinates. Made per backend. */
 
 mExpClass(visBase) TopBotImage : public VisualObjectImpl
 {
@@ -38,8 +38,12 @@ public:
     MultiID			getImageID() const	{ return odimageid_; }
 
     void			setPos(const Coord3& tl,const Coord3& br);
+    void			setPos(const Coord3& tl,const Coord3& tr,
+				       const Coord3& br,const Coord3& bl);
     const Coord3&		topLeft() const	    { return pos0_; }
+    const Coord3&		topRight() const    { return pos2_; }
     const Coord3&		bottomRight() const { return pos1_; }
+    const Coord3&		bottomLeft() const  { return pos3_; }
 
     void			setImageFilename(const char*);
     const char*			getImageFilename() const;
@@ -61,9 +65,10 @@ protected:
 				~TopBotImage();
 
     // Hooks: implemented by the backend class
-    virtual void		applyPlane(const Coord3& width,
-					   const Coord3& centre)	= 0;
-				//!<The size and the centre of the image plane
+    virtual void		applyCorners(const Coord3& tl,const Coord3& tr,
+					     const Coord3& br,
+					     const Coord3& bl)		= 0;
+				//!<The corners, in display coordinates
     virtual void		applyImageFile(const char*)		= 0;
     virtual void		setRGBImage(const OD::RGBImage&)	= 0;
 
@@ -73,8 +78,10 @@ private:
     void			updateCoords();
 
     ConstRefMan<mVisTrans>	trans_;
-    Coord3			pos0_;
-    Coord3			pos1_;
+    Coord3			pos0_		= Coord3::udf(); // TL
+    Coord3			pos1_		= Coord3::udf(); // BR
+    Coord3			pos2_		= Coord3::udf(); // TR
+    Coord3			pos3_		= Coord3::udf(); // BL
     ImageDef			imagedef_;
     MultiID			odimageid_;
 

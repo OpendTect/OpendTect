@@ -23,8 +23,8 @@ namespace OD { class RGBImage; }
 namespace ODVsg
 {
 
-/*!\brief The VSG visBase::TopBotImage: an image at one Z, between two
-  corners in UTM coordinates.
+/*!\brief The VSG visBase::TopBotImage: an image at one Z, placed from four
+  (or two) corners in UTM coordinates.
 */
 
 mExpClass(visVSG) TopBotImage : public visBase::TopBotImage
@@ -48,8 +48,9 @@ protected:
 				TopBotImage();
 				~TopBotImage();
 
-    void			applyPlane(const Coord3& width,
-					   const Coord3& centre) override;
+    void			applyCorners(const Coord3& tl,const Coord3& tr,
+					     const Coord3& br,
+					     const Coord3& bl) override;
     void			applyImageFile(const char*) override;
     void			setRGBImage(const OD::RGBImage&) override;
     void			materialChangeCB(CallBacker*) override;
@@ -59,8 +60,10 @@ private:
     void			rebuild();
     Coord3			toDisplay(const Coord3&) const;
 
-    Coord3			planewidth_;
-    Coord3			planecentre_;
+    Coord3			disptl_		= Coord3::udf();
+    Coord3			disptr_		= Coord3::udf();
+    Coord3			dispbr_		= Coord3::udf();
+    Coord3			dispbl_		= Coord3::udf();
     bool			hasalpha_ = false;
 
     vsg::ref_ptr<vsg::ubvec4Array2D> image_;

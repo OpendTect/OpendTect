@@ -30,10 +30,21 @@ public:
     bool		fillPar(IOPar&) const;
     bool		usePar(const IOPar&);
 
+    bool		hasCorners() const;
+    bool		isNorthUp() const;
+    bool		hasFourCorners() const;
+    Coord		topLeft() const;
+    Coord		topRight() const;
+    Coord		bottomRight() const;
+    Coord		bottomLeft() const;
+    Coord		center() const;
+    float		rotation() const;
+			//<! in degrees
+
     Coord3		tlcoord_		= Coord3::udf(); // NW
     Coord3		brcoord_		= Coord3::udf(); // SE
-    Coord3		trcoord_		= Coord3::udf();
-    Coord3		blcoord_		= Coord3::udf();
+    Coord3		trcoord_		= Coord3::udf(); // NE
+    Coord3		blcoord_		= Coord3::udf(); // SW
 
 private:
 

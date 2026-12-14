@@ -39,8 +39,9 @@ protected:
 			OSGTopBotImage();
 			~OSGTopBotImage();
 
-    void		applyPlane(const Coord3& width,
-				   const Coord3& centre) override;
+    void		applyCorners(const Coord3& tl,const Coord3& tr,
+				     const Coord3& br,
+				     const Coord3& bl) override;
     void		applyImageFile(const char*) override;
     void		setRGBImage(const OD::RGBImage&) override;
 
