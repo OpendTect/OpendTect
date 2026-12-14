@@ -18,7 +18,7 @@ mImplFactory( visBase::Camera, visBase::Camera::factory )
 RefMan<visBase::Camera> visBase::Camera::create( const char* backendkey )
 {
     DataObject* created = createInternal( backendkey );
-    return RefMan<Camera>( dynamic_cast<Camera*>(created) );
+    return RefMan<Camera>( dCast(Camera*,created) );
 }
 
 

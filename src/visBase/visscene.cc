@@ -33,7 +33,7 @@ mImplFactory( visBase::Scene, visBase::Scene::factory )
 RefMan<visBase::Scene> visBase::Scene::create( const char* backendkey )
 {
     DataObject* created = createInternal( backendkey );
-    return RefMan<Scene>( dynamic_cast<Scene*>(created) );
+    return RefMan<Scene>( dCast(Scene*,created) );
 }
 
 

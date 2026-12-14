@@ -22,7 +22,7 @@ RefMan<visBase::TextureCoords> visBase::TextureCoords::create(
 						const char* backendkey )
 {
     return RefMan<TextureCoords>(
-		dynamic_cast<TextureCoords*>(createInternal(backendkey)) );
+		dCast(TextureCoords*,createInternal(backendkey)) );
 }
 
 

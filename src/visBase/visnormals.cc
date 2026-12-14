@@ -22,7 +22,7 @@ mImplFactory( visBase::Normals, visBase::Normals::factory )
 RefMan<visBase::Normals> visBase::Normals::create( const char* backendkey )
 {
     return RefMan<Normals>(
-		dynamic_cast<Normals*>(createInternal(backendkey)) );
+		dCast(Normals*,createInternal(backendkey)) );
 }
 
 

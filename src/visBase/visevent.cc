@@ -23,7 +23,7 @@ namespace visBase
 RefMan<EventCatcher> EventCatcher::create( const char* backendkey )
 {
     DataObject* created = createInternal( backendkey );
-    return RefMan<EventCatcher>( dynamic_cast<EventCatcher*>(created) );
+    return RefMan<EventCatcher>( dCast(EventCatcher*,created) );
 }
 
 
