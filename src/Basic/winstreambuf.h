@@ -16,6 +16,8 @@ ________________________________________________________________________
 #endif
 #include "filepath.h"
 #include <filesystem>
+#include <io.h>
+#include <windows.h>
 
 #ifndef _POS_TYPE_FROM_STATE
 /*TODO this is a hack for VS >= 15.8.7,
@@ -51,6 +53,12 @@ winfilebuf( const char* fnm, ios_base::openmode om )
     const std::filesystem::path fp( wfilenm );
     std::filebuf* openstrm = open( fp, om );
     isok_ = openstrm;
+    if ( isok_ && _Myfile )
+    {
+	const HANDLE hndl = (HANDLE)_get_osfhandle( _fileno(_Myfile) );
+	if ( hndl != INVALID_HANDLE_VALUE )
+	    SetHandleInformation( hndl, HANDLE_FLAG_INHERIT, 0 );
+    }
 }
 
 bool		isOK() const	{ return isok_; }

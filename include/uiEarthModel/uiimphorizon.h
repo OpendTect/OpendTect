@@ -142,5 +142,5 @@ protected:
 
     bool			acceptOK(CallBacker*) override;
     void			inputChgd(CallBacker*);
-    EM::Horizon3D*		createHor() const;
+    RefMan<EM::Horizon3D>	createHor() const;
 };

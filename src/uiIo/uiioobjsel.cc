@@ -15,6 +15,7 @@ ________________________________________________________________________
 #include "uiioobjselwritetransl.h"
 #include "uimsg.h"
 #include "uistatusbar.h"
+#include "uitableview.h"
 
 #include "ctxtioobj.h"
 #include "iodir.h"
@@ -158,6 +159,8 @@ void uiIOObjSelDlg::init( const CtxtIOObj& ctio )
 	captn = captn.arg( toUiString(ctio.ctxt_.name()) );
 
     setCaption( captn );
+
+    mAttachCB( selgrp_->getTableField()->doubleClicked, uiDialog::accept );
 }
 
 

@@ -28,8 +28,6 @@ ________________________________________________________________________
 #include "uistrings.h"
 #include "zdomain.h"
 
-#include <string.h>
-
 namespace Seis
 {
 
@@ -100,7 +98,6 @@ ArrayFiller( const RawTrcsSequence& databuf, const StepInterval<float>& zsamp,
     nrpadtail_ = needsudfpaddingatbottom_ ? dpnrzsamples_-stopidx0_-1 : 0;
     trczidx0_ = databuf_.getZRange().nearestIndex( zsamp_.atIndex(0) );
     bytespersamp_ = dp.getDataDesc().nrBytes();
-    nrbytes_ = nrzsamples_ * bytespersamp_;
 }
 
 
@@ -177,6 +174,11 @@ bool doTrace( int itrc )
     const TrcKey& tk = databuf_.getPosition( itrc );
     const int idx0 = is2d_ ? 0 : dp_.sampling().hsamp_.lineIdx( tk.lineNr() );
     const int idx1 = dp_.sampling().hsamp_.trcIdx( tk.trcNr() );
+    // Negative indexes wrap in getOffset() and the copy writes off the volume.
+    if ( idx0 < 0 || idx1 < 0 ||
+	 idx0 >= dp_.sampling().nrLines() || idx1 >= dp_.sampling().nrTrcs() )
+	return true;
+
     const Scaler* trcscaler = trcscalers_ && trcscalers_->validIdx(itrc)
 			    ? (*trcscalers_)[itrc] : 0;
 
@@ -185,61 +187,130 @@ bool doTrace( int itrc )
 	if ( !shouldContinue() )
 	    return true;
 
+	if ( !components_.validIdx(cidx) )
+	    continue;
+
 	const int idcin = components_[cidx];
-	const Scaler* compscaler = compscalers_[cidx];
+	const Scaler* compscaler = compscalers_.validIdx(cidx)
+				 ? compscalers_[cidx] : 0;
 	const int idcout = outcomponents_[cidx];
-#ifdef __debug__
 	if ( !dp_.validComp(idcout) )
-	    mpErrRet("Array Filler is incorrectly setup")
-#endif
+	    continue;
+
 	Array3D<float>& arr = dp_.data( idcout );
+	if ( !arr.info().validPos(idx0,idx1,0) )
+	    continue;
+
+	const TraceData& trcdata = databuf_.getTraceData( itrc );
+	if ( !trcdata.isValidComp(idcin) )
+	    continue;
+
 	ValueSeries<float>* stor = arr.getStorage();
 	float* storptr = stor ? stor->arr() : 0;
 	mDynamicCastGet(ConvMemValueSeries<float>*,convmemstor,stor);
 	char* storarr = convmemstor ? convmemstor->storArr()
 				    : (char*)storptr;
-	const od_int64 offset =  stor ? arr.info().getOffset( idx0, idx1, 0 )
-				      : 0;
-	char* dststartptr = storarr ? storarr +(offset+startidx0_)*bytespersamp_
-				    : 0;
-	if ( storarr && samedatachar_ && !needresampling_ &&
-	     !compscaler && !trcscaler )
+
+	const int dstnrz = arr.info().getSize( 2 );
+	int dstz = startidx0_;
+	int nrcopy = nrzsamples_;
+	int srcz = trczidx0_;
+	if ( nrcopy < 0 )
+	    nrcopy = 0;
+
+	if ( dstz < 0 )
+	{
+	    if ( nrcopy <= -dstz )
+		nrcopy = 0;
+	    else
+	    {
+		srcz -= dstz;
+		nrcopy += dstz;
+	    }
+
+	    dstz = 0;
+	}
+
+	// getData() already ignores a negative sample index and starts at 0.
+	if ( !needresampling_ && srcz < 0 )
+	    srcz = 0;
+
+	if ( dstz >= dstnrz || nrcopy <= 0 )
+	    nrcopy = 0;
+	else if ( nrcopy > dstnrz - dstz )
+	    nrcopy = dstnrz - dstz;
+
+	const int srcnrz = trcdata.size( idcin );
+	if ( !needresampling_ )
+	{
+	    if ( srcz >= srcnrz || nrcopy <= 0 )
+		nrcopy = 0;
+	    else if ( nrcopy > srcnrz - srcz )
+		nrcopy = srcnrz - srcz;
+	}
+
+	const od_int64 offset = stor ? arr.info().getOffset( idx0, idx1, 0 )
+				     : 0;
+	const bool rawcopy = storarr && nrcopy > 0 && samedatachar_ &&
+			     !needresampling_ && !compscaler && !trcscaler &&
+			     trcdata.bytesPerSample(idcin) == bytespersamp_;
+	if ( rawcopy )
 	{
 	    if ( !shouldContinue() )
 		return true;
 
-	    const unsigned char* srcptr = databuf_.getData( itrc, idcin,
-							    trczidx0_ );
+	    const od_int64 byteoff = (offset + dstz) * bytespersamp_;
+	    const od_int64 nbytes = sCast(od_int64,nrcopy) * bytespersamp_;
+	    const od_int64 storbytes =
+			sCast(od_int64,arr.info().getTotalSz()) * bytespersamp_;
+	    if ( byteoff < 0 || nbytes <= 0 || byteoff + nbytes > storbytes )
+		continue;
+
+	    char* dststartptr = storarr + byteoff;
+	    const unsigned char* srcptr = databuf_.getData( itrc, idcin, srcz );
+	    if ( !srcptr )
+		continue;
 #ifdef __debug__
 	    const char* storstartptr = storarr;
-	    const char* storstopptr  = storarr +
-				       arr.info().getTotalSz() * bytespersamp_;
+	    const char* storstopptr  = storarr + storbytes;
 
-	    mCheckPtr(dststartptr,nrbytes_)
+	    mCheckPtr(dststartptr,nbytes)
 #endif
-	    OD::sysMemCopy( dststartptr, srcptr, nrbytes_ );
+	    OD::sysMemCopy( dststartptr, srcptr, nbytes );
 	}
-	else
+	else if ( nrcopy > 0 )
 	{
-	    int startidx = startidx0_;
-	    od_int64 valueidx = stor ? offset+startidx : 0;
-	    int trczidx = trczidx0_;
-            float zval = zsamp_.start_;
-	    float* destptr = storptr ? (float*)dststartptr : 0;
+	    const int zskip = dstz - startidx0_;
+	    int startidx = dstz;
+	    od_int64 valueidx = stor ? offset + dstz : 0;
+	    int trczidx = srcz;
+	    float zval = zsamp_.start_;
+	    if ( needresampling_ && zskip > 0 )
+		zval += zsamp_.step_ * zskip;
+
+	    float* destptr = storptr ? storptr + offset + dstz : nullptr;
 #ifdef __debug__
 	    const float* storstartptr = storptr;
 	    const float* storstopptr  = storptr + arr.info().getTotalSz();
 #endif
-	    for ( int zidx=0; zidx<nrzsamples_; zidx++ )
+	    for ( int zidx=0; zidx<nrcopy; zidx++ )
 	    {
 		if ( !shouldContinue() )
 		    return true;
 
-		float rawval = needresampling_
-			     ? databuf_.getValue( zval, itrc, idcin )
-			     : databuf_.get( trczidx++, itrc, idcin );
-		if ( trcscaler ) rawval = sCast(float,trcscaler->scale(rawval));
-                if ( needresampling_ ) zval += zsamp_.step_;
+		float rawval = mUdf(float);
+		if ( needresampling_ )
+		    rawval = databuf_.getValue( zval, itrc, idcin );
+		else if ( trczidx>=0 && trczidx<srcnrz )
+		    rawval = databuf_.get( trczidx, itrc, idcin );
+
+		trczidx++;
+		if ( trcscaler )
+		    rawval = sCast(float,trcscaler->scale(rawval));
+
+		if ( needresampling_ )
+		    zval += zsamp_.step_;
+
 		const float trcval = compscaler
 				   ? sCast(float,compscaler->scale(rawval) )
 				   : rawval;
@@ -257,54 +328,63 @@ bool doTrace( int itrc )
 	    }
 	}
 
+	const int padtop = startidx0_ > 0
+			 ? (startidx0_ < dstnrz ? startidx0_ : dstnrz) : 0;
+	int padstart = stopidx0_ + 1;
+	int padtail = nrpadtail_;
+	if ( padstart < 0 || padstart >= dstnrz || padtail <= 0 )
+	    padtail = 0;
+	else if ( padstart + padtail > dstnrz )
+	    padtail = dstnrz - padstart;
+
 	if ( storptr )
 	{
 #ifdef __debug__
 	    const float* storstartptr = storptr;
 	    const float* storstopptr  = storptr + arr.info().getTotalSz();
 #endif
-	    if ( needsudfpaddingattop_ )
+	    if ( needsudfpaddingattop_ && padtop > 0 )
 	    {
 #ifdef __debug__
-		mCheckPtr(storptr+offset,startidx0_)
+		mCheckPtr(storptr+offset,padtop)
 #endif
-		OD::sysMemValueSet( storptr + offset, mUdf(float), startidx0_ );
+		OD::sysMemValueSet( storptr + offset, mUdf(float), padtop );
 	    }
-	    if ( needsudfpaddingatbottom_ )
+	    if ( needsudfpaddingatbottom_ && padtail > 0 )
 	    {
 #ifdef __debug__
-		mCheckPtr(storptr+offset+stopidx0_+1,nrpadtail_)
+		mCheckPtr(storptr+offset+padstart,padtail)
 #endif
-		OD::sysMemValueSet( storptr + offset + stopidx0_ + 1,
-				    mUdf(float), nrpadtail_ );
+		OD::sysMemValueSet( storptr + offset + padstart,
+				    mUdf(float), padtail );
 	    }
 
 	    continue;
 	}
 
-	if ( needsudfpaddingattop_ )
+	if ( needsudfpaddingattop_ && padtop > 0 )
 	{
 	    if ( stor )
 	    {
-		for ( int validx=0; validx<startidx0_; validx++ )
+		for ( int validx=0; validx<padtop; validx++ )
 		    stor->setValue( offset + validx, mUdf(float) );
 	    }
 	    else
 	    {
-		for ( int validx=0; validx<startidx0_; validx++ )
+		for ( int validx=0; validx<padtop; validx++ )
 		    arr.set( idx0, idx1, validx, mUdf(float) );
 	    }
 	}
-	if ( needsudfpaddingatbottom_ )
+	if ( needsudfpaddingatbottom_ && padtail > 0 )
 	{
 	    if ( stor )
 	    {
-		for ( int validx=stopidx0_+1; validx<dpnrzsamples_; validx++ )
+		for ( int validx=padstart; validx<padstart+padtail; validx++ )
 		    stor->setValue( offset + validx, mUdf(float) );
 	    }
 	    else
 	    {
-		for ( int validx=stopidx0_+1; validx<dpnrzsamples_; validx++ )
+		for ( int validx=padstart; validx<padstart+padtail; validx++ )
 		    arr.set( idx0, idx1, validx, mUdf(float) );
 	    }
 	}
@@ -343,7 +423,6 @@ bool shouldContinue() override
     int				nrpadtail_;
     int				trczidx0_;
     int				bytespersamp_;
-    od_int64			nrbytes_;
     Task*			parenttask_;
 
 };
@@ -1028,6 +1107,107 @@ ConstRefMan<RegularSeisDataPack> Seis::SequentialReader::getDataPack() const
 }
 
 
+static bool canReadVolumesAtOnce( const TrcKeyZSampling& tkzs, int nrvols )
+{
+    if ( nrvols < 1 )
+	return false;
+
+    const od_int64 onevol = tkzs.totalNr() * sizeof(float);
+    od_int64 totmem = mUdf( od_int64 );
+    od_int64 freemem = mUdf( od_int64 );
+    OD::getSystemMemory( totmem, freemem );
+    if ( mIsUdf(totmem) || mIsUdf(freemem) )
+	return false;
+
+    const od_int64 spare = mDef1GB;
+    if ( onevol<1 || freemem<spare )
+	return false;
+
+    const od_int64 reqmem = onevol * (sCast(od_int64,nrvols) + 1);
+    if ( reqmem/onevol != sCast(od_int64,nrvols)+1 )
+	return false;
+
+    return freemem - spare >= reqmem;
+}
+
+
+struct Seis::VolumeReadResult
+{
+    enum class Status { Done, Failed, Skip };
+
+    Status				status		= Status::Skip;
+    RefMan<RegularSeisDataPack>		dp;
+    uiString				msg;
+    od_int64				totalnr		= 0;
+};
+
+
+Seis::VolumeReadResult
+    Seis::SequentialReader::readFullVolume( const TrcKeyZSampling& tkzs )
+{
+    VolumeReadResult result;
+    if ( is2d_ || !canReadVolumesAtOnce(tkzs,components_.size()) )
+	return result;
+
+    for ( int idx=0; idx<compscalers_.size(); idx++ )
+    {
+	if ( compscalers_[idx] && !compscalers_[idx]->isEmpty() )
+	    return result;
+    }
+
+    SeisTrcReader directrdr( *ioobj_ );
+    if ( !directrdr.canGetDataPack() )
+	return result;
+
+    directrdr.setSelData( new Seis::RangeSelData(tkzs) );
+    if ( !components_.isEmpty() )
+	directrdr.setComponents( components_ );
+    if ( !directrdr.prepareWork() )
+    {
+	result.status = VolumeReadResult::Status::Failed;
+	result.msg = directrdr.errMsg();
+	return result;
+    }
+
+    const ZDomain::Info& zdom =
+			seissummary_->getFullInformation().zDomain();
+    RefMan<RegularSeisDataPack> dp = new RegularSeisDataPack(
+				VolumeDataPack::categoryStr(tkzs), &dc_ );
+    dp->setName( ioobj_->name() );
+    dp->setSampling( tkzs );
+    dp->setZDomain( zdom );
+    if ( scaler_ && !scaler_->isEmpty() )
+	dp->setScaler( *scaler_ );
+
+    msg_ = uiStrings::phrReading( tr("%1 \'%2\'")
+			.arg( uiStrings::sVolDataName(false,true,false) )
+			.arg( ioobj_->uiName() ) );
+    if ( !directrdr.getDataPack(*dp,nullptr) )
+    {
+	if ( dp->nrComponents() > 0 )
+	{
+	    result.status = VolumeReadResult::Status::Failed;
+	    result.msg = directrdr.errMsg();
+	    if ( result.msg.isEmpty() )
+		result.msg = tr("Failed to read volume");
+	}
+
+	return result;
+    }
+
+    if ( dp->nrComponents() != components_.size() )
+	return result;
+
+    result.status = VolumeReadResult::Status::Done;
+    result.dp = dp;
+    result.totalnr = dp->sampling().hsamp_.totalNr();
+    if ( result.totalnr < 1 )
+	result.totalnr = 1;
+
+    return result;
+}
+
+
 bool Seis::SequentialReader::init()
 {
     msg_ = tr("Initializing reader");
@@ -1088,9 +1268,27 @@ bool Seis::SequentialReader::init()
 	    TrcKeyZSampling storedtkzs;
 	    seisinfo.getRanges( storedtkzs );
 	    if ( tkzs_.isDefined() )
-		tkzs_. limitTo( storedtkzs );
+		tkzs_.limitTo( storedtkzs );
 	    else
 		tkzs_ = storedtkzs;
+	}
+
+	seistkzs.hsamp_.limitTo( tkzs_.hsamp_ );
+	seistkzs.hsamp_.step_ = tkzs_.hsamp_.step_;
+	const VolumeReadResult res = readFullVolume( seistkzs );
+	if ( res.status == VolumeReadResult::Status::Done )
+	{
+	    dp_ = res.dp;
+	    totalnr_ = res.totalnr;
+	    nrdone_ = totalnr_;
+	    initialized_ = true;
+	    return true;
+	}
+
+	if ( res.status == VolumeReadResult::Status::Failed )
+	{
+	    msg_ = res.msg;
+	    return false;
 	}
 
 	dp_ = new RegularSeisDataPack( VolumeDataPack::categoryStr(tkzs_),
@@ -1136,10 +1334,19 @@ bool Seis::SequentialReader::init()
 	return false;
     }
 
-    if ( !trcssampling_ && dp_->getTrcsSampling() )
-	trcssampling_ = new PosInfo::CubeData( *dp_->getTrcsSampling() );
+    if ( trcssampling_ )
+	trcssampling_->limitTo( tkzs_.hsamp_ );
+    else
+    {
+	if ( dp_->getTrcsSampling() )
+	{
+	    trcssampling_ = new PosInfo::CubeData( *dp_->getTrcsSampling() );
+	    trcssampling_->limitTo( tkzs_.hsamp_ );
+	}
+	else
+	    trcssampling_ = new PosInfo::CubeData( tkzs_.hsamp_ );
+    }
 
-    trcssampling_->limitTo( tkzs_.hsamp_ );
     delete trcsiterator3d_;
     trcsiterator3d_ = new PosInfo::CubeDataIterator( *trcssampling_ );
     totalnr_ = trcssampling_->totalSize();

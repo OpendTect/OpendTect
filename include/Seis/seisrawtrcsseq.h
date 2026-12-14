@@ -77,6 +77,8 @@ public:
 		// Special users only
 
     TraceData&		getTraceData( int pos ) { return *(data_[pos]); }
+    const TraceData&	getTraceData( int pos ) const
+			{ return *(data_[pos]); }
 
 };
 

@@ -93,7 +93,10 @@ uiStringTableViewGrp::uiStringTableViewGrp( uiParent* p, TableModel* mdl,
     view_->setHSzPol( uiObject::WideMax );
     view_->setStretch( 2, 2 );
     if ( model_ )
+    {
 	view_->setModel( model_ );
+	view_->setNrFrozenColumns( 0 );
+    }
 
     if ( modelIsNameOnly() )
     {
@@ -251,8 +254,7 @@ bool uiStringTableViewGrp::isChosen( int row ) const
     if ( isRowChecked(row) )
 	return true;
 
-    if ( setup_.choicemode_!=OD::ChooseAtLeastOne ||
-	 row!=selectedRow() )
+    if ( setup_.choicemode_!=OD::ChooseAtLeastOne || row!=selectedRow() )
 	return false;
 
     TypeSet<int> checked;
@@ -367,6 +369,7 @@ void uiStringTableViewGrp::finalizeCB( CallBacker* )
 	    view_->setColumnWidth( col, widths[col] );
     }
 
+    view_->setPrefHeightInChar( mMIN(model_->nrRows(),15)+4 );
     view_->setPrefWidth( namew + others + linespace );
     view_->setColumnStretchable( 0, true );
     if ( modelIsNameOnly() )

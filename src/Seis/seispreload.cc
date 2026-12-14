@@ -80,6 +80,7 @@ bool PreLoader::load( const TrcKeyZSampling& tkzs,
 			 Scaler* scaler ) const
 {
     mPrepIOObj();
+    errmsg_.setEmpty();
     const uiString caption = tr("Pre-loading %1").arg( ioobj->uiName() );
 
     TrcKeyZSampling tkzstoload( tkzs );
@@ -106,7 +107,6 @@ bool PreLoader::load( const TrcKeyZSampling& tkzs,
 	return false;
 
     PLDM().add( *dp.ptr(), mid_, geomid_ );
-
     return true;
 }
 
