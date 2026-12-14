@@ -12,9 +12,7 @@ ________________________________________________________________________
 
 #include "draw.h"
 #include "enums.h"
-#include "namedobj.h"
 #include "picklocation.h"
-#include "sets.h"
 #include "sharedobject.h"
 #include "tableascio.h"
 #include "trckey.h"
@@ -51,6 +49,7 @@ public:
 			virtual ~Disp();
 
 	virtual bool	operator==(const Disp&) const;
+	virtual bool	operator!=(const Disp&) const;
 	virtual bool	is2D() const				= 0;
 	virtual OD::Color color() const				= 0;
 	virtual int	size() const				= 0;
@@ -97,6 +96,7 @@ public:
 
 	bool		operator=(const Disp3D&);
 	bool		operator==(const Disp&) const override;
+	bool		operator!=(const Disp&) const override;
 	OD::Color	color() const override	{ return markerstyle_.color_; }
 	int		size() const override	{ return markerstyle_.size_; }
 	int		type() const override;
@@ -113,6 +113,7 @@ public:
 
 	bool		operator=(const Disp2D&);
 	bool		operator==(const Disp&) const override;
+	bool		operator!=(const Disp&) const override;
 	OD::Color	color() const override	{ return markerstyle_.color_; }
 	int		size() const override	{ return markerstyle_.size_; }
 	int		type() const override;
