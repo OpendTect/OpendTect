@@ -25,9 +25,6 @@ public:
 				OSGCoordinates, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
     osg::Array*		osgArray();
     const osg::Array*	osgArray() const;
 

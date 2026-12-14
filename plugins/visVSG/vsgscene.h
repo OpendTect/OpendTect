@@ -28,9 +28,6 @@ public:
 			mDefaultFactoryInstantiation( Scene, VSGScene,
 				sKeyVSGBackend(), ::toUiString("VSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
     vsg::Group*		sceneRoot()		{ return root_; }
     const vsg::Group*	sceneRoot() const	{ return root_; }
 

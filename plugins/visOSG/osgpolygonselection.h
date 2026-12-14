@@ -44,9 +44,6 @@ public:
 				OSGPolygonSelection, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
 protected:
 			OSGPolygonSelection();
 			~OSGPolygonSelection();

@@ -12,53 +12,7 @@ ________________________________________________________________________
 #include "visdataman.h"
 
 
-mImplFactory( visBase::Transformation, visBase::Transformation::factory )
-
-RefMan<visBase::Transformation> visBase::Transformation::create(
-						const char* backendkey )
-{
-    return RefMan<Transformation>(
-		dCast(Transformation*,createInternal(backendkey)) );
-}
-
-
-visBase::DataObject* visBase::Transformation::createInternal(
-						const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    RefMan<Transformation> ret = factory().create( backendkey );
-    if ( !ret )
-	return nullptr;
-
-    ret.setNoDelete( true );
-    return ret.ptr();
-}
-
-
-const char* visBase::Transformation::getStaticClassName()
-{
-    return "visBase::Transformation";
-}
-
-
-const char* visBase::Transformation::getClassName() const
-{
-    return getStaticClassName();
-}
-
-
-const char* visBase::Transformation::sFactoryKeyword()
-{
-    return getStaticClassName();
-}
-
-
-void visBase::Transformation::initClass()
-{
-    DataManager::factory().addCreator( createInternal, getStaticClassName() );
-}
+mCreateBackendFactoryEntry( visBase::Transformation )
 
 
 visBase::Transformation::Transformation( const char* backendkey )

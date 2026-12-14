@@ -17,54 +17,7 @@ ________________________________________________________________________
 #include "visdrawstyle.h"
 
 
-mImplFactory( visBase::PolygonSelection, visBase::PolygonSelection::factory )
-
-
-RefMan<visBase::PolygonSelection> visBase::PolygonSelection::create(
-						const char* backendkey )
-{
-    DataObject* created = createInternal( backendkey );
-    return RefMan<PolygonSelection>( dCast(PolygonSelection*,created) );
-}
-
-
-visBase::DataObject* visBase::PolygonSelection::createInternal(
-						const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    RefMan<PolygonSelection> ret = factory().create( backendkey );
-    if ( !ret )
-	return nullptr;
-
-    ret.setNoDelete( true );
-    return ret.ptr();
-}
-
-
-const char* visBase::PolygonSelection::getStaticClassName()
-{
-    return "visBase::PolygonSelection";
-}
-
-
-const char* visBase::PolygonSelection::getClassName() const
-{
-    return getStaticClassName();
-}
-
-
-const char* visBase::PolygonSelection::sFactoryKeyword()
-{
-    return getStaticClassName();
-}
-
-
-void visBase::PolygonSelection::initClass()
-{
-    DataManager::factory().addCreator( createInternal, getStaticClassName() );
-}
+mCreateBackendFactoryEntry( visBase::PolygonSelection )
 
 
 namespace visBase

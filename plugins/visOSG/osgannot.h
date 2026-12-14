@@ -30,9 +30,6 @@ public:
 				OSGAnnotation, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
 protected:
 			OSGAnnotation();
 			~OSGAnnotation();

@@ -13,19 +13,10 @@ ________________________________________________________________________
 #include "stringview.h"
 #include "visbackend.h"
 
-mImplFactory( visBase::DrawStyle, visBase::DrawStyle::factory )
+mCreateNodeStateEntry( visBase::DrawStyle )
 
 namespace visBase
 {
-
-RefMan<DrawStyle> DrawStyle::create( const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    return factory().create( backendkey );
-}
-
 
 DrawStyle::DrawStyle( const char* backendkey )
     : backendkey_(backendkey)

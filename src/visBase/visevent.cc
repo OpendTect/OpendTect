@@ -15,55 +15,10 @@ ________________________________________________________________________
 #include "timer.h"
 #include "visdataman.h"
 
-mImplFactory( visBase::EventCatcher, visBase::EventCatcher::factory )
+mCreateBackendFactoryEntry( visBase::EventCatcher )
 
 namespace visBase
 {
-
-RefMan<EventCatcher> EventCatcher::create( const char* backendkey )
-{
-    DataObject* created = createInternal( backendkey );
-    return RefMan<EventCatcher>( dCast(EventCatcher*,created) );
-}
-
-
-DataObject* EventCatcher::createInternal( const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    RefMan<EventCatcher> ret = factory().create( backendkey );
-    if ( !ret )
-	return nullptr;
-
-    ret.setNoDelete( true );
-    return ret.ptr();
-}
-
-
-const char* EventCatcher::getStaticClassName()
-{
-    return "visBase::EventCatcher";
-}
-
-
-const char* EventCatcher::getClassName() const
-{
-    return getStaticClassName();
-}
-
-
-const char* EventCatcher::sFactoryKeyword()
-{
-    return getStaticClassName();
-}
-
-
-void EventCatcher::initClass()
-{
-    DataManager::factory().addCreator( createInternal, getStaticClassName() );
-}
-
 
 EventCatcher::EventCatcher( const char* backendkey )
     : DataObject( backendkey )

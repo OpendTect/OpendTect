@@ -34,9 +34,6 @@ public:
 				VSGTransformation, sKeyVSGBackend(),
 				::toUiString("VSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
     void		reset() override;
     void		setA(double,double,double,double,
 			     double,double,double,double,

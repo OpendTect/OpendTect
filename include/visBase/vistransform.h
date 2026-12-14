@@ -43,8 +43,7 @@ sizes and normals do not.
 mExpClass(visBase) Transformation : public DataObjectGroup
 {
 public:
-			mCreateDataObj(Transformation);
-			mDefineFactoryInClass(Transformation,factory);
+			mCreateBackendDataObj(Transformation);
 
     virtual void	reset()					= 0;
 

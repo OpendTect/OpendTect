@@ -17,52 +17,7 @@ ________________________________________________________________________
 
 #define cObjectSizeToScreenSizeFactor 10 // experience const
 
-mImplFactory( visBase::Text2, visBase::Text2::factory )
-
-
-RefMan<visBase::Text2> visBase::Text2::create( const char* backendkey )
-{
-    DataObject* created = createInternal( backendkey );
-    return RefMan<Text2>( dCast(Text2*,created) );
-}
-
-
-visBase::DataObject* visBase::Text2::createInternal( const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    RefMan<Text2> ret = factory().create( backendkey );
-    if ( !ret )
-	return nullptr;
-
-    ret.setNoDelete( true );
-    return ret.ptr();
-}
-
-
-const char* visBase::Text2::getStaticClassName()
-{
-    return "visBase::Text2";
-}
-
-
-const char* visBase::Text2::getClassName() const
-{
-    return getStaticClassName();
-}
-
-
-const char* visBase::Text2::sFactoryKeyword()
-{
-    return getStaticClassName();
-}
-
-
-void visBase::Text2::initClass()
-{
-    DataManager::factory().addCreator( createInternal, getStaticClassName() );
-}
+mCreateBackendFactoryEntry( visBase::Text2 )
 
 
 namespace visBase

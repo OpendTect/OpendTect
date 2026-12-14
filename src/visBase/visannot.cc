@@ -21,54 +21,7 @@ ________________________________________________________________________
 #include "vistext.h"
 
 
-mImplFactory( visBase::Annotation, visBase::Annotation::factory )
-
-
-RefMan<visBase::Annotation> visBase::Annotation::create(
-						const char* backendkey )
-{
-    DataObject* created = createInternal( backendkey );
-    return RefMan<Annotation>( dCast(Annotation*,created) );
-}
-
-
-visBase::DataObject* visBase::Annotation::createInternal(
-						const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    RefMan<Annotation> ret = factory().create( backendkey );
-    if ( !ret )
-	return nullptr;
-
-    ret.setNoDelete( true );
-    return ret.ptr();
-}
-
-
-const char* visBase::Annotation::getStaticClassName()
-{
-    return "visBase::Annotation";
-}
-
-
-const char* visBase::Annotation::getClassName() const
-{
-    return getStaticClassName();
-}
-
-
-const char* visBase::Annotation::sFactoryKeyword()
-{
-    return getStaticClassName();
-}
-
-
-void visBase::Annotation::initClass()
-{
-    DataManager::factory().addCreator( createInternal, getStaticClassName() );
-}
+mCreateBackendFactoryEntry( visBase::Annotation )
 
 
 namespace visBase

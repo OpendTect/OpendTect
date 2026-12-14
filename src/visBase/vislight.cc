@@ -14,7 +14,7 @@ ________________________________________________________________________
 #include "stringview.h"
 #include "visbackend.h"
 
-mImplFactory( visBase::Light, visBase::Light::factory )
+mCreateNodeStateEntry( visBase::Light )
 
 namespace visBase
 {
@@ -23,15 +23,6 @@ const char* Light::sKeyAmbient()  { return "Ambient"; }
 const char* Light::sKeyDiffuse()  { return "Diffuse"; }
 const char* Light::sKeyLightNum() { return "Light num"; }
 const char* Light::sKeyDirection() { return "Direction"; }
-
-
-RefMan<Light> Light::create( const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    return factory().create( backendkey );
-}
 
 
 Light::Light( const char* backendkey )

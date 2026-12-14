@@ -26,8 +26,7 @@ mExpClass(visBase) Light : public virtual NodeState
 {
 public:
 
-    static RefMan<Light> create(const char* backendkey);
-			mDefineFactoryInClass(Light,factory)
+			mCreateNodeState(Light);
 
     const char*		backendKey() const;
     virtual void	attach(DataObject*)			= 0;

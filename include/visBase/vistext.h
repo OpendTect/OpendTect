@@ -91,13 +91,7 @@ mExpClass(visBase) Text2 : public VisualObjectImpl
 {
 public:
 
-    static RefMan<Text2>	create(const char* backendkey);
-    static void			initClass();
-    static const char*		getStaticClassName();
-    static const char*		sFactoryKeyword();
-				mDefineFactoryInClass(Text2,factory)
-
-    const char*			getClassName() const override;
+				mCreateBackendDataObj(Text2);
 
     int				nrTexts() const		{return texts_.size();}
     int				addText();
@@ -116,7 +110,6 @@ public:
 				{ return pixeldensity_; }
 
 protected:
-				explicit Text2(const char* backendkey);
 				~Text2();
 
     virtual Text*		createText()				= 0;
@@ -129,10 +122,6 @@ protected:
     ManagedObjectSet<Text>	texts_;
     float			pixeldensity_;
     ConstRefMan<mVisTrans>	displaytransform_;
-
-private:
-				mOD_DisableCopy(Text2)
-    static DataObject*		createInternal(const char*);
 };
 
 } // namespace visBase

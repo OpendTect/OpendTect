@@ -28,9 +28,6 @@ public:
 			mDefaultFactoryInstantiation( Scene, OSGScene,
 				sKeyOSGBackend(), ::toUiString("OSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
     void		setCameraAmbientLight(float) override;
     float		getCameraAmbientLight() const override;
     void		setCameraLightIntensity(float) override;

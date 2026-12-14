@@ -14,53 +14,7 @@ ________________________________________________________________________
 #include "visdataman.h"
 
 
-mImplFactory( visBase::Coordinates, visBase::Coordinates::factory )
-
-RefMan<visBase::Coordinates> visBase::Coordinates::create(
-						const char* backendkey )
-{
-    return RefMan<Coordinates>(
-		dCast(Coordinates*,createInternal(backendkey)) );
-}
-
-
-visBase::DataObject* visBase::Coordinates::createInternal(
-						const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    RefMan<Coordinates> ret = factory().create( backendkey );
-    if ( !ret )
-	return nullptr;
-
-    ret.setNoDelete( true );
-    return ret.ptr();
-}
-
-
-const char* visBase::Coordinates::getStaticClassName()
-{
-    return "visBase::Coordinates";
-}
-
-
-const char* visBase::Coordinates::getClassName() const
-{
-    return getStaticClassName();
-}
-
-
-const char* visBase::Coordinates::sFactoryKeyword()
-{
-    return getStaticClassName();
-}
-
-
-void visBase::Coordinates::initClass()
-{
-    DataManager::factory().addCreator( createInternal, getStaticClassName() );
-}
+mCreateBackendFactoryEntry( visBase::Coordinates )
 
 
 namespace visBase

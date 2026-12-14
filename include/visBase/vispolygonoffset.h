@@ -24,8 +24,7 @@ mExpClass(visBase) PolygonOffset : public virtual NodeState
 {
 public:
 
-    static RefMan<PolygonOffset> create(const char* backendkey);
-				mDefineFactoryInClass(PolygonOffset,factory)
+			mCreateNodeState(PolygonOffset);
 
     const char*			backendKey() const;
     virtual void		attach(DataObject*)		= 0;

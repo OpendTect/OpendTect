@@ -17,52 +17,7 @@ ________________________________________________________________________
 #include "visdataman.h"
 
 
-mImplFactory( visBase::Normals, visBase::Normals::factory )
-
-RefMan<visBase::Normals> visBase::Normals::create( const char* backendkey )
-{
-    return RefMan<Normals>(
-		dCast(Normals*,createInternal(backendkey)) );
-}
-
-
-visBase::DataObject* visBase::Normals::createInternal(
-						const char* backendkey )
-{
-    if ( StringView(backendkey).isEmpty() )
-	return nullptr;
-
-    RefMan<Normals> ret = factory().create( backendkey );
-    if ( !ret )
-	return nullptr;
-
-    ret.setNoDelete( true );
-    return ret.ptr();
-}
-
-
-const char* visBase::Normals::getStaticClassName()
-{
-    return "visBase::Normals";
-}
-
-
-const char* visBase::Normals::getClassName() const
-{
-    return getStaticClassName();
-}
-
-
-const char* visBase::Normals::sFactoryKeyword()
-{
-    return getStaticClassName();
-}
-
-
-void visBase::Normals::initClass()
-{
-    DataManager::factory().addCreator( createInternal, getStaticClassName() );
-}
+mCreateBackendFactoryEntry( visBase::Normals )
 
 
 namespace visBase

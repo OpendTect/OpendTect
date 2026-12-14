@@ -76,8 +76,7 @@ inl/crl/t to display coords, so the objects does not need any own transform.
 mExpClass(visSurvey) Scene : public virtual visBase::Scene
 {
 public:
-				mCreateDataObj(Scene);
-    static ::Factory<Scene>&	factory();
+				mCreateBackendDataObj(Scene);
 
     void			removeAll() override;
     void			addObject(visBase::DataObject*) override;

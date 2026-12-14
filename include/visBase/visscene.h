@@ -31,8 +31,7 @@ namespace visBase
 mExpClass(visBase) Scene : public DataObjectGroup
 {
 public:
-			mCreateDataObj(Scene);
-			mDefineFactoryInClass(Scene,factory);
+			mCreateBackendDataObj(Scene);
 
     void		addObject(DataObject*) override;
 

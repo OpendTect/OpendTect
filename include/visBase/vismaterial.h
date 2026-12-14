@@ -29,8 +29,7 @@ mExpClass(visBase) Material : public virtual NodeState
 { mODTextTranslationClass(Material);
 public:
 
-    static RefMan<Material>	create(const char* backendkey);
-				mDefineFactoryInClass(Material,factory)
+			mCreateNodeState(Material);
 
     Notifier<Material>		change;
 

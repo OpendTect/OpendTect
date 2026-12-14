@@ -37,8 +37,7 @@ mExpClass(visBase) Coordinates : public DataObject
 {
 public:
 
-			mCreateDataObj(Coordinates);
-			mDefineFactoryInClass(Coordinates,factory);
+			mCreateBackendDataObj(Coordinates);
 
     friend		class CoordinatesBuilder;
     friend		class CoordListAdapter;

@@ -45,9 +45,6 @@ public:
 				OSGThumbWheel, sKeyOSGBackend(),
 				::toUiString("OSG") )
 
-    const char*		backendKey() const override
-			{ return sFactoryKeyword(); }
-
 protected:
 			OSGThumbWheel();
 			~OSGThumbWheel();
