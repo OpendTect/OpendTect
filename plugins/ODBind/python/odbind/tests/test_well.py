@@ -408,3 +408,137 @@ def test_Well_put_track(survey):
             Well.delete(survey, [name])
 
     assert name not in Well.names(survey)
+
+def test_Well_put_d2t_model(survey):
+    name = 'pytest_well_d2t'
+    if name in Well.names(survey):
+        Well.delete(survey, [name])
+
+    x, y = survey.coords(survey.inlrange[0], survey.crlrange[0])
+    try:
+        with Well.create(survey, name, x, y, 25.0, 1000.0) as well:
+            names = well.d2t_model_names
+            # vertical well, the first point at the seismic reference datum (0 in F3), twt in milliseconds
+            assert survey.info()['srd'] == pytest.approx(0.0)
+            model = {
+                        'dah': np.array([25.0, 400.0, 700.0, 1000.0], dtype=np.float32),
+                        'twt': np.array([0.0, 350.0, 600.0, 860.0], dtype=np.float32)
+                    }
+            well.put_d2t_model(**model)
+        del well
+
+        # reloaded: the model as written, under the same name
+        well = Well(survey, name)
+        assert well.d2t_model_names == names
+        assert well.active_d2t_model_index == 0
+        res = well.d2t_model()
+        for key in model:
+            np.testing.assert_allclose(res[key], model[key], rtol=1e-6)
+        assert well.info()['replacement_velocity'] == pytest.approx(2000.0)
+        well.put_d2t_model(**res)
+        np.testing.assert_allclose(well.d2t_model()['twt'], model['twt'], rtol=1e-6)
+
+        # truncated at TD with the last interval velocity, as OpendTect does on import
+        well.put_d2t_model(np.array([25.0, 400.0, 700.0, 1200.0], dtype=np.float32),
+                           np.array([0.0, 350.0, 600.0, 1000.0], dtype=np.float32))
+        res = well.d2t_model()
+        assert res['dah'][-1] == pytest.approx(1000.0)
+        assert res['twt'][-1] == pytest.approx(840.0, abs=0.01)
+
+        # a point at the KB, 25 m above SRD at -20 ms, sets the default replacement velocity to 2500 m/s
+        well.put_d2t_model(np.array([0.0, 25.0, 400.0, 1000.0], dtype=np.float32),
+                           np.array([-20.0, 0.0, 350.0, 860.0], dtype=np.float32))
+        del well
+        well = Well(survey, name)
+        assert well.info()['replacement_velocity'] == pytest.approx(2500.0)
+        res = well.d2t_model()
+        np.testing.assert_allclose(res['dah'], [25.0, 400.0, 1000.0], rtol=1e-6)
+        np.testing.assert_allclose(res['twt'], [0.0, 350.0, 860.0], rtol=1e-6)
+
+        # refused, the model is not changed
+        with pytest.raises(ValueError):
+            well.put_d2t_model(model['dah'][:1], model['twt'][:1])
+        with pytest.raises(ValueError):
+            well.put_d2t_model(model['dah'], model['twt'][:3])
+        with pytest.raises(ValueError):
+            well.put_d2t_model(model['dah'][::-1].copy(), model['twt'])
+        with pytest.raises(ValueError):
+            well.put_d2t_model(model['dah'], model['twt'][::-1].copy())
+        for bad in [np.inf, np.nan]:
+            for key in model:
+                badmodel = {k: v.copy() for k, v in model.items()}
+                badmodel[key][2] = bad
+                with pytest.raises(ValueError):
+                    well.put_d2t_model(**badmodel)
+        np.testing.assert_allclose(well.d2t_model()['twt'], res['twt'], rtol=1e-6)
+        del well
+    finally:
+        if name in Well.names(survey):
+            Well.delete(survey, [name])
+
+    assert name not in Well.names(survey)
+
+def test_Well_put_info(survey):
+    name = 'pytest_well_info'
+    if name in Well.names(survey):
+        Well.delete(survey, [name])
+
+    x, y = survey.coords(survey.inlrange[0], survey.crlrange[0])
+    try:
+        with Well.create(survey, name, x, y, 25.0, 1000.0) as well:
+            before = well.info()
+            assert before['ground_elevation'] == pytest.approx(1e30)
+            newinfo = {
+                        'uwid': 'NL-F02-PYTEST',
+                        'operator': 'pytest operator',
+                        'field': 'pytest field',
+                        'county': 'pytest county',
+                        'state': 'pytest state',
+                        'province': 'pytest province',
+                        'country': 'Netherlands',
+                        'ground_elevation': 30.5
+                      }
+            well.put_info(**newinfo)
+        del well
+
+        # reloaded: the new values, the fields that follow the track and the time-depth model are kept
+        well = Well(survey, name)
+        info = well.info()
+        assert {key: info[key] for key in newinfo} == pytest_helper.approx(newinfo)
+        for key in ['name', 'welltype', 'x', 'y', 'kb', 'td', 'replacement_velocity', 'd2tmodel_count']:
+            assert info[key] == pytest_helper.approx(before[key])
+
+        # only the given fields change, an empty string clears a field, a value read is written back as it is,
+        # the undefined value makes the ground elevation undefined again
+        well.put_info(operator='', ground_elevation=info['ground_elevation'])
+        well.put_info(field='other field', ground_elevation=before['ground_elevation'])
+        del well
+        well = Well(survey, name)
+        info = well.info()
+        assert info['operator'] == ''
+        assert info['field'] == 'other field'
+        assert info['uwid'] == newinfo['uwid']
+        assert info['country'] == newinfo['country']
+        assert info['ground_elevation'] == pytest.approx(1e30)
+
+        # refused, the info is not changed
+        for bad in [np.inf, -np.inf, np.nan]:
+            with pytest.raises(ValueError):
+                well.put_info(uwid='refused', ground_elevation=bad)
+        for bad in ['two\nlines', 'two\rlines']:
+            with pytest.raises(ValueError):
+                well.put_info(uwid='refused', field=bad)
+        with pytest.raises(ValueError):
+            well.put_info(uwid=1234)
+        with pytest.raises(TypeError):
+            well.put_info(kb=50.0)
+        assert well.info() == pytest_helper.approx(info)
+        del well
+        well = Well(survey, name)
+        assert well.info() == pytest_helper.approx(info)
+        del well
+    finally:
+        if name in Well.names(survey):
+            Well.delete(survey, [name])
+
+    assert name not in Well.names(survey)

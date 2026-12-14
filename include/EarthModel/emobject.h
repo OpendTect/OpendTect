@@ -51,12 +51,14 @@ public:
 
     enum Event { Undef, PositionChange, PosIDChange, PrefColorChange, Removal,
 		 AttribChange, SectionChange, NameChange, SelectionChange,
-		 LockChange, BurstAlert, LockColorChange } event;
+		 LockChange, BurstAlert, LockColorChange,
+		 FaultAdded, FaultRemoved } event;
 
     EM::PosID	pid0;
     EM::PosID	pid1;	//Only used in PosIDChange
-    int		attrib = -1; //Used only with AttribChange
-    bool	flagfor2dviewer = false;//Used only with BurstAlert for 2DViewer
+    int		attrib {-1}; //Used only with AttribChange
+    bool	flagfor2dviewer {false};//Used only with BurstAlert for 2DViewer
+    FaultID	faultid {FaultID::udf()}; //Used only with FaultAdded/Removed
 };
 
 

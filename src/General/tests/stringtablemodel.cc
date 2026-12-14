@@ -28,6 +28,8 @@ void fillStringTable( StringTableContents& contents ) const
     contents.columns_ = collabels_;
     contents.rowlabels_ = rowlabels_;
     contents.icons_ = iconnames_;
+    contents.secondaryicons_ = secondaryicons_;
+    contents.tooltips_ = tooltips_;
     contents.rowcolors_ = rowcolors_;
     for ( int idx=0; idx<coltypes_.size(); idx++ )
 	contents.types_ += sCast(TableModel::CellType,coltypes_[idx]);
@@ -70,6 +72,8 @@ void publish()
     BufferStringSet				collabels_;
     BufferStringSet				rowlabels_;
     BufferStringSet				iconnames_;
+    BufferStringSet				secondaryicons_;
+    BufferStringSet				tooltips_;
     TypeSet<int>				coltypes_;
     TypeSet<OD::Color>				rowcolors_;
 };
@@ -235,6 +239,33 @@ static bool testRowColor()
     mRunStandardTest( mdl.cellColor(1,1)==OD::Color::NoColor(),
 		      "Other columns keep the stripe" );
 
+    StringTableStub onecol;
+    onecol.addRow( "Only" );
+    onecol.addRow( "Bad" );
+    onecol.collabels_.add( "Name" );
+    onecol.rowcolors_ += OD::Color::NoColor();
+    onecol.rowcolors_ += bad;
+    StringTableModel<StringTableStub> onemodel;
+    onemodel.setBaseData( &onecol );
+    TableModel& onemdl = onemodel;
+    mRunStandardTest( onemodel.nameOnly(),
+		      "A single Name column is name-only" );
+    mRunStandardTest( onemdl.cellColor(0,0)==OD::Color::NoColor(),
+		      "A name-only column has no name background" );
+    mRunStandardTest( onemdl.cellColor(1,0)==OD::Color::NoColor(),
+		      "A name-only column has no bad-row color" );
+
+    StringTableStub titlecol;
+    titlecol.addRow( "Only" );
+    titlecol.collabels_.add( "Title" );
+    StringTableModel<StringTableStub> titlemodel;
+    titlemodel.setBaseData( &titlecol );
+    TableModel& titlemdl = titlemodel;
+    mRunStandardTest( !titlemodel.nameOnly(),
+		      "A single other column is not name-only" );
+    mRunStandardTest( titlemdl.cellColor(0,0)==namecol,
+		      "A single other column keeps the name background" );
+
     stub.rowcolors_.setEmpty();
     stub.rowcolors_ += OD::Color::NoColor();
     stub.publish();
@@ -263,6 +294,94 @@ static bool testIcon()
 		      "Other columns have no icon" );
     mRunStandardTest( !mdl.pixmap(1,0).isValid(),
 		      "An empty icon name draws nothing" );
+    return true;
+}
+
+
+static bool testUniform()
+{
+    StringTableStub stub;
+    stub.addRow( "Alpha", "Bert", "2026-11-23T09:22:00" );
+    stub.addRow( "Beta", "Bert", "2026-11-23T09:22:00" );
+    stub.collabels_.add( "Name" );
+    stub.collabels_.add( "Interpreter" );
+    stub.collabels_.add( "Date Modified" );
+    stub.coltypes_ += sCast(int,TableModel::Text);
+    stub.coltypes_ += sCast(int,TableModel::Text);
+    stub.coltypes_ += sCast(int,TableModel::DateTime);
+    stub.iconnames_.add( "seis" );
+    stub.iconnames_.add( "seis" );
+
+    StringTableModel<StringTableStub> model;
+    model.setBaseData( &stub );
+    TableModel& mdl = model;
+    mRunStandardTest( mdl.pixmap(0,0).source_=="seis",
+		      "Icons stay until hiding is requested" );
+    mRunStandardTest( cellText(mdl,0,1)=="Bert",
+		      "Repeated column text stays in the model" );
+
+    model.hideUniformIcons( true );
+    mRunStandardTest( !mdl.pixmap(0,0).isValid(),
+		      "A repeated icon is not drawn" );
+    mRunStandardTest( mdl.nrCols()==3,
+		      "Hiding icons leaves the columns in place" );
+
+    stub.iconnames_.get(1).set( "abort.small" );
+    stub.publish();
+    mRunStandardTest( mdl.pixmap(0,0).source_=="seis",
+		      "Icons return when the names differ" );
+    mRunStandardTest( mdl.pixmap(1,0).source_=="abort.small",
+		      "A different icon is kept" );
+
+    StringTableStub onerow;
+    onerow.addRow( "Only", "Bert" );
+    onerow.iconnames_.add( "seis" );
+    StringTableModel<StringTableStub> onemodel;
+    onemodel.hideUniformIcons( true );
+    onemodel.setBaseData( &onerow );
+    TableModel& onemdl = onemodel;
+    mRunStandardTest( !onemdl.pixmap(0,0).isValid(),
+		      "One icon is not drawn" );
+    return true;
+}
+
+
+static bool testSecondaryIcon()
+{
+    StringTableStub stub;
+    stub.addRow( "Alpha", "One" );
+    stub.addRow( "Beta", "Two" );
+    stub.iconnames_.add( "seis" );
+    stub.iconnames_.add( "seis" );
+    stub.secondaryicons_.add( "makedefault" );
+    stub.secondaryicons_.add( "" );
+    stub.tooltips_.add( "Alpha is default object" );
+    stub.tooltips_.add( "" );
+
+    StringTableModel<StringTableStub> model;
+    model.setBaseData( &stub );
+    TableModel& mdl = model;
+
+    mRunStandardTest( mdl.pixmap(0,0).source_=="seis",
+		      "Type icon stays on the left" );
+    mRunStandardTest( mdl.secondaryPixmap(0,0).source_=="makedefault",
+		      "Default icon on the right of the name column" );
+    mRunStandardTest( !mdl.secondaryPixmap(0,1).isValid(),
+		      "The default icon is only on the first column" );
+    mRunStandardTest( !mdl.secondaryPixmap(1,0).isValid(),
+		      "A row that is not default has no right icon" );
+    mRunStandardTest( mdl.tooltip(0,0).getString()=="Alpha is default object",
+		      "Default row tooltip" );
+    mRunStandardTest( mdl.tooltip(1,0).getString().isEmpty(),
+		      "Other rows have no tooltip" );
+    mRunStandardTest( mdl.tooltip(0,1).getString().isEmpty(),
+		      "The tooltip stays on the first column" );
+
+    model.hideUniformIcons( true );
+    mRunStandardTest( !mdl.pixmap(0,0).isValid(),
+		      "A repeated type icon is hidden" );
+    mRunStandardTest( mdl.secondaryPixmap(0,0).source_=="makedefault",
+		      "Hiding the type icon keeps the default icon" );
     return true;
 }
 
@@ -315,6 +434,8 @@ int mTestMainFnName( int argc, char** argv )
 	 !testJagged() ||
 	 !testRowColor() ||
 	 !testIcon() ||
+	 !testUniform() ||
+	 !testSecondaryIcon() ||
 	 !testDateTimeColumn() ||
 	 !testDetach() )
 	return 1;

@@ -61,6 +61,7 @@ EMObjectCallbackData::EMObjectCallbackData( const EMObjectCallbackData& data )
     , pid1( data.pid1 )
     , attrib( data.attrib )
     , flagfor2dviewer( data.flagfor2dviewer )
+    , faultid( data.faultid )
 {}
 
 

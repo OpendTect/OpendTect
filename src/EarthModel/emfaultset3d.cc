@@ -97,6 +97,12 @@ FaultID FaultSet3D::addFault( RefMan<Fault3D> flt )
     faults_.add( flt.ptr() );
     FaultID newid( ++curidnr_ );
     ids_.add( newid );
+
+    EM::EMObjectCallbackData cbdata;
+    cbdata.event = EM::EMObjectCallbackData::FaultAdded;
+    cbdata.faultid = newid;
+    change.trigger( cbdata );
+
     return newid;
 }
 
@@ -108,6 +114,15 @@ bool FaultSet3D::addFault( RefMan<Fault3D> flt, FaultID fid )
 
     faults_.add( flt.ptr() );
     ids_.add( fid );
+    //Keeps addFault(flt) from handing out an ID that is in use
+    if ( fid.isValid() && fid.asInt() > curidnr_ )
+	curidnr_ = fid.asInt();
+
+    EM::EMObjectCallbackData cbdata;
+    cbdata.event = EM::EMObjectCallbackData::FaultAdded;
+    cbdata.faultid = fid;
+    change.trigger( cbdata );
+
     return true;
 }
 
@@ -118,8 +133,17 @@ bool FaultSet3D::removeFault( FaultID fid )
     if ( !ids_.validIdx(idx) )
 	return false;
 
+    //Local RefMan keeps the fault alive until the observers
+    // have been notified of its removal.
+    RefMan<Fault3D> flt = faults_[idx];
     ids_.removeSingle( idx );
     faults_.removeSingle( idx );
+
+    EM::EMObjectCallbackData cbdata;
+    cbdata.event = EM::EMObjectCallbackData::FaultRemoved;
+    cbdata.faultid = fid;
+    change.trigger( cbdata );
+
     return true;
 }
 

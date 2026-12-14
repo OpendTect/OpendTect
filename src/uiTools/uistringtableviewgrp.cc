@@ -74,6 +74,7 @@ uiStringTableViewGrp::uiStringTableViewGrp( uiParent* p, TableModel* mdl,
     filtergrp_ = new uiGroup( this, "Filter group" );
     filterfld_ = new uiGenInput( filtergrp_, uiStrings::sFilter() );
     filterfld_->setElemSzPol( uiObject::SmallVar );
+    filterfld_->setStretch( 0, 0 );
     mAttachCB( filterfld_->valueChanged, uiStringTableViewGrp::filterCB );
 
     const char* viewnm = nm && *nm ? nm : "String table";
@@ -93,6 +94,13 @@ uiStringTableViewGrp::uiStringTableViewGrp( uiParent* p, TableModel* mdl,
     view_->setStretch( 2, 2 );
     if ( model_ )
 	view_->setModel( model_ );
+
+    if ( modelIsNameOnly() )
+    {
+	view_->setHeaderVisible( OD::Horizontal, false );
+	view_->setHeaderVisible( OD::Vertical, false );
+	view_->setShowGrid( false );
+    }
 
     mAttachCB( view_->selectionChanged,
 	       uiStringTableViewGrp::selectionChangedCB );
@@ -123,7 +131,8 @@ uiStringTableViewGrp::uiStringTableViewGrp( uiParent* p, TableModel* mdl,
 	updateSelButtons();
     }
 
-    view_->attach( rightAlignedBelow, filterfld_->attachObj() );
+    view_->attach( ensureBelow, filterfld_->attachObj() );
+    filterfld_->attach( rightAlignedAbove, view_, -1, false );
     filtergrp_->setHAlignObj( view_ );
     setHAlignObj( view_ );
 }
@@ -163,8 +172,11 @@ void uiStringTableViewGrp::setSelectedRow( int row )
 	return;
 
     view_->clearSelection();
-    if ( row >= 0 )
-	view_->setCellSelected( RowCol(row,0), true, true );
+    if ( row < 0 )
+	return;
+
+    view_->setCellSelected( RowCol(row,0), true, true );
+    view_->scrollTo( RowCol(row,0) );
 }
 
 
@@ -315,6 +327,7 @@ void uiStringTableViewGrp::finalizeCB( CallBacker* )
     if ( nrcols < 1 )
 	return;
 
+    hideUniformColumns();
     view_->setColumnResizeMode( uiTableView::ResizeToContents );
     view_->resizeColumnsToContents();
 
@@ -322,6 +335,12 @@ void uiStringTableViewGrp::finalizeCB( CallBacker* )
     int others = 0;
     for ( int col=0; col<nrcols; col++ )
     {
+	if ( view_->isColumnHidden(col) )
+	{
+	    widths += 0;
+	    continue;
+	}
+
 	widths += view_->columnWidth( col );
 	if ( col > 0 )
 	    others += widths[col];
@@ -343,10 +362,66 @@ void uiStringTableViewGrp::finalizeCB( CallBacker* )
     widths[0] = namew;
     view_->setColumnResizeMode( uiTableView::Interactive );
     for ( int col=0; col<nrcols; col++ )
-	view_->setColumnWidth( col, widths[col] );
+    {
+	if ( !view_->isColumnHidden(col) )
+	    view_->setColumnWidth( col, widths[col] );
+    }
 
     view_->setPrefWidth( namew + others + linespace );
     view_->setColumnStretchable( 0, true );
+    if ( modelIsNameOnly() )
+    {
+	view_->setHeaderVisible( OD::Horizontal, false );
+	view_->setHeaderVisible( OD::Vertical, false );
+	view_->setShowGrid( false );
+    }
+}
+
+
+bool uiStringTableViewGrp::columnIsUniform( int col ) const
+{
+    if ( !model_ || col<1 ||
+	 model_->getColumnCellType(col)==TableModel::DateTime )
+	return false;
+
+    const int nrrows = model_->nrRows();
+    if ( nrrows < 1 )
+	return true;
+
+    const StringView first( model_->getCellData(0,col).text() );
+    for ( int row=1; row<nrrows; row++ )
+    {
+	const StringView cur( model_->getCellData(row,col).text() );
+	if ( cur != first )
+	    return false;
+    }
+
+    return true;
+}
+
+
+void uiStringTableViewGrp::hideUniformColumns()
+{
+    if ( !view_ || !model_ || !setup_.hideuniformcolumns_ )
+	return;
+
+    const bool undo = view_->isUndoEnabled();
+    view_->enableUndo( false );
+    const int nrcols = model_->nrCols();
+    for ( int col=0; col<nrcols; col++ )
+	view_->setColumnHidden( col, columnIsUniform(col) );
+
+    view_->enableUndo( undo );
+}
+
+
+bool uiStringTableViewGrp::modelIsNameOnly() const
+{
+    if ( !model_ || model_->nrCols()!=1 )
+	return false;
+
+    return model_->headerText(0,OD::Horizontal).getString() ==
+	   uiStrings::sName().getString();
 }
 
 

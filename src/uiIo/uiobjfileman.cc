@@ -13,6 +13,7 @@ ________________________________________________________________________
 #include "uiioobjmanip.h"
 #include "uiioobjselgrp.h"
 #include "uistringtableviewgrp.h"
+#include "uitableview.h"
 #include "uilabel.h"
 #include "uilistbox.h"
 #include "uimsg.h"
@@ -116,13 +117,21 @@ void uiObjFileMan::finalizeStartCB( CallBacker* )
 {
     const bool hasbuttons = extrabutgrp_->nrButtons() > 0;
     extrabutgrp_->display( hasbuttons, !hasbuttons );
-    selgrp_->setCurrent( 0 );
 }
 
 
 void uiObjFileMan::finalizeDoneCB( CallBacker* )
 {
     uiUserShowWait usw( parent(), tr("Launching manager") );
+    if ( selgrp_->currentItem()<0 && !selgrp_->isEmpty() )
+    {
+	TypeSet<int> rows;
+	if ( uiTableView* view = selgrp_->getTableField() )
+	    view->getVisibleRows( rows, true );
+
+	selgrp_->setCurrent( rows.isEmpty() ? 0 : rows[0] );
+    }
+
     mAttachCB( selgrp_->selectionChanged, uiObjFileMan::selChg );
     mAttachCB( selgrp_->itemChosen, uiObjFileMan::selChg );
     mAttachCB( selgrp_->listUpdated, uiObjFileMan::listUpdatedCB );

@@ -726,6 +726,206 @@ void odWell::putTrack( const float* dah, const float* tvdss,
 }
 
 
+void odWell::putD2TModel( const float* dah, const float* twt, uint32_t sz )
+{
+    errmsg_.setEmpty();
+    survey_.activate();
+    if ( !wd_ )
+    {
+	errmsg_ = "odWell::putD2TModel - invalid welldata object.";
+	return;
+    }
+
+    if ( sz < 2 )
+    {
+	errmsg_ = "odWell::putD2TModel - a time-depth model needs at least "
+		  "two points.";
+	return;
+    }
+
+    const UnitOfMeasure* zduom = UnitOfMeasure::surveyDefDepthUnit();
+    const UnitOfMeasure* zsuom = UnitOfMeasure::surveyDefDepthStorageUnit();
+    const UnitOfMeasure* tduom = UnitOfMeasure::surveyDefTimeUnit();
+    const UnitOfMeasure* tsuom = UnitOfMeasure::surveyDefTimeStorageUnit();
+    Well::D2TModel newd2t;
+    for ( uint32_t idx=0; idx<sz; idx++ )
+    {
+	const float md = getConvertedValue( dah[idx], zduom, zsuom );
+	const float t = getConvertedValue( twt[idx], tduom, tsuom );
+	if ( mIsUdf(md) || mIsUdf(t) ||
+	     !Math::IsNormalNumber(md) || !Math::IsNormalNumber(t) )
+	{
+	    errmsg_ = "odWell::putD2TModel - undefined value in the model.";
+	    return;
+	}
+
+	if ( idx>0 && md <= newd2t.dah(idx-1) )
+	{
+	    errmsg_ = "odWell::putD2TModel - dah must increase.";
+	    return;
+	}
+
+	if ( idx>0 && t <= newd2t.t(idx-1) )
+	{
+	    errmsg_ = "odWell::putD2TModel - twt must increase.";
+	    return;
+	}
+
+	newd2t.add( md, t );
+    }
+
+    if ( !Well::MGR().get(wd_->multiID(),Well::LoadReqs(Well::D2T)) )
+    {
+	errmsg_ = "odWell::putD2TModel - cannot read the time-depth model.";
+	return;
+    }
+
+    const bool hadd2t = wd_->haveD2TModel();
+    if ( !hadd2t )
+	wd_->setD2TModel( new Well::D2TModel );
+
+    Well::D2TModel* d2t = wd_->d2TModel();
+    const Well::D2TModel origd2t( *d2t );
+    const float origreplvel = wd_->info().replvel_;
+#define mRestore() \
+    *d2t = origd2t; \
+    wd_->info().replvel_ = origreplvel;
+
+    // In place, as uiD2TModelDlg::getModel does, so the name is kept
+    d2t->setEmpty();
+    for ( int idx=0; idx<newd2t.size(); idx++ )
+	d2t->add( newd2t.dah(idx), newd2t.t(idx) );
+
+    uiString msg;
+    if ( !d2t->ensureValid(*wd_,msg) )
+    {
+	mRestore()
+	errmsg_ = "odWell::putD2TModel - invalid time-depth model: ";
+	errmsg_.add( msg.getFullString() );
+	return;
+    }
+
+    // ensureValid may set the replacement velocity from the model
+    const bool replvelchanged =
+		!mIsEqual(origreplvel,wd_->info().replvel_,1e-2f);
+    Well::Writer wtr( wd_->multiID(), *wd_ );
+    if ( !wtr.putD2T() || (replvelchanged && !wtr.putInfo()) )
+    {
+	mRestore()
+	if ( hadd2t )
+	    wtr.putD2T();
+	if ( replvelchanged )
+	    wtr.putInfo();
+	errmsg_ = "odWell::putD2TModel - saving the time-depth model failed";
+	return;
+    }
+
+#undef mRestore
+    wd_->d2tchanged.trigger();
+}
+
+
+void odWell::putInfo( const char* uwid, const char* oper, const char* field,
+		      const char* county, const char* state,
+		      const char* province, const char* country,
+		      const float* groundelev )
+{
+    errmsg_.setEmpty();
+    survey_.activate();
+    if ( !wd_ )
+    {
+	errmsg_ = "odWell::putInfo - invalid welldata object.";
+	return;
+    }
+
+    // Single line fields, as in the dialogs; info() cannot return a line break
+    const char* texts[] = { uwid, oper, field, county, state, province,
+			    country };
+    for ( const char* text : texts )
+    {
+	if ( text && (firstOcc(text,'\n') || firstOcc(text,'\r')) )
+	{
+	    errmsg_ = "odWell::putInfo - a field cannot contain a line break.";
+	    return;
+	}
+    }
+
+    // An undefined ground elevation is allowed, as in uiWellTrackDlg
+    float gl = mUdf(float);
+    if ( groundelev && !Math::IsNormalNumber(*groundelev) )
+    {
+	errmsg_ = "odWell::putInfo - invalid ground elevation.";
+	return;
+    }
+
+    if ( groundelev && !mIsUdf(*groundelev) )
+    {
+	const UnitOfMeasure* zduom = UnitOfMeasure::surveyDefDepthUnit();
+	const UnitOfMeasure* zsuom =
+				UnitOfMeasure::surveyDefDepthStorageUnit();
+	gl = getConvertedValue( *groundelev, zduom, zsuom );
+	if ( mIsUdf(gl) || !Math::IsNormalNumber(gl) )
+	{
+	    errmsg_ = "odWell::putInfo - invalid ground elevation.";
+	    return;
+	}
+    }
+
+    // The info is written together with the track
+    if ( !Well::MGR().get(wd_->multiID(),
+			  Well::LoadReqs(Well::Inf,Well::Trck)) )
+    {
+	errmsg_ = "odWell::putInfo - cannot read the well info.";
+	return;
+    }
+
+    Well::Info& info = wd_->info();
+    const Well::Info originfo( info );
+#define mRestore() \
+    info.uwid_ = originfo.uwid_; \
+    info.oper_ = originfo.oper_; \
+    info.field_ = originfo.field_; \
+    info.county_ = originfo.county_; \
+    info.state_ = originfo.state_; \
+    info.province_ = originfo.province_; \
+    info.country_ = originfo.country_; \
+    info.groundelev_ = originfo.groundelev_;
+
+    if ( uwid )
+	info.uwid_ = uwid;
+    if ( oper )
+	info.oper_ = oper;
+    if ( field )
+	info.field_ = field;
+    if ( county )
+	info.county_ = county;
+    if ( state )
+	info.state_ = state;
+    if ( province )
+	info.province_ = province;
+    if ( country )
+	info.country_ = country;
+    if ( groundelev )
+	info.groundelev_ = gl;
+
+    // The UWI is also kept in the database entry, as uiWellMan::edWellTrack
+    const bool uwidchanged = info.uwid_ != originfo.uwid_;
+    Well::Writer wtr( wd_->multiID(), *wd_ );
+    if ( !wtr.putInfo() ||
+	 (uwidchanged && !Well::putUWI(wd_->multiID(),info.uwid_)) )
+    {
+	mRestore()
+	wtr.putInfo();
+	if ( uwidchanged )
+	    Well::putUWI( wd_->multiID(), info.uwid_ );
+	errmsg_ = "odWell::putInfo - saving the well info failed";
+	return;
+    }
+
+#undef mRestore
+}
+
+
 void odWell::getInfo( OD::JSON::Object& jsobj ) const
 {
     errmsg_.setEmpty();
@@ -1023,6 +1223,31 @@ void well_puttrack( hWell self, const float* dah, const float* tvdss,
 	return;
 
     p->putTrack( dah, tvdss, x, y, sz );
+}
+
+
+void well_putd2tmodel( hWell self, const float* dah, const float* twt,
+		       uint32_t sz )
+{
+    auto* p = static_cast<odWell*>(self);
+    if ( !p || !dah || !twt )
+	return;
+
+    p->putD2TModel( dah, twt, sz );
+}
+
+
+void well_putinfo( hWell self, const char* uwid, const char* oper,
+		   const char* field, const char* county, const char* state,
+		   const char* province, const char* country,
+		   const float* groundelev )
+{
+    auto* p = static_cast<odWell*>(self);
+    if ( !p )
+	return;
+
+    p->putInfo( uwid, oper, field, county, state, province, country,
+		groundelev );
 }
 
 

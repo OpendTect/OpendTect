@@ -21,6 +21,7 @@ ________________________________________________________________________
 #include "uimnemonicsel.h"
 #include "uiseparator.h"
 #include "uistatusbar.h"
+#include "uistringtableviewgrp.h"
 #include "uitoolbutton.h"
 #include "wellman.h"
 #include "wellman.h"
@@ -45,7 +46,7 @@ uiWellFilterGrp::uiWellFilterGrp( uiParent* p, OD::Orientation orient )
     wellselgrp_->chooseAll();
     wellsellbl_ = new uiLabel( wellselgrp_->getTopGroup(),
 			       uiStrings::sSelection() );
-    wellsellbl_->attach( centeredBelow, wellselgrp_->getTableField() );
+    wellsellbl_->attach( centeredBelow, wellselgrp_->getTableGroup() );
     fromwellbut_ = new uiToolButton( maingrp_,
 		 hor ? uiToolButton::RightArrow : uiToolButton::DownArrow,
 		tr("Show logs/markers present selected wells"), cb );
