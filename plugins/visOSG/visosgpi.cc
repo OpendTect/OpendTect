@@ -23,6 +23,7 @@ ________________________________________________________________________
 #include "osgshape.h"
 #include "osgevent.h"
 #include "osglight.h"
+#include "osgmarkerset.h"
 #include "osgmaterial.h"
 #include "osgnormals.h"
 #include "osgpolygonoffset.h"
@@ -131,6 +132,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGDrawStyle::initClass();
     visBase::OSGEventCatcher::initClass();
     visBase::OSGLight::initClass();
+    visBase::OSGMarkerSet::initClass();
     visBase::OSGMaterial::initClass();
     visBase::OSGNormals::initClass();
     visBase::OSGPolyLine3DPart::initClass();

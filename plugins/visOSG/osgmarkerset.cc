@@ -1,176 +1,159 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
+#include "osgmarkerset.h"
 
 #include "osgcoord.h"
+#include "osgnodebundle.h"
 #include "osgnormals.h"
-#include "vismarkerset.h"
-#include "iopar.h"
-#include "survinfo.h"
-#include "vistransform.h"
 #include "visosg.h"
-#include "vismaterial.h"
+
+#include <osg/AutoTransform>
+#include <osg/Quat>
 #include <osgGeo/MarkerSet>
 #include <osgGeo/MarkerShape>
+
 #include <math.h>
 
 #define mOSGMarkerScaleFactor 2.5f
-mCreateFactoryEntry( visBase::MarkerSet );
+
 
 namespace visBase
 {
-MarkerSet::MarkerSet( const char* backendkey )
-    : VisualObjectImpl( backendkey, true )
+
+OSGMarkerSet::OSGMarkerSet()
+    : MarkerSet(sKeyOSGBackend())
     , markerset_(new osgGeo::MarkerSet)
-    , pixeldensity_(getDefaultPixelDensity())
-    , rotationvec_(1.0,0.0,0.0)
-    , rotationangle_(mUdf(float))
     , onoffarr_(new osg::ByteArray())
 {
     ref();
-    coords_ = Coordinates::create( backendKey() );
-    refOsgPtr( markerset_ );
-    refOsgPtr( onoffarr_ );
-    addChild( markerset_ );
-    OSGCoordinates* osgcoords =
-		dynamic_cast<OSGCoordinates*>( coords_.ptr() );
-    markerset_->setVertexArray( osgcoords
-		? mGetOsgVec3Arr(osgcoords->osgArray()) : nullptr );
-    markerset_->setOnOffArray((osg::ByteArray*)onoffarr_ );
-
-    setMinimumScale( 1.0f );
-
-    const Coord worksize = SI().maxCoord(true) - SI().minCoord(true);
-    const float maxscale = mMAX( worksize.x_, worksize.y_ ) / 1e3f;
-    setMaximumScale( maxscale );
-
-    setAutoRotateMode( NO_ROTATION );
-    setType( MarkerStyle3D::Cube );
-    setScreenSize( cDefaultScreenSize() );
-    setMaterial( nullptr ); //Triggers update of markerset's color array
+    OSGNodeBundleGroup::addChildNode( *this, markerset_.get() );
+    markerset_->setVertexArray( mGetOsgVec3Arr(
+		dCast(OSGCoordinates*,coords_.ptr())->osgArray()) );
+    markerset_->setOnOffArray( onoffarr_.get() );
+    initDefaults();
     unRefNoDelete();
 }
 
 
-MarkerSet::~MarkerSet()
+OSGMarkerSet::~OSGMarkerSet()
 {
-    removeChild( markerset_ );
+    OSGNodeBundleGroup::removeChildNode( *this, markerset_.get() );
     clearMarkers();
-    unRefOsgPtr( markerset_ );
+    markerset_ = nullptr;
     removePolygonOffsetNodeState();
-    unRefOsgPtr( onoffarr_ );
+    onoffarr_ = nullptr;
 }
 
 
-void MarkerSet::applyRotationToAllMarkers( bool yn )
+void OSGMarkerSet::attachNormals( Normals& normals )
 {
-    markerset_->applyRotationToAllMarkers( yn );
+    markerset_->setNormalArray( dCast(OSGNormals*,&normals)->osgArray() );
 }
 
 
-Normals* MarkerSet::getNormals()
+void OSGMarkerSet::resizeOnOff( int sz )
 {
-    if ( !normals_ )
+    onoffarr_->resizeArray( sz );
+}
+
+
+void OSGMarkerSet::shiftOnOff( int idx )
+{
+    for ( int ida=onoffarr_->size()-1; ida>idx; ida--)
+	(*onoffarr_)[ida] = (*onoffarr_)[ida-1];
+}
+
+
+void OSGMarkerSet::eraseOnOff( int idx )
+{
+    if ( onoffarr_.valid() )
+	onoffarr_->erase( onoffarr_->begin()+idx );
+}
+
+
+void OSGMarkerSet::clearOnOff()
+{
+    if ( onoffarr_.valid() )
+	onoffarr_->clear();
+}
+
+
+void OSGMarkerSet::setMarkerOn( int idx, bool yn )
+{
+    markerset_->turnMarkerOn( sCast(unsigned int,idx), yn );
+}
+
+
+void OSGMarkerSet::setAllMarkersOn( bool yn )
+{
+    markerset_->turnAllMarkersOn( yn );
+}
+
+
+bool OSGMarkerSet::isMarkerOn( int idx ) const
+{
+    return markerset_->markerOn( sCast(unsigned int,idx) );
+}
+
+
+void OSGMarkerSet::redrawMarkers( bool yn )
+{
+    if ( markerset_.valid() )
+	markerset_->forceRedraw( yn );
+}
+
+
+void OSGMarkerSet::setColorArray( const TypeSet<OD::Color>* colors )
+{
+    if ( !colors )
     {
-	normals_ = Normals::create( backendKey() );
-	auto* osgnormals = dCast(OSGNormals*,normals_.ptr());
-	markerset_->setNormalArray( osgnormals ? osgnormals->osgArray()
-						: nullptr );
+	markerset_->setColorArray( nullptr );
+	return;
     }
 
-    return normals_.ptr();
+    osg::ref_ptr<osg::Vec4Array> osgcolorarr =
+	new osg::Vec4Array( colors->size() );
+
+    for ( int idx = 0; idx< colors->size(); idx++ )
+	(*osgcolorarr)[idx]  = Conv::to<osg::Vec4>( (*colors)[idx] );
+
+    markerset_->setColorArray( osgcolorarr.get() );
 }
 
 
-void MarkerSet::setMaterial( Material* mt )
+void OSGMarkerSet::useSingleColor( bool yn )
 {
-   if ( mt && material_.ptr() == mt )
-       return;
-
-   if ( material_ )
-       markerset_->setColorArray( nullptr );
-
-   VisualObjectImpl::setMaterial( mt );
-
-   materialChangeCB( nullptr );
+    markerset_->useSingleColor( yn );
 }
 
 
-void MarkerSet::materialChangeCB( CallBacker* cb)
-{
-     if ( material_ )
-     {
-	 const TypeSet<OD::Color> colors = material_->getColors();
-	 osg::ref_ptr<osg::Vec4Array> osgcolorarr =
-	     new osg::Vec4Array( colors.size() );
-
-	 for ( int idx = 0; idx< colors.size(); idx++ )
-	     (*osgcolorarr)[idx]  = Conv::to<osg::Vec4>( colors[idx] );
-
-	 markerset_->setColorArray( osgcolorarr.get() );
-	 markerset_->useSingleColor( false );
-     }
-     else
-     {
-	 markerset_->setColorArray( 0 );
-	 markerset_->useSingleColor( true );
-     }
-}
-
-
-void MarkerSet::clearMarkers()
-{
-    if ( coords_ ) coords_->setEmpty();
-    if ( normals_ ) normals_->clear();
-    if ( material_ ) material_->clear();
-    if (onoffarr_ )
-	((osg::ByteArray*)onoffarr_)->clear();
-    markerset_->forceRedraw( true );
-}
-
-
-void MarkerSet::removeMarker( int idx )
-{
-    if ( normals_ ) normals_->removeNormal( idx );
-    if ( material_ ) material_->removeColor( idx );
-    if ( coords_ ) coords_->removePos( idx, false );
-    if ( coords_ ) coords_->dirty();
-    if ( onoffarr_ )
-    {
-	osg::ByteArray* onoffarr = (osg::ByteArray*)onoffarr_;
-	onoffarr->erase( onoffarr->begin()+idx );
-    }
-    markerset_->forceRedraw( true );
-}
-
-
-void MarkerSet::setMarkersSingleColor( const OD::Color& singlecolor )
+void OSGMarkerSet::setSingleColor( const OD::Color& singlecolor )
 {
     osg::Vec4f color = Conv::to<osg::Vec4>( singlecolor );
     markerset_->setSingleColor( color );
-    setMaterial( 0 );
 }
 
 
-OD::Color MarkerSet::getMarkersSingleColor() const
+OD::Color OSGMarkerSet::getSingleColor() const
 {
     return Conv::to<OD::Color>(markerset_->getSingleColor() );
 }
 
 
-bool MarkerSet::usesSingleColor() const
+bool OSGMarkerSet::usesSingleColorImpl() const
 {
     return markerset_->usesSingleColor();
 }
 
 
-void MarkerSet::getColorArray( TypeSet<OD::Color>& colors ) const
+void OSGMarkerSet::getColors( TypeSet<OD::Color>& colors ) const
 {
     const osg::Vec4Array* clrarr = markerset_->getColorArray();
     if ( !clrarr )
@@ -180,7 +163,7 @@ void MarkerSet::getColorArray( TypeSet<OD::Color>& colors ) const
 }
 
 
-void MarkerSet::setType( MarkerStyle3D::Type type )
+void OSGMarkerSet::setShape( MarkerStyle3D::Type type )
 {
     switch ( type )
     {
@@ -211,93 +194,105 @@ void MarkerSet::setType( MarkerStyle3D::Type type )
 	default:
 	    markerset_->setShape( osgGeo::MarkerShape::None );
     }
-
-    markerstyle_.type_ = type;
 }
 
 
-void MarkerSet::setSingleMarkerRotation( const Quaternion& rot, int idx )
+void OSGMarkerSet::setMarkerSize( float sz, float screenfactor )
 {
-    Coord3 axis(0,0,0);
-    float angle = 0;
-    rot.getRotation( axis, angle );
-    const osg::Quat osgquat( angle,
-                             osg::Vec3(axis.x_,axis.y_,axis.z_) );
-    markerset_->setSingleMarkerRotation( osgquat, idx );
-}
-
-
-void MarkerSet::setScreenSize( float sz )
-{
-    markerstyle_.size_ = (int)sz;
-
-    const float screenfactor = pixeldensity_/getDefaultPixelDensity();
     markerset_->setMarkerSize( mOSGMarkerScaleFactor*sz*screenfactor );
 }
 
 
-float MarkerSet::getScreenSize() const
+float OSGMarkerSet::getMarkerSize() const
 {
     return markerset_->getMarkerSize() / mOSGMarkerScaleFactor;
 }
 
 
-void MarkerSet::setMarkerResolution( float res )
+void OSGMarkerSet::applyMarkerResolution( float res )
 {
     markerset_->setDetail( res );
 }
 
 
-void MarkerSet::setMarkerHeightRatio( float heightratio )
+void OSGMarkerSet::applyHeightRatio( float heightratio )
 {
     markerset_->setMarkerHeightRatio( heightratio );
 }
 
 
-float MarkerSet::getMarkerHeightRatio() const
+float OSGMarkerSet::getHeightRatio() const
 {
     return markerset_->getMarkerHeightRatio();
 }
 
 
-void MarkerSet::setMaximumScale( float maxscale )
+void OSGMarkerSet::applyMaxScale( float maxscale )
 {
     markerset_->setMaxScale( maxscale );
 }
 
 
-float MarkerSet::getMaximumScale() const
+float OSGMarkerSet::getMaxScale() const
 {
     return markerset_->getMaxScale();
 }
 
 
-void MarkerSet::setMinimumScale( float minscale )
+void OSGMarkerSet::applyMinScale( float minscale )
 {
     markerset_->setMinScale( minscale );
 }
 
 
-float MarkerSet::getMinimumScale() const
+float OSGMarkerSet::getMinScale() const
 {
     return markerset_->getMinScale();
 }
 
 
-void MarkerSet::setAutoRotateMode( AutoRotateMode rotatemode )
+void OSGMarkerSet::setRotateMode( AutoRotateMode rotatemode )
 {
-    markerset_->applyRotationToAllMarkers( true );
-    markerset_->setRotateMode( (osg::AutoTransform::AutoRotateMode)rotatemode );
-    if ( rotatemode != NO_ROTATION )
-	setRotationForAllMarkers( rotationvec_, rotationangle_ );
+    osg::AutoTransform::AutoRotateMode osgmode =
+				osg::AutoTransform::NO_ROTATION;
+    switch ( rotatemode )
+    {
+	case NO_ROTATION:
+	    osgmode = osg::AutoTransform::NO_ROTATION;
+	    break;
+	case ROTATE_TO_SCREEN:
+	    osgmode = osg::AutoTransform::ROTATE_TO_SCREEN;
+	    break;
+	case ROTATE_TO_CAMERA:
+	    osgmode = osg::AutoTransform::ROTATE_TO_CAMERA;
+	    break;
+	case ROTATE_TO_AXIS:
+	    osgmode = osg::AutoTransform::ROTATE_TO_AXIS;
+	    break;
+    }
+
+    markerset_->setRotateMode( osgmode );
 }
 
 
-void MarkerSet::setRotationForAllMarkers( const Coord3& vec, float angle )
+MarkerSet::AutoRotateMode OSGMarkerSet::getRotateMode() const
 {
-    rotationvec_ = vec;
-    rotationangle_ = angle;
+    switch ( markerset_->getRotateMode() )
+    {
+	case osg::AutoTransform::ROTATE_TO_SCREEN:
+	    return ROTATE_TO_SCREEN;
+	case osg::AutoTransform::ROTATE_TO_CAMERA:
+	    return ROTATE_TO_CAMERA;
+	case osg::AutoTransform::ROTATE_TO_AXIS:
+	    return ROTATE_TO_AXIS;
+	default:
+	    return NO_ROTATION;
+    }
+}
 
+
+void OSGMarkerSet::setAllRotation( const Coord3& vec, float angle )
+{
     osg::Quat quat;
     if ( !mIsUdf(angle) )
 	quat.makeRotate( angle, Conv::to<osg::Vec3>(vec) );
@@ -308,115 +303,20 @@ void MarkerSet::setRotationForAllMarkers( const Coord3& vec, float angle )
 }
 
 
-bool MarkerSet::facesCamera() const
+void OSGMarkerSet::applyAllRotation( bool yn )
 {
-    return markerset_->getRotateMode() == osg::AutoTransform::ROTATE_TO_CAMERA;
+    markerset_->applyRotationToAllMarkers( yn );
 }
 
 
-void MarkerSet::setDisplayTransformation( const mVisTrans* nt )
+void OSGMarkerSet::setSingleRotation( const Quaternion& rot, int idx )
 {
-    coords_->setDisplayTransformation( nt );
-    if ( normals_ ) normals_->setDisplayTransformation( nt );
-
-    displaytrans_ = nt;
-
-    forceRedraw( true );
-
-}
-
-
-void MarkerSet::turnMarkerOn( unsigned int idx,bool yn )
-{
-    markerset_->turnMarkerOn( idx, yn );
-}
-
-
-void MarkerSet::turnAllMarkersOn( bool yn )
-{
-    markerset_->turnAllMarkersOn( yn );
-}
-
-
-bool MarkerSet::markerOn( unsigned int idx )
-{
-    return markerset_->markerOn( idx );
-}
-
-
-int MarkerSet::addPos( const Coord3& crd, bool draw )
-{
-    int index ( 0 );
-    if ( coords_ )
-	index = coords_->addPos( crd );
-
-    onoffarr_->resizeArray( coords_->size() );
-    markerset_->turnMarkerOn( index, draw );
-
-    if ( draw && markerset_ )
-	markerset_->forceRedraw( true );
-
-    return index;
-}
-
-
-void MarkerSet::setPos( int idx, const Coord3& crd, bool draw )
-{
-    if ( coords_ )
-	coords_->setPos( idx, crd );
-
-    markerset_->turnMarkerOn( idx, draw );
-
-    if ( draw && markerset_ )
-	markerset_->forceRedraw( true );
-}
-
-
-void MarkerSet::insertPos( int idx, const Coord3& crd, bool draw )
-{
-    if ( coords_ )
-	coords_->insertPos( idx, crd );
-
-    onoffarr_->resizeArray( coords_->size() );
-    auto* barr = dCast( osg::ByteArray*, onoffarr_ );
-    if ( barr )
-    {
-	for ( int ida=coords_->size()-1; ida>idx; ida--)
-	    (*barr)[ida] = (*barr)[ida-1];
-    }
-
-    markerset_->turnMarkerOn( idx, draw );
-    if ( draw && markerset_ )
-	markerset_->forceRedraw( true );
-}
-
-
-void MarkerSet::forceRedraw( bool yn )
-{
-    if ( markerset_ )
-	markerset_->forceRedraw( yn );
-}
-
-
-void MarkerSet::addPolygonOffsetNodeState()
-{
-    if ( offset_ )
-	return;
-
-    offset_ = PolygonOffset::create( backendKey() );
-    offset_->setFactor( -1.0f );
-    offset_->setUnits( 1.0f );
-    offset_->setMode( PolygonOffset::Protected | PolygonOffset::On );
-    addNodeState( offset_.ptr() );
-}
-
-
-void MarkerSet::removePolygonOffsetNodeState()
-{
-    if ( offset_ )
-	removeNodeState( offset_.ptr() );
-
-    offset_ = nullptr;
+    Coord3 axis(0,0,0);
+    float angle = 0;
+    rot.getRotation( axis, angle );
+    const osg::Quat osgquat( angle,
+                             osg::Vec3(axis.x_,axis.y_,axis.z_) );
+    markerset_->setSingleMarkerRotation( osgquat, idx );
 }
 
 } // namespace visBase

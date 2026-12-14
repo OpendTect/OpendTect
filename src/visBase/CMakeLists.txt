@@ -36,7 +36,7 @@ set( OD_MODULE_SOURCES
 	vislight.cc
 	vislines.cc
 #	vismarchingcubessurface.cc	# Shapes
-#	vismarkerset.cc	# Shapes
+	vismarkerset.cc
 	vismaterial.cc
 	visnodebundle.cc
 	visnodestate.cc

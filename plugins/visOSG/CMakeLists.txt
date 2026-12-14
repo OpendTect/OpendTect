@@ -39,7 +39,7 @@ set( OD_MODULE_SOURCES
 #	osghortilescreatorandupdator.cc	# Horizon
 #	osgimagerect.cc	# Shapes
 	osglight.cc
-#	osgmarkerset.cc	# Shapes
+	osgmarkerset.cc
 	osgnodestate.cc
 	osgnormals.cc
 	osgpolygonoffset.cc
