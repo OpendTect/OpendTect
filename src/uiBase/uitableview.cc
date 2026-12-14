@@ -44,6 +44,9 @@ class ODRowFilterProxyModel : public QSortFilterProxyModel
 public:
 void setRowTextFilter( const char* txt )
 {
+#if QT_VERSION >= QT_VERSION_CHECK(6,10,0)
+    beginFilterChange();
+#endif
     filt_.set( txt ? txt : "" );
     GlobExpr::validateFilterString( filt_ );
     if ( filt_ != "*" )
@@ -55,14 +58,25 @@ void setRowTextFilter( const char* txt )
 	    filt_.add( "*" );
     }
 
+#if QT_VERSION >= QT_VERSION_CHECK(6,10,0)
+    endFilterChange( QSortFilterProxyModel::Direction::Rows );
+#else
     invalidateFilter();
+#endif
 }
 
 
 void setShowCheckedOnly( bool yn )
 {
+#if QT_VERSION >= QT_VERSION_CHECK(6,10,0)
+    beginFilterChange();
+#endif
     onlychecked_ = yn;
+#if QT_VERSION >= QT_VERSION_CHECK(6,10,0)
+    endFilterChange( QSortFilterProxyModel::Direction::Rows );
+#else
     invalidateFilter();
+#endif
 }
 
 protected:
@@ -248,7 +262,7 @@ void paint( QPainter* painter, const QStyleOptionViewItem& option,
     const QVariant qvar = index.data( Qt::DecorationRole );
     ConstPtrMan<uiPixmap> pm = createPixmap( qvar, dpr );
     const QPixmap* qpm = pm ? pm->qpixmap() : nullptr;
-    const QVariant secondaryvar	
+    const QVariant secondaryvar
 			= index.data( TableModel::secondaryDecorationRole() );
     ConstPtrMan<uiPixmap> secondarypm = createPixmap( secondaryvar, dpr );
     const QPixmap* secondaryqpm = secondarypm ? secondarypm->qpixmap()
@@ -326,7 +340,7 @@ QSize sizeHint( const QStyleOptionViewItem& option,
     if ( qvar.isValid() && !qvar.toString().isEmpty() )
 	sz.rwidth() += sIconSz + 2*sXPosPadding;
 
-    const QVariant secondaryvar	
+    const QVariant secondaryvar
 			= index.data( TableModel::secondaryDecorationRole() );
     if ( secondaryvar.isValid() && !secondaryvar.toString().isEmpty() )
 	sz.rwidth() += sIconSz + 2*sXPosPadding;
