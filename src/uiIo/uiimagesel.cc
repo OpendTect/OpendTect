@@ -180,8 +180,8 @@ uiImportImageDlg::uiImportImageDlg( uiParent* p )
     coordgrp_->setCoords( corners[nw], corners[ne],
 			  corners[se], corners[sw] );
 
-    const bool anglexinl = Math::Abs(SI().angleXInl());
-    const bool anglexcrl = Math::Abs(SI().angleXCrl());
+    const float anglexinl = Math::Abs(SI().angleXInl());
+    const float anglexcrl = Math::Abs(SI().angleXCrl());
     const bool isnorthup = mIsZero(anglexinl,1e-6f) ||
 			   mIsZero(anglexcrl,1e-6f) ||
 			   mIsEqual(anglexinl,M_PI_2f,1e-6f) ||
