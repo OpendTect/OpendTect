@@ -29,7 +29,6 @@ set( OD_MODULE_SOURCES
 	osgdrawstyle.cc
 	osgevent.cc
 	osgfontcreator.cc
-#	osggeomindexedshape.cc	# Shapes
 #	osghorizonsection.cc	# Horizon
 #	osghorizonsectiontile.cc	# Horizon
 #	osghorizonsectiontileglue.cc	# Horizon

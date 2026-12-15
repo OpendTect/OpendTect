@@ -79,6 +79,7 @@ public:
 				a new geometry shape based on shape type.*/
 
     void			useOsgNormal(bool);
+				// Should be renamed to useGeometryNormal, as it would not be particular to osg
     void			setNormalBindType(VertexShape::BindType);
     void			setColorBindType(VertexShape::BindType);
     void			addNodeState(visBase::NodeState*);
