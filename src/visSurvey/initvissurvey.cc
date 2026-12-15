@@ -20,15 +20,15 @@ ________________________________________________________________________
 //#include "vispicksetdisplay.h"	// Textures
 //#include "visplanedatadisplay.h"	// Textures
 //#include "vispolygonbodydisplay.h"	// Textures
-//#include "vispolylinedisplay.h"	// Geometry
+#include "vispolylinedisplay.h"
 //#include "visprestackdisplay.h"	// Textures
 //#include "vispseventdisplay.h"	// Textures
-//#include "visrandomposbodydisplay.h"	// Shapes
+#include "visrandomposbodydisplay.h"
 //#include "visrandomtrackdisplay.h"	// Horizon
 //#include "visseis2ddisplay.h"	// Textures
 #include "vissurvscene.h"
 //#include "visvolumedisplay.h"	// Textures
-//#include "viswelldisplay.h"	// Shapes
+#include "viswelldisplay.h"
 
 
 mDefModInitFn(visSurvey)
@@ -44,15 +44,15 @@ mDefModInitFn(visSurvey)
     // visSurvey::MPEEditor::initClass();	// Draggers
     // visSurvey::MPEClickCatcher::initClass();	// Textures
     // visSurvey::PickSetDisplay::initClass();	// Textures
-    // visSurvey::RandomPosBodyDisplay::initClass();	// Shapes
+    visSurvey::RandomPosBodyDisplay::initClass();
     // visSurvey::PlaneDataDisplay::initClass();	// Textures
     // visSurvey::PolygonBodyDisplay::initClass();	// Textures
-    // visSurvey::PolyLineDisplay::initClass();	// Geometry
+    visSurvey::PolyLineDisplay::initClass();
     // visSurvey::PreStackDisplay::initClass();	// Textures
     // visSurvey::PSEventDisplay::initClass();	// Textures
     // visSurvey::RandomTrackDisplay::initClass();	// Horizon
     // visSurvey::Seis2DDisplay::initClass();	// Textures
     visSurvey::Scene::initClass();
     // visSurvey::VolumeDisplay::initClass();	// Textures
-    // visSurvey::WellDisplay::initClass();	// Shapes
+    visSurvey::WellDisplay::initClass();
 }

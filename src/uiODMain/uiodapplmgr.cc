@@ -36,7 +36,7 @@ ________________________________________________________________________
 #include "uisurvinfoed.h"
 #include "uitaskrunner.h"
 #include "uitoolbar.h"
-//#include "uivisdatapointsetdisplaymgr.h"	// Shapes
+#include "uivisdatapointsetdisplaymgr.h"
 #include "uivispartserv.h"
 #include "uivolprocpartserv.h"
 #include "uiwellattribpartserv.h"
@@ -48,7 +48,7 @@ ________________________________________________________________________
 //#include "visfaultsticksetdisplay.h"	// Horizon
 //#include "vishorizon2ddisplay.h"	// Textures
 //#include "vishorizondisplay.h"	// Horizon
-//#include "vispolylinedisplay.h"	// Geometry
+#include "vispolylinedisplay.h"
 //#include "visrandomtrackdisplay.h"	// Horizon
 //#include "visseis2ddisplay.h"	// Textures
 #include "visselman.h"
@@ -101,15 +101,10 @@ uiODApplMgr::uiODApplMgr( uiODMain& a )
     wellattrserv_ = new uiWellAttribPartServer( applservice_ );
     mpeserv_ = new uiMPEPartServer( applservice_ );
 
-#if 0 // Shapes
     visdpsdispmgr_ = new uiVisDataPointSetDisplayMgr( *visserv_ );
     visdpsdispmgr_->treeToBeAdded.notify( mCB(this,uiODApplMgr,addVisDPSChild));
     wellattrserv_->setDPSDispMgr( visdpsdispmgr_ );
     attrserv_->setDPSDispMgr( visdpsdispmgr_ );
-#else
-    wellattrserv_->setDPSDispMgr( nullptr );
-    attrserv_->setDPSDispMgr( nullptr );
-#endif // Shapes
 
     if ( survChgReqAttrUpdate() )
     {
@@ -121,9 +116,7 @@ uiODApplMgr::uiODApplMgr( uiODMain& a )
 
 uiODApplMgr::~uiODApplMgr()
 {
-#if 0 // Shapes
     visdpsdispmgr_->clearDisplays();
-#endif // Shapes
     dispatcher_.survChg(true);
     attrvishandler_.survChg(true);
 
@@ -140,9 +133,7 @@ uiODApplMgr::~uiODApplMgr()
     delete wellserv_;
     delete wellattrserv_;
     delete &dispatcher_;
-#if 0 // Shapes
     delete visdpsdispmgr_;
-#endif // Shapes
 
     delete &attrvishandler_;
     delete &mousecursorexchange_;
@@ -159,11 +150,7 @@ void uiODApplMgr::resetServers()
 
     delete attrserv_;
     attrserv_ = new uiAttribPartServer( applservice_ );
-#if 0 // Shapes
     attrserv_->setDPSDispMgr( visdpsdispmgr_ );
-#else
-    attrserv_->setDPSDispMgr( nullptr );
-#endif // Shapes
 
     delete volprocserv_;
     volprocserv_ = new uiVolProcPartServer( applservice_ );
@@ -182,13 +169,8 @@ void uiODApplMgr::resetServers()
 void uiODApplMgr::setNlaServer( uiNLAPartServer* s )
 {
     nlaserv_ = s;
-#if 0 // Shapes
     if ( nlaserv_ )
 	nlaserv_->setDPSDispMgr( visdpsdispmgr_ );
-#else
-    if ( nlaserv_ )
-	nlaserv_->setDPSDispMgr( nullptr );
-#endif // Shapes
 }
 
 
@@ -281,9 +263,7 @@ void uiODApplMgr::prepSurveyChange()
 
 void uiODApplMgr::survToBeChanged()
 {
-#if 0 // Shapes
     visdpsdispmgr_->clearDisplays();
-#endif // Shapes
     dispatcher_.survChg(true);
     attrvishandler_.survChg(true);
 
@@ -310,11 +290,7 @@ void uiODApplMgr::survChanged()
 	sceneMgr().addDefaultScene();
 
     attrserv_ = new uiAttribPartServer( applservice_ );
-#if 0 // Shapes
     attrserv_->setDPSDispMgr( visdpsdispmgr_ );
-#else
-    attrserv_->setDPSDispMgr( nullptr );
-#endif // Shapes
     if ( survChgReqAttrUpdate() )
     {
 	attrserv_->setAttrsNeedUpdt();
@@ -1958,13 +1934,11 @@ void uiODApplMgr::setupRdmLinePreview(const TypeSet<Coord>& coords)
     for ( const auto& sceneid : sceneids )
     {
 	RefMan<visSurvey::Scene> scene = visserv_->getScene( sceneid );
-#if 0 // Geometry
 	auto* pl = new visSurvey::PolyLineDisplay( scene->backendKey() );
 	pl->fillPolyLine( coords );
 	pl->setColor( scene->getAnnotColor() );
 	visserv_->addObject( pl, sceneid, true );
 	plids.addIfNew( pl->id() );
-#endif // Geometry
     }
 
     wellserv_->setPreviewIds( plids );

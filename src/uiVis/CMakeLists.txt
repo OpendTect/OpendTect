@@ -27,7 +27,7 @@ set( OD_MODULE_SOURCES
 	uiseedpropdlg.cc
 	uisurvtopbotimg.cc
 	uiviscoltabed.cc
-#	uivisdatapointsetdisplaymgr.cc	# Shapes
+	uivisdatapointsetdisplaymgr.cc
 	uivisdirlightdlg.cc
 #	uivisemobj.cc	# Horizon
 #	uivisisosurface.cc	# Textures

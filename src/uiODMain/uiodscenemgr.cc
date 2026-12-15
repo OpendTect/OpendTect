@@ -64,7 +64,7 @@ ________________________________________________________________________
 #include "welltransl.h"
 
 // For factories
-//#include "uiodannottreeitem.h"	// Shapes
+//#include "uiodannottreeitem.h"	// Textures
 //#include "uiodbodydisplaytreeitem.h"	// Textures
 //#include "uiodemsurftreeitem.h"	// Horizon
 //#include "uiodfaultsettreeitem.h"	// Textures
@@ -72,12 +72,12 @@ ________________________________________________________________________
 //#include "uiodhortreeitem.h"	// Horizon
 //#include "uiodpicksettreeitem.h"	// Textures
 //#include "uiodplanedatatreeitem.h"	// Textures
-//#include "uiodpseventstreeitem.h"	// Shapes
+//#include "uiodpseventstreeitem.h"	// Textures
 //#include "uiodrandlinetreeitem.h"	// Textures
 //#include "uiodseis2dtreeitem.h"	// Textures
 #include "uiodscenetreeitem.h"
 //#include "uiodvolrentreeitem.h"	// Textures
-//#include "uiodwelltreeitem.h"	// Shapes
+#include "uiodwelltreeitem.h"
 
 #define mPosField	0
 #define mValueField	1
@@ -131,16 +131,16 @@ uiODSceneMgr::uiODSceneMgr( uiODMain* a )
     //		       OD::Both2DAnd3D );	// Textures
     // tifs_->addFactory( new uiODBodyDisplayTreeItemFactory, 6000,
     //		       OD::Only3D );	// Textures
-    // tifs_->addFactory( new uiODWellTreeItemFactory, 7000,
-    //		       OD::Both2DAnd3D );	// Shapes
+    tifs_->addFactory( new uiODWellTreeItemFactory, 7000,
+		       OD::Both2DAnd3D );
     // tifs_->addFactory( new uiODPickSetTreeItemFactory, 8000,
     //		       OD::Both2DAnd3D );	// Textures
     // tifs_->addFactory( new uiODPolygonTreeItemFactory, 8500,
     //		       OD::Both2DAnd3D );	// Textures
     // tifs_->addFactory( new uiODPSEventsTreeItemFactory, 9000,
-    //		       OD::Both2DAnd3D );	// Shapes
+    //		       OD::Both2DAnd3D );	// Textures
     // tifs_->addFactory( new uiODAnnotTreeItemFactory, 10000,
-    //		       OD::Both2DAnd3D );	// Shapes
+    //		       OD::Both2DAnd3D );	// Textures
 
     mdiarea_->setPrefWidth( cWSWidth );
     mdiarea_->setPrefHeight( cWSHeight );
@@ -1405,7 +1405,6 @@ void uiODSceneMgr::disabTrees( bool yn )
 
 VisID uiODSceneMgr::addWellItem( const MultiID& mid, const SceneID& scnid )
 {
-#if 0 // Shapes
     mGetOrAskForScene
 
     PtrMan<IOObj> ioobj = IOM().get( mid );
@@ -1417,16 +1416,12 @@ VisID uiODSceneMgr::addWellItem( const MultiID& mid, const SceneID& scnid )
     auto* itm = new uiODWellTreeItem( mid );
     scene->itemmanager_->addChild( itm, false );
     return itm->displayID();
-#else
-    return VisID::udf();
-#endif // Shapes
 }
 
 
 void uiODSceneMgr::addWellItems( const TypeSet<MultiID>& mids,
 				 const SceneID& scnid )
 {
-#if 0 // Shapes
     if ( mids.isEmpty() )
 	return;
 
@@ -1441,7 +1436,6 @@ void uiODSceneMgr::addWellItems( const TypeSet<MultiID>& mids,
     uiUserShowWait usw( &appl_, tr("Adding well(s) to 3D scene") );
     for ( const auto& mid : mids )
 	addWellItem( mid, sceneid );
-#endif // Shapes
 }
 
 

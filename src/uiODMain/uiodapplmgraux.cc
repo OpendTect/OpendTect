@@ -58,7 +58,7 @@ ________________________________________________________________________
 #include "uistrattreewin.h"
 #include "uistrings.h"
 #include "uivelocityfunctionimp.h"
-//#include "uivisdatapointsetdisplaymgr.h"	// Shapes
+#include "uivisdatapointsetdisplaymgr.h"
 
 #include "uiattribpartserv.h"
 #include "uiemattribpartserv.h"
@@ -544,11 +544,7 @@ void uiODApplMgrDispatcher::openXPlot()
 	    auto* uidps = new uiDataPointSet( ODMainWin(), *newdps,
 			    uiDataPointSet::Setup(tr("Cross-plot Data: %1")
 						    .arg(newdps->name())),
-#if 0 // Shapes
 				ODMainWin()->applMgr().visDPSDispMgr()
-#else
-				nullptr
-#endif // Shapes
 				);
 	    uidps->go();
 	    uidpsset_ += uidps;

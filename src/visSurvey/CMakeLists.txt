@@ -21,7 +21,7 @@ set( OD_MODULE_SOURCES
 #	visfaultsticksetdisplay.cc	# Horizon
 #	vishorizon2ddisplay.cc	# Textures
 #	vishorizondisplay.cc	# Horizon
-#	visimagedisplay.cc	# Shapes
+#	visimagedisplay.cc	# Textures
 #	vislocationdisplay.cc	# Textures
 #	vismarchingcubessurfacedisplay.cc	# Textures
 #	vismpeeditor.cc	# Draggers
@@ -29,14 +29,14 @@ set( OD_MODULE_SOURCES
 #	vismultiattribsurvobj.cc	# Textures
 #	vispicksetdisplay.cc	# Textures
 #	visplanedatadisplay.cc	# Textures
-#	vispointsetdisplay.cc	# Geometry
+	vispointsetdisplay.cc
 #	vispolygonbodydisplay.cc	# Textures
-#	vispolylinedisplay.cc	# Geometry
+	vispolylinedisplay.cc
 #	visprestackdisplay.cc	# Textures
 #	vispseventdisplay.cc	# Textures
-#	visrandomposbodydisplay.cc	# Shapes
+	visrandomposbodydisplay.cc
 #	visrandomtrackdisplay.cc	# Horizon
-#	visscalebardisplay.cc	# Shapes
+#	visscalebardisplay.cc	# Textures
 #	visseedpainter.cc	# Textures
 #	visseis2ddisplay.cc	# Textures
 #	vissower.cc	# Textures
@@ -44,7 +44,7 @@ set( OD_MODULE_SOURCES
 	vissurvscene.cc
 	vistransmgr.cc
 #	visvolumedisplay.cc	# Textures
-#	viswelldisplay.cc	# Shapes
+	viswelldisplay.cc
 )
 
 OD_INIT_MODULE()
