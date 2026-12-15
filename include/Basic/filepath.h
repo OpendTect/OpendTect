@@ -78,6 +78,8 @@ public:
 
     bool		isAbsolute() const;
     bool		isURI() const;
+    bool		isUNC() const;
+			//!< returns true for UNC paths (\\server\share\path)
     bool		isSubDirOf(const FilePath&,FilePath* reldir = 0) const;
 			/*!<If reldir is set, it will be filled with the
 			    relative path. */
@@ -125,6 +127,9 @@ public:
     static const char*	sPrefSep;
     static const char*	uriProtocolSeparator()		{ return "://"; }
 
+    static bool		hasUncPrefix(const char* path);
+			/*!< true for leading \\server, and on Windows also
+			     for Qt-style //server */
     static BufferString getLongPath(const char* shortpath,
 				    BufferString* error=nullptr);
     static BufferString getShortPath(const char* longpath,

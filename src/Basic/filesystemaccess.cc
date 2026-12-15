@@ -777,8 +777,16 @@ BufferString LocalFileSystemAccess::linkEnd( const char* uri ) const
 	return BufferString::empty();
 
     const QFileInfo qfi( fnm.str() );
-    const FilePath fp( BufferString(qfi.canonicalFilePath()) );
-    return fp.fullPath();
+    // canonicalFilePath() is empty for non-existent targets and for a bare
+    // UNC server path; fall back to the unresolved link target and normalize.
+    BufferString target( qfi.canonicalFilePath() );
+    if ( target.isEmpty() )
+	target = qfi.symLinkTarget();
+
+    if ( target.isEmpty() )
+	return BufferString::empty();
+
+    return FilePath( target ).fullPath();
 }
 
 

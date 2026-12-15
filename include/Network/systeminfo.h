@@ -62,7 +62,13 @@ namespace System
     mGlobal(Network) void		getFreeMBOnDiskMsg(int,uiString&);
     mGlobal(Network) const char*	getFileSystemName(const char* path);
 
+    mGlobal(Network) bool		getDiskSpace(const char* path,
+						     od_int64& avail,
+						     od_int64& free,
+						     od_int64& total);
+
     mGlobal(Network) od_int64		bytesAvailable(const char* path);
+				//!<Quota and user limits are taken into account
     mGlobal(Network) od_int64		bytesFree(const char* path);
     mGlobal(Network) od_int64		bytesTotal(const char* path);
     mGlobal(Network) const char*	fileSystemName(const char* path);

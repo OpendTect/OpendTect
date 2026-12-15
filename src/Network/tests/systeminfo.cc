@@ -9,9 +9,12 @@ ________________________________________________________________________
 
 
 #include "applicationdata.h"
+
+#include "file.h"
 #include "moddepmgr.h"
 #include "networkcommon.h"
 #include "netsocket.h"
+#include "oddirs.h"
 #include "systeminfo.h"
 #include "testprog.h"
 #include "timer.h"
@@ -57,11 +60,77 @@ private:
 	static BufferString domainnm( System::localDomainName() );
 	if ( domainnm.isEmpty() )
 	    domainnm.set( "enschede.dgbes.com" );
+
 	return domainnm.buf();
+    }
+
+    bool testStorage( const char* path, const char* description )
+    {
+	const BufferString filesystemnm = System::fileSystemName( path );
+	mRunStandardTest( !filesystemnm.isEmpty(),
+	    BufferString( "Get filesystem name for ", description ) )
+	const BufferString filesystemtype = System::fileSystemType( path );
+	mRunStandardTest( !filesystemtype.isEmpty(),
+	    BufferString( "Get filesystem type for ", description ) )
+
+	od_int64 avail = System::bytesAvailable( path );
+	od_int64 freebytes = System::bytesFree( path );
+	od_int64 total = System::bytesTotal( path );
+	mRunStandardTest( avail > 0 && !mIsUdf(avail),
+	    BufferString( "Get available disk space for ", description ) )
+	mRunStandardTest( freebytes > 0 && !mIsUdf(freebytes),
+	    BufferString( "Get free disk space for ", description ) )
+	mRunStandardTest( total > 0 && !mIsUdf(total),
+	    BufferString( "Get total disk space for ", description ) )
+	avail = -1;
+	freebytes = -1;
+	total = -1;
+	mRunStandardTest( System::getDiskSpace(path,avail,freebytes,total) &&
+			  avail > 0 && freebytes > 0 && total > 0 &&
+			 !mIsUdf(avail) && !mIsUdf(freebytes) && !mIsUdf(total),
+	    BufferString( "Get disk space triplet for ", description ) )
+
+	return true;
     }
 
     bool testSystemInfo()
     {
+	const BufferString tempdir = FilePath::getTempDir();
+	if ( !testStorage(tempdir.buf(),"Temporary folder") )
+	    return false;
+
+	if ( __iswin__ )
+	{
+	    FilePath downloaddirfp( "H:", "Downloads" );
+	    BufferString downloaddir = downloaddirfp.fullPath();
+	    if ( File::isDirectory(downloaddir.buf()) )
+	    {
+		if ( !testStorage(downloaddir.buf(),"Downloads folder") )
+		    return false;
+	    }
+
+	    BufferString servernm( getDomainName() );
+	    servernm.remove( "ad" ).insertAt( 0, "homeserver" );
+	    if ( System::lookupHost(servernm.buf()) )
+	    {
+		servernm.insertAt( 0, "\\\\" );
+		const BufferString usernm = GetUserNm();
+		downloaddirfp.set( servernm.buf() ).add( usernm.buf() )
+			     .add( "Downloads" );
+		downloaddir = downloaddirfp.fullPath();
+		if ( !testStorage(downloaddir.buf(),
+				  "UNC Network Downloads folder") )
+		    return false;
+	    }
+	}
+	else if ( __islinux__ )
+	{
+	    //Assuming that the home folder is a network share on Linux
+	    const BufferString downloaddir( GetDownloadsDir() );
+	    if ( !testStorage(downloaddir.buf(),"Downloads folder") )
+		return false;
+	}
+
 	/*Dummy test in a sense, as we cannot check the result,
 	  other than being empty */
 	const BufferString macaddrhash = System::macAddressHash();
