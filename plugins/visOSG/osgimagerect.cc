@@ -84,7 +84,7 @@ void OSGImageRect::setImage( const OD::RGBImage& rgbimg )
     osg::ref_ptr<osg::Image> image = new osg::Image;
     image->setImage( rgbimg.getSize(true), rgbimg.getSize(false), 1,
 		     GL_RGBA, GL_BGRA, GL_UNSIGNED_BYTE, imgdata,
-		     osg::Image::NO_DELETE );
+		     osg::Image::USE_NEW_DELETE );
     image->flipHorizontal();
     image->flipVertical();
     laytex_->setDataLayerImage( layerid_, image );
