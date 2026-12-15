@@ -14,6 +14,7 @@ ________________________________________________________________________
 #include "wellwriteaccess.h"
 #include "wellhdf5reader.h"
 #include "hdf5writer.h"
+#include "undefval.h"
 
 
 namespace Well
@@ -72,10 +73,18 @@ private:
     void		ensureCorrectDSSize(const HDF5::DataSetKey&,int,int,
 					    uiRetVal&) const;
     int			getLogIndex(const char* lognm ) const;
+    bool		fillLogCache() const;
+    void		invalidateLogCache() const;
     bool		setLogAttribs(const HDF5::DataSetKey&,const Log*) const;
 
     bool		setLastLogIndex(int) const;
     int			getLastLogIndex() const;
+
+    // Cache of the logs in the file, to avoid re-reading it for every log
+    mutable bool		logcacheok_	= false;
+    mutable BufferStringSet	cachedlognms_;
+    mutable TypeSet<int>	cachedlogidxs_;
+    mutable int			cachedlastidx_	= mUdf(int);
 };
 
 } // namespace Well

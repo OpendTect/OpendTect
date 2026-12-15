@@ -214,7 +214,7 @@ bool uiImportLogsDlg::acceptOK( CallBacker* )
     for ( int idx=lognms.size()-1; idx>=0; idx-- )
     {
 	const char* lognm = lognms.get(idx).buf();
-	if ( wd->logs().getLog(lognm) )
+	if ( wd->logs().indexOf(lognm) >= 0 )
 	{
 	    existlogs.add( lognm );
 	    lognms.removeSingle( idx );
@@ -243,20 +243,27 @@ bool uiImportLogsDlg::acceptOK( CallBacker* )
     uiString errmsg = tr("Cannot write following logs to disk: ");
     for ( const auto* lognm : lognms )
     {
-	Well::Log* log = wd->logs().getLog( lognm->buf() );
-	if ( log )
-	    logs.add( log );
-	else
+	const int logidx = wd->logs().indexOf( lognm->buf() );
+	if ( !wd->logs().validIdx(logidx) )
 	{
 	    failed = true;
-	    errmsg.addMoreInfo( tr("lognm"), true );
+	    errmsg.addMoreInfo( toUiString(lognm->buf()), true );
+	    continue;
 	}
+
+	// Logs without any (defined) data in the selected range are skipped
+	Well::Log& log = wd->logs().getLogByIdx( logidx, true );
+	if ( log.isLoaded() )
+	    logs.add( new Well::Log(log) ); // writeAndRegister takes ownership
     }
 
     if ( failed )
 	mErrRet( errmsg )
 
-    if ( Well::MGR().writeAndRegister(wmid,logs) )
+    if ( logs.isEmpty() )
+	mErrRet( tr("No log data found to import") )
+
+    if ( !Well::MGR().writeAndRegister(wmid,logs) )
 	mErrRet( Well::MGR().errMsg() );
 
     uiString msg = tr("Well Log successfully imported."

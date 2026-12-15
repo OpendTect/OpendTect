@@ -396,6 +396,7 @@ bool Well::HDF5Writer::putCSMdl() const
 
 bool Well::HDF5Writer::putLogs() const
 {
+    invalidateLogCache();
     if ( !ensureFileOpen() )
 	return false;
 
@@ -545,7 +546,7 @@ bool Well::HDF5Writer::setLastLogIndex( int idx ) const
     if ( mIsUdf(idx) )
 	return false;
 
-    const int lastlogidx = getLastLogIndex();
+    const int lastlogidx = logcacheok_ ? cachedlastidx_ : getLastLogIndex();
     if ( mIsUdf(lastlogidx) )
 	return false;
 
@@ -560,6 +561,9 @@ bool Well::HDF5Writer::setLastLogIndex( int idx ) const
     IOPar iop;
     iop.set( sKeyLastLogID(), idx );
     const uiRetVal uirv = wrr.set( iop, &dsky );
+    if ( uirv.isOK() && logcacheok_ )
+	cachedlastidx_ = idx;
+
     return uirv.isOK();
 }
 
@@ -616,14 +620,24 @@ int Well::HDF5Writer::getLastLogIndex() const
 }
 
 
-int Well::HDF5Writer::getLogIndex( const char* lognm ) const
+void Well::HDF5Writer::invalidateLogCache() const
 {
+    logcacheok_ = false;
+    cachedlognms_.setEmpty();
+    cachedlogidxs_.setEmpty();
+    cachedlastidx_ = mUdf(int);
+}
+
+
+bool Well::HDF5Writer::fillLogCache() const
+{
+    invalidateLogCache();
     PtrMan<HDF5::Reader> rdr = createCoupledHDFReader();
     if ( !rdr )
     {
 	errmsg_.set( mINTERNAL("Finding log idx: "
 			       "cannot create coupled reader") );
-	return mUdf( int );
+	return false;
     }
 
     BufferStringSet subgrps; // links' names
@@ -635,13 +649,11 @@ int Well::HDF5Writer::getLogIndex( const char* lognm ) const
     {
 	errmsg_.set( mINTERNAL("Finding log idx: "
 			       "cannot convert subgrp names to indexes") );
-	return mUdf( int );
+	return false;
     }
 
     HDF5::DataSetKey logdsky( sLogsGrpName() );
     logdsky.setMaximumSize( 0, nrrowsperblock );
-
-    uiRetVal uirv;
 
     for ( int idx=0; idx<subgrpidxs.size(); idx++ )
     {
@@ -651,34 +663,53 @@ int Well::HDF5Writer::getLogIndex( const char* lognm ) const
 	grpkey.setGroupName( dsky.fullDataSetName() );
 	BufferString grpname = grpkey.fullDataSetName();
 
-	if ( rdr->hasGroup(grpname.buf()) )
-	{
-	    IOPar iop;
-	    uirv = rdr->get( iop, &grpkey );
-	    if ( !uirv.isOK() || iop.isEmpty() )
-	    {
-		// Safer not to write than overwrite the wrong log
-		errmsg_.set( mINTERNAL("Finding log idx: "
-				       "cannot read log pars") );
-		return mUdf( int );
-	    }
-
-	    BufferString lognmbuff;
-	    iop.get( sKey::Name(), lognmbuff );
-
-	    if ( lognmbuff == lognm )
-		return subgrpidxs[idx];
-	}
-	else
+	if ( !rdr->hasGroup(grpname.buf()) )
 	{
 	    errmsg_.set( mINTERNAL("Finding log idx: "
 				   "cannot find existing log group") );
-	    return mUdf( int );
+	    invalidateLogCache();
+	    return false;
 	}
+
+	IOPar iop;
+	const uiRetVal uirv = rdr->get( iop, &grpkey );
+	if ( !uirv.isOK() || iop.isEmpty() )
+	{
+	    // Safer not to write than overwrite the wrong log
+	    errmsg_.set( mINTERNAL("Finding log idx: "
+				   "cannot read log pars") );
+	    invalidateLogCache();
+	    return false;
+	}
+
+	BufferString lognmbuff;
+	iop.get( sKey::Name(), lognmbuff );
+	cachedlognms_.add( lognmbuff );
+	cachedlogidxs_ += subgrpidxs[idx];
     }
 
-    int lastlogidx = getLastLogIndex();
-    return mIsUdf(lastlogidx) ? mUdf( int ) : lastlogidx + 1;
+    cachedlastidx_ = getLastLogIndex();
+    if ( mIsUdf(cachedlastidx_) )
+    {
+	invalidateLogCache();
+	return false;
+    }
+
+    logcacheok_ = true;
+    return true;
+}
+
+
+int Well::HDF5Writer::getLogIndex( const char* lognm ) const
+{
+    if ( !logcacheok_ && !fillLogCache() )
+	return mUdf( int );
+
+    const int pos = cachedlognms_.indexOf( lognm );
+    if ( cachedlogidxs_.validIdx(pos) )
+	return cachedlogidxs_[pos];
+
+    return cachedlastidx_ + 1;
 }
 
 
@@ -731,6 +762,12 @@ bool Well::HDF5Writer::putLog( const Log& wl ) const
     uirv = wrr.put( dsky, valarr.arr(), sz );
     mErrRetIfUiRvNotOK( dsky );
 
+    if ( logcacheok_ && !cachedlognms_.isPresent(wl.name()) )
+    {
+	cachedlognms_.add( wl.name() );
+	cachedlogidxs_ += logidx;
+    }
+
     return setLogAttribs( grpky, &wl ) && setLastLogIndex( logidx );
 }
 
@@ -751,6 +788,7 @@ bool Well::HDF5Writer::renameLog( const char* oldnm, const char* newnm )
     const HDF5::DataSetKey grpky =
 	HDF5::DataSetKey::groupKey( sLogsGrpName(), toString(logidx) );
     wrr.setAttribute( sKey::Name().str(), wl->name().buf(), &grpky );
+    invalidateLogCache();
     return true;
 }
 
@@ -784,8 +822,13 @@ bool Well::HDF5Writer::removeLogs( const BufferStringSet& logstodel ) const
 	const HDF5::DataSetKey todelgrpkey( sLogsGrpName(), toString(grpidx) );
 
 	if ( !wwr.deleteObject(todelgrpkey) )
+	{
+	    invalidateLogCache();
 	    return false;
+	}
     }
+
+    invalidateLogCache();
 
     return true;
 }

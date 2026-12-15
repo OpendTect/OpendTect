@@ -9,14 +9,20 @@ ________________________________________________________________________
 
 #include "wellimpasc.h"
 
+#include "objectset.h"
+#include "typeset.h"
 #include "unitofmeasure.h"
 #include "welltrack.h"
 #include "welllog.h"
 #include "welllogset.h"
 #include "od_istream.h"
+#include "varlenarray.h"
 #include "uistrings.h"
 
+#include <ctype.h>
 #include <math.h>
+#include <stdlib.h>
+#include <vector>
 
 Well::LASImporter::FileInfo::FileInfo()
 {}
@@ -654,36 +660,131 @@ uiString Well::LASImporter::getLogData( od_istream& strm,
     float prevdpth = mUdf(float), prevdah = mUdf(float);
     int nradded = 0;
     Well::LogSet& logs = wd_->logs();
+
+    // Precompute selected columns and target logs once
+    TypeSet<int> selcols;
+    TypeSet<int> sellogidxs;
+    for ( int icol=0; icol<totalcols; icol++ )
+    {
+	if ( icol == lfi.depthcolnr_ )
+	    continue;
+
+	const int valnr = icol - (icol > lfi.depthcolnr_ ? 1 : 0);
+	if ( issel.validIdx(valnr) && issel[valnr] )
+	{
+	    selcols += icol;
+	    sellogidxs += addstartidx + selcols.size() - 1;
+	}
+    }
+
+    if ( selcols.isEmpty() )
+	return tr("No matching log data found");
+
+    const float undefval = lfi.undefval_;
+    const bool useconvs = useconvs_;
+    const UnitOfMeasure* depthconv = convs_[lfi.depthcolnr_];
+
+    // Target logs are new and still empty: resolve them once, up front
+    ObjectSet<Well::Log> sellogs;
+    sellogs.allowNull( true );
+    for ( const int logidx : sellogidxs )
+    {
+	if ( logs.validIdx(logidx) )
+	    sellogs.add( &logs.getLogByIdx(logidx,true) );
+	else
+	    sellogs.add( nullptr );
+    }
+
+    // Row buffer, reused for all rows
+    mAllocLargeVarLenArr( float, vals, totalcols );
+
+    // Read the remaining data in big blocks: line-based reading
+    // char-by-char is far too slow for large files
+    std::vector<char> data;
+    {
+	std::istream& stdstrm = strm.stdStream();
+	const std::size_t blocksz = 1 << 20;
+	std::size_t nrread = 0;
+	do
+	{
+	    data.resize( nrread + blocksz );
+	    stdstrm.read( data.data() + nrread, blocksz );
+	    nrread += (std::size_t)stdstrm.gcount();
+	} while ( stdstrm.good() );
+
+	data.resize( nrread + 1 );
+	data[nrread] = '\0';
+    }
+
+    // Selected values are collected row by row in one flat buffer, and then
+    // handed over to each log at once
+    const int nrsel = selcols.size();
+    TypeSet<float> dahs;
+    std::vector<float> rowvals;
+    std::size_t rowcapacity = 0;
+    bool firstrow = true;
+
+    // Fast tokenizer: values are whitespace separated and may span lines
+    const char* ptr = data.data();
+    auto nextVal = [&]( float& val )
+    {
+	while ( *ptr && isspace(*ptr) )
+	    ptr++;
+
+	if ( !*ptr )
+	    return false;
+
+	char* endptr = nullptr;
+	val = strtof( ptr, &endptr );
+	if ( endptr == ptr )
+	    return false;
+
+	ptr = endptr;
+	return true;
+    };
+
     while ( true )
     {
-	TypeSet<float> vals;
 	bool atend = false;
-	float val;
 	for ( int icol=0; icol<totalcols; icol++ )
 	{
-	    strm >> val;
-	    if ( strm.isBad() || (icol<totalcols-1 && !strm.isOK()) )
+	    float val;
+	    if ( !nextVal(val) )
 	    {
 		atend = true;
 		break;
 	    }
 
-	    if ( mIsEqual(val,lfi.undefval_,mDefEps) )
+	    if ( mIsEqual(val,undefval,mDefEps) )
 		val = mUdf(float);
-	    else if ( useconvs_ && convs_[icol] )
+	    else if ( useconvs && convs_[icol] )
 		val = convs_[icol]->internalValue( val );
 
-	    vals += val;
+	    vals[icol] = val;
 	}
 	if ( atend )
 	    break;
+
+	if ( firstrow )
+	{
+	    // Estimate the number of rows from the size of the first one
+	    firstrow = false;
+	    const std::size_t rowbytes = ptr - data.data();
+	    if ( rowbytes > 0 )
+	    {
+		const int estnrrows = (int)( (data.size()-1) / rowbytes ) + 1;
+		dahs.setCapacity( estnrrows, false );
+		rowcapacity = (std::size_t)estnrrows;
+		rowvals.resize( rowcapacity * nrsel );
+	    }
+	}
 
 	float dpth = vals[ lfi.depthcolnr_ ];
 	if ( mIsUdf(dpth) )
 	    continue;
 
-	if ( convs_[lfi.depthcolnr_] )
-	    dpth = convs_[lfi.depthcolnr_]->internalValue( dpth );
+	if ( depthconv )
+	    dpth = depthconv->internalValue( dpth );
 
 	const bool afterstop = havestop && dpth > reqzrg.stop_ + mDefEps;
 	const bool beforestart = havestart && dpth < reqzrg.start_ - mDefEps;
@@ -693,34 +794,41 @@ uiString Well::LASImporter::getLogData( od_istream& strm,
 	    continue;
 	prevdpth = dpth;
 
-	TypeSet<float> selvals;
-	for ( int icol=0; icol<totalcols; icol++ )
-	{
-	    if ( icol == lfi.depthcolnr_ )
-		continue;
-
-	    const int valnr = icol - (icol > lfi.depthcolnr_ ? 1 : 0);
-	    if ( icol != lfi.depthcolnr_ && issel[valnr] )
-		selvals += vals[icol];
-	}
-
-	if ( selvals.isEmpty() )
-	    continue;
-
 	float dah = dpth;
 	if ( istvd && !convToDah(wd_->track(),dah,prevdah) )
 	    continue;
 
 	prevdah = dah;
 
-	for ( int idx=0; idx<selvals.size(); idx++ )
+	dahs += dah;
+	if ( (std::size_t)nradded >= rowcapacity )
 	{
-	    const int logidx = addstartidx + idx;
-	    if ( logs.validIdx(logidx) )
-		logs.getLogByIdx( logidx ).addValue( dah, selvals[idx] );
+	    rowcapacity = rowcapacity < 1024 ? 1024 : rowcapacity * 2;
+	    rowvals.resize( rowcapacity * nrsel );
 	}
 
+	float* dst = rowvals.data() + (std::size_t)nradded * nrsel;
+	const int* selcolsptr = selcols.arr();
+	for ( int idx=0; idx<nrsel; idx++ )
+	    dst[idx] = vals[selcolsptr[idx]];
+
 	nradded++;
+    }
+
+    std::vector<float> column( dahs.size() );
+    for ( int idx=0; idx<nrsel; idx++ )
+    {
+	Well::Log* log = sellogs[idx];
+	if ( !log )
+	    continue;
+
+	const float* src = rowvals.data() + idx;
+	float* colptr = column.data();
+	const int nrrows = dahs.size();
+	for ( int irow=0; irow<nrrows; irow++, src+=nrsel )
+	    colptr[irow] = *src;
+
+	log->addValues( dahs.arr(), colptr, nrrows );
     }
 
     if ( nradded == 0 )
@@ -731,7 +839,7 @@ uiString Well::LASImporter::getLogData( od_istream& strm,
 	const int logidx = addstartidx + idx;
 	if ( logs.validIdx(logidx) )
 	{
-	    Well::Log& newlog = logs.getLogByIdx( logidx );
+	    Well::Log& newlog = logs.getLogByIdx( logidx, true );
 	    if ( !newlog.haveMnemonic() )
 		newlog.setMnemonicLabel( nullptr, true );
 	}

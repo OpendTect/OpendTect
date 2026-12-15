@@ -500,6 +500,12 @@ Well::Log& Well::LogSet::getLogByIdx( int idx )
 }
 
 
+Well::Log& Well::LogSet::getLogByIdx( int idx, bool needjustinfo )
+{
+    return *gtLogByIdx( idx, needjustinfo );
+}
+
+
 Well::Log& Well::LogSet::first()
 {
     return getLogByIdx( 0 );
@@ -820,6 +826,28 @@ void Well::Log::addValue( float dh, float val )
     dahrange_.include( dh );
     vals_ += val;
     range_.include( val );
+}
+
+
+void Well::Log::addValues( const float* mds, const float* vals, int sz )
+{
+    if ( !mds || !vals || sz < 1 )
+	return;
+
+    const bool wasempty = isEmpty();
+    dah_.append( mds, sz );
+    vals_.append( vals, sz );
+
+    bool iscode = wasempty || iscode_;
+    for ( int idx=0; idx<sz; idx++ )
+    {
+	dahrange_.include( mds[idx] );
+	range_.include( vals[idx] );
+	if ( iscode && !valIsCode(vals[idx],1e-3f) )
+	    iscode = false;
+    }
+
+    iscode_ = iscode;
 }
 
 

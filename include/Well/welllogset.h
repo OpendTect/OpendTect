@@ -105,6 +105,7 @@ public:
     Log*		getLog(const char* nm);
     Log*		getLog(const StringBase&);
     Log&		getLogByIdx(int);
+    Log&		getLogByIdx(int,bool needjustinfo);
     Log&		first();
     Log&		last();
 

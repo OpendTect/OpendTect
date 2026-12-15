@@ -23,6 +23,8 @@ ________________________________________________________________________
 #include "unitofmeasure.h"
 
 #include <QHash>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QRegularExpression>
 #include <QString>
 
@@ -222,6 +224,31 @@ bool Mnemonic::matches( const char* nm, bool matchaliases,
 }
 
 
+// Compiling a regular expression is far more expensive than matching with it,
+// and the same mnemonic names and aliases are tested over and over.
+static QRegularExpression getCachedRegExp( const StringBase& findnm )
+{
+    static QHash<QString,QRegularExpression> cache;
+    static QMutex mutex;
+
+    const QString key( findnm.buf() );
+    QMutexLocker locker( &mutex );
+    const auto it = cache.constFind( key );
+    if ( it != cache.constEnd() )
+	return *it;
+
+    BufferString gexpr( findnm.buf() );
+    gexpr.trimBlanks().replace( " ", "[^a-z]{0,2}" )
+		      .replace( "_", "[^a-z]{0,2}" );
+
+    const QString expr = gexpr.str();
+    const QRegularExpression qge( expr,
+				  QRegularExpression::CaseInsensitiveOption );
+    cache.insert( key, qge );
+    return qge;
+}
+
+
 float Mnemonic::getMatchValue( const char* nm, const BufferStringSet& nms,
 			       bool exactmatch, bool hasaltnm )
 {
@@ -259,13 +286,7 @@ float Mnemonic::getMatchValue( const char* nm, const BufferStringSet& nms,
 	else if ( findnm->isEqual(nm,OD::CaseInsensitive) )
 	    return (float)findnm->size() - 1e-4f;
 
-	BufferString gexpr( findnm->buf() );
-	gexpr.trimBlanks().replace( " ", "[^a-z]{0,2}" )
-			  .replace( "_", "[^a-z]{0,2}" );
-
-	const QString expr = gexpr.str();
-	const QRegularExpression qge( expr,
-				QRegularExpression::CaseInsensitiveOption );
+	const QRegularExpression qge = getCachedRegExp( *findnm );
 	const QRegularExpressionMatch match = qge.match( qtomatch );
 	if ( match.hasMatch() )
 	    return findnm->size();

@@ -1212,71 +1212,80 @@ bool Well::Man::writeAndRegister( const MultiID& key, PtrMan<Well::Log>& log )
     if ( !log )
 	return false;
 
-    RefMan<Data> wd = get( key, LoadReqs(LogInfos) );
-    if ( !wd )
-	return false;
-
-    const BufferString newlognm = log->name();
-    LogSet& currlogset = wd->logs();
-    Log currlogcopy;
-    bool logadded = false;
-    if ( currlogset.isPresent(newlognm) )
-    {
-	Log& currlog = *currlogset.getLog( newlognm.buf() );
-	currlogcopy = currlog;
-	currlog = *log;
-	log = nullptr;
-    }
-    else
-    {
-	NotifyStopper ns( currlogset.logAdded );
-	currlogset.add( log.release() );
-	logadded = true;
-    }
-
-    NotifyStopper fswns( FSW().directoryChanged );
-    Writer wtr( key, *wd );
-    if ( !wtr.putLog(*currlogset.getLog(newlognm.buf())) )
-    {
-	if ( currlogcopy.isLoaded() )
-	    *currlogset.getLog(newlognm.buf()) = currlogcopy;
-	else if ( logadded )
-	{
-	    NotifyStopper rmns( currlogset.logRemoved );
-	    const int idx = currlogset.indexOf( newlognm );
-	    delete currlogset.remove( idx );
-	}
-
-	errmsg_ = wtr.errMsg();
-	return false;
-    }
-
-    const int newlogidx = currlogset.indexOf( newlognm );
-    wd->logschanged.trigger( newlogidx );
-    return true;
+    ObjectSet<Log> logset;
+    logset.add( log.release() );
+    return writeAndRegister( key, logset );
 }
 
 
 bool Well::Man::writeAndRegister( const MultiID& key, ObjectSet<Log>& logset )
 {
-    bool res = true;
-    ObjectSet<PtrMan<Log>> manlogset;
-    while ( !logset.isEmpty() )
-	manlogset.add( new PtrMan<Log>(logset.pop()) );
+    // The logs become mine
+    ObjectSet<Log> logs( logset );
+    logset.erase();
+    if ( logs.isEmpty() )
+	return true;
 
-    for ( int idx=0; idx<manlogset.size(); idx++ )
+    RefMan<Data> wd = get( key, LoadReqs(LogInfos) );
+    if ( !wd )
     {
-	if ( !manlogset.get(idx)->ptr() )
+	deepErase( logs );
+	return false;
+    }
+
+    LogSet& currlogset = wd->logs();
+    NotifyStopper nsadded( currlogset.logAdded );
+    NotifyStopper fswns( FSW().directoryChanged );
+    Writer wtr( key, *wd ); // One writer for all logs
+
+    bool res = true;
+    bool anywritten = false;
+    for ( int idx=0; idx<logs.size(); idx++ )
+    {
+	Log* newlog = logs[idx];
+	logs.replace( idx, nullptr );
+	if ( !newlog )
 	    continue;
 
-	if ( !writeAndRegister(key,*manlogset.get(idx)) )
+	const BufferString newlognm = newlog->name();
+	Log currlogcopy;
+	bool logadded = false;
+	if ( currlogset.isPresent(newlognm) )
 	{
+	    Log& currlog = *currlogset.getLog( newlognm.buf() );
+	    currlogcopy = currlog;
+	    currlog = *newlog;
+	    delete newlog;
+	}
+	else
+	{
+	    currlogset.add( newlog );
+	    logadded = true;
+	}
+
+	if ( !wtr.putLog(*currlogset.getLog(newlognm.buf())) )
+	{
+	    if ( currlogcopy.isLoaded() )
+		*currlogset.getLog(newlognm.buf()) = currlogcopy;
+	    else if ( logadded )
+	    {
+		NotifyStopper rmns( currlogset.logRemoved );
+		const int logidx = currlogset.indexOf( newlognm );
+		delete currlogset.remove( logidx );
+	    }
+
+	    errmsg_ = wtr.errMsg();
 	    res = false;
 	    continue;
 	}
+
+	anywritten = true;
     }
 
-    deepErase( manlogset );
+    deepErase( logs ); // Anything left (should be nothing)
+
+    if ( anywritten )
+	wd->logschanged.trigger( -1 ); // One notification for all logs
 
     return res;
 }

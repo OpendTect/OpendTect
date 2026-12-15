@@ -57,6 +57,8 @@ public:
     float		getValue(float md,bool noudfs=false) const;
     void		addValue(float md,float val);
 			//!< addition must always ascend or descend
+    void		addValues(const float* mds,const float* vals,int sz);
+			//!< addition must always ascend or descend
     void		updateAfterValueChanges();
 			//!< call it upon any change of value(s)
     void		prepareForDisplay();
