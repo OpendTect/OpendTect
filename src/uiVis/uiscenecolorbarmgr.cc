@@ -16,7 +16,7 @@ ________________________________________________________________________
 
 
 uiSceneColorbarMgr::uiSceneColorbarMgr( uiParent* p,
-					visBase::SceneColTabBase* coltab )
+					visBase::SceneColTab* coltab )
     : uiDialog(p,Setup(tr("Color Bar Settings"),mNoHelpKey))
     , scenecoltab_(coltab)
 {
@@ -73,7 +73,7 @@ void uiSceneColorbarMgr::sizeChangedCB( CallBacker* )
 void uiSceneColorbarMgr::posChangedCB( CallBacker* )
 {
     scenecoltab_->setPos(
-	    sCast(visBase::SceneColTabBase::Pos,posfld_->getIntValue()) );
+	    sCast(visBase::SceneColTab::Pos,posfld_->getIntValue()) );
     NotifyStopper ns1( widthfld_->valueChanging );
     NotifyStopper ns2( heightfld_->valueChanging );
     updateLimits();

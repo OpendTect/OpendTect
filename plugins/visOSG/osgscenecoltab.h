@@ -10,8 +10,8 @@ ________________________________________________________________________
 
 #include "visosgmod.h"
 
+#include "uistring.h"
 #include "visbackend.h"
-#include "visobject.h"
 #include "visscenecoltab.h"
 
 namespace osgGeo { class ScalarBar; }
@@ -22,18 +22,17 @@ namespace visBase
 
 /*!\brief OSG scene color bar. */
 
-mExpClass(visOSG) OSGSceneColTab : public VisualObjectImpl
-				 , public SceneColTabBase
-{ mODTextTranslationClass(OSGSceneColTab);
+mExpClass(visOSG) OSGSceneColTab : public SceneColTab
+{
 public:
-    static RefMan<OSGSceneColTab>	create();
-
-    const char*		getClassName() const override;
+			mDefaultFactoryInstantiation( SceneColTab,
+				OSGSceneColTab, sKeyOSGBackend(),
+				::toUiString("OSG") )
 
     void		setPos(Pos) override;
     Pos			getPos() const override		{ return pos_; }
 
-    void		setWindowSize(int winx, int winy);
+    void		setWindowSize(int winx,int winy) override;
 
     void		setOrientation(bool horizontal);
     bool		getOrientation() const override	{ return horizontal_; }
@@ -46,7 +45,6 @@ public:
     void		setLegendColor(const OD::Color&) override;
 
     bool		turnOn(bool) override;
-    bool		isOn() const override;
     void		setSize(int width,int height) override;
     Geom::Size2D<int>	getSize() const override;
     void		getSizeLimits(bool horizontal,Interval<int>& width,

@@ -10,8 +10,8 @@ ________________________________________________________________________
 #include "vsgsurvscene.h"
 
 #include "filepath.h"
-#include "visvsgtopbotimage.h"
-#include "visvsgtransform.h"
+#include "vistopbotimage.h"
+#include "vsgnodebundle.h"
 
 #include <vsg/io/write.h>
 #include <vsg/nodes/Group.h>
@@ -35,33 +35,22 @@ VSGScene::~VSGScene()
 
 void VSGScene::createTopBotImage( bool istop )
 {
-    if ( getTopBotImageBase(istop) )
+    if ( getTopBotImage(istop) )
 	return;
 
-    RefMan<ODVsg::TopBotImage> img = ODVsg::TopBotImage::create();
+    RefMan<visBase::TopBotImage> img =
+			visBase::TopBotImage::create( backendKey() );
     if ( !img )
 	return;
 
     img->setUiName( istop ? toUiString("TopImage")
 			  : toUiString("BottomImage") );
-    if ( utm2disptransform_ )
-    {
-	RefMan<ODVsg::Transformation> disp =
-					ODVsg::Transformation::create();
-	disp->setTranslation( utm2disptransform_->getTranslation() );
-	disp->setScale( utm2disptransform_->getScale() );
-	Coord3 axis;
-	double angle = 0.;
-	utm2disptransform_->getRotation( axis, angle );
-	disp->setRotation( axis, angle );
-	img->setDisplayTransformation( disp.ptr() );
-    }
-
+    img->setDisplayTransformation( utm2disptransform_.ptr() );
     img->turnOn( false );
-    setTopBotImage( istop, img.ptr() );
+    ( istop ? topimg_ : botimg_ ) = img;
     if ( vsg::Group* root = sceneRoot() )
     {
-	if ( vsg::Node* node = img->vsgNode() )
+	if ( vsg::Node* node = visBase::VSGNodeBundle::node(*img) )
 	    root->addChild( vsg::ref_ptr<vsg::Node>(node) );
     }
 }

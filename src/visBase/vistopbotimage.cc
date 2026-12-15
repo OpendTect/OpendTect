@@ -88,18 +88,6 @@ void TopBotImage::setTransparency( float val )
 { getMaterial()->setTransparency( val ); }
 
 
-bool TopBotImage::turnOn( bool yn )
-{
-    return VisualObjectImpl::turnOn( yn );
-}
-
-
-bool TopBotImage::isOn() const
-{
-    return VisualObjectImpl::isOn();
-}
-
-
 float TopBotImage::getTransparency() const
 { return getMaterial()->getTransparency(); }
 

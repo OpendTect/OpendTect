@@ -16,6 +16,7 @@ ________________________________________________________________________
 
 #include "od_helpids.h"
 #include "survinfo.h"
+#include "visbackend.h"
 #include "settingsaccess.h"
 
 
@@ -24,8 +25,7 @@ class uiSurvTopBotImageGrp : public uiGroup
 public:
 
 uiSurvTopBotImageGrp( uiSurvTopBotImageDlg* p, bool istop,
-		      const visBase::TopBotImageBase* img,
-		      const ZSampling& zrng )
+		      const visBase::TopBotImage* img, const ZSampling& zrng )
     : uiGroup(p,istop ? "Top img grp" : "Bot img grp")
     , istop_(istop)
     , dlg_(p)
@@ -72,7 +72,7 @@ void finalizedCB( CallBacker* )
 
 void fillCurrent()
 {
-    const visBase::TopBotImageBase* img = dlg_->getImageBase( istop_ );
+    RefMan<visBase::TopBotImage> img = dlg_->getImage( istop_ );
     if ( !img )
 	return;
 
@@ -88,7 +88,7 @@ void newImageCB( CallBacker* )
     if ( !scene )
 	return;
 
-    if ( !scene->getTopBotImageBase(istop_) )
+    if ( !scene->getTopBotImage(istop_) )
 	scene->createTopBotImage( istop_ );
 
     dlg_->newImage( istop_, imagefld_->key() );
@@ -97,14 +97,13 @@ void newImageCB( CallBacker* )
 void onOffCB( CallBacker* )
 {
     const bool ison = imagefld_->isChecked();
-    if ( ison && !dlg_->getImageBase(istop_) )
+    if ( ison && !dlg_->getImage(istop_) )
     {
 	RefMan<visSurvey::Scene> scene = dlg_->getScene();
 	if ( scene )
 	{
 	    scene->createTopBotImage( istop_ );
-	    visBase::TopBotImageBase* img =
-					scene->getTopBotImageBase( istop_ );
+	    RefMan<visBase::TopBotImage> img = scene->getTopBotImage( istop_ );
 	    if ( img )
 	    {
 		const Coord mincrd = SI().minCoord(true);
@@ -153,7 +152,7 @@ uiSurvTopBotImageDlg::uiSurvTopBotImageDlg( uiParent* p,
     setCtrlStyle( CloseOnly );
 
     uiLabel* lbl = nullptr;
-    if ( !scene.isVSGScene() &&
+    if ( visBase::isOSGBackend(scene.backendKey()) &&
 	 !SettingsAccess().doesUserWantShading(false) )
     {
 	uiString msg =
@@ -164,7 +163,7 @@ uiSurvTopBotImageDlg::uiSurvTopBotImageDlg( uiParent* p,
 	lbl->attach( leftBorder );
     }
 
-    topfld_ = new uiSurvTopBotImageGrp( this, true, getImageBase(true),
+    topfld_ = new uiSurvTopBotImageGrp( this, true, getImage(true).ptr(),
 					scene.getTrcKeyZSampling().zsamp_ );
     if ( lbl )
 	topfld_->attach( ensureBelow, lbl );
@@ -172,7 +171,7 @@ uiSurvTopBotImageDlg::uiSurvTopBotImageDlg( uiParent* p,
     auto* sep = new uiSeparator( this, "Hor sep" );
     sep->attach( stretchedBelow, topfld_ );
 
-    botfld_ = new uiSurvTopBotImageGrp( this, false, getImageBase(false),
+    botfld_ = new uiSurvTopBotImageGrp( this, false, getImage(false).ptr(),
 					scene.getTrcKeyZSampling().zsamp_ );
     botfld_->attach( alignedBelow, topfld_ );
     botfld_->attach( ensureBelow, sep );
@@ -198,17 +197,9 @@ RefMan<visBase::TopBotImage> uiSurvTopBotImageDlg::getImage( bool istop )
 }
 
 
-visBase::TopBotImageBase* uiSurvTopBotImageDlg::getImageBase(
-							bool istop ) const
-{
-    RefMan<visSurvey::Scene> scene = getScene();
-    return scene ? scene->getTopBotImageBase( istop ) : nullptr;
-}
-
-
 void uiSurvTopBotImageDlg::newImage( bool istop, const MultiID& mid )
 {
-    visBase::TopBotImageBase* image = getImageBase( istop );
+    RefMan<visBase::TopBotImage> image = getImage( istop );
     if ( image )
 	image->setImageID( mid );
 }
@@ -216,7 +207,7 @@ void uiSurvTopBotImageDlg::newImage( bool istop, const MultiID& mid )
 
 void uiSurvTopBotImageDlg::setOn( bool istop, bool ison )
 {
-    visBase::TopBotImageBase* image = getImageBase( istop );
+    RefMan<visBase::TopBotImage> image = getImage( istop );
     if ( image )
 	image->turnOn( ison );
 }
@@ -224,7 +215,7 @@ void uiSurvTopBotImageDlg::setOn( bool istop, bool ison )
 
 void uiSurvTopBotImageDlg::setZ( bool istop, float zval )
 {
-    visBase::TopBotImageBase* image = getImageBase( istop );
+    RefMan<visBase::TopBotImage> image = getImage( istop );
     if ( !image )
 	return;
 
@@ -237,7 +228,7 @@ void uiSurvTopBotImageDlg::setZ( bool istop, float zval )
 
 void uiSurvTopBotImageDlg::setTransparency( bool istop, float val )
 {
-    visBase::TopBotImageBase* image = getImageBase( istop );
+    RefMan<visBase::TopBotImage> image = getImage( istop );
     if ( image )
 	image->setTransparency( val );
 }

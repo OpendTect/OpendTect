@@ -8,9 +8,9 @@ ________________________________________________________________________
 -*/
 
 #include "visvsgscenecoltab.h"
-#include "visvsgdataman.h"
 
 #include "visvsgfontcreator.h"
+#include "vsgnodebundle.h"
 #include "vsggeoscalarbar.h"
 
 #include "bufstring.h"
@@ -18,8 +18,6 @@ ________________________________________________________________________
 #include "coltabmapper.h"
 #include "math2.h"
 #include "typeset.h"
-
-mCreateDGBVisFactoryEntry( ODVsg::SceneColTab );
 
 namespace
 {
@@ -39,16 +37,17 @@ namespace ODVsg
 {
 
 SceneColTab::SceneColTab()
-    : bar_(vsgGeo::ScalarBar::create())
+    : visBase::SceneColTab(visBase::sKeyVSGBackend())
+    , bar_(vsgGeo::ScalarBar::create())
     , pixeldensity_(getDefaultPixelDensity())
 {
     ref();
     mAttachCB( FontCreator::instance().fontLoaded, SceneColTab::fontLoadedCB );
-    unRefNoDelete();
-    setVsgNode( bar_.get() );
+    visBase::VSGNodeBundle::setNode( *this, vsg::ref_ptr<vsg::Node>(bar_) );
     setAnnotFont( FontData() );
     setColTabSequence( ColTab::Sequence("") );
     setSize( length_, thickness_ );
+    unRefNoDelete();
 }
 
 
@@ -60,7 +59,7 @@ SceneColTab::~SceneColTab()
 
 void SceneColTab::prepare()
 {
-    bar_->setUpdater( DataObject::getUpdater() );
+    bar_->setUpdater( visBase::VSGNodeBundle::getUpdater() );
 }
 
 
@@ -197,7 +196,7 @@ void SceneColTab::setPixelDensity( float dpi )
     if ( dpi == pixeldensity_ )
 	return;
 
-    DataObject::setPixelDensity( dpi );
+    visBase::SceneColTab::setPixelDensity( dpi );
     pixeldensity_ = dpi;
     setAnnotFont( fontdata_ );
 }
@@ -234,15 +233,9 @@ void SceneColTab::setColTabMapperSetup( const ColTab::MapperSetup& ms )
 
 bool SceneColTab::turnOn( bool yn )
 {
-    const bool res = DataObject::turnOn( yn );
+    const bool res = visBase::SceneColTab::turnOn( yn );
     updateSequence();
     return res;
-}
-
-
-bool SceneColTab::isOn() const
-{
-    return DataObject::isOn();
 }
 
 

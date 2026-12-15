@@ -20,6 +20,7 @@ ________________________________________________________________________
 #include "osgcoord.h"
 #include "osgdrawstyle.h"
 #include "osgscene.h"
+#include "osgscenecoltab.h"
 #include "osgshape.h"
 #include "osgevent.h"
 #include "osgimagerect.h"
@@ -143,6 +144,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGPolygonSelection::initClass();
     visBase::OSGScene::initClass();
     visSurvey::OSGScene::initClass();	// Composition
+    visBase::OSGSceneColTab::initClass();
     visBase::OSGShapePart::initClass();
     visBase::OSGText2::initClass();
     visBase::OSGTextureCoords::initClass();

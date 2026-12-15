@@ -570,24 +570,27 @@ static const osgGeo::ScalarBar* scalarBar(
 
 static bool testSceneColTab()
 {
-    RefMan<visBase::OSGSceneColTab> coltab = visBase::OSGSceneColTab::create();
+    RefMan<visBase::SceneColTab> basecoltab =
+	visBase::SceneColTab::create( visBase::sKeyOSGBackend() );
+    RefMan<visBase::OSGSceneColTab> coltab =
+	dCast( visBase::OSGSceneColTab*, basecoltab.ptr() );
     const osgGeo::ScalarBar* bar = scalarBar( *coltab );
     mRunStandardTest( coltab && bar,
 		      "OSGSceneColTab's node holds an osgGeo::ScalarBar" );
 
-    coltab->setPos( visBase::SceneColTabBase::Left );
+    coltab->setPos( visBase::SceneColTab::Left );
     mRunStandardTest( !coltab->getOrientation() &&
 		      bar->getOrientation()==osgGeo::ScalarBar::VERTICAL,
 		      "Left is vertical" );
-    coltab->setPos( visBase::SceneColTabBase::Right );
+    coltab->setPos( visBase::SceneColTab::Right );
     mRunStandardTest( !coltab->getOrientation() &&
 		      bar->getOrientation()==osgGeo::ScalarBar::VERTICAL,
 		      "Right is vertical" );
-    coltab->setPos( visBase::SceneColTabBase::Top );
+    coltab->setPos( visBase::SceneColTab::Top );
     mRunStandardTest( coltab->getOrientation() &&
 		      bar->getOrientation()==osgGeo::ScalarBar::HORIZONTAL,
 		      "Top is horizontal" );
-    coltab->setPos( visBase::SceneColTabBase::Bottom );
+    coltab->setPos( visBase::SceneColTab::Bottom );
     mRunStandardTest( coltab->getOrientation() &&
 		      bar->getOrientation()==osgGeo::ScalarBar::HORIZONTAL,
 		      "Bottom is horizontal" );

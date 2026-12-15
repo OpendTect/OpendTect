@@ -37,7 +37,6 @@ namespace visBase
 {
     class MarkerSet;
     class TopBotImage;
-    class TopBotImageBase;
     class VisualObject;
 }
 
@@ -125,10 +124,9 @@ public:
     visBase::PolygonSelection*	getPolySelection();
     void			setPolygonSelector(visBase::PolygonSelection*);
     const Selector<Coord3>*	getSelector() const;	/*! May be NULL */
-    visBase::SceneColTabBase*	getSceneColTab()	{ return scenecoltab_; }
-    void			setSceneColTab(visBase::SceneColTabBase*);
-				/*!<The viewer's color bar, OSG or VSG. The
-				    scene keeps it alive. */
+    visBase::SceneColTab*	getSceneColTab()
+				{ return scenecoltab_.ptr(); }
+    void			setSceneColTab(visBase::SceneColTab*);
 
     Notifier<Scene>		mouseposchange;
     Notifier<Scene>		mousecursorchange;
@@ -202,8 +200,6 @@ public:
 
     virtual void		createTopBotImage(bool istop);
     visBase::TopBotImage*	getTopBotImage(bool istop);
-    visBase::TopBotImageBase*	getTopBotImageBase(bool istop)
-				{ return istop ? topimg_ : botimg_; }
     bool			getWorkAreaDisplayBox(Coord3& minpos,
 						      Coord3& maxpos) const;
 
@@ -219,9 +215,6 @@ protected:
     void			updateAnnotationText();
     void			updateTransforms(const TrcKeyZSampling&);
     void			updateWorkArea();
-
-    void			setTopBotImage(bool istop,
-					       visBase::TopBotImageBase*);
 
     void			mouseCB(CallBacker*);
     void			keyPressCB(CallBacker*);
@@ -248,13 +241,10 @@ protected:
     RefMan<visBase::MarkerSet>	markerset_;
     RefMan<visBase::PolygonSelection> polyselector_;
     Selector<Coord3>*		coordselector_ = nullptr;
-    visBase::SceneColTabBase*	scenecoltab_ = nullptr;
-    RefMan<SharedObject>	scenecoltabref_;
+    RefMan<visBase::SceneColTab> scenecoltab_;
 
-    visBase::TopBotImageBase*	topimg_ = nullptr;
-    visBase::TopBotImageBase*	botimg_ = nullptr;
-    RefMan<SharedObject>	topimgref_;
-    RefMan<SharedObject>	botimgref_;
+    RefMan<visBase::TopBotImage> topimg_;
+    RefMan<visBase::TopBotImage> botimg_;
     int				getImageFromPar(const IOPar&,const char*,
 						visBase::TopBotImage*&);
 

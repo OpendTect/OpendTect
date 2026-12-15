@@ -2725,7 +2725,7 @@ void uiVisPartServer::displaySceneColorbar( bool yn )
 {
     for ( auto* scene : scenes_ )
     {
-	visBase::SceneColTabBase* scenecoltab = scene->getSceneColTab();
+	visBase::SceneColTab* scenecoltab = scene->getSceneColTab();
 	if ( scenecoltab )
 	{
 	    scenecoltab->setLegendColor( scene->getAnnotColor() );
@@ -2739,7 +2739,7 @@ bool uiVisPartServer::sceneColorbarDisplayed()
 {
     if ( !scenes_.isEmpty() )
     {
-	visBase::SceneColTabBase* scenecoltab = scenes_[0]->getSceneColTab();
+	visBase::SceneColTab* scenecoltab = scenes_[0]->getSceneColTab();
 	return scenecoltab ? scenecoltab->isOn() : false;
     }
 

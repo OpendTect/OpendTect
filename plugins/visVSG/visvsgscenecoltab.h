@@ -10,8 +10,9 @@ ________________________________________________________________________
 
 #include "visvsgmod.h"
 
-#include "visvsgdata.h"
+#include "visbackend.h"
 #include "visscenecoltab.h"
+#include "visvsgdata.h"
 
 #include "color.h"
 #include "coltabsequence.h"
@@ -43,15 +44,16 @@ struct ColorBarBounds
 };
 
 
-/*!\brief Counterpart of visBase::SceneColTab, the color bar of the scene,
-  placed at the left, top, right or bottom of the window. For a HUD. */
+/*!\brief The VSG visBase::SceneColTab, the color bar of the scene, placed at
+  the left, top, right or bottom of the window. For a HUD. */
 
-mExpClass(visVSG) SceneColTab : public DataObject
-			       , public visBase::SceneColTabBase
+mExpClass(visVSG) SceneColTab : public visBase::SceneColTab
 {
 public:
-    static RefMan<SceneColTab>	create();
-				mCreateDGBVisObj(SceneColTab);
+				mDefaultFactoryInstantiation(
+					visBase::SceneColTab, SceneColTab,
+					visBase::sKeyVSGBackend(),
+					::toUiString("VSG") )
 
     void			setPos(Pos) override;
     Pos				getPos() const override	{ return pos_; }
@@ -59,7 +61,7 @@ public:
     bool			getOrientation() const override
 							{ return horizontal_; }
 
-    void			setWindowSize(int winx,int winy);
+    void			setWindowSize(int winx,int winy) override;
 
     void			setSize(int width,int height) override;
     Geom::Size2D<int>		getSize() const override;
@@ -77,7 +79,6 @@ public:
     void			setLegendColor(const OD::Color&) override;
 
     bool			turnOn(bool) override;
-    bool			isOn() const override;
     void			setPixelDensity(float) override;
 
     const ColTab::Sequence&	getColTabSequence() const override
@@ -93,6 +94,7 @@ public:
     vsgGeo::ScalarBar*		vsgBar()		{ return bar_.get(); }
 
 protected:
+				SceneColTab();
 				~SceneColTab();
 
     vsg::ref_ptr<vsgGeo::ScalarBar> bar_;

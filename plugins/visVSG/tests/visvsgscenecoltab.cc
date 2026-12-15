@@ -72,12 +72,21 @@ bool hasLabels( const vsgGeo::ScalarBar& bar,
     return true;
 }
 
+
+RefMan<ODVsg::SceneColTab> createColTab()
+{
+    RefMan<visBase::SceneColTab> basecoltab =
+	visBase::SceneColTab::create( visBase::sKeyVSGBackend() );
+    return RefMan<ODVsg::SceneColTab>(
+		dCast(ODVsg::SceneColTab*,basecoltab.ptr()) );
+}
+
 } // namespace
 
 
 static bool testColors()
 {
-    RefMan<ODVsg::SceneColTab> coltab = ODVsg::SceneColTab::create();
+    RefMan<ODVsg::SceneColTab> coltab = createColTab();
     vsgGeo::ScalarBar* bar = coltab->vsgBar();
     mRunStandardTest( coltab->getLength()==500 && coltab->getThickness()==20,
 		      "Scene color bar: The bar is 500 pixels long and 20 "
@@ -117,7 +126,7 @@ static bool testColors()
 
 static bool testRangeAndLabels()
 {
-    RefMan<ODVsg::SceneColTab> coltab = ODVsg::SceneColTab::create();
+    RefMan<ODVsg::SceneColTab> coltab = createColTab();
     vsgGeo::ScalarBar* bar = coltab->vsgBar();
     coltab->setColTabSequence( redToBlue() );
     coltab->setColTabMapperSetup( mapperSetup(10.f,50.f) );
@@ -160,7 +169,7 @@ static bool testRangeAndLabels()
 
 static bool testSizeAndPlace()
 {
-    RefMan<ODVsg::SceneColTab> coltab = ODVsg::SceneColTab::create();
+    RefMan<ODVsg::SceneColTab> coltab = createColTab();
     vsgGeo::ScalarBar* bar = coltab->vsgBar();
     coltab->setWindowSize( 800, 600 );
     mRunStandardTestWithError( bar->getPosition().x==150.f &&
@@ -198,7 +207,7 @@ static bool testSizeAndPlace()
 
 static bool testPositions()
 {
-    RefMan<ODVsg::SceneColTab> coltab = ODVsg::SceneColTab::create();
+    RefMan<ODVsg::SceneColTab> coltab = createColTab();
     vsgGeo::ScalarBar* bar = coltab->vsgBar();
     coltab->setWindowSize( 800, 600 );
     mRunStandardTest( coltab->getPos()==ODVsg::SceneColTab::Bottom &&
@@ -268,7 +277,7 @@ static bool testPositions()
 
 static bool testVerticalLabels()
 {
-    RefMan<ODVsg::SceneColTab> coltab = ODVsg::SceneColTab::create();
+    RefMan<ODVsg::SceneColTab> coltab = createColTab();
     coltab->setWindowSize( 800, 600 );
     coltab->setPos( ODVsg::SceneColTab::Left );
     ColTab::Sequence segmented = redToBlue();
@@ -293,7 +302,7 @@ static bool testVerticalLabels()
 
 static bool testSwitchedOff()
 {
-    RefMan<ODVsg::SceneColTab> coltab = ODVsg::SceneColTab::create();
+    RefMan<ODVsg::SceneColTab> coltab = createColTab();
     vsgGeo::ScalarBar* bar = coltab->vsgBar();
     coltab->setColTabSequence( redToBlue() );
     coltab->turnOn( false );
@@ -320,6 +329,7 @@ int mTestMainFnName( int argc, char** argv )
     mInitTestProg();
 
     visBase::DataObject::setVisualizationThread( Threads::currentThread() );
+    ODVsg::SceneColTab::initClass();
 
     const bool res = testColors() && testRangeAndLabels() &&
 		     testSizeAndPlace() && testPositions() &&

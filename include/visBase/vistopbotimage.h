@@ -22,43 +22,10 @@ namespace OD{ class RGBImage; }
 namespace visBase
 {
 
-mExpClass(visBase) TopBotImageBase
-{
-public:
-    virtual			~TopBotImageBase()			{}
-
-    virtual void		setImageID(const MultiID&)		= 0;
-    virtual MultiID		getImageID() const			= 0;
-
-    virtual void		setPos(const Coord3& tl,const Coord3& br) = 0;
-    virtual const Coord3&	topLeft() const				= 0;
-    virtual const Coord3&	bottomRight() const			= 0;
-
-    virtual void		setImageFilename(const char*)		= 0;
-    virtual const char*		getImageFilename() const		= 0;
-
-    virtual void		setTransparency(float)			= 0;
-				//!<0-1
-    virtual float		getTransparency() const			= 0;
-				//!<0-1
-
-    virtual bool		turnOn(bool)				= 0;
-    virtual bool		isOn() const				= 0;
-
-    virtual bool		getImageInfo(int& w,int& h,int& pixsz)
-								const	= 0;
-    virtual const unsigned char* getTextureData() const			= 0;
-    virtual bool		getTextureDataInfo(TypeSet<Coord3>& coords,
-						   TypeSet<Coord>& texcoords,
-						   TypeSet<int>& ps) const = 0;
-
-    virtual void		fillPar(IOPar&) const			= 0;
-    virtual bool		usePar(const IOPar&)			= 0;
-};
-
+/*!\brief An image at one Z, between two corners in UTM coordinates. Made
+  per backend. */
 
 mExpClass(visBase) TopBotImage : public VisualObjectImpl
-			       , public TopBotImageBase
 {
 public:
 				mCreateBackendDataObj(TopBotImage);
@@ -67,23 +34,25 @@ public:
 						const mVisTrans*) override;
     const mVisTrans*		getDisplayTransformation() const override;
 
-    void			setImageID(const MultiID&) override;
-    MultiID			getImageID() const override
-				{ return odimageid_; }
+    void			setImageID(const MultiID&);
+    MultiID			getImageID() const	{ return odimageid_; }
 
-    void			setPos(const Coord3& tl,const Coord3& br)
-								override;
-    const Coord3&		topLeft() const override    { return pos0_; }
-    const Coord3&		bottomRight() const override { return pos1_; }
+    void			setPos(const Coord3& tl,const Coord3& br);
+    const Coord3&		topLeft() const	    { return pos0_; }
+    const Coord3&		bottomRight() const { return pos1_; }
 
-    void			setImageFilename(const char*) override;
-    const char*			getImageFilename() const override;
+    void			setImageFilename(const char*);
+    const char*			getImageFilename() const;
 
-    void			setTransparency(float) override; // 0-1
-    float			getTransparency() const override; // 0-1
+    void			setTransparency(float); // 0-1
+    float			getTransparency() const; // returns value 0-1
 
-    bool			turnOn(bool) override;
-    bool			isOn() const override;
+    virtual bool		getImageInfo(int& w,int& h,int& pixsz)
+								const	= 0;
+    virtual const unsigned char* getTextureData() const			= 0;
+    virtual bool		getTextureDataInfo(TypeSet<Coord3>& coords,
+						   TypeSet<Coord>& texcoords,
+						   TypeSet<int>& ps) const = 0;
 
     void			fillPar(IOPar&) const override;
     bool			usePar(const IOPar&) override;

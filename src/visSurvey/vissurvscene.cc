@@ -1250,7 +1250,7 @@ void Scene::fillPar( IOPar& par ) const
     par.setYN( sKeyShowGrid(), isAnnotGridShown() );
     par.setYN( sKeyShowCube(), isAnnotShown() );
     par.set( sKeyZStretch(), curzstretch_ );
-    par.setYN( sKeyShowColTab(), scenecoltab_->isOn() );
+    par.setYN( sKeyShowColTab(), scenecoltab_ && scenecoltab_->isOn() );
     par.set( sKeyMarkerColor(), getMarkerColor() );
 
     par.set( sKeyAnnotColor(), getAnnotColor() );
@@ -1274,9 +1274,7 @@ void Scene::fillPar( IOPar& par ) const
     if ( topimg_ )
     {
 	IOPar topimgpar;
-	mDynamicCastGet(const visBase::DataObject*,topobj,topimg_)
-	if ( topobj )
-	    topimgpar.set( sKeyTopImageID(), topobj->id() );
+	topimgpar.set( sKeyTopImageID(), topimg_->id() );
 	topimg_->fillPar( topimgpar );
 	par.mergeComp( topimgpar, sKeyTopImage() );
     }
@@ -1284,9 +1282,7 @@ void Scene::fillPar( IOPar& par ) const
     if ( botimg_ )
     {
 	IOPar botimgpar;
-	mDynamicCastGet(const visBase::DataObject*,botobj,botimg_)
-	if ( botobj )
-	    botimgpar.set( sKeyBotImageID(), botobj->id() );
+	botimgpar.set( sKeyBotImageID(), botimg_->id() );
 	botimg_->fillPar( botimgpar );
 	par.mergeComp( botimgpar, sKeyBottomImage() );
     }
@@ -1511,43 +1507,23 @@ int Scene::getImageFromPar( const IOPar& par, const char* key,
 }
 
 
-void Scene::setTopBotImage( bool istop, visBase::TopBotImageBase* img )
-{
-    RefMan<SharedObject> ref = dCast( SharedObject*, img );
-    if ( istop )
-    {
-	topimg_ = img;
-	topimgref_ = ref;
-    }
-    else
-    {
-	botimg_ = img;
-	botimgref_ = ref;
-    }
-}
-
-
 void Scene::createTopBotImage( bool istop )
 {
-    if ( getTopBotImageBase(istop) )
+    if ( getTopBotImage(istop) )
 	return;
 
     RefMan<visBase::TopBotImage> img =
 			visBase::TopBotImage::create( backendKey() );
-    if ( !img )
-	return;
-
-    img->setUiName( istop ? toUiString("TopImage")
-			  : toUiString("BottomImage") );
-    img->turnOn( false );
-    setTopBotImage( istop, img.ptr() );
+    img->setUiName( toUiString(istop ? "TopImage" : "BottomImage") );
     addUTMObject( img.ptr() );
+    img->turnOn( false );
+    ( istop ? topimg_ : botimg_ ) = img;
 }
 
 
 visBase::TopBotImage* Scene::getTopBotImage( bool istop )
 {
-    return dCast( visBase::TopBotImage*, getTopBotImageBase(istop) );
+    return istop ? topimg_.ptr() : botimg_.ptr();
 }
 
 
@@ -1615,10 +1591,9 @@ void Scene::setPolygonSelector( visBase::PolygonSelection* ps )
 }
 
 
-void Scene::setSceneColTab( visBase::SceneColTabBase* sct )
+void Scene::setSceneColTab( visBase::SceneColTab* sct )
 {
     scenecoltab_ = sct;
-    scenecoltabref_ = dCast( SharedObject*, sct );
     if ( usepar_ && scenecoltab_ )
     {
 	scenecoltab_->turnOn( ctshownusepar_ );

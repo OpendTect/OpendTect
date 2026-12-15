@@ -38,7 +38,6 @@ protected:
     void			setZ(bool istop,float z);
     void			setTransparency(bool istop,float tp);
     RefMan<visBase::TopBotImage> getImage(bool istop);
-    visBase::TopBotImageBase*	getImageBase(bool istop) const;
 
     friend class	uiSurvTopBotImageGrp;
 

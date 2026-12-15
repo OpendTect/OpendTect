@@ -9,12 +9,19 @@ ________________________________________________________________________
 
 #include "visscenecoltab.h"
 
+mCreateBackendFactoryEntry( visBase::SceneColTab )
 
-visBase::SceneColTabBase::SceneColTabBase()
+namespace visBase
+{
+
+SceneColTab::SceneColTab( const char* backendkey )
+    : VisualObjectImpl(backendkey,false)
 {
 }
 
 
-visBase::SceneColTabBase::~SceneColTabBase()
+SceneColTab::~SceneColTab()
 {
 }
+
+} // namespace visBase

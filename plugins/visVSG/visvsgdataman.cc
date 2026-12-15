@@ -15,8 +15,6 @@ ________________________________________________________________________
 #include "visvsgdatagroup.h"
 #include "visvsgevent.h"
 #include "visvsgplanedragger.h"
-#include "visvsgscenecoltab.h"
-#include "visvsgtopbotimage.h"
 #include "visvsgthumbwheel.h"
 #include "visvsgtext.h"
 #include "visvsgtransform.h"
@@ -51,8 +49,6 @@ void initStdClasses()
     Axes::initClass();
     Camera::initClass();
     ThumbWheel::initClass();
-    SceneColTab::initClass();
-    TopBotImage::initClass();
 }
 
 

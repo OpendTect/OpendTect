@@ -34,7 +34,7 @@ ________________________________________________________________________
 #include "visdatagroup.h"
 #include "visdataman.h"
 #include "vispolygonselection.h"
-#include "osgscenecoltab.h"
+#include "visscenecoltab.h"
 #include "visthumbwheel.h"
 
 #include <QGesture>
@@ -289,11 +289,12 @@ void ui3DViewerBody::setupHUD()
 
     if ( !visscenecoltab_ )
     {
-	visscenecoltab_ = visBase::OSGSceneColTab::create();
+	visscenecoltab_ = visBase::SceneColTab::create(
+						visBase::sKeyOSGBackend() );
 	hudscene_->addObject( visscenecoltab_.ptr() );
 	visscenecoltab_->setAnnotFont( annotfontdata );
 	visscenecoltab_->turnOn( false );
-	visscenecoltab_->setPos( visBase::SceneColTabBase::Bottom );
+	visscenecoltab_->setPos( visBase::SceneColTab::Bottom );
     }
 }
 
@@ -767,7 +768,7 @@ visBase::PolygonSelection* ui3DViewerBody::getPolygonSelector()
 }
 
 
-visBase::OSGSceneColTab* ui3DViewerBody::getSceneColTab()
+visBase::SceneColTab* ui3DViewerBody::getSceneColTab()
 {
     return visscenecoltab_.ptr();
 }
