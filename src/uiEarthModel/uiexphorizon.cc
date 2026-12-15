@@ -135,11 +135,12 @@ Write3DHorASCII::Write3DHorASCII( od_ostream& stream, const int sectionidx,
     , hor_(hor)
     , zunitout_(unit)
     , counter_(0)
-    , coordsys_(crs)
     , setup_(su)
 {
     it_ = hor->createIterator();
     maxsize_ = it_->maximumSize();
+    if ( crs && !(*crs == *SI().getCoordSystem()) )
+	coordsys_ = crs;
 }
 
 
@@ -190,12 +191,22 @@ static void writeGF( od_ostream& strm, const BinID& bid, float z,
 }
 
 
+#define mFlushInterval 1000
 int Write3DHorASCII::nextStep()
 {
     BufferString str;
     const EM::PosID posid = it_->next();
     if ( !posid.objectID().isValid() || counter_ > maxsize_ )
+    {
+	stream_.flush();
+	if ( stream_.isBad() )
+	{
+	    msg_ = tr("Cannot write output file");
+	    ErrorOccurred();
+	}
+
 	return Finished();
+    }
 
     if ( !setup_.issingle_ )
     {
@@ -209,7 +220,7 @@ int Write3DHorASCII::nextStep()
     if ( !mIsUdf(crd.z_) && zunitout_ )
 	convValue( crd.z_, horzunit, zunitout_ );
 
-    if ( coordsys_ && !(*coordsys_ == *SI().getCoordSystem()) )
+    if ( coordsys_ )
     {
 	const Coord crdxy =
 		coordsys_->convertFrom( crd.coord(), *SI().getCoordSystem() );
@@ -269,11 +280,14 @@ int Write3DHorASCII::nextStep()
 	stream_ << "EOD";
 
     counter_++;
-    stream_.flush();
-    if ( stream_.isBad() )
+    if ( counter_%mFlushInterval == 0 )
     {
-	msg_ =	tr("Cannot write output file");
-	ErrorOccurred();
+	stream_.flush();
+	if ( stream_.isBad() )
+	{
+	    msg_ = tr("Cannot write output file");
+	    ErrorOccurred();
+	}
     }
 
     return MoreToDo();
