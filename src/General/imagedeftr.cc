@@ -25,7 +25,7 @@ ImageDef::~ImageDef()
 bool ImageDef::isOK() const
 {
     const BufferString fnm( fs_.absFileName() );
-    return File::exists( fnm.buf() );
+    return File::exists( fnm.buf() ) && hasCorners();
 }
 
 
@@ -52,14 +52,86 @@ const char* ImageDef::getFileName( bool absolute ) const
 }
 
 
+bool ImageDef::hasCorners() const
+{
+    return tlcoord_.coord().isDefined() && brcoord_.coord().isDefined();
+}
+
+
+bool ImageDef::isNorthUp() const
+{
+    return mIsZero( rotation(), 1e-4f );
+}
+
+
+bool ImageDef::hasFourCorners() const
+{
+    return hasCorners() &&
+	   trcoord_.coord().isDefined() && blcoord_.coord().isDefined();
+}
+
+
+Coord ImageDef::topLeft() const
+{
+    return tlcoord_.coord();
+}
+
+
+Coord ImageDef::topRight() const
+{
+    if ( trcoord_.coord().isDefined() )
+	return trcoord_.coord();
+
+    return Coord( brcoord_.x_, tlcoord_.y_ );
+}
+
+
+Coord ImageDef::bottomRight() const
+{
+    return brcoord_.coord();
+}
+
+
+Coord ImageDef::bottomLeft() const
+{
+    if ( blcoord_.coord().isDefined() )
+	return blcoord_.coord();
+
+    return Coord( tlcoord_.x_, brcoord_.y_ );
+}
+
+
+Coord ImageDef::center() const
+{
+    return ( topLeft() + topRight() + bottomRight() + bottomLeft() ) * 0.25;
+}
+
+
+float ImageDef::rotation() const
+{
+    if ( !hasFourCorners() )
+	return 0.f;
+
+    const Coord tl = topLeft();
+    const Coord tr = topRight();
+    const double ang = Math::Atan2( tl.y_ - tr.y_, tr.x_ - tl.x_ );
+    return sCast( float, Math::toDegrees(ang) );
+}
+
+
 bool ImageDef::fillPar( IOPar& par ) const
 {
     fs_.fillPar( par );
-    par.set( IOPar::compKey(sKey::Position(),0), tlcoord_ );
-    par.set( IOPar::compKey(sKey::Position(),1), brcoord_ );
-    if ( trcoord_.isDefined() )
+    if ( tlcoord_.coord().isDefined() )
+	par.set( IOPar::compKey(sKey::Position(),0), tlcoord_ );
+
+    if ( brcoord_.coord().isDefined() )
+	par.set( IOPar::compKey(sKey::Position(),1), brcoord_ );
+
+    if ( trcoord_.coord().isDefined() )
 	par.set( IOPar::compKey(sKey::Position(),2), trcoord_ );
-    if ( blcoord_.isDefined() )
+
+    if ( blcoord_.coord().isDefined() )
 	par.set( IOPar::compKey(sKey::Position(),3), blcoord_ );
 
     return true;

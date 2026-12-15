@@ -37,8 +37,12 @@ public:
     MultiID			getImageID() const	{ return odimageid_; }
 
     void			setPos(const Coord3& tl,const Coord3& br);
+    void			setPos(const Coord3& tl,const Coord3& tr,
+				       const Coord3& br,const Coord3& bl);
     const Coord3&		topLeft() const	    { return pos0_; }
+    const Coord3&		topRight() const;
     const Coord3&		bottomRight() const { return pos1_; }
+    const Coord3&		bottomLeft() const;
 
     void			setImageFilename(const char*);
     const char*			getImageFilename() const;
