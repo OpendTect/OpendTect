@@ -67,7 +67,7 @@ set( OD_MODULE_SOURCES
 	vistristripset.cc
 #	visvolorthoslice.cc	# Textures
 #	visvolrenscalarfield.cc	# Textures
-#	viswell.cc	# Shapes
+	viswell.cc
 )
 
 set( OD_TEST_PROGS visbackendfactory.cc )

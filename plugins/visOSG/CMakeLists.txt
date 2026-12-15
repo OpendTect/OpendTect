@@ -61,7 +61,7 @@ set( OD_MODULE_SOURCES
 	osgtransform.cc
 #	osgvolorthoslice.cc	# Textures
 #	osgvolrenscalarfield.cc	# Textures
-#	osgwell.cc	# Shapes
+	osgwell.cc
 )
 
 set( OD_TEST_PROGS visosggeometry.cc visosgscene.cc visosgvisual.cc visosgscenegroup.cc )

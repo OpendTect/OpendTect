@@ -22,15 +22,12 @@ class ZAxisTransform;
 
 namespace OD { class LineStyle; }
 
-namespace osgGeo { class WellLog; }
-
 namespace visBase
 {
 
 class MarkerSet;
 class PolyLine;
 class PolyLine3D;
-class PolyLineBase;
 class Text;
 class Text2;
 class Transformation;
@@ -44,7 +41,7 @@ public:
 
     typedef std::pair<Coord3,float> Coord3Value;
 
-				mCreateDataObj(Well);
+				mCreateBackendDataObj(Well);
 
     enum			Side { Left=0, Right, Center };
 
@@ -224,13 +221,47 @@ public:
 protected:
 				~Well();
 
+    // Hooks: implemented by the backend class
+    virtual void		createLogDisplays()			= 0;
+    virtual void		replaceLogDisplay(Side,bool tube)	= 0;
+    virtual void		attachLogs(bool)			= 0;
+    virtual bool		logsAttached() const			= 0;
+    virtual void		clearLogDisplay(Side)			= 0;
+    virtual void		clearAllLogDisplays()			= 0;
+    virtual bool		beginLogData(Side,bool rev,bool fillrev,
+					     bool fullfilled)		= 0;
+    virtual bool		addLogPoint(Side,const Coord3&,float)	= 0;
+    virtual bool		addFillPoint(Side,float val,float depth)= 0;
+    virtual void		endLogData(Side,float minshape,
+					   float maxshape,float minfill,
+					   float maxfill)		= 0;
+    virtual void		setLogLineColor(Side,const OD::Color&)	= 0;
+    virtual const OD::Color&	getLogLineColor(Side) const		= 0;
+    virtual void		setLogFillColors(Side,
+					const TypeSet<OD::Color>&)	= 0;
+    virtual void		setLogDisplaySide(Side)			= 0;
+    virtual bool		getLogDisplayStatus(Side) const		= 0;
+    virtual void		setRepeatNumber(Side,unsigned int)	= 0;
+    virtual unsigned int	getRepeatNumber(Side) const		= 0;
+    virtual float		getRepeatStepImpl(Side) const		= 0;
+    virtual void		setRepeatGap(Side,float)		= 0;
+    virtual void		setLogFillOn(Side,bool)			= 0;
+    virtual void		setSeisStyle(Side,bool)			= 0;
+    virtual bool		getSeisStyle(Side) const		= 0;
+    virtual void		setLogDisplayWidth(Side,float)		= 0;
+    virtual float		getLogDisplayWidth(Side) const		= 0;
+    virtual void		setLogDisplayLineWidth(Side,int)	= 0;
+    virtual int			getLogDisplayLineWidth() const		= 0;
+    virtual void		showLogDisplay(Side,bool)		= 0;
+    virtual bool		getLogGeometryData(LogStyle,Side,
+				    TypeSet<Coord3>&,TypeSet<OD::Color>&,
+				    TypeSet<TypeSet<int> >&,
+				    TypeSet<Coord3>&,bool path) const	= 0;
+
     void			transformZIfNeeded(Coord3&) const;
 
     RefMan<PolyLine>		track_;
     RefMan<MarkerSet>		markerset_;
-    osgGeo::WellLog*		leftlogdisplay_;
-    osgGeo::WellLog*		rightlogdisplay_;
-    osgGeo::WellLog*		centerlogdisplay_;
 
     RefMan<Text2>		welltoptxt_;
     RefMan<Text2>		wellbottxt_;
@@ -262,8 +293,6 @@ private:
     void			updateMakerSize(float sizefactor);
     void			updateMakerNamePosition(Side side,
 							float sizefactor);
-    osgGeo::WellLog*&		getLogDisplay(Side);
-    const osgGeo::WellLog*	getLogDisplay(Side) const;
 
 
 };

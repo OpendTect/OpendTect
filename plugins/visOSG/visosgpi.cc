@@ -36,6 +36,7 @@ ________________________________________________________________________
 #include "osgthumbwheel.h"
 #include "osgtopbotimage.h"
 #include "osgtransform.h"
+#include "osgwell.h"
 #include "settings.h"
 #include "uistring.h"
 #include "osgnodebundle.h"
@@ -151,6 +152,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGThumbWheel::initClass();
     visBase::OSGTopBotImage::initClass();
     visBase::OSGTransformation::initClass();
+    visBase::OSGWell::initClass();
     initOSGRuntime();
 
     Geometry::PrimitiveSetCreator::setCreator(

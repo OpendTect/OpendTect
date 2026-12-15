@@ -7,8 +7,8 @@ ________________________________________________________________________
 
 -*/
 
-
 #include "viswell.h"
+
 #include "viscoord.h"
 #include "visdrawstyle.h"
 #include "vismarkerset.h"
@@ -16,6 +16,7 @@ ________________________________________________________________________
 #include "vispolyline.h"
 #include "vistext.h"
 #include "vistransform.h"
+
 #include "coltabsequence.h"
 #include "indexedshape.h"
 #include "iopar.h"
@@ -26,8 +27,14 @@ ________________________________________________________________________
 #include "uistrings.h"
 #include "zaxistransform.h"
 
+#include <math.h>
+
+
+mCreateBackendFactoryEntry( visBase::Well )
+
 namespace visBase
 {
+
 const char* Well::linestylestr()	{ return "Line style"; }
 const char* Well::showwelltopnmstr()	{ return "Show top name"; }
 const char* Well::showwellbotnmstr()	{ return "Show bottom name"; }
@@ -37,6 +44,63 @@ const char* Well::markerszstr()		{ return "Marker size"; }
 const char* Well::showlogsstr()		{ return "Show logs"; }
 const char* Well::showlognmstr()	{ return "Show logname"; }
 const char* Well::logwidthstr()		{ return "Screen width"; }
+
+Well::Well( const char* backendkey )
+    : VisualObjectImpl(backendkey,false)
+    , pixeldensity_(getDefaultPixelDensity())
+{
+    ref();
+    markerset_ = MarkerSet::create( backendKey() );
+    addChild( markerset_.ptr() );
+    RefMan<Material> newmat1 = Material::create( backendKey() );
+    markerset_->setMaterial( newmat1.ptr() );
+
+    track_ = PolyLine::create( backendKey() );
+    track_->setColorBindType( VertexShape::BIND_OVERALL );
+
+    track_->addPrimitiveSet( Geometry::RangePrimitiveSet::create() );
+    addChild( track_.ptr() );
+
+    RefMan<Material> newmat2 = Material::create( backendKey() );
+    track_->setMaterial( newmat2.ptr() );
+
+    welltoptxt_ =  Text2::create( backendKey() );
+    wellbottxt_ =  Text2::create( backendKey() );
+    welltoptxt_->setMaterial( track_->getMaterial() );
+    wellbottxt_->setMaterial( track_->getMaterial() );
+
+    addChild( welltoptxt_.ptr() );
+    addChild( wellbottxt_.ptr() );
+
+    markernames_ = Text2::create( backendKey() );
+    addChild( markernames_.ptr() );
+
+    for ( int idx=0; idx<3; idx++ )
+    {
+	displaytube_[idx] = false;
+	displaylog_[idx] = false;
+	lognames_.add( "" );
+    }
+
+    markerset_->addPolygonOffsetNodeState();
+    unRefNoDelete();
+}
+
+
+Well::~Well()
+{
+}
+
+
+void Well::setLogTubeDisplay( Side side, bool yn )
+{
+    if ( displaytube_[(int)side] == yn ) return;
+
+    displaytube_[(int)side] = yn;
+
+    replaceLogDisplay( side, yn );
+}
+
 
 void Well::setZAxisTransform( ZAxisTransform* zat, TaskRunner* )
 {
@@ -56,6 +120,16 @@ void Well::transformZIfNeeded( Coord3& crd ) const
 	return;
 
     crd.z_ = zaxistransform_->transform( crd );
+}
+
+
+void Well::setPixelDensity(float dpi)
+{
+    DataObject::setPixelDensity( dpi );
+    pixeldensity_ = dpi;
+
+    track_->setPixelDensity( dpi );
+    markerset_->setPixelDensity( dpi );
 }
 
 
@@ -201,6 +275,122 @@ bool Well::wellBotNameShown() const
 }
 
 
+void Well::setMarkerSetParams( const MarkerParams& mp )
+{
+   MarkerStyle3D markerstyle;
+   markerset_->setMarkerHeightRatio( 1.0f );
+
+    switch ( mp.shapeint_ )
+    {
+    case 0:
+	markerstyle = MarkerStyle3D::Cylinder;
+	markerset_->setMarkerHeightRatio(
+		( float )mp.cylinderheight_/mp.size_ );
+	break;
+    case 1:
+	markerstyle = MarkerStyle3D::Cube;
+	break;
+    case 2:
+	markerstyle = MarkerStyle3D::Sphere;
+	break;
+    case 3:
+	markerstyle = MarkerStyle3D::Cone;
+	break;
+    default:
+	pErrMsg( "Shape not implemented" );
+	return;
+    }
+
+    markerstyle.size_ = mp.size_;
+    markersize_ = mp.size_;
+    markerset_->setMarkerStyle( markerstyle );
+    markerset_->setMinimumScale( 1.0f );
+    markerset_->setMaximumScale( 25.5f );
+
+    markerset_->setAutoRotateMode( MarkerSet::NO_ROTATION );
+}
+
+
+void Well::addMarker( const MarkerParams& mp )
+{
+    Coord3 markerpos = *mp.pos_;
+    transformZIfNeeded( markerpos );
+    if ( mIsUdf(markerpos.z_) )
+	  return;
+
+    const int markerid = markerset_->addPos( markerpos );
+    markerset_->getMaterial()->setColor( mp.col_, markerid ) ;
+
+    const int textidx = markernames_->addText();
+    Text* txt = markernames_->text( textidx );
+    txt->setColor( mp.namecol_ );
+    txt->setJustification( Text::BottomLeft );
+
+    updateText( txt, mp.name_, &markerpos, mp.font_, mp.nmsizedynamic_ );
+
+    return;
+}
+
+
+void Well::updateMakerSize(float sizefactor)
+{
+    markerset_->setScreenSize( markersize_ +
+					(markersize_/sizefactor)*markersize_ );
+}
+
+
+void Well::updateMakerNamePosition(Side side,float sizefactor)
+{
+    const float ratio = displaytube_[side] ? 2 : 1;
+    for ( int idx=0; idx<markernames_->nrTexts(); idx++ )
+    {
+	const Coord3 pos = markernames_->text(idx)->getPosition();
+	const float x = sCast(float,pos.x_) + 0.0f;
+	const float y = sCast(float,pos.y_) + (-sizefactor*ratio);
+	const float z = sCast(float,pos.z_) + 0.0f;
+	markernames_->text(idx)->setPosition( Coord3(x,y,z) );
+    }
+}
+
+
+void Well::removeAllMarkers()
+{
+    markerset_->clearMarkers();
+    markernames_->removeAll();
+}
+
+
+void Well::setMarkerScreenSize( int size )
+{
+    markersize_ = size;
+    markerset_->setScreenSize( size );
+}
+
+
+int Well::markerScreenSize() const
+{
+    //TODO: Should we simply cast to int?
+    return mNINT32(markerset_->getScreenSize());
+}
+
+
+bool Well::canShowMarkers() const
+{
+    return markerset_->getCoordinates()->size();
+}
+
+
+void Well::showMarkers( bool yn )
+{
+   markerset_->turnOn( yn );
+}
+
+
+bool Well::markersShown() const
+{
+    return markerset_->isOn();
+}
+
 void Well::showMarkerName( bool yn )
 {
     markernames_->turnOn(yn);
@@ -219,6 +409,90 @@ bool Well::markerNameShown() const
     val = ::log( val );\
 }
 
+
+#define FULLFILLVALUE 100
+
+void Well::setLogData(const TypeSet<Coord3Value>& crdvals,
+		    const TypeSet<Coord3Value>& crdvalsF,
+		    const LogParams& lp, bool isfilled )
+{
+    float rgStartF(.0);
+    float rgStopF(.0);
+    LinScaler scalerF;
+    LinScaler scaler;
+
+    float rgStart(.0);
+    float rgStop(.0);
+
+    getLinScale(lp,scaler,false);
+    Interval<float> selrg = lp.range_;
+    getLinScaleRange( scaler,selrg,rgStart,rgStop,lp.islogarithmic_ );
+
+    if ( isfilled )
+    {
+	getLinScale(lp,scalerF);
+	Interval<float> selrgF = lp.fillrange_;
+	getLinScaleRange( scalerF,selrgF,rgStartF,rgStopF,lp.islogarithmic_ );
+    }
+
+    const bool rev = lp.range_.start_ > lp.range_.stop_;
+    const bool isfullfilled = lp.isleftfilled_ && lp.isrightfilled_ &&
+			      lp.style_ != Seismic ;
+    const bool fillrev = !isfullfilled &&
+	(  ( lp.side_ == Left  && lp.isleftfilled_  && !rev )
+	|| ( lp.side_ == Left  && lp.isrightfilled_ &&  rev )
+	|| ( lp.side_ == Right && lp.isrightfilled_ && !rev )
+	|| ( lp.side_ == Right && lp.isleftfilled_  &&	rev )
+	|| ( lp.side_ == Center && lp.isrightfilled_ && !rev )
+	|| ( lp.side_ == Center && lp.isleftfilled_  &&  rev )
+	);
+
+    if ( !beginLogData(lp.side_,rev,fillrev,isfullfilled) )
+	return;
+
+    float maxval( 0 );
+    for ( int idx=0; idx<crdvals.size(); idx++ )
+    {
+	float val = isfullfilled ? FULLFILLVALUE :
+		    getValue( crdvals, idx, lp.islogarithmic_, scaler );
+
+	const Coord3& pos = getPos( crdvals, idx );
+        if ( mIsUdf(pos.z_) || mIsUdf(val) )
+	    continue;
+
+	if ( !addLogPoint(lp.side_,pos,val) )
+	    continue;
+
+	if ( val > maxval )
+	    maxval = val;
+
+	if ( isfilled )
+	{
+	    if ( idx < crdvalsF.size() )
+		val = getValue( crdvalsF, idx, lp.islogarithmic_, scalerF );
+	    else
+		val = mUdf(float);
+// ToDo: check if we need to support an udfval
+// At the moment 1e30 is capped to the maxval in osgGeo/PlaneWellLog.cpp
+
+	    if ( !addFillPoint(lp.side_,val,sCast(float,pos.z_)) )
+		continue;
+	}
+    }
+
+    if ( maxval )
+    {
+	updateMakerSize( maxval );
+	updateMakerNamePosition( lp.side_, maxval );
+    }
+
+    endLogData( lp.side_, rgStart, rgStop, rgStartF, rgStopF );
+
+    showLog( showlogs_, lp.side_ );
+
+    displaylog_[(int)lp.side_] = true;
+    lognames_.get( (int)lp.side_ ) = lp.name_;
+}
 
 
 void Well::getLinScaleRange( const LinScaler& scaler,Interval<float>& selrg,
@@ -288,6 +562,165 @@ float Well::getValue( const TypeSet<Coord3Value>& crdvals, int idx,
 }
 
 
+void Well::clearLog( Side side )
+{
+    clearLogDisplay( side );
+    displaylog_[(int)side] = false;
+}
+
+
+void Well::removeLogs()
+{
+    clearAllLogDisplays();
+    for ( int idx=0; idx<3; idx++ )
+	displaylog_[idx] = false;
+}
+
+
+void Well::setRepeat( int rpt, Side side )
+{
+    setRepeatNumber( side, rpt );
+}
+
+
+unsigned int Well::getRepeat( Side side ) const
+{
+    return getRepeatNumber( side );
+}
+
+
+float Well::getRepeatStep( Side side ) const
+{
+    return getRepeatStepImpl( side );
+}
+
+
+void Well::setOverlapp( float ovlap, Side side )
+{
+    ovlap = 100 - ovlap;
+    if ( ovlap < 0.0 || mIsUdf(ovlap)  ) ovlap = 0.0;
+    if ( ovlap > 100.0 ) ovlap = 100.0;
+
+    setRepeatGap( side, ovlap );
+}
+
+
+void Well::setLogFill( bool fill, Side side )
+{
+    setLogFillOn( side, fill );
+}
+
+
+void Well::setLogStyle( int style, Side side )
+{
+    setLogTubeDisplay( side, style == 2 ? true : false );
+    setSeisStyle( side, style == 1 ? true : false );
+}
+
+
+void Well::getLogStyle( Side side, int& style ) const
+{
+    if ( getSeisStyle(side) )
+    {
+	style = (int)Seismic;
+	return;
+    }
+
+    if ( displaytube_[(int)side] )
+	style = (int)Logtube;
+    else
+	style = (int)Welllog;
+}
+
+
+void Well::setLogColor( const OD::Color& col, Side side )
+{
+    setLogLineColor( side, col );
+}
+
+
+const OD::Color& Well::logColor( Side side ) const
+{
+    return getLogLineColor( side );
+}
+
+
+void Well::setLogFillColorTab( const LogParams& lp, Side side  )
+{
+    int seqidx = ColTab::SM().indexOf( lp.seqname_ );
+    if ( seqidx<0 || mIsUdf(seqidx) ) seqidx = 0;
+    const ColTab::Sequence* seq = ColTab::SM().get( seqidx );
+
+    TypeSet<OD::Color> coltab;
+    for ( int idx=0; idx<256; idx++ )
+    {
+	const bool issinglecol = ( lp.style_ == Seismic ||
+			(lp.style_ != Seismic && lp.issinglcol_ ) );
+	float colstep = lp.iscoltabflipped_ ? 1-(float)idx/255 : (float)idx/255;
+	coltab += issinglecol ? lp.seiscolor_ : seq->color( colstep );
+    }
+
+    setLogFillColors( side, coltab );
+}
+
+
+void Well::setLogLineDisplayed( bool, Side side )
+{
+    setLogDisplaySide( side );
+}
+
+
+bool Well::logLineDisplayed( Side side ) const
+{
+    return getLogDisplayStatus( side );
+}
+
+
+void Well::setLogWidth( float width, Side side )
+{
+    setLogDisplayWidth( side, width );
+}
+
+
+float Well::getLogWidth( Side side ) const
+{
+    return getLogDisplayWidth( side );
+}
+
+
+void Well::setLogLineWidth( int width, Side side )
+{
+    setLogDisplayLineWidth( side, width );
+}
+
+
+int Well::getLogLineWidth() const
+{
+    return getLogDisplayLineWidth();
+}
+
+
+void Well::showLogs( bool yn )
+{
+    if ( yn == logsShown() )
+	return;
+
+    attachLogs( yn );
+}
+
+
+void Well::showLog( bool yn, Side side )
+{
+    showLogDisplay( side, yn );
+}
+
+
+bool Well::logsShown() const
+{
+   return logsAttached() ? true : false ;
+}
+
+
 bool Well::hasLog( Side side ) const
 {
     return displaylog_[(int)side];
@@ -309,6 +742,18 @@ void Well::showLogName( bool yn )
 
 bool Well::logNameShown() const
 { return false; }
+
+
+void Well::setDisplayTransformation( const mVisTrans* nt )
+{
+    transformation_ = nt;
+    track_->setDisplayTransformation( transformation_.ptr() );
+
+    wellbottxt_->setDisplayTransformation( transformation_.ptr() );
+    welltoptxt_->setDisplayTransformation( transformation_.ptr() );
+    markernames_->setDisplayTransformation( transformation_.ptr() );
+    markerset_->setDisplayTransformation( transformation_.ptr() );
+}
 
 
 const mVisTrans* Well::getDisplayTransformation() const
@@ -366,5 +811,19 @@ bool Well::usePar( const IOPar& par )
     return 1;
 }
 
+
+bool Well::getLogOsgData( LogStyle style, Side side, TypeSet<Coord3>& coords,
+	TypeSet<OD::Color>& colors, TypeSet<TypeSet<int> >& pss,
+	TypeSet<Coord3>& normals, bool path ) const
+{
+    if ( style==Logtube && !displaytube_[(int)side] )
+	return false;
+
+    if ( style==Welllog && displaytube_[(int)side] )
+	return false;
+
+    return getLogGeometryData( style, side, coords, colors, pss, normals,
+			       path );
+}
 
 } // namespace visBase
