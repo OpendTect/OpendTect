@@ -31,7 +31,7 @@ ________________________________________________________________________
 #include "visaxes.h"
 #include "viscamera.h"
 #include "vispolygonselection.h"
-#include "osgscenecoltab.h"
+#include "visscenecoltab.h"
 #include "vissurvscene.h"
 #include "visthumbwheel.h"
 
@@ -285,11 +285,12 @@ void OD3DViewer::setupHUD()
 
     if ( !visscenecoltab_ )
     {
-	visscenecoltab_ = visBase::OSGSceneColTab::create();
+	visscenecoltab_ = visBase::SceneColTab::create(
+						visBase::sKeyOSGBackend() );
 	hudscene_->addObject( visscenecoltab_.ptr() );
 	visscenecoltab_->setAnnotFont( annotfontdata );
 	visscenecoltab_->turnOn( false );
-	visscenecoltab_->setPos( visBase::SceneColTabBase::Bottom );
+	visscenecoltab_->setPos( visBase::SceneColTab::Bottom );
     }
 }
 
@@ -700,7 +701,7 @@ visBase::PolygonSelection* OD3DViewer::getPolygonSelector()
 }
 
 
-visBase::SceneColTabBase* OD3DViewer::getSceneColTab()
+visBase::SceneColTab* OD3DViewer::getSceneColTab()
 {
     return visscenecoltab_.ptr();
 }

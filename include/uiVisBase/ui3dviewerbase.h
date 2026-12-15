@@ -19,7 +19,7 @@ class BufferStringSet;
 class FontData;
 class IOPar;
 namespace visBase
-{ class PolygonSelection; class Scene; class SceneColTabBase; }
+{ class PolygonSelection; class Scene; class SceneColTab; }
 
 mExpClass(uiVisBase) ui3DViewerBase : public uiObject
 {
@@ -60,7 +60,7 @@ public:
 			//!<setBackgroundColor() is virtual in uiObject
 
     virtual visBase::PolygonSelection* getPolygonSelector()		= 0;
-    virtual visBase::SceneColTabBase* getSceneColTab()		= 0;
+    virtual visBase::SceneColTab* getSceneColTab()		= 0;
 
     virtual bool	setStereoType(OD::StereoType)			= 0;
     virtual OD::StereoType getStereoType() const			= 0;

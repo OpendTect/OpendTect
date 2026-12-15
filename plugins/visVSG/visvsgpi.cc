@@ -16,6 +16,8 @@ ________________________________________________________________________
 #include "vsgsurvscene.h"
 #include "vsgmaterial.h"
 #include "vsgnodebundle.h"
+#include "visvsgscenecoltab.h"
+#include "visvsgtopbotimage.h"
 #include "vsgtransformation.h"
 
 static uiString* vsgLegalText()
@@ -43,6 +45,8 @@ mDefODInitPlugin(visVSG)
     visBase::VSGCamera::initClass();
     visBase::VSGTransformation::initClass();
     visBase::VSGMaterial::initClass();
+    ODVsg::SceneColTab::initClass();
+    ODVsg::TopBotImage::initClass();
 
     //ODVsg::initStdClasses();
     legalInformation().addCreator( vsgLegalText, "VulkanSceneGraph" );

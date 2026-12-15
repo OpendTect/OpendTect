@@ -10,6 +10,7 @@ ________________________________________________________________________
 
 #include "uiiomod.h"
 
+#include "coord.h"
 #include "uidialog.h"
 #include "uiioobjsel.h"
 
@@ -26,8 +27,8 @@ public:
 			Setup(const uiString& seltxt=uiString::empty());
 			~Setup();
 
-			mDefSetupMemb(bool,withimport)	//!<true
-			mDefSetupMemb(bool,withedit)	//!<true
+	mDefSetupMembInit(bool,withimport,true)
+	mDefSetupMembInit(bool,withedit,true)
     };
 			uiImageSel(uiParent*,bool forread,const Setup& ={});
 			~uiImageSel();
@@ -41,6 +42,45 @@ private:
 };
 
 
+mExpClass(uiIo) uiImageCoordGrp : public uiGroup
+{ mODTextTranslationClass(uiImageCoordGrp)
+public:
+			uiImageCoordGrp(uiParent*);
+			~uiImageCoordGrp();
+
+    void		fillCoords(const IOObj&);
+    bool		saveCoords(const IOObj&);
+
+
+    void		setCoords(const Coord& tl,const Coord& br);
+    void		setCoords(const Coord& tl,const Coord& trcrd,
+				   const Coord& br,const Coord& bl);
+    void		getCoords(Coord& tl,Coord& br) const;
+    void		getCoords(Coord& tl,Coord& trcrd,
+				  Coord& br,Coord& bl) const;
+
+    bool		isNorthUpMode() const;
+    void		setNorthUpMode(bool yn);
+
+    void		fillPar(IOPar&) const;
+    bool		usePar(const IOPar&);
+
+private:
+
+    void		setNrDecimals();
+    void		initGrpCB(CallBacker*);
+    void		modeChgCB(CallBacker*);
+
+    uiGenInput*		modefld_;
+    uiGenInput*		tlcrdfld_;
+    uiGenInput*		brcrdfld_;
+    uiGenInput*		rtlcrdfld_;
+    uiGenInput*		rtrcrdfld_;
+    uiGenInput*		rbrcrdfld_;
+    uiGenInput*		rblcrdfld_;
+};
+
+
 mExpClass(uiIo) uiImportImageDlg : public uiDialog
 { mODTextTranslationClass(uiImportImageDlg)
 public:
@@ -51,34 +91,13 @@ public:
 
 private:
 
-    void		finalizeCB(CallBacker*);
     void		fileSelectedCB(CallBacker*);
     bool		isFileFormatSupported(const char* fnm);
     bool		acceptOK(CallBacker*) override;
 
     uiFileInput*	inputfld_;
-    uiGenInput*		tlcrdfld_;
-    uiGenInput*		brcrdfld_;
+    uiImageCoordGrp*	coordgrp_;
     uiImageSel*		outputfld_;
-};
-
-
-mExpClass(uiIo) uiImageCoordGrp : public uiGroup
-{ mODTextTranslationClass(uiImageCoordGrp)
-public:
-			uiImageCoordGrp(uiParent*);
-			~uiImageCoordGrp();
-
-    void		fillCoords(const IOObj&);
-    bool		saveCoords(const IOObj&);
-
-    void		fillPar(IOPar&) const;
-    bool		usePar(const IOPar&);
-
-private:
-
-    uiGenInput*		tlcrdfld_;
-    uiGenInput*		brcrdfld_;
 };
 
 

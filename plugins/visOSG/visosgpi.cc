@@ -20,9 +20,12 @@ ________________________________________________________________________
 #include "osgcoord.h"
 #include "osgdrawstyle.h"
 #include "osgscene.h"
+#include "osgscenecoltab.h"
 #include "osgshape.h"
 #include "osgevent.h"
+#include "osgimagerect.h"
 #include "osglight.h"
+#include "osgmarkerset.h"
 #include "osgmaterial.h"
 #include "osgnormals.h"
 #include "osgpolygonoffset.h"
@@ -31,7 +34,9 @@ ________________________________________________________________________
 #include "osgtext.h"
 #include "osgtexturecoords.h"
 #include "osgthumbwheel.h"
+#include "osgtopbotimage.h"
 #include "osgtransform.h"
+#include "osgwell.h"
 #include "settings.h"
 #include "uistring.h"
 #include "osgnodebundle.h"
@@ -130,7 +135,9 @@ mDefODInitPlugin(visOSG)
     visBase::OSGCoordinates::initClass();
     visBase::OSGDrawStyle::initClass();
     visBase::OSGEventCatcher::initClass();
+    visBase::OSGImageRect::initClass();
     visBase::OSGLight::initClass();
+    visBase::OSGMarkerSet::initClass();
     visBase::OSGMaterial::initClass();
     visBase::OSGNormals::initClass();
     visBase::OSGPolyLine3DPart::initClass();
@@ -138,11 +145,14 @@ mDefODInitPlugin(visOSG)
     visBase::OSGPolygonSelection::initClass();
     visBase::OSGScene::initClass();
     visSurvey::OSGScene::initClass();	// Composition
+    visBase::OSGSceneColTab::initClass();
     visBase::OSGShapePart::initClass();
     visBase::OSGText2::initClass();
     visBase::OSGTextureCoords::initClass();
     visBase::OSGThumbWheel::initClass();
+    visBase::OSGTopBotImage::initClass();
     visBase::OSGTransformation::initClass();
+    visBase::OSGWell::initClass();
     initOSGRuntime();
 
     Geometry::PrimitiveSetCreator::setCreator(

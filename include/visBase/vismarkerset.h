@@ -19,8 +19,6 @@ ________________________________________________________________________
 #include "visnormals.h"
 #include "vispolygonoffset.h"
 
-namespace osgGeo { class MarkerSet; }
-
 namespace visBase
 {
     class PolygonOffset;
@@ -44,7 +42,7 @@ public:
 	ROTATE_TO_AXIS
     };
 
-			mCreateDataObj(MarkerSet);
+			mCreateBackendDataObj(MarkerSet);
 
     Coordinates*	getCoordinates()	 { return coords_.ptr(); }
     const Coordinates*	getCoordinates()  const  { return coords_.ptr(); }
@@ -134,10 +132,51 @@ protected:
     void		materialChangeCB(CallBacker*) override;
 				~MarkerSet();
 
+    void		initDefaults();
+			/*!< To be called at the end of the constructor of
+			     the backend class. */
+
+    // Hooks: implemented by the backend class
+    virtual void	attachNormals(Normals&)				= 0;
+    virtual void	resizeOnOff(int sz)				= 0;
+			//!<The on/off flags follow the number of markers
+    virtual void	shiftOnOff(int idx)				= 0;
+			//!<Moves the flags from idx upwards one position up
+    virtual void	eraseOnOff(int idx)				= 0;
+    virtual void	clearOnOff()					= 0;
+    virtual void	setMarkerOn(int idx,bool)			= 0;
+    virtual void	setAllMarkersOn(bool)				= 0;
+    virtual bool	isMarkerOn(int idx) const			= 0;
+    virtual void	redrawMarkers(bool)				= 0;
+    virtual void	setColorArray(const TypeSet<OD::Color>*)	= 0;
+			//!<Null: no color array
+    virtual void	useSingleColor(bool)				= 0;
+    virtual void	setSingleColor(const OD::Color&)		= 0;
+    virtual OD::Color	getSingleColor() const				= 0;
+    virtual bool	usesSingleColorImpl() const			= 0;
+    virtual void	getColors(TypeSet<OD::Color>&) const		= 0;
+			//!<Appends the colors of the color array
+    virtual void	setShape(MarkerStyle3D::Type)			= 0;
+    virtual void	setMarkerSize(float sz,float screenfactor)	= 0;
+			//!<Size in screen units, density factor
+    virtual float	getMarkerSize() const				= 0;
+			//!<Size in screen units
+    virtual void	applyMarkerResolution(float)			= 0;
+    virtual void	applyHeightRatio(float)				= 0;
+    virtual float	getHeightRatio() const				= 0;
+    virtual void	applyMinScale(float)				= 0;
+    virtual float	getMinScale() const				= 0;
+    virtual void	applyMaxScale(float)				= 0;
+    virtual float	getMaxScale() const				= 0;
+    virtual void	setRotateMode(AutoRotateMode)			= 0;
+    virtual AutoRotateMode getRotateMode() const			= 0;
+    virtual void	setAllRotation(const Coord3&,float)		= 0;
+    virtual void	applyAllRotation(bool)				= 0;
+    virtual void	setSingleRotation(const Quaternion&,int idx)	= 0;
+
     RefMan<Coordinates>		coords_;
     RefMan<Normals>		normals_;
     ConstRefMan<mVisTrans>	displaytrans_;
-    osgGeo::MarkerSet*		markerset_;
     MarkerStyle3D		markerstyle_;
 
     float			pixeldensity_;
@@ -145,7 +184,6 @@ protected:
     float			rotationangle_;
     Coord3			rotationvec_;
     RefMan<PolygonOffset>	offset_;
-    osg::Array*			onoffarr_;
 };
 
 } // namespace visBase

@@ -9,7 +9,6 @@ ________________________________________________________________________
 -*/
 
 #include "debug.h"
-#include "gendefs.h"
 
 #include <algorithm>
 #include <numeric>
@@ -104,7 +103,18 @@ public:
     inline void		remove( IT i )
 			{
 			    if ( i < size() )
+			    {
+				// GCC 15 -O3: false positive -Wstringop-overread on
+				// inlined std::vector::erase memmove (see PR 124986).
+#if defined( __GNUC__ ) && !defined( __clang__ )
+# pragma GCC diagnostic push
+# pragma GCC diagnostic ignored "-Wstringop-overread"
+#endif
 				v_.erase( v_.begin() + i );
+#if defined( __GNUC__ ) && !defined( __clang__ )
+# pragma GCC diagnostic pop
+#endif
+			    }
 			}
     inline void		remove( IT i1, IT i2 )
 			{
@@ -124,7 +134,14 @@ public:
 			    if ( i2 >= sz-1 )
 				i2 = sz-1;
 
+#if defined( __GNUC__ ) && !defined( __clang__ )
+# pragma GCC diagnostic push
+# pragma GCC diagnostic ignored "-Wstringop-overread"
+#endif
 			    v_.erase( v_.begin()+i1, v_.begin()+i2+1 );
+#if defined( __GNUC__ ) && !defined( __clang__ )
+# pragma GCC diagnostic pop
+#endif
 			}
     inline void		swapElems( IT i, IT j )
 			{ std::swap( v_[i], v_[j] ); }

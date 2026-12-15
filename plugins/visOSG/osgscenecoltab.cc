@@ -25,14 +25,8 @@ constexpr int cMinLabels = 5;
 
 namespace visBase
 {
-RefMan<OSGSceneColTab> OSGSceneColTab::create()
-{
-    return RefMan<OSGSceneColTab>( new OSGSceneColTab );
-}
-
-
 OSGSceneColTab::OSGSceneColTab()
-    : VisualObjectImpl( sKeyOSGBackend(), false )
+    : SceneColTab(sKeyOSGBackend())
     , osgcolorbar_(new osgGeo::ScalarBar)
     , pixeldensity_(getDefaultPixelDensity())
 {
@@ -54,12 +48,6 @@ OSGSceneColTab::OSGSceneColTab()
 
 OSGSceneColTab::~OSGSceneColTab()
 {
-}
-
-
-const char* OSGSceneColTab::getClassName() const
-{
-    return "visBase::SceneColTab";	// main's name, kept for parity
 }
 
 
@@ -336,12 +324,6 @@ bool OSGSceneColTab::turnOn( bool yn )
     const bool res = VisualObjectImpl::turnOn( yn );
     updateSequence();
     return res;
-}
-
-
-bool OSGSceneColTab::isOn() const
-{
-    return VisualObjectImpl::isOn();
 }
 
 

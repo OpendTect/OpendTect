@@ -20,8 +20,6 @@ ________________________________________________________________________
 	       VolumeRenderScalarField, FlatViewer, OrthogonalSlice,
 	       SceneColTab
    Horizon     HorizonSection
-   Shapes      MarkerSet, ImageRect, GeomIndexedShape, Well, TopBotImage,
-	       GridLines, MarchingCubesSurface, RandomPos2Body, ScaleBar
 
 -*/
 

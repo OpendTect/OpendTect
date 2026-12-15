@@ -7,22 +7,30 @@ ________________________________________________________________________
 
 -*/
 
-
 #include "visgeomindexedshape.h"
+
 #include "coltab.h"
 #include "datacoldef.h"
 #include "datapointset.h"
 #include "indexedshape.h"
 #include "posvecdataset.h"
 #include "survinfo.h"
+
 #include "viscoord.h"
 #include "visnormals.h"
 #include "vispolygonoffset.h"
 #include "vispolyline.h"
 #include "vistexturecoords.h"
 
+#define mNrMaterials		256
+#define mNrMaterialSteps	255
+#define mUndefMaterial		255
+
+mCreateFactoryEntry( visBase::GeomIndexedShape );
+
 namespace visBase
 {
+
 GeomIndexedShape::GeomIndexedShape( const char* backendkey )
     : VisualObjectImpl( backendkey, true )
     , colorhandler_(new ColorHandler(backendkey))
@@ -56,6 +64,13 @@ GeomIndexedShape::~GeomIndexedShape()
 }
 
 
+GeomIndexedShape::ColorHandler::ColorHandler( const char* backendkey )
+    : attributecache_(0)
+{
+    material_ = Material::create( backendkey );
+}
+
+
 GeomIndexedShape::ColorHandler::~ColorHandler()
 {
 }
@@ -67,11 +82,56 @@ void GeomIndexedShape::setRenderMode( RenderMode mode )
 }
 
 
+void GeomIndexedShape::setMaterial( Material* mat )
+{
+    if ( !vtexshape_ )
+	return;
+
+    if ( material_ )
+	mDetachCB( material_->change, GeomIndexedShape::matChangeCB );
+
+    if ( !mat )
+	return;
+
+    VisualObjectImpl::setMaterial( mat );
+    if ( material_ )
+	mAttachCB( material_->change, GeomIndexedShape::matChangeCB );
+
+    colorhandler_->material_->setPropertiesFrom( *mat );
+}
+
+
+void GeomIndexedShape::updateMaterialFrom( const Material* mat )
+{
+    if ( !mat ) return;
+
+    singlematerial_->setFrom( *mat );
+
+    if ( isColTabEnabled() && colorhandler_ )
+    {
+	colorhandler_->material_->setPropertiesFrom( *mat );
+	mapAttributeToColorTableMaterial();
+    }
+    enableColTab( colortableenabled_ );
+}
+
+
 void GeomIndexedShape::matChangeCB( CallBacker* )
 {
     updateMaterialFrom( getMaterial() );
 }
 
+
+void GeomIndexedShape::updateGeometryMaterial()
+{
+    if ( getMaterial() )
+    {
+	colorhandler_->material_->setPropertiesFrom( *getMaterial() );
+	mapAttributeToColorTableMaterial();
+	vtexshape_->setColorBindType( VertexShape::BIND_PER_VERTEX );
+	vtexshape_->setMaterial( coltabmaterial_.ptr() );
+    }
+}
 
 void GeomIndexedShape::setNormalBindType( VertexShape::BindType type )
 {
@@ -137,6 +197,28 @@ void GeomIndexedShape::setDataMapper( const ColTab::MapperSetup& setup,
 const ColTab::MapperSetup* GeomIndexedShape::getDataMapper() const
 {
     return colorhandler_ ? &colorhandler_->mapper_.setup_ : 0;
+}
+
+
+void GeomIndexedShape::setDataSequence( const ColTab::Sequence& seq )
+{
+    if ( seq!=colorhandler_->sequence_ )
+    {
+	colorhandler_->sequence_ = seq;
+	TypeSet<OD::Color> colors;
+	for ( int idx=0; idx<mNrMaterialSteps; idx++ )
+	{
+	    const float val = ( (float) idx )/( mNrMaterialSteps-1 );
+	    const OD::Color col = seq.color( val );
+	    colors += col;
+	}
+
+	colors += seq.undefColor();
+	colorhandler_->material_->setColors( colors, false );
+    }
+
+   if ( isColTabEnabled() )
+	updateGeometryMaterial();
 }
 
 
@@ -348,6 +430,27 @@ void GeomIndexedShape::setAttribData( const DataPointSet& set,
 }
 
 
+void GeomIndexedShape::mapAttributeToColorTableMaterial()
+{
+    if ( !colorhandler_ || colorhandler_->attributecache_.size()<=0 )
+	return;
+
+    TypeSet<OD::Color> colors;
+
+    for ( int idx=0; idx<vtexshape_->getCoordinates()->size(); idx++ )
+    {
+	const int coloridx = ColTab::Mapper::snappedPosition(
+	    &colorhandler_->mapper_,colorhandler_->attributecache_[idx],
+	    mNrMaterialSteps, mUndefMaterial );
+
+	colors.add( colorhandler_->material_->getColor(coloridx ) );
+    }
+
+    coltabmaterial_->setColors( colors, false );
+    coltabmaterial_->setPropertiesFrom( *colorhandler_->material_ );
+}
+
+
 void GeomIndexedShape::reClip()
 {
     colorhandler_->mapper_.setData( colorhandler_->attributecache_ );
@@ -409,7 +512,9 @@ void GeomIndexedShape::useOsgNormal( bool yn )
 
 void GeomIndexedShape::setTextureChannels( TextureChannels* channels )
 {
+#if 0 // Textures
     vtexshape_->setTextureChannels( channels );
+#endif
 }
 
 

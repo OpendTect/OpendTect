@@ -1151,7 +1151,6 @@ const ZAxisTransform* Scene::getZAxisTransform() const
 
 void Scene::setMarkerPos( const TrcKeyValue& trkv, const SceneID& sceneid )
 {
-#if 0 // Shapes
     Coord3 displaypos( Survey::GM().toCoord( trkv.tk_ ), trkv.val_ );
     if ( sceneid == getID() )
 	displaypos = Coord3::udf();
@@ -1176,25 +1175,22 @@ void Scene::setMarkerPos( const TrcKeyValue& trkv, const SceneID& sceneid )
     markerset_->clearMarkers();
     markerset_->addPos( displaypos );
     markerset_->turnOn( true );
-#endif // Shapes
 }
 
 
-#if 0 // Shapes
 RefMan<visBase::MarkerSet> Scene::createMarkerSet() const
 {
-    RefMan<visBase::MarkerSet> markerset = visBase::MarkerSet::create( backendKey() );
+    RefMan<visBase::MarkerSet> markerset =
+				visBase::MarkerSet::create( backendKey() );
     markerset->setType( MarkerStyle3D::Cross );
     markerset->setMarkersSingleColor( cDefaultMarkerColor() );
     markerset->setScreenSize( 6 );
     return markerset;
 }
-#endif // Shapes
 
 
 void Scene::setMarkerSize( float nv )
 {
-#if 0 // Shapes
     if ( !markerset_ )
     {
 	markerset_ = createMarkerSet();
@@ -1203,26 +1199,20 @@ void Scene::setMarkerSize( float nv )
     }
 
     markerset_->setScreenSize( nv );
-#endif // Shapes
 }
 
 
 float Scene::getMarkerSize() const
 {
-#if 0 // Shapes
     if ( !markerset_ )
 	return visBase::MarkerSet::cDefaultScreenSize();
 
     return markerset_->getScreenSize();
-#else
-    return 6.f;
-#endif // Shapes
 }
 
 
 void Scene::setMarkerColor( const OD::Color& nc )
 {
-#if 0 // Shapes
     if ( !markerset_ )
     {
 	markerset_ = createMarkerSet();
@@ -1231,22 +1221,17 @@ void Scene::setMarkerColor( const OD::Color& nc )
     }
 
     markerset_->setMarkersSingleColor( nc );
-#endif // Shapes
 }
 
 
 const OD::Color& Scene::getMarkerColor() const
 {
-#if 0 // Shapes
     if ( !markerset_ )
 	return cDefaultMarkerColor();
 
     mDefineStaticLocalObject( OD::Color, singlecolor, );
     singlecolor = markerset_->getMarkersSingleColor();
     return singlecolor;
-#else
-    return cDefaultMarkerColor();
-#endif // Shapes
 }
 
 
@@ -1265,7 +1250,7 @@ void Scene::fillPar( IOPar& par ) const
     par.setYN( sKeyShowGrid(), isAnnotGridShown() );
     par.setYN( sKeyShowCube(), isAnnotShown() );
     par.set( sKeyZStretch(), curzstretch_ );
-    par.setYN( sKeyShowColTab(), scenecoltab_->isOn() );
+    par.setYN( sKeyShowColTab(), scenecoltab_ && scenecoltab_->isOn() );
     par.set( sKeyMarkerColor(), getMarkerColor() );
 
     par.set( sKeyAnnotColor(), getAnnotColor() );
@@ -1286,13 +1271,10 @@ void Scene::fillPar( IOPar& par ) const
     tkzs_.fillPar( par );
     par.set( sKey::Scale(), zscale_ );
 
-#if 0 // Shapes
     if ( topimg_ )
     {
 	IOPar topimgpar;
-	mDynamicCastGet(const visBase::DataObject*,topobj,topimg_)
-	if ( topobj )
-	    topimgpar.set( sKeyTopImageID(), topobj->id() );
+	topimgpar.set( sKeyTopImageID(), topimg_->id() );
 	topimg_->fillPar( topimgpar );
 	par.mergeComp( topimgpar, sKeyTopImage() );
     }
@@ -1300,13 +1282,10 @@ void Scene::fillPar( IOPar& par ) const
     if ( botimg_ )
     {
 	IOPar botimgpar;
-	mDynamicCastGet(const visBase::DataObject*,botobj,botimg_)
-	if ( botobj )
-	    botimgpar.set( sKeyBotImageID(), botobj->id() );
+	botimgpar.set( sKeyBotImageID(), botimg_->id() );
 	botimg_->fillPar( botimgpar );
 	par.mergeComp( botimgpar, sKeyBottomImage() );
     }
-#endif // Shapes
 
     int nrchildren = 0;
     for ( int idx=0;  idx<size(); idx++ )
@@ -1341,9 +1320,7 @@ void Scene::removeAll()
     tempzstretchtrans_ = nullptr;
     inlcrlrotation_ = nullptr;
     annot_ = nullptr;
-#if 0 // Shapes
     markerset_ = nullptr;
-#endif // Shapes
 
     deleteAndNullPtr( coordselector_ );
     polyselector_ = nullptr;
@@ -1451,7 +1428,6 @@ bool Scene::usePar( const IOPar& par )
 	addObject( dobj.ptr() );
     }
 
-#if 0 // Shapes
     PtrMan<IOPar> topimgpar = par.subselect( sKeyTopImage() );
     if ( topimgpar )
     {
@@ -1465,7 +1441,6 @@ bool Scene::usePar( const IOPar& par )
 	createTopBotImage( false );
 	botimg_->usePar( *botimgpar );
     }
-#endif // Shapes
 
     par.getYN( sKeyShowColTab(), ctshownusepar_ );
 
@@ -1510,7 +1485,6 @@ bool Scene::usePar( const IOPar& par )
 int Scene::getImageFromPar( const IOPar& par, const char* key,
 			    visBase::TopBotImage*& image )
 {
-#if 0 // Shapes
     VisID imgid;
     if ( par.get(key,imgid) )
     {
@@ -1530,57 +1504,26 @@ int Scene::getImageFromPar( const IOPar& par, const char* key,
     }
 
     return 1;
-#else
-    return 1;
-#endif // Shapes
-}
-
-
-void Scene::setTopBotImage( bool istop, visBase::TopBotImageBase* img )
-{
-#if 0 // Shapes
-    RefMan<SharedObject> ref = dCast( SharedObject*, img );
-    if ( istop )
-    {
-	topimg_ = img;
-	topimgref_ = ref;
-    }
-    else
-    {
-	botimg_ = img;
-	botimgref_ = ref;
-    }
-#endif // Shapes
 }
 
 
 void Scene::createTopBotImage( bool istop )
 {
-#if 0 // Shapes
-    if ( getTopBotImageBase(istop) )
+    if ( getTopBotImage(istop) )
 	return;
 
     RefMan<visBase::TopBotImage> img =
 			visBase::TopBotImage::create( backendKey() );
-    if ( !img )
-	return;
-
-    img->setUiName( istop ? toUiString("TopImage")
-			  : toUiString("BottomImage") );
-    img->turnOn( false );
-    setTopBotImage( istop, img.ptr() );
+    img->setUiName( toUiString(istop ? "TopImage" : "BottomImage") );
     addUTMObject( img.ptr() );
-#endif // Shapes
+    img->turnOn( false );
+    ( istop ? topimg_ : botimg_ ) = img;
 }
 
 
 visBase::TopBotImage* Scene::getTopBotImage( bool istop )
 {
-#if 0 // Shapes
-    return dCast( visBase::TopBotImage*, getTopBotImageBase(istop) );
-#else
-    return nullptr;
-#endif // Shapes
+    return istop ? topimg_.ptr() : botimg_.ptr();
 }
 
 
@@ -1648,10 +1591,9 @@ void Scene::setPolygonSelector( visBase::PolygonSelection* ps )
 }
 
 
-void Scene::setSceneColTab( visBase::SceneColTabBase* sct )
+void Scene::setSceneColTab( visBase::SceneColTab* sct )
 {
     scenecoltab_ = sct;
-    scenecoltabref_ = dCast( SharedObject*, sct );
     if ( usepar_ && scenecoltab_ )
     {
 	scenecoltab_->turnOn( ctshownusepar_ );
@@ -1671,9 +1613,7 @@ void Scene::savePropertySettings()
     mSaveProp( setYN, sKeyShowAnnot(), isAnnotTextShown() );
     mSaveProp( setYN, sKeyShowScale(), isAnnotScaleShown() );
     mSaveProp( setYN, sKeyShowGrid(), isAnnotGridShown() );
-#if 0 // Shapes
     mSaveProp( set, sKeyMarkerColor(), getMarkerColor() );
-#endif // Shapes
 
     setts.removeWithKey( sKeyAnnotFont() );
     setts.removeWithKey( sKeyAnnotColor() );

@@ -21,10 +21,10 @@ set( OD_MODULE_SOURCES
 	inituiodmain.cc
 #	measuretoolman.cc	# Draggers
 	odsession.cc
-#	uiodannottreeitem.cc	# Shapes
-#	uiodannotarrowtreeitem.cc	# Shapes
-#	uiodannotimagetreeitem.cc	# Shapes
-#	uiodannotscalebaritem.cc	# Shapes
+#	uiodannottreeitem.cc	# Textures
+#	uiodannotarrowtreeitem.cc	# Textures
+#	uiodannotimagetreeitem.cc	# Textures
+#	uiodannotscalebaritem.cc	# Textures
 	uiodapplmgr.cc
 	uiodapplmgraux.cc
 	uiodapplmgrattrvis.cc
@@ -46,7 +46,7 @@ set( OD_MODULE_SOURCES
 #	uiodhortreeitem.cc	# Horizon
 #	uiodpicksettreeitem.cc	# Textures
 #	uiodplanedatatreeitem.cc	# Textures
-#	uiodpseventstreeitem.cc	# Shapes
+#	uiodpseventstreeitem.cc	# Textures
 #	uiodrandlinetreeitem.cc	# Textures
 #	uiodseis2dtreeitem.cc	# Textures
 	uiodviewer2d.cc
@@ -65,7 +65,7 @@ set( OD_MODULE_SOURCES
 	uiodvw2dvariabledensity.cc
 #	uiodvolrentreeitem.cc	# Textures
 	uiodvolproctreeitem.cc
-#	uiodwelltreeitem.cc	# Shapes
+	uiodwelltreeitem.cc
 	uiodlangmenumgr.cc
 	uifirewallprocsetterdlg.cc
 	uiserviceclientmgr.cc

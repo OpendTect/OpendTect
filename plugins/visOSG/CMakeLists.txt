@@ -29,7 +29,6 @@ set( OD_MODULE_SOURCES
 	osgdrawstyle.cc
 	osgevent.cc
 	osgfontcreator.cc
-#	osggeomindexedshape.cc	# Shapes
 #	osghorizonsection.cc	# Horizon
 #	osghorizonsectiontile.cc	# Horizon
 #	osghorizonsectiontileglue.cc	# Horizon
@@ -37,9 +36,9 @@ set( OD_MODULE_SOURCES
 #	osghorthreadworks.cc	# Horizon
 #	osghortileresolutiondata.cc	# Horizon
 #	osghortilescreatorandupdator.cc	# Horizon
-#	osgimagerect.cc	# Shapes
+	osgimagerect.cc
 	osglight.cc
-#	osgmarkerset.cc	# Shapes
+	osgmarkerset.cc
 	osgnodestate.cc
 	osgnormals.cc
 	osgpolygonoffset.cc
@@ -58,11 +57,11 @@ set( OD_MODULE_SOURCES
 #	osgtexturepanelstrip.cc	# Textures
 #	osgtexturerect.cc	# Textures
 	osgthumbwheel.cc
-#	osgtopbotimage.cc	# Shapes
+	osgtopbotimage.cc
 	osgtransform.cc
 #	osgvolorthoslice.cc	# Textures
 #	osgvolrenscalarfield.cc	# Textures
-#	osgwell.cc	# Shapes
+	osgwell.cc
 )
 
 set( OD_TEST_PROGS visosggeometry.cc visosgscene.cc visosgvisual.cc visosgscenegroup.cc )

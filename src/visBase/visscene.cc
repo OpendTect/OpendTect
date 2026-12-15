@@ -19,7 +19,7 @@ ________________________________________________________________________
 #include "visdataman.h"
 #include "visevent.h"
 #include "vislight.h"
-//#include "vismarkerset.h"	// Shapes
+#include "vismarkerset.h"
 #include "visobject.h"
 #include "vispolygonoffset.h"
 #include "visselman.h"
@@ -307,12 +307,12 @@ void Scene::mousePickCB( CallBacker* cb )
 		 OD::rightMouseButton(eventinfo.buttonstate_) &&
 		 dataobj->rightClicked() )
 	    {
-//		mDynamicCastGet( MarkerSet*, emod, dataobj );	// Shapes
-//		if ( emod )
-//		{
-//		    markerclicked = true;
-//		    continue;
-//		}
+		auto* emod = dCast(MarkerSet*,dataobj);
+		if ( emod )
+		{
+		    markerclicked = true;
+		    continue;
+		}
 		dataobj->triggerRightClick(&eventinfo);
 		events_->setHandled();
 	    }

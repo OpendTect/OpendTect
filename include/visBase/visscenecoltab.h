@@ -13,6 +13,7 @@ ________________________________________________________________________
 #include "coltabsequence.h"
 #include "geometry.h"
 #include "ranges.h"
+#include "visobject.h"
 
 class FontData;
 
@@ -37,20 +38,21 @@ struct ColorBarBounds {
 namespace visBase
 {
 
-/*!\brief What OpendTect needs from a scene color bar. Implemented by
-  visBase::SceneColTab (OSG) and ODVsg::SceneColTab (VSG). Each viewer owns
-  its own bar; the scene holds it through this class.
-  Not reference counted itself: both implementations are SharedObjects. */
+/*!\brief The color bar of a scene viewer, placed at the left, top, right or
+  bottom of the window. Made per backend. Each viewer owns its own bar; the
+  scene holds it. */
 
-mExpClass(visBase) SceneColTabBase
-{
+mExpClass(visBase) SceneColTab : public VisualObjectImpl
+{ mODTextTranslationClass(SceneColTab);
 public:
-				SceneColTabBase();
-    virtual			~SceneColTabBase();
+				mCreateBackendDataObj(SceneColTab);
 
     enum Pos			{ Left, Top, Right, Bottom };
     virtual void		setPos(Pos)				= 0;
     virtual Pos			getPos() const				= 0;
+
+    virtual void		setWindowSize(int winx,int winy)	= 0;
+
     virtual bool		getOrientation() const			= 0;
 				//!< True for a bar at the top or the bottom
 
@@ -59,9 +61,6 @@ public:
     virtual void		getSizeLimits(bool horizontal,
 					      Interval<int>& width,
 					      Interval<int>& height) const = 0;
-
-    virtual bool		turnOn(bool)				= 0;
-    virtual bool		isOn() const				= 0;
 
     virtual void		setColTabSequence(const ColTab::Sequence&) = 0;
     virtual void		setColTabMapperSetup(
@@ -72,6 +71,9 @@ public:
     virtual const ColTab::Sequence& getColTabSequence() const	= 0;
     virtual bool		isSeqFlipped() const			= 0;
     virtual const Interval<float>& getRange() const			= 0;
+
+protected:
+				~SceneColTab();
 };
 
 } // namespace visBase

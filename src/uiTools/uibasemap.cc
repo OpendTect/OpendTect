@@ -254,6 +254,7 @@ void uiBasemapObject::update()
 		float scalex=1.f, scaley=1.f;
 		bmobject_->getXYScale( idx, scalex, scaley );
 		itm->setScale( scalex, scaley );
+		itm->setRotation( bmobject_->getImageRotation(idx) );
 
 		const float transparency = bmobject_->getTransparency( idx );
 		itm->setTransparency( transparency/255.f );

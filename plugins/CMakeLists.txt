@@ -50,7 +50,7 @@ list( APPEND OD_PLUGINS
     uiCmdDriverMgr
     uiCOLOP
     uiCrashMe
-#    uiDPSDemo	# Shapes
+    uiDPSDemo
     uiExpAttribs
     uiGLCM
     uiGMT

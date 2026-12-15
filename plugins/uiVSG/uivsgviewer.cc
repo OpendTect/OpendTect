@@ -617,7 +617,7 @@ uiVSGViewer::uiVSGViewer( uiParent* parent, const char* nm )
     mAttachCB( windowhandler_->viewModeToggled,
 	       uiVSGViewer::viewModeToggledCB );
     mAttachCB( windowhandler_->pageUpDown, uiVSGViewer::pageUpDownCB );
-    scenecoltab_ = ODVsg::SceneColTab::create();
+    scenecoltab_ = visBase::SceneColTab::create( visBase::sKeyVSGBackend() );
     if ( scenecoltab_ )
     {
 	scenecoltab_->turnOn( false );
@@ -801,7 +801,7 @@ visBase::PolygonSelection* uiVSGViewer::getPolygonSelector()
 { return nullptr; }
 
 
-visBase::SceneColTabBase* uiVSGViewer::getSceneColTab()
+visBase::SceneColTab* uiVSGViewer::getSceneColTab()
 {
     return scenecoltab_.ptr();
 }
@@ -1007,10 +1007,18 @@ void uiVSGViewer::setupHUD()
 
     if ( !scenecoltab_ )
     {
-	scenecoltab_ = ODVsg::SceneColTab::create();
+	scenecoltab_ = visBase::SceneColTab::create(
+					visBase::sKeyVSGBackend() );
 	scenecoltab_->setAnnotFont( annotationFont() );
     }
-    hudscene_->addObject( scenecoltab_.ptr() );
+
+    auto* hudgroup = hudscene_->vsgNode(true)->cast<vsg::Group>();
+    vsg::Node* coltabnode = visBase::VSGNodeBundle::node( *scenecoltab_ );
+    if ( hudgroup && coltabnode )
+    {
+	visBase::VSGNodeBundle::compileNode( coltabnode );
+	hudgroup->addChild( vsg::ref_ptr<vsg::Node>(coltabnode) );
+    }
 
     horthumbwheel_ = ODVsg::ThumbWheel::create();
     verthumbwheel_ = ODVsg::ThumbWheel::create();
@@ -1189,16 +1197,17 @@ bool uiVSGViewer::isColorBarShown() const
 }
 
 
-void uiVSGViewer::setColorBarPos( ODVsg::SceneColTab::Pos pos )
+void uiVSGViewer::setColorBarPos( visBase::SceneColTab::Pos pos )
 {
     if ( scenecoltab_ )
 	scenecoltab_->setPos( pos );
 }
 
 
-ODVsg::SceneColTab::Pos uiVSGViewer::getColorBarPos() const
+visBase::SceneColTab::Pos uiVSGViewer::getColorBarPos() const
 {
-    return scenecoltab_ ? scenecoltab_->getPos() : ODVsg::SceneColTab::Bottom;
+    return scenecoltab_ ? scenecoltab_->getPos()
+			: visBase::SceneColTab::Bottom;
 }
 
 
@@ -1419,7 +1428,7 @@ void uiVSGViewer::setupVSG()
     RefMan<ODVsg::ThumbWheel> horwheel = horthumbwheel_;
     RefMan<ODVsg::ThumbWheel> verwheel = verthumbwheel_;
     RefMan<ODVsg::ThumbWheel> distwheel = distancethumbwheel_;
-    RefMan<ODVsg::SceneColTab> coltab = scenecoltab_;
+    RefMan<visBase::SceneColTab> coltab = scenecoltab_;
     const std::function<void(uint32_t,uint32_t)> placeitems =
 	[horwheel,verwheel,distwheel,coltab,background](
 			uint32_t width, uint32_t height ) mutable

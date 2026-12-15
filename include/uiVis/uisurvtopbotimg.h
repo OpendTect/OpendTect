@@ -27,7 +27,8 @@ public:
 
 protected:
 
-    WeakPtr<visSurvey::Scene>	scene_;
+    RefMan<visSurvey::Scene>	getScene() const;	// Composition
+    WeakPtr<visBase::Scene>	scene_;	// Composition
 
     uiSurvTopBotImageGrp*	topfld_;
     uiSurvTopBotImageGrp*	botfld_;
@@ -37,7 +38,6 @@ protected:
     void			setZ(bool istop,float z);
     void			setTransparency(bool istop,float tp);
     RefMan<visBase::TopBotImage> getImage(bool istop);
-    visBase::TopBotImageBase*	getImageBase(bool istop) const;
 
     friend class	uiSurvTopBotImageGrp;
 

@@ -9,22 +9,16 @@ ________________________________________________________________________
 
 #include "visvsgtopbotimage.h"
 
-#include "visvsgdataman.h"
-#include "visvsgtransform.h"
+#include "vsgnodebundle.h"
 #include "vsggeolayeredtexture.h"
 
-#include "ioman.h"
-#include "ioobj.h"
-#include "iopar.h"
-#include "keystrs.h"
 #include "odimage.h"
+#include "vismaterial.h"
 
 #include <vsg/maths/vec3.h>
 #include <vsg/maths/vec4.h>
 #include <vsg/nodes/Node.h>
 #include <vsg/utils/Builder.h>
-
-mCreateDGBVisFactoryEntry( ODVsg::TopBotImage );
 
 namespace
 {
@@ -41,12 +35,8 @@ vsg::vec3 toVec3( const Coord3& crd )
 namespace ODVsg
 {
 
-const char* TopBotImage::sKeyTopLeftCoord()	{ return "TopLeft"; }
-const char* TopBotImage::sKeyBottomRightCoord()	{ return "BotRight"; }
-
-
 TopBotImage::TopBotImage()
-    : VisualObjectImpl(true)
+    : visBase::TopBotImage(visBase::sKeyVSGBackend())
 {}
 
 
@@ -54,70 +44,18 @@ TopBotImage::~TopBotImage()
 {}
 
 
-void TopBotImage::setImageID( const MultiID& id )
+void TopBotImage::applyCorners( const Coord3& tl, const Coord3& tr,
+				const Coord3& br, const Coord3& bl )
 {
-    odimageid_ = id;
-    PtrMan<IOObj> ioobj = IOM().get( id );
-    if ( !ioobj )
-	return;
-
-    imagedef_.setBaseDir( IOM().rootDir().fullPath() );
-    ODImageDefTranslator::readDef( imagedef_, *ioobj );
-    setRGBImageFromFile( getImageFilename() );
-    const Coord3 tlcrd( imagedef_.tlcoord_.coord(), topLeft().z_ );
-    const Coord3 brcrd( imagedef_.brcoord_.coord(), bottomRight().z_ );
-    setPos( tlcrd, brcrd );
-}
-
-
-void TopBotImage::setPos( const Coord3& c1, const Coord3& c2 )
-{
-    pos0_ = c1;
-    pos1_ = c2;
+    disptl_ = tl;
+    disptr_ = tr;
+    dispbr_ = br;
+    dispbl_ = bl;
     rebuild();
 }
 
 
-void TopBotImage::setDisplayTransformation( const mDGBVisTrans* trans )
-{
-    displaytrans_ = trans;
-    rebuild();
-}
-
-
-void TopBotImage::setTransparency( float val )
-{
-    transparency_ = val;
-    rebuild();
-}
-
-
-void TopBotImage::setImageFilename( const char* fnm )
-{
-    imagedef_.setFileName( fnm );
-    setRGBImageFromFile( fnm );
-}
-
-
-const char* TopBotImage::getImageFilename() const
-{
-    return imagedef_.getFileName();
-}
-
-
-bool TopBotImage::turnOn( bool yn )
-{
-    return VisualObjectImpl::turnOn( yn );
-}
-
-
-bool TopBotImage::isOn() const
-{
-    return VisualObjectImpl::isOn();
-}
-
-
-void TopBotImage::setRGBImageFromFile( const char* fnm )
+void TopBotImage::applyImageFile( const char* fnm )
 {
     uiString errmsg;
     PtrMan<OD::RGBImage> rgbimg =
@@ -129,6 +67,13 @@ void TopBotImage::setRGBImageFromFile( const char* fnm )
     }
 
     setRGBImage( *rgbimg );
+}
+
+
+void TopBotImage::materialChangeCB( CallBacker* cb )
+{
+    visBase::TopBotImage::materialChangeCB( cb );
+    rebuild();
 }
 
 
@@ -168,44 +113,34 @@ void TopBotImage::setRGBImage( const OD::RGBImage& rgbimg )
 Coord3 TopBotImage::toDisplay( const Coord3& pos ) const
 {
     Coord3 disp = pos;
-    Transformation::transform( displaytrans_.ptr(), pos, disp );
+    visBase::Transformation::transform( getDisplayTransformation(), pos,
+					disp );
     return disp;
 }
 
 
 void TopBotImage::rebuild()
 {
-    if ( quad_ )
-    {
-	removeChild( quad_.get() );
-	quad_ = nullptr;
-    }
-
-    if ( !image_ )
+    if ( !image_ || !disptl_.isDefined() || !disptr_.isDefined() ||
+	 !dispbr_.isDefined() || !dispbl_.isDefined() )
 	return;
 
-    const Coord3 tr( pos1_.x_, pos0_.y_, pos0_.z_ );
-    const Coord3 bl( pos0_.x_, pos1_.y_, pos0_.z_ );
-    const Coord3 disptl = toDisplay( pos0_ );
-    const Coord3 disptr = toDisplay( tr );
-    const Coord3 dispbl = toDisplay( bl );
-
+    const float transparency = getTransparency();
     vsg::GeometryInfo gi;
-    gi.dx = toVec3( disptr - disptl );
-    gi.dy = toVec3( disptl - dispbl );
-    gi.position = toVec3( (disptr+dispbl)*0.5 );
-    gi.color = vsg::vec4( 1.f, 1.f, 1.f, 1.f-transparency_ );
+    gi.dx = toVec3( disptr_ - disptl_ );
+    gi.dy = toVec3( disptl_ - dispbl_ );
+    gi.position = toVec3( (disptl_ + disptr_ + dispbr_ + dispbl_) * 0.25 );
+    gi.color = vsg::vec4( 1.f, 1.f, 1.f, 1.f-transparency );
 
     vsg::StateInfo si;
     si.lighting = false;
     si.two_sided = true;
-    si.blending = hasalpha_ || transparency_ > 0.f;
+    si.blending = hasalpha_ || transparency > 0.f;
     si.image = image_;
 
     // A new builder each time: a builder keeps all the nodes it made
     vsg::ref_ptr<vsg::Builder> builder = vsg::Builder::create();
-    quad_ = builder->createQuad( gi, si );
-    addChild( quad_.get() );
+    visBase::VSGNodeBundle::setNode( *this, builder->createQuad(gi,si) );
 }
 
 
@@ -232,18 +167,15 @@ bool TopBotImage::getTextureDataInfo( TypeSet<Coord3>& coords,
 				      TypeSet<Coord>& texcoords,
 				      TypeSet<int>& ps ) const
 {
-    if ( !image_ )
+    if ( !image_ || !topLeft().isDefined() || !bottomRight().isDefined() ||
+	 !topRight().isDefined() || !bottomLeft().isDefined() )
 	return false;
 
-    const Coord3 tr( pos1_.x_, pos0_.y_, pos0_.z_ );
-    const Coord3 br( pos1_.x_, pos1_.y_, pos0_.z_ );
-    const Coord3 bl( pos0_.x_, pos1_.y_, pos0_.z_ );
-
     coords.setEmpty();
-    coords += toDisplay( bl );
-    coords += toDisplay( br );
-    coords += toDisplay( tr );
-    coords += toDisplay( pos0_ );
+    coords += toDisplay( bottomLeft() );
+    coords += toDisplay( bottomRight() );
+    coords += toDisplay( topRight() );
+    coords += toDisplay( topLeft() );
 
     // The texture data has its top row first
     texcoords.setEmpty();
@@ -255,48 +187,6 @@ bool TopBotImage::getTextureDataInfo( TypeSet<Coord3>& coords,
     ps.setEmpty();
     for ( int idx=0; idx<4; idx++ )
 	ps += idx;
-
-    return true;
-}
-
-
-void TopBotImage::fillPar( IOPar& iopar ) const
-{
-    VisualObjectImpl::fillPar( iopar );
-
-    if ( odimageid_.isUdf() ) // Legacy
-	imagedef_.fillPar( iopar );
-    else
-	iopar.set( sKey::ID(), odimageid_ );
-
-    iopar.set( sKeyTopLeftCoord(), pos0_ );
-    iopar.set( sKeyBottomRightCoord(), pos1_ );
-    iopar.set( sKey::Transparency(), getTransparency() );
-}
-
-
-bool TopBotImage::usePar( const IOPar& iopar )
-{
-    VisualObjectImpl::usePar( iopar );
-
-    MultiID odimageid;
-    if ( iopar.get(sKey::ID(),odimageid) && !odimageid.isUdf() )
-	setImageID( odimageid );
-    else
-    {
-	imagedef_.usePar( iopar );
-	setRGBImageFromFile( imagedef_.getFileName() );
-    }
-
-    Coord3 ltpos;
-    Coord3 brpos;
-    iopar.get( sKeyTopLeftCoord(), ltpos );
-    iopar.get( sKeyBottomRightCoord(), brpos );
-    setPos( ltpos, brpos );
-
-    float transparency = 0.f;
-    if ( iopar.get(sKey::Transparency(),transparency) )
-	setTransparency( transparency );
 
     return true;
 }

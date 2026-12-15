@@ -37,7 +37,7 @@ ________________________________________________________________________
 #include "uiposprovider.h"
 #include "uiscenecolorbarmgr.h"
 #include "uiselsurvranges.h"
-//#include "uisurvtopbotimg.h"	// Shapes
+#include "uisurvtopbotimg.h"
 #include "uitaskrunner.h"
 #include "uitoolbar.h"
 #include "uivisdirlightdlg.h"
@@ -173,9 +173,7 @@ uiVisPartServer::~uiVisPartServer()
     pickretriever_ = nullptr;
     delete multirgeditwin_;
     delete dirlightdlg_;
-#if 0 // Shapes
     delete topbotdlg_;
-#endif // Shapes
     mousecursorexchange_ = nullptr;
 }
 
@@ -1294,9 +1292,7 @@ bool uiVisPartServer::deleteAllObjects()
 	removeScene( scenes_.first()->getID() );
 
     closeAndNullPtr( multirgeditwin_ );
-#if 0 // Shapes
     closeAndNullPtr( topbotdlg_ );
-#endif // Shapes
     objectRemoved.trigger( VisID::udf() );
     ns.enableNotification();
     nrscenesChange.trigger();
@@ -1495,12 +1491,10 @@ void uiVisPartServer::setTopBotImg( const SceneID& sceneid )
     if ( !scene )
 	return;
 
-#if 0 // Shapes
     delete topbotdlg_;
     topbotdlg_ = new uiSurvTopBotImageDlg( appserv().parent(), *scene.ptr() );
     topbotdlg_->setModal( false );
     topbotdlg_->show();
-#endif // Shapes
 }
 
 
@@ -2731,7 +2725,7 @@ void uiVisPartServer::displaySceneColorbar( bool yn )
 {
     for ( auto* scene : scenes_ )
     {
-	visBase::SceneColTabBase* scenecoltab = scene->getSceneColTab();
+	visBase::SceneColTab* scenecoltab = scene->getSceneColTab();
 	if ( scenecoltab )
 	{
 	    scenecoltab->setLegendColor( scene->getAnnotColor() );
@@ -2745,7 +2739,7 @@ bool uiVisPartServer::sceneColorbarDisplayed()
 {
     if ( !scenes_.isEmpty() )
     {
-	visBase::SceneColTabBase* scenecoltab = scenes_[0]->getSceneColTab();
+	visBase::SceneColTab* scenecoltab = scenes_[0]->getSceneColTab();
 	return scenecoltab ? scenecoltab->isOn() : false;
     }
 

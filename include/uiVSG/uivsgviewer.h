@@ -14,7 +14,7 @@ ________________________________________________________________________
 #include "uivsgmod.h"
 #include "ui3dviewerbase.h"
 #include "vissurvscene.h"
-#include "visvsgscenecoltab.h"
+#include "visscenecoltab.h"
 #include "ptrman.h"
 #include "uistringset.h"
 
@@ -47,8 +47,8 @@ public:
 
     void		showColorBar(bool);
     bool		isColorBarShown() const;
-    void		setColorBarPos(ODVsg::SceneColTab::Pos);
-    ODVsg::SceneColTab::Pos getColorBarPos() const;
+    void		setColorBarPos(visBase::SceneColTab::Pos);
+    visBase::SceneColTab::Pos getColorBarPos() const;
     void		setColorBarSize(int width,int height);
     Geom::Size2D<int>	getColorBarSize() const;
 
@@ -96,7 +96,7 @@ public:
 			// Not available in VSG yet: these do nothing
     void		viewPlane(PlaneType) override;
     visBase::PolygonSelection* getPolygonSelector() override;
-    visBase::SceneColTabBase* getSceneColTab() override;
+    visBase::SceneColTab* getSceneColTab() override;
     bool		setStereoType(OD::StereoType) override;
     OD::StereoType	getStereoType() const override;
     void		setStereoOffset(float) override;
@@ -160,7 +160,7 @@ private:
     RefMan<ODVsg::Camera>		vishudcamera_;
     RefMan<ODVsg::DataObjectGroup>	hudscene_;
     RefMan<ODVsg::Axes>		axes_;
-    RefMan<ODVsg::SceneColTab>		scenecoltab_;
+    RefMan<visBase::SceneColTab>	scenecoltab_;
     RefMan<ODVsg::ThumbWheel>		horthumbwheel_;
     RefMan<ODVsg::ThumbWheel>		verthumbwheel_;
     RefMan<ODVsg::ThumbWheel>		distancethumbwheel_;
