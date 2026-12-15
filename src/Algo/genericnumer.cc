@@ -170,31 +170,33 @@ float similarity( const FloatMathFunction& a, const FloatMathFunction& b,
 }
 
 
-float semblance( const ObjectSet<float>& signals, const Interval<int>& samplegate )
+float semblance( const ObjectSet<float>& signals,
+		 const Interval<int>& samplegate )
 {
-    const int nrsignals = signals.size()-1;
+    if ( signals.isEmpty() )
+	return mUdf(float);
 
-    float numerator = 0;
-    float denominator = 0;
+    const int nrsignals = signals.size();
+    double numerator = 0.;
+    double denominator = 0.;
     for ( int zidx=samplegate.start_; zidx<=samplegate.stop_ ; zidx++ )
     {
-	float sum = 0;
-	for ( int signalidx=nrsignals-1; signalidx>=0; signalidx-- )
+	double sum = 0.;
+	for ( int sidx=0; sidx<nrsignals; sidx++ )
 	{
-	    const float val = signals[signalidx][zidx];
+	    const float val = signals[sidx][zidx];
 	    if ( mIsUdf(val) )
 		continue;
 
 	    sum += val;
-	    denominator += val*val;
+	    denominator += val * val;
 	}
 
-	numerator += sum*sum;
+	numerator += sum * sum;
     }
 
-    return denominator
-	? numerator / (nrsignals*denominator)
-	: mUdf(float);
+    return !mIsZero(denominator,mDefEps)
+	? sCast(float,numerator/(nrsignals*denominator)) : mUdf(float);
 }
 
 
