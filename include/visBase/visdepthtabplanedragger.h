@@ -10,11 +10,9 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
+#include "position.h"
 #include "ranges.h"
 #include "visobject.h"
-
-namespace osgGeo { class TabPlaneDragger; }
-namespace osg { class Switch; }
 
 
 class Coord3;
@@ -22,18 +20,14 @@ class Coord3;
 namespace visBase
 {
 
-class PlaneDraggerCallbackHandler;
-
 /*!\brief
 
 */
 
 mExpClass(visBase) DepthTabPlaneDragger : public VisualObjectImpl
 {
-    friend class PlaneDraggerCallbackHandler;
-
 public:
-				mCreateDataObj(DepthTabPlaneDragger);
+				mCreateBackendDataObj(DepthTabPlaneDragger);
 
     void			removeScaleTabs();
 				//!\note once removed, they cannot be restored
@@ -107,20 +101,23 @@ public:
 protected:
 				~DepthTabPlaneDragger();
 
-    void			setOsgMatrix(const Coord3& worldscale,
-					     const Coord3& worldtrans);
-
-    void			initOsgDragger();
+    virtual void		setMatrix(const Coord3& worldscale,
+					  const Coord3& worldtrans)	= 0;
+    virtual Coord3		centerImpl() const			= 0;
+    virtual Coord3		sizeImpl() const			= 0;
+    virtual void		clearScaleTabs()			= 0;
+    virtual void		applyDraggerBorder(bool)		= 0;
+    virtual bool		draggerBorderShown() const		= 0;
+    virtual void		applyPlane(bool)			= 0;
+    virtual bool		planeShown() const			= 0;
+    virtual void		applyTransDragKeys(bool depth,int keys) = 0;
+    virtual int			transDragKeys(bool depth) const		= 0;
 
     int				dim_	= 2;
     TypeSet<Coord3>		centers_;
     TypeSet<Coord3>		sizes_;
 
     ConstRefMan<mVisTrans>	transform_;
-
-    osgGeo::TabPlaneDragger*	osgdragger_ = nullptr;
-    osg::Switch*			osgdraggerplane_ = nullptr;
-    PlaneDraggerCallbackHandler*	osgcallbackhandler_ = nullptr;
 
     Interval<float>		widthranges_[3];
     Interval<float>		spaceranges_[3];

@@ -9,21 +9,14 @@ ________________________________________________________________________
 
 
 #include "visdepthtabplanedragger.h"
-#include "dragcontroller.h"
-#include "vistransform.h"
 #include "position.h"
 #include "ranges.h"
-#include "iopar.h"
-#include "keyenum.h"
-#include "mouseevent.h"
-#include "survinfo.h"
+#include "vistransform.h"
 
-mCreateFactoryEntry( visBase::DepthTabPlaneDragger );
+mCreateBackendFactoryEntry( visBase::DepthTabPlaneDragger )
 
 namespace visBase
 {
-//=============================================================================
-
 
 DepthTabPlaneDragger::DepthTabPlaneDragger( const char* backendkey )
     : VisualObjectImpl( backendkey, false )
@@ -32,18 +25,13 @@ DepthTabPlaneDragger::DepthTabPlaneDragger( const char* backendkey )
     , changed( this )
     , finished( this )
 {
-    ref();
-    initOsgDragger();
-
-    centers_ += center(); centers_ += center(); centers_ += center();
-    sizes_ += size(); sizes_ += size(); sizes_ += size();
-
-    setDim(dim_);
-
     for ( int dim=0; dim<3; dim++ )
 	dragctrlspacing_[dim].setUdf();
+}
 
-    unRefNoDelete();
+
+DepthTabPlaneDragger::~DepthTabPlaneDragger()
+{
 }
 
 
@@ -58,7 +46,7 @@ void DepthTabPlaneDragger::setCenter( const Coord3& newcenter, bool alldims )
 	centers_[2] = newcenter;
     }
 
-    setOsgMatrix( size(), newcenter );
+    setMatrix( size(), newcenter );
 }
 
 
@@ -75,7 +63,7 @@ void DepthTabPlaneDragger::setSize( const Coord3& scale, bool alldims )
 	sizes_[0] = newscale; sizes_[1] = newscale; sizes_[2] = newscale;
     }
 
-    setOsgMatrix( newscale, center() );
+    setMatrix( newscale, center() );
 }
 
 
@@ -159,5 +147,58 @@ void DepthTabPlaneDragger::setDragCtrlSpacing( const StepInterval<float>& x,
     dragctrlspacing_[2]= z;
 }
 
+
+void DepthTabPlaneDragger::removeScaleTabs()
+{
+    clearScaleTabs();
+}
+
+
+Coord3 DepthTabPlaneDragger::center() const
+{
+    return centerImpl();
+}
+
+
+Coord3 DepthTabPlaneDragger::size() const
+{
+    return sizeImpl();
+}
+
+
+void DepthTabPlaneDragger::showDraggerBorder( bool yn )
+{
+    applyDraggerBorder( yn );
+}
+
+
+bool DepthTabPlaneDragger::isDraggerBorderShown() const
+{
+    return draggerBorderShown();
+}
+
+
+void DepthTabPlaneDragger::showPlane( bool yn )
+{
+    applyPlane( yn );
+}
+
+
+bool DepthTabPlaneDragger::isPlaneShown() const
+{
+    return planeShown();
+}
+
+
+void DepthTabPlaneDragger::setTransDragKeys( bool depth, int ns )
+{
+    applyTransDragKeys( depth, ns );
+}
+
+
+int DepthTabPlaneDragger::getTransDragKeys( bool depth ) const
+{
+    return transDragKeys( depth );
+}
 
 } // namespace visBase

@@ -23,7 +23,7 @@ set( OD_MODULE_SOURCES
 	visdata.cc
 	visdatagroup.cc
 	visdataman.cc
-#	visdepthtabplanedragger.cc	# Draggers
+	visdepthtabplanedragger.cc
 	visdragger.cc
 	visdrawstyle.cc
 	visevent.cc
