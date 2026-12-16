@@ -21,6 +21,7 @@ ________________________________________________________________________
 #include "osgcoord.h"
 #include "osgdepthtabplanedragger.h"
 #include "osgrandomtrackdragger.h"
+#include "osgrgbatexturechannel2rgba.h"
 #include "osgdragger.h"
 #include "osgdrawstyle.h"
 #include "osgscene.h"
@@ -42,6 +43,7 @@ ________________________________________________________________________
 #include "osgthumbwheel.h"
 #include "osgtopbotimage.h"
 #include "osgtransform.h"
+#include "osgvolrenscalarfield.h"
 #include "osgwell.h"
 #include "settings.h"
 #include "uistring.h"
@@ -143,6 +145,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGCoordinates::initClass();
     visBase::OSGDepthTabPlaneDragger::initClass();
     visBase::OSGRandomTrackDragger::initClass();
+    visBase::OSGRGBATextureChannel2RGBA::initClass();
     visBase::OSGDragger::initClass();
     visBase::OSGDrawStyle::initClass();
     visBase::OSGEventCatcher::initClass();
@@ -164,6 +167,8 @@ mDefODInitPlugin(visOSG)
     visBase::OSGThumbWheel::initClass();
     visBase::OSGTopBotImage::initClass();
     visBase::OSGTransformation::initClass();
+    visBase::OSGVolumeRenderScalarField::initClass();
+    visBase::OSGVolumeRenderScalarField::registerShadingQuery();
     visBase::OSGWell::initClass();
     initOSGRuntime();
 

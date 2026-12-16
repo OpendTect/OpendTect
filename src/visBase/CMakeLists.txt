@@ -48,7 +48,7 @@ set( OD_MODULE_SOURCES
 	vispolyline.cc
 	visrandompos2body.cc
 	visrandomtrackdragger.cc
-#	visrgbatexturechannel2rgba.cc	# Textures
+	visrgbatexturechannel2rgba.cc
 	visscalebar.cc
 	visscene.cc
 	visscenecoltab.cc
@@ -67,7 +67,7 @@ set( OD_MODULE_SOURCES
 	vistransform.cc
 	vistristripset.cc
 #	visvolorthoslice.cc	# Textures
-#	visvolrenscalarfield.cc	# Textures
+	visvolrenscalarfield.cc
 	viswell.cc
 )
 

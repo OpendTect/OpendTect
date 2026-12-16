@@ -45,7 +45,7 @@ set( OD_MODULE_SOURCES
 	osgpolygonselection.cc
 	osgpolyline.cc
 	osgrandomtrackdragger.cc
-#	osgrgbatexturechannel2rgba.cc	# Textures
+	osgrgbatexturechannel2rgba.cc
 	osgscene.cc
 	osgsurvscene.cc	# Composition
 	osgscenecoltab.cc
@@ -60,7 +60,7 @@ set( OD_MODULE_SOURCES
 	osgtopbotimage.cc
 	osgtransform.cc
 #	osgvolorthoslice.cc	# Textures
-#	osgvolrenscalarfield.cc	# Textures
+	osgvolrenscalarfield.cc
 	osgwell.cc
 )
 

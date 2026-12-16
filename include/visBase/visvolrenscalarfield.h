@@ -17,17 +17,11 @@ ________________________________________________________________________
 #include "trckeyzsampling.h"
 #include "visdata.h"
 #include "vismaterial.h"
-#include "visosg.h"
 #include "visrgbatexturechannel2rgba.h"
 
 class TaskRunner;
 template <class T> class Array3D;
 template <class T> class ValueSeries;
-
-namespace osgVolume { class Volume; class VolumeTile; class ImageLayer;
-		      class TransparencyProperty; }
-namespace osg { class Switch; class Image; class TransferFunction1D; }
-namespace osgGeo { class RayTracedTechnique; }
 
 namespace visBase
 {
@@ -35,7 +29,7 @@ namespace visBase
 mExpClass(visBase) VolumeRenderScalarField : public DataObject
 {
 public:
-				mCreateDataObj(VolumeRenderScalarField);
+				mCreateBackendDataObj(VolumeRenderScalarField);
 
     void			setScalarField(int attr,const Array3D<float>*,
 					       bool mine,const TrcKeyZSampling&,
@@ -57,33 +51,34 @@ public:
 				//!<\returns 0 on success, otherwise errmsg
 
     static bool			isShadingSupported();
-    void			allowShading(bool yn);
+    virtual void		allowShading(bool yn)			= 0;
     bool			usesShading() const;
 
-    bool			turnOn(bool) override;
-    bool			isOn() const override;
+    bool			turnOn(bool) override			= 0;
+    bool			isOn() const override			= 0;
 
-    void			setTexVolumeTransform(const Coord3& trans,
+    virtual void		setTexVolumeTransform(const Coord3& trans,
 				    const Coord3& rotvec,double rotangle,
-				    const Coord3& scale);
-    void			setROIVolumeTransform(const Coord3& trans,
+				    const Coord3& scale)		= 0;
+    virtual void		setROIVolumeTransform(const Coord3& trans,
 				    const Coord3& rotvec,double rotangle,
-				    const Coord3& scale);
+				    const Coord3& scale)		= 0;
 				/*!< Use these instead of parent transformation
 				    node, because of normal rescaling issue at
 				    fixed function technique! */
 
-    bool			textureInterpolationEnabled() const;
-    void			enableTextureInterpolation(bool);
+    virtual bool		textureInterpolationEnabled() const	= 0;
+    virtual void		enableTextureInterpolation(bool)	= 0;
 
-    void			setMaterial(Material*);
+    virtual void		setMaterial(Material*)			= 0;
 
 				/*!< Auxiliary functions to be called to force
 				processing of TextureChannel2RGBA changes */
-    void			makeColorTables(int attr);
-    void			enableAttrib(int attr,bool yn);
-    void			swapAttribs(int attr0,int attr1);
-    void			setAttribTransparency(int attr,unsigned char);
+    virtual void		makeColorTables(int attr)		= 0;
+    virtual void		enableAttrib(int attr,bool yn)		= 0;
+    virtual void		swapAttribs(int attr0,int attr1)	= 0;
+    virtual void		setAttribTransparency(int attr,
+						      unsigned char)	= 0;
 
     TrcKeyZSampling		getMultiAttribTrcKeyZSampling() const;
 
@@ -93,18 +88,18 @@ public:
 protected:
 				~VolumeRenderScalarField();
 
-    void			makeIndices(int attr,bool doset,TaskRunner*);
+    virtual void		makeIndices(int attr,bool doset,
+					    TaskRunner*)		= 0;
 				// doset argument obsolete now
     void			clipData(int attr,TaskRunner*);
 
-    void			updateFragShaderType();
-    void			updateVolumeSlicing();
+    virtual void		updateFragShaderType()			= 0;
+    virtual void		updateVolumeSlicing()			= 0;
     void			updateTransparencyRescaling();
 
-    void			setDefaultRGBAValue(int channel);
-
-    struct AttribData
+    mExpClass(visBase) AttribData
     {
+    public:
 					AttribData();
 					~AttribData();
 
@@ -137,16 +132,9 @@ protected:
 
     bool				isrighthandsystem_;
 
-    osgVolume::VolumeTile*		osgvoltile_;
-    osg::Switch*			osgvolroot_;
-    osgVolume::Volume*			osgvolume_;
-    osgVolume::ImageLayer*		osgimagelayer_;
-    osg::Image*				osgvoldata_;
-    osg::TransferFunction1D*		osgtransfunc_;
-    osgVolume::TransparencyProperty*	osgtransprop_;
-    osgGeo::RayTracedTechnique*		raytt_	= nullptr;
-
     void			updateResizeCache(int attr,TaskRunner*);
+
+    static bool			(*shadingquery_)();
 
 public:
 

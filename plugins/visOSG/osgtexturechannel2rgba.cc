@@ -20,9 +20,18 @@ ________________________________________________________________________
 namespace visBase
 {
 
-void LayeredTextureOps::setLaytex( osgGeo::LayeredTexture* laytex )
+void LayeredTextureOps::bind( WeakPtr<TextureChannels>& slot,
+			      TextureChannels* next )
 {
-    laytex_ = laytex;
+    RefMan<TextureChannels> current = slot.get();
+    if ( next!=current.ptr() && laytex_ )
+    {
+	for ( int idx=laytex_->nrProcesses()-1; idx>=0; idx-- )
+	    laytex_->removeProcess( laytex_->getProcess(idx) );
+    }
+
+    slot = next;
+    laytex_ = next ? dCast(OSGTextureChannels*,next)->getOsgTexture() : nullptr;
 }
 
 
@@ -135,16 +144,7 @@ int OSGColTabTextureChannel2RGBA::maxNrChannels() const
 
 void OSGColTabTextureChannel2RGBA::attachChannels( TextureChannels* ch )
 {
-    RefMan<TextureChannels> channels = channels_.get();
-    if ( ch!=channels.ptr() && ops_.laytex() )
-    {
-	for ( int idx=ops_.laytex()->nrProcesses()-1; idx>=0; idx-- )
-	    ops_.laytex()->removeProcess( ops_.laytex()->getProcess(idx) );
-    }
-
-    channels_ = ch;
-    ops_.setLaytex( ch ? dCast(OSGTextureChannels*,ch)->getOsgTexture()
-			    : nullptr );
+    ops_.bind( channels_, ch );
 }
 
 

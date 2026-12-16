@@ -12,8 +12,6 @@ ________________________________________________________________________
 
 #include "vistexturechannel2rgba.h"
 
-namespace osgGeo { class RGBALayerProcess; }
-
 
 namespace visBase
 {
@@ -25,7 +23,7 @@ Does also handle enable/disable of the channels. */
 mExpClass(visBase) RGBATextureChannel2RGBA : public TextureChannel2RGBA
 {
 public:
-				mCreateDataObj(RGBATextureChannel2RGBA);
+				mCreateBackendDataObj(RGBATextureChannel2RGBA);
 
     const ColTab::Sequence*	getSequence(int ch) const override;
     void			getChannelName(int,uiString&) const override;
@@ -38,8 +36,8 @@ public:
     void			setTransparency(unsigned char);
     unsigned char		getTransparency() const;
 
-    void			applyUndefPerChannel(bool);
-    bool			isUndefPerChannel() const;
+    virtual void		applyUndefPerChannel(bool)		= 0;
+    virtual bool		isUndefPerChannel() const		= 0;
 
     int				maxNrChannels() const override	{ return 4; }
     int				minNrChannels() const override	{ return 4; }
@@ -47,14 +45,14 @@ public:
 protected:
 				~RGBATextureChannel2RGBA();
 
-    void			notifyChannelInsert(int ch) override;
+    virtual void		turnChannelOn(int channel,bool yn)	= 0;
+    virtual void		applyProcessOpacity(unsigned char)	= 0;
+    virtual void		swapProcessLayers(int ch0,int ch1)	= 0;
 
     BoolTypeSet			enabled_;
     unsigned char		proctransparency_ = 0;
 
     static ArrPtrMan<ColTab::Sequence>	sequences_;
-
-    osgGeo::RGBALayerProcess*	proc_ = nullptr;
 };
 
 } // namespace visBase

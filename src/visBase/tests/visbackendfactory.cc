@@ -10,14 +10,14 @@ ________________________________________________________________________
  EventCatcher always run: the scene constructor creates the last three,
  so they are part of this set. DrawStyle (NodeStates) and Normals,
  TextureCoords, VertexShape, Lines, PointSet, PolyLine, PolyLine3D and
- TriangleStripSet (Geometry) are checked too.
+ TriangleStripSet (Geometry) are checked too. So are
+ RGBATextureChannel2RGBA and VolumeRenderScalarField (Textures).
 
  Later conversion groups add their checks here when their files are built
  again (see the group tags in src/visBase/CMakeLists.txt):
    Visuals     VisualObject, VisualObjectImpl
    Textures    TextureChannels, TexturePanelStrip, TextureRectangle,
-	       VolumeRenderScalarField, FlatViewer, OrthogonalSlice,
-	       SceneColTab
+	       FlatViewer, OrthogonalSlice, SceneColTab
    Horizon     HorizonSection
 
 -*/
@@ -40,6 +40,7 @@ ________________________________________________________________________
 #include "vispolygonoffset.h"
 #include "vispolygonselection.h"
 #include "vispolyline.h"
+#include "visrgbatexturechannel2rgba.h"
 #include "visscene.h"
 #include "visshape.h"
 #include "vistext.h"
@@ -47,6 +48,7 @@ ________________________________________________________________________
 #include "visthumbwheel.h"
 #include "vistransform.h"
 #include "vistristripset.h"
+#include "visvolrenscalarfield.h"
 
 #include "indexedshape.h"
 
@@ -93,6 +95,10 @@ static bool testBadKeys()
 		      "No polyline for an empty key" );
     mRunStandardTest( !visBase::PolyLine3D::create(nullptr),
 		      "No 3D polyline for an empty key" );
+    mRunStandardTest( !visBase::RGBATextureChannel2RGBA::create(""),
+		      "No RGBA texture channel mapper for an empty key" );
+    mRunStandardTest( !visBase::VolumeRenderScalarField::create(nullptr),
+		      "No volume rendering for an empty key" );
     return true;
 }
 
@@ -301,6 +307,18 @@ static bool testShapes( const char* key )
 }
 
 
+static bool testTextures( const char* key )
+{
+    RefMan<visBase::RGBATextureChannel2RGBA> rgbamapper;
+    RefMan<visBase::VolumeRenderScalarField> volume;
+    if ( !testCreate(key,"RGBA texture channel mapper",rgbamapper) ||
+	 !testCreate(key,"volume rendering",volume) ||
+	 !testHasBundle(*volume,"volume rendering") )
+	return false;
+    return true;
+}
+
+
 int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
@@ -314,7 +332,7 @@ int mTestMainFnName( int argc, char** argv )
     if ( !testBackendLoaded(osgkey) || !testBadKeys() ||
 	 !testScene(osgkey,scene) || !testDrawStyle(osgkey) ||
 	 !testSceneGroup(osgkey) || !testArrays(osgkey) ||
-	 !testShapes(osgkey) )
+	 !testShapes(osgkey) || !testTextures(osgkey) )
 	return 1;
 
     return 0;

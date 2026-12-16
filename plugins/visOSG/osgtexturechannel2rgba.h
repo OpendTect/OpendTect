@@ -26,9 +26,11 @@ namespace visBase
 mExpClass(visOSG) LayeredTextureOps
 {
 public:
-    void			setLaytex(osgGeo::LayeredTexture*);
     osgGeo::LayeredTexture*	laytex()		{ return laytex_; }
     const osgGeo::LayeredTexture* laytex() const	{ return laytex_; }
+
+    void			bind(WeakPtr<TextureChannels>&,
+				     TextureChannels*);
 
     void			allowShading(bool);
     bool			canUseShading() const;
