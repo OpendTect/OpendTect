@@ -41,31 +41,33 @@ OSGWell::~OSGWell()
     removeLogs();
 
     if ( leftlogdisplay_ && leftlogdisplay_->getNumParents() > 0 )
-	OSGNodeBundleGroup::removeChildNode( *this, leftlogdisplay_ );
+	OSGNodeBundleGroup::removeChildNode( *this, leftlogdisplay_.get() );
 
     if ( rightlogdisplay_ && rightlogdisplay_->getNumParents() > 0 )
-	OSGNodeBundleGroup::removeChildNode( *this, rightlogdisplay_ );
+	OSGNodeBundleGroup::removeChildNode( *this, rightlogdisplay_.get() );
 
     if ( centerlogdisplay_ && centerlogdisplay_->getNumParents() > 0 )
-	OSGNodeBundleGroup::removeChildNode( *this, centerlogdisplay_ );
-
-    unRefOsgPtr( leftlogdisplay_ );
-    unRefOsgPtr( rightlogdisplay_ );
-    unRefOsgPtr( centerlogdisplay_ );
+	OSGNodeBundleGroup::removeChildNode( *this, centerlogdisplay_.get() );
 }
 
 
-osgGeo::WellLog*& OSGWell::getLogDisplay( Side side )
+osg::ref_ptr<osgGeo::WellLog>& OSGWell::logDisplayHolder( Side side )
 {
     return (side==Left) ? leftlogdisplay_ :
 	   (side==Right) ? rightlogdisplay_ : centerlogdisplay_;
+}
+
+
+osgGeo::WellLog* OSGWell::getLogDisplay( Side side )
+{
+    return logDisplayHolder( side ).get();
 }
 
 
 const osgGeo::WellLog* OSGWell::getLogDisplay( Side side ) const
 {
-    return (side==Left) ? leftlogdisplay_ :
-	   (side==Right) ? rightlogdisplay_ : centerlogdisplay_;
+    return (side==Left) ? leftlogdisplay_.get() :
+	   (side==Right) ? rightlogdisplay_.get() : centerlogdisplay_.get();
 }
 
 
@@ -75,35 +77,24 @@ void OSGWell::createLogDisplays()
     rightlogdisplay_ = new osgGeo::PlaneWellLog;
     centerlogdisplay_ = new osgGeo::PlaneWellLog;
 
-    refOsgPtr( leftlogdisplay_ );
-    OSGNodeBundleGroup::addChildNode( *this, leftlogdisplay_ );
-
-    refOsgPtr( centerlogdisplay_ );
-    OSGNodeBundleGroup::addChildNode( *this, centerlogdisplay_ );
-
-    refOsgPtr( rightlogdisplay_ );
-    OSGNodeBundleGroup::addChildNode( *this, rightlogdisplay_ );
+    OSGNodeBundleGroup::addChildNode( *this, leftlogdisplay_.get() );
+    OSGNodeBundleGroup::addChildNode( *this, centerlogdisplay_.get() );
+    OSGNodeBundleGroup::addChildNode( *this, rightlogdisplay_.get() );
 }
 
 
 void OSGWell::replaceLogDisplay( Side side, bool tube )
 {
-    osgGeo::WellLog*& log = getLogDisplay( side );
-    if ( log )
-    {
-	OSGNodeBundleGroup::removeChildNode( *this, log );
-	unRefAndNullOsgPtr( log );
-    }
+    osg::ref_ptr<osgGeo::WellLog>& logdisplay = logDisplayHolder( side );
+    if ( logdisplay )
+	OSGNodeBundleGroup::removeChildNode( *this, logdisplay.get() );
 
-    osgGeo::WellLog*& logdisplay = getLogDisplay( side );
     if ( tube )
 	logdisplay = new osgGeo::TubeWellLog;
     else
 	logdisplay = new osgGeo::PlaneWellLog;
 
-    refOsgPtr( logdisplay );
-    if ( getLogDisplay(side) )
-	OSGNodeBundleGroup::addChildNode( *this, getLogDisplay(side) );
+    OSGNodeBundleGroup::addChildNode( *this, logdisplay.get() );
 }
 
 
@@ -111,25 +102,30 @@ void OSGWell::attachLogs( bool yn )
 {
     if ( yn )
     {
-	OSGNodeBundleGroup::addChildNode( *this, leftlogdisplay_ );
-	OSGNodeBundleGroup::addChildNode( *this, rightlogdisplay_ );
-	OSGNodeBundleGroup::addChildNode( *this, centerlogdisplay_ );
+	OSGNodeBundleGroup::addChildNode( *this, leftlogdisplay_.get() );
+	OSGNodeBundleGroup::addChildNode( *this, rightlogdisplay_.get() );
+	OSGNodeBundleGroup::addChildNode( *this, centerlogdisplay_.get() );
     }
     else
     {
-	OSGNodeBundleGroup::removeChildNode( *this, leftlogdisplay_ );
-	OSGNodeBundleGroup::removeChildNode( *this, rightlogdisplay_ );
-	OSGNodeBundleGroup::removeChildNode( *this, centerlogdisplay_ );
+	OSGNodeBundleGroup::removeChildNode( *this, leftlogdisplay_.get() );
+	OSGNodeBundleGroup::removeChildNode( *this, rightlogdisplay_.get() );
+	OSGNodeBundleGroup::removeChildNode( *this, centerlogdisplay_.get() );
     }
 }
 
 
 bool OSGWell::logsAttached() const
 {
-    return ( OSGNodeBundleGroup::childNodeIndex(*this,leftlogdisplay_)!=-1
-	|| OSGNodeBundleGroup::childNodeIndex(*this,rightlogdisplay_)!=-1
-	|| OSGNodeBundleGroup::childNodeIndex(*this,centerlogdisplay_)!=-1 )
-	? true : false;
+    for ( const osgGeo::WellLog* log : { leftlogdisplay_.get(),
+				  rightlogdisplay_.get(),
+				  centerlogdisplay_.get() } )
+    {
+	if ( OSGNodeBundleGroup::childNodeIndex(*this,log) != -1 )
+	    return true;
+    }
+
+    return false;
 }
 
 

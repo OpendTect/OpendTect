@@ -14,6 +14,8 @@ ________________________________________________________________________
 #include "visbackend.h"
 #include "viswell.h"
 
+#include <osg/ref_ptr>
+
 
 namespace osgGeo { class WellLog; }
 
@@ -68,12 +70,13 @@ protected:
 
 private:
 
-    osgGeo::WellLog*&	getLogDisplay(Side);
+    osg::ref_ptr<osgGeo::WellLog>&	logDisplayHolder(Side);
+    osgGeo::WellLog*	getLogDisplay(Side);
     const osgGeo::WellLog* getLogDisplay(Side) const;
 
-    osgGeo::WellLog*	leftlogdisplay_			= nullptr;
-    osgGeo::WellLog*	rightlogdisplay_		= nullptr;
-    osgGeo::WellLog*	centerlogdisplay_		= nullptr;
+    osg::ref_ptr<osgGeo::WellLog>	leftlogdisplay_;
+    osg::ref_ptr<osgGeo::WellLog>	rightlogdisplay_;
+    osg::ref_ptr<osgGeo::WellLog>	centerlogdisplay_;
 };
 
 } // namespace visBase
