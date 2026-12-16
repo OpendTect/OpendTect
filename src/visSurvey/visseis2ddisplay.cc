@@ -456,7 +456,8 @@ void Seis2DDisplay::updateChannels( int attrib, TaskRunner* taskr )
 
 	if ( !stor )
 	{
-	    stor = new MultiArrayValueSeries<float,float>(sz0*sz1);
+	    stor = new MultiArrayValueSeries<float,float>(
+						sCast(od_int64,sz0)*sz1);
 	    ownsstor = true;
 	}
 
