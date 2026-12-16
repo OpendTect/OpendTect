@@ -19,23 +19,23 @@ set( OD_FOLDER "Base (GUI)" )
 # group (tag at the end) once converted.
 set( OD_MODULE_SOURCES
 	inituiodmain.cc
-#	measuretoolman.cc	# Textures
+	measuretoolman.cc
 	odsession.cc
-#	uiodannottreeitem.cc	# Textures
-#	uiodannotarrowtreeitem.cc	# Textures
-#	uiodannotimagetreeitem.cc	# Textures
-#	uiodannotscalebaritem.cc	# Textures
+	uiodannottreeitem.cc
+	uiodannotarrowtreeitem.cc
+	uiodannotimagetreeitem.cc
+	uiodannotscalebaritem.cc
 	uiodapplmgr.cc
 	uiodapplmgraux.cc
 	uiodapplmgrattrvis.cc
 	uiodattribtreeitem.cc
-#	uiodbodydisplaytreeitem.cc	# Textures
+	uiodbodydisplaytreeitem.cc
 #	uiodcontourtreeitem.cc	# Horizon
 	uioddatatreeitem.cc
 	uioddisplaytreeitem.cc
-#	uiodfaultsettreeitem.cc	# Textures
-#	uiodfaulttoolman.cc	# Textures
-#	uiodfaulttreeitem.cc	# Textures
+#	uiodfaultsettreeitem.cc	# Horizon
+#	uiodfaulttoolman.cc	# Horizon
+#	uiodfaulttreeitem.cc	# Horizon
 	uiodeditattribcolordlg.cc
 	uiodhelpmenumgr.cc
 	uiodmain.cc
@@ -44,11 +44,11 @@ set( OD_MODULE_SOURCES
 	uiodtreeitem.cc
 #	uiodemsurftreeitem.cc	# Horizon
 #	uiodhortreeitem.cc	# Horizon
-#	uiodpicksettreeitem.cc	# Textures
-#	uiodplanedatatreeitem.cc	# Textures
-#	uiodpseventstreeitem.cc	# Textures
-#	uiodrandlinetreeitem.cc	# Textures
-#	uiodseis2dtreeitem.cc	# Textures
+	uiodpicksettreeitem.cc
+	uiodplanedatatreeitem.cc
+	uiodpseventstreeitem.cc
+	uiodrandlinetreeitem.cc
+	uiodseis2dtreeitem.cc
 	uiodviewer2d.cc
 	uiodviewer2dmgr.cc
 	uiodviewer2dserver.cc
@@ -60,10 +60,10 @@ set( OD_MODULE_SOURCES
 	uiodvw2dfaultss2dtreeitem.cc
 	uiodvw2dhor2dtreeitem.cc
 	uiodvw2dhor3dtreeitem.cc
-#	uiodvw2dpicksettreeitem.cc	# Textures
+	uiodvw2dpicksettreeitem.cc
 	uiodvw2dwigglevararea.cc
 	uiodvw2dvariabledensity.cc
-#	uiodvolrentreeitem.cc	# Textures
+	uiodvolrentreeitem.cc
 	uiodvolproctreeitem.cc
 	uiodwelltreeitem.cc
 	uiodlangmenumgr.cc

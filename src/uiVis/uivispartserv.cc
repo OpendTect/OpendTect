@@ -41,7 +41,7 @@ ________________________________________________________________________
 #include "uitaskrunner.h"
 #include "uitoolbar.h"
 #include "uivisdirlightdlg.h"
-//#include "uivisslicepos3d.h"	// Textures
+#include "uivisslicepos3d.h"
 #include "uiviszstretchdlg.h"
 
 #include "uivisbackend.h"
@@ -50,16 +50,16 @@ ________________________________________________________________________
 #include "visevent.h"
 #include "vissurvobj.h"
 //#include "vishorizondisplay.h"	// Horizon
-//#include "vishorizon2ddisplay.h"	// Textures
-//#include "vismpeseedcatcher.h"	// Textures
+#include "vishorizon2ddisplay.h"
+#include "vismpeseedcatcher.h"
 #include "visobject.h"
-//#include "visplanedatadisplay.h"	// Textures
+#include "visplanedatadisplay.h"
 //#include "visrandomtrackdisplay.h"	// Horizon
-//#include "visseis2ddisplay.h"	// Textures
+#include "visseis2ddisplay.h"
 #include "visscenecoltab.h"
 #include "visselman.h"
-//#include "vistexturechannels.h"	// Textures
-//#include "visvolumedisplay.h"	// Textures
+#include "vistexturechannels.h"
+#include "visvolumedisplay.h"
 
 
 int uiVisPartServer::evUpdateTree()			{ return 0; }
@@ -320,7 +320,6 @@ int uiVisPartServer::nrScenes() const
 bool uiVisPartServer::clickablesInScene( const char* trackertype,
 					 const SceneID& sceneid ) const
 {
-#if 0 // Textures
     TypeSet<VisID> sceneobjids;
     getSceneChildIds( sceneid, sceneobjids );
     for ( int idx=0; idx<sceneobjids.size(); idx++ )
@@ -338,7 +337,6 @@ bool uiVisPartServer::clickablesInScene( const char* trackertype,
 	    }
 	}
     }
-#endif // Textures
 
     uiMSG().warning(tr("The scene does not yet contain any object "
 		       "on which seeds\nfor a '%1' can be picked.")
@@ -360,7 +358,6 @@ bool uiVisPartServer::getClickableAttributesInScene(
     for ( int idx=0; idx<sceneobjids.size(); idx++ )
     {
 	const VisID objid = sceneobjids[idx];
-#if 0 // Textures
 	if ( !visSurvey::MPEClickCatcher::isClickable(trackertype,objid) )
 	    continue;
 
@@ -384,7 +381,6 @@ bool uiVisPartServer::getClickableAttributesInScene(
 		    attribspecs.add( spec );
 	    }
 	}
-#endif // Textures
     }
 
     return !attribnames.isEmpty();
@@ -418,22 +414,18 @@ void uiVisPartServer::createToolBars()
     toolbar_ = new uiTreeItemTBHandler( appserv().parent() );
     mAttachCB( toolbar_->createnotifier, uiVisPartServer::addToToolBarCB );
     mAttachCB( toolbar_->handlenotifier, uiVisPartServer::handleMenuCB );
-#if 0 // Textures
     slicepostools_ = new uiSlicePos3DDisp( appserv().parent(), this );
-#endif // Textures
 }
 
 
 bool uiVisPartServer::disabToolBars( bool yn )
 {
     bool res = false;
-#if 0 // Textures
     if ( slicepostools_ )
     {
 	res = !slicepostools_->getToolBar()->sensitive();
 	slicepostools_->getToolBar()->setSensitive( !yn );
     }
-#endif // Textures
     return res;
 }
 
@@ -831,14 +823,10 @@ TrcKeyZSampling uiVisPartServer::getTrcKeyZSampling( const VisID& id,
 int uiVisPartServer::currentVersion( const VisID& id, int attrib ) const
 {
     mDynamicCastGet(const visSurvey::SurveyObject*,so,getObject(id));
-#if 0 // Textures
     if ( !so || !so->getChannels() )
 	return -1;
 
     return so->getChannels()->currentVersion( attrib );
-#else
-    return -1;
-#endif // Textures
 }
 
 
@@ -861,7 +849,6 @@ ConstRefMan<DataPack> uiVisPartServer::getDisplayedDataPack(
 bool uiVisPartServer::setRegularSeisDataPack( const VisID& id, int attrib,
 					      RegularSeisDataPack* seisdp )
 {
-#if 0 // Textures
     const visBase::DataObject* visobj = getObject( id );
     mDynamicCastGet(const visSurvey::PlaneDataDisplay*,pdd,visobj);
     mDynamicCastGet(const visSurvey::Seis2DDisplay*,s2dd,visobj);
@@ -870,9 +857,6 @@ bool uiVisPartServer::setRegularSeisDataPack( const VisID& id, int attrib,
 	return false;
 
     return setVolumeDataPack( id, attrib, seisdp );
-#else
-    return false;
-#endif // Textures
 }
 
 
@@ -1643,9 +1627,7 @@ bool uiVisPartServer::usePar( const IOPar& par )
 {
     float step0=-1, step1=-1, step2=-1;
     par.get( sKeySliceSteps(), step0, step1, step2 );
-#if 0 // Textures
     slicepostools_->setSteps( mNINT32(step0), mNINT32(step1), step2 );
-#endif // Textures
 
     if ( !visBase::DM().usePar( par ) )
 	return false;
@@ -1720,7 +1702,6 @@ void uiVisPartServer::movePlaneAndCalcAttribs( const VisID& id,
 					       const TrcKeyZSampling& tkzs,
 					       bool moveplane )
 {
-#if 0 // Textures
     mDynamicCastGet(visSurvey::PlaneDataDisplay*,pdd,getObject(id))
     if ( !pdd )
 	return;
@@ -1742,7 +1723,6 @@ void uiVisPartServer::movePlaneAndCalcAttribs( const VisID& id,
 	pdd->displayDraggerPlane( !moveplane );
 	triggerTreeUpdate();
     }
-#endif // Textures
 }
 
 
@@ -1815,12 +1795,10 @@ void uiVisPartServer::fillPar( IOPar& par ) const
     fms += cs.zsamp_.stop_;
     par.set( sKeyWorkArea(), fms );
 
-#if 0 // Textures
     par.set( sKeySliceSteps(),
 	     sCast(float,slicepostools_->getStep(OD::SliceType::Inline)),
 	     sCast(float,slicepostools_->getStep(OD::SliceType::Crossline)),
 	     slicepostools_->getZStep() );
-#endif // Textures
 
     for ( int idx=0; idx<nrScenes(); idx++ )
     {
@@ -2094,10 +2072,8 @@ bool uiVisPartServer::calculateAttrib( const VisID& id, int attrib,
     if ( sendEvent(evGetNewData()) )
 	return true;
 
-#if 0 // Textures
     if ( so->getChannels() )
 	so->getChannels()->unfreezeOldData( attrib );
-#endif // Textures
 
     return false;
 }

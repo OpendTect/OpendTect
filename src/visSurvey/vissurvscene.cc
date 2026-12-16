@@ -34,7 +34,7 @@ ________________________________________________________________________
 #include "visselman.h"
 #include "vissurvobj.h"
 #include "vistransmgr.h"
-//#include "visvolumedisplay.h"	// Textures
+#include "visvolumedisplay.h"
 
 
 mCreateBackendFactoryEntry( visSurvey::Scene )
@@ -502,12 +502,8 @@ void Scene::addObject( visBase::DataObject* obj )
 
 	so->setScene( this );
 	STM().setCurrentScene( this );
-#if 0 // Textures
 	mDynamicCastGet( const VolumeDisplay*, voldisplay, so );
 	so->allowShading( SettingsAccess().doesUserWantShading(voldisplay) );
-#else
-	so->allowShading( SettingsAccess().doesUserWantShading(false) );
-#endif // Textures
     }
 
     if ( vo )

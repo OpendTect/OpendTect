@@ -52,8 +52,8 @@ ________________________________________________________________________
 #include "uistring.h"
 #include "osgnodebundle.h"
 #include "osgpolyline.h"
-//#include "visrgbatexturechannel2rgba.h"	// Textures
-//#include "vistexturechannel2rgba.h"	// Textures
+#include "visrgbatexturechannel2rgba.h"
+#include "vistexturechannel2rgba.h"
 
 #include <osgGeo/LayeredTexture>
 #include <osg/DisplaySettings>
@@ -180,8 +180,8 @@ mDefODInitPlugin(visOSG)
 
     Geometry::PrimitiveSetCreator::setCreator(
 				new visBase::OSGPrimitiveSetCreator );
-//    visBase::ColTabTextureChannel2RGBA::initClass();	// Textures
-//    visBase::RGBATextureChannel2RGBA::initClass();	// Textures
+    visBase::ColTabTextureChannel2RGBA::initClass();
+    visBase::RGBATextureChannel2RGBA::initClass();
 
     legalInformation().addCreator( osgLegalText, "OpenSceneGraph" );
     legalInformation().addCreator( openGLLegalText, "OpenGL" );

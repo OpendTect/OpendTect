@@ -14,13 +14,13 @@ set( OD_MODULE_SOURCES
 	inituivis.cc
 	uiarrowdlg.cc
 	uiattribtransdlg.cc
-#	uidatapointsetpickdlg.cc	# Textures
-#	uifltdispoptgrp.cc	# Textures
-#	uigridlinesdlg.cc	# Textures
+	uidatapointsetpickdlg.cc
+#	uifltdispoptgrp.cc	# Horizon
+	uigridlinesdlg.cc
 	uimarkerstyledlg.cc
 	uimaterialdlg.cc
 #	uimpeman.cc	# Horizon
-#	uipickpropdlg.cc	# Textures
+	uipickpropdlg.cc
 	uiscenecolorbarmgr.cc
 	uistereodlg.cc
 	uiscenepropdlg.cc
@@ -30,13 +30,13 @@ set( OD_MODULE_SOURCES
 	uivisdatapointsetdisplaymgr.cc
 	uivisdirlightdlg.cc
 #	uivisemobj.cc	# Horizon
-#	uivisisosurface.cc	# Textures
+	uivisisosurface.cc
 	uivismenuitemhandler.cc
 	uivispartserv.cc
 	uivispickretriever.cc
-#	uivisplanedatadisplaydragprop.cc	# Textures
-#	uivispolygonsurfbezierdlg.cc	# Textures
-#	uivisslicepos3d.cc	# Textures
+	uivisplanedatadisplaydragprop.cc
+	uivispolygonsurfbezierdlg.cc
+	uivisslicepos3d.cc
 	uiviszstretchdlg.cc
 )
 

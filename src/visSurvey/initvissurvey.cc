@@ -12,22 +12,22 @@ ________________________________________________________________________
 //#include "visfaultdisplay.h"	// Horizon
 //#include "visfaultsetdisplay.h"	// Horizon
 //#include "visfaultsticksetdisplay.h"	// Horizon
-//#include "vishorizon2ddisplay.h"	// Textures
+#include "vishorizon2ddisplay.h"
 //#include "vishorizondisplay.h"	// Horizon
-//#include "vismarchingcubessurfacedisplay.h"	// Textures
-//#include "vismpeeditor.h"	// Textures
-//#include "vismpeseedcatcher.h"	// Textures
-//#include "vispicksetdisplay.h"	// Textures
-//#include "visplanedatadisplay.h"	// Textures
-//#include "vispolygonbodydisplay.h"	// Textures
+#include "vismarchingcubessurfacedisplay.h"
+#include "vismpeeditor.h"
+#include "vismpeseedcatcher.h"
+#include "vispicksetdisplay.h"
+#include "visplanedatadisplay.h"
+#include "vispolygonbodydisplay.h"
 #include "vispolylinedisplay.h"
-//#include "visprestackdisplay.h"	// Textures
-//#include "vispseventdisplay.h"	// Textures
+#include "visprestackdisplay.h"
+#include "vispseventdisplay.h"
 #include "visrandomposbodydisplay.h"
-//#include "visrandomtrackdisplay.h"	// Horizon
-//#include "visseis2ddisplay.h"	// Textures
+#include "visrandomtrackdisplay.h"
+#include "visseis2ddisplay.h"
 #include "vissurvscene.h"
-//#include "visvolumedisplay.h"	// Textures
+#include "visvolumedisplay.h"
 #include "viswelldisplay.h"
 
 
@@ -38,21 +38,21 @@ mDefModInitFn(visSurvey)
     // visSurvey::FaultDisplay::initClass();	// Horizon
     // visSurvey::FaultSetDisplay::initClass();	// Horizon
     // visSurvey::FaultStickSetDisplay::initClass();	// Horizon
-    // visSurvey::Horizon2DDisplay::initClass();	// Textures
+    visSurvey::Horizon2DDisplay::initClass();
     // visSurvey::HorizonDisplay::initClass();	// Horizon
-    // visSurvey::MarchingCubesDisplay::initClass();	// Textures
-    // visSurvey::MPEEditor::initClass();	// Textures
-    // visSurvey::MPEClickCatcher::initClass();	// Textures
-    // visSurvey::PickSetDisplay::initClass();	// Textures
+    visSurvey::MarchingCubesDisplay::initClass();
+    visSurvey::MPEEditor::initClass();
+    visSurvey::MPEClickCatcher::initClass();
+    visSurvey::PickSetDisplay::initClass();
     visSurvey::RandomPosBodyDisplay::initClass();
-    // visSurvey::PlaneDataDisplay::initClass();	// Textures
-    // visSurvey::PolygonBodyDisplay::initClass();	// Textures
+    visSurvey::PlaneDataDisplay::initClass();
+    visSurvey::PolygonBodyDisplay::initClass();
     visSurvey::PolyLineDisplay::initClass();
-    // visSurvey::PreStackDisplay::initClass();	// Textures
-    // visSurvey::PSEventDisplay::initClass();	// Textures
-    // visSurvey::RandomTrackDisplay::initClass();	// Horizon
-    // visSurvey::Seis2DDisplay::initClass();	// Textures
+    visSurvey::PreStackDisplay::initClass();
+    visSurvey::PSEventDisplay::initClass();
+    visSurvey::RandomTrackDisplay::initClass();
+    visSurvey::Seis2DDisplay::initClass();
     visSurvey::Scene::initClass();
-    // visSurvey::VolumeDisplay::initClass();	// Textures
+    visSurvey::VolumeDisplay::initClass();
     visSurvey::WellDisplay::initClass();
 }

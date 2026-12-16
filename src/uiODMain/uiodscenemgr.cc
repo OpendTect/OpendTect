@@ -64,19 +64,19 @@ ________________________________________________________________________
 #include "welltransl.h"
 
 // For factories
-//#include "uiodannottreeitem.h"	// Textures
-//#include "uiodbodydisplaytreeitem.h"	// Textures
+#include "uiodannottreeitem.h"
+#include "uiodbodydisplaytreeitem.h"
 //#include "uiodemsurftreeitem.h"	// Horizon
-//#include "uiodfaultsettreeitem.h"	// Textures
-//#include "uiodfaulttreeitem.h"	// Textures
+//#include "uiodfaultsettreeitem.h"	// Horizon
+//#include "uiodfaulttreeitem.h"	// Horizon
 //#include "uiodhortreeitem.h"	// Horizon
-//#include "uiodpicksettreeitem.h"	// Textures
-//#include "uiodplanedatatreeitem.h"	// Textures
-//#include "uiodpseventstreeitem.h"	// Textures
-//#include "uiodrandlinetreeitem.h"	// Textures
-//#include "uiodseis2dtreeitem.h"	// Textures
+#include "uiodpicksettreeitem.h"
+#include "uiodplanedatatreeitem.h"
+#include "uiodpseventstreeitem.h"
+#include "uiodrandlinetreeitem.h"
+#include "uiodseis2dtreeitem.h"
 #include "uiodscenetreeitem.h"
-//#include "uiodvolrentreeitem.h"	// Textures
+#include "uiodvolrentreeitem.h"
 #include "uiodwelltreeitem.h"
 
 #define mPosField	0
@@ -107,40 +107,37 @@ uiODSceneMgr::uiODSceneMgr( uiODMain* a )
     , wingrabber_(new uiWindowGrabber(a))
     , tiletimer_(new Timer)
 {
-    // tifs_->addFactory( new uiODInlineTreeItemFactory, 1000,
-    //		       OD::Only3D );	// Textures
-    // tifs_->addFactory( new uiODCrosslineTreeItemFactory, 1100,
-    //		       OD::Only3D );	// Textures
-    // tifs_->addFactory( new uiODZsliceTreeItemFactory, 1200,
-    //		       OD::Only3D );	// Textures
-    // tifs_->addFactory( new uiODVolrenTreeItemFactory, 1500,
-    //		       OD::Only3D );	// Textures
-    // tifs_->addFactory( new uiODRandomLineTreeItemFactory, 2000,
-    //		       OD::Only3D );	// Textures
-    // tifs_->addFactory( new Line2DTreeItemFactory, 3000,
-    //		       OD::Only2D );	// Textures
+    tifs_->addFactory( new uiODInlineTreeItemFactory, 1000,
+		       OD::Only3D );
+    tifs_->addFactory( new uiODCrosslineTreeItemFactory, 1100,
+		       OD::Only3D );
+    tifs_->addFactory( new uiODZsliceTreeItemFactory, 1200,
+		       OD::Only3D );
+    tifs_->addFactory( new uiODVolrenTreeItemFactory, 1500, OD::Only3D );
+    tifs_->addFactory( new uiODRandomLineTreeItemFactory, 2000,
+		       OD::Only3D );
+    tifs_->addFactory( new Line2DTreeItemFactory, 3000, OD::Only2D );
     // tifs_->addFactory( new uiODHorizonTreeItemFactory, 4000,
     //		       OD::Both2DAnd3D );	// Horizon
     // tifs_->addFactory( new uiODHorizon2DTreeItemFactory, 4500,
     //		       OD::Only2D );	// Horizon
-    // tifs_->addFactory( new uiODFaultTreeItemFactory,
-    //		       5000 );	// Textures
+    // tifs_->addFactory( new uiODFaultTreeItemFactory, 5000 );	// Horizon
     // tifs_->addFactory( new uiODFaultSetTreeItemFactory, 5250,
-    //		       OD::Only3D );	// Textures
+    //		       OD::Only3D );	// Horizon
     // tifs_->addFactory( new uiODFaultStickSetTreeItemFactory, 5500,
-    //		       OD::Both2DAnd3D );	// Textures
-    // tifs_->addFactory( new uiODBodyDisplayTreeItemFactory, 6000,
-    //		       OD::Only3D );	// Textures
+    //		       OD::Both2DAnd3D );	// Horizon
+    tifs_->addFactory( new uiODBodyDisplayTreeItemFactory, 6000,
+		       OD::Only3D );
     tifs_->addFactory( new uiODWellTreeItemFactory, 7000,
 		       OD::Both2DAnd3D );
-    // tifs_->addFactory( new uiODPickSetTreeItemFactory, 8000,
-    //		       OD::Both2DAnd3D );	// Textures
-    // tifs_->addFactory( new uiODPolygonTreeItemFactory, 8500,
-    //		       OD::Both2DAnd3D );	// Textures
-    // tifs_->addFactory( new uiODPSEventsTreeItemFactory, 9000,
-    //		       OD::Both2DAnd3D );	// Textures
-    // tifs_->addFactory( new uiODAnnotTreeItemFactory, 10000,
-    //		       OD::Both2DAnd3D );	// Textures
+    tifs_->addFactory( new uiODPickSetTreeItemFactory, 8000,
+		       OD::Both2DAnd3D );
+    tifs_->addFactory( new uiODPolygonTreeItemFactory, 8500,
+		       OD::Both2DAnd3D );
+    tifs_->addFactory( new uiODPSEventsTreeItemFactory, 9000,
+		       OD::Both2DAnd3D );
+    tifs_->addFactory( new uiODAnnotTreeItemFactory, 10000,
+		       OD::Both2DAnd3D );
 
     mdiarea_->setPrefWidth( cWSWidth );
     mdiarea_->setPrefHeight( cWSHeight );
@@ -1488,7 +1485,6 @@ void uiODSceneMgr::gtLoadedPickSetIDs( const uiTreeItem& topitm,
     {
 	ConstRefMan<Pick::Set> ps = nullptr;
 	const uiTreeItem* chlditm = topitm.getChild( chidx );
-#if 0 // Textures
 	if ( poly )
 	{
 	    mDynamicCastGet(const uiODPolygonTreeItem*,polyitem,chlditm)
@@ -1501,7 +1497,6 @@ void uiODSceneMgr::gtLoadedPickSetIDs( const uiTreeItem& topitm,
 	    if ( pickitem )
 		ps = pickitem->getSet();
 	}
-#endif // Textures
 
 	if ( ps )
 	{
@@ -1636,7 +1631,6 @@ VisID uiODSceneMgr::addPickSetItem( const MultiID& mid, const SceneID& sceneid )
 
 VisID uiODSceneMgr::addPickSetItem( Pick::Set& ps, const SceneID& scnid )
 {
-#if 0 // Textures
     mGetOrAskForScene
 
     uiODDisplayTreeItem* itm;
@@ -1647,16 +1641,12 @@ VisID uiODSceneMgr::addPickSetItem( Pick::Set& ps, const SceneID& scnid )
 
     scene->itemmanager_->addChild( itm, false );
     return itm->displayID();
-#else
-    return VisID::udf();
-#endif // Textures
 }
 
 
 VisID uiODSceneMgr::addRandomLineItem( const RandomLineID& rlid,
 				       const SceneID& scnid )
 {
-#if 0 // Textures
     mGetOrAskForScene
 
     auto* itm = new uiODRandomLineTreeItem( VisID::udf(),
@@ -1664,16 +1654,12 @@ VisID uiODSceneMgr::addRandomLineItem( const RandomLineID& rlid,
     scene->itemmanager_->addChild( itm, false );
     itm->displayDefaultData();
     return itm->displayID();
-#else
-    return VisID::udf();
-#endif // Textures
 }
 
 
 VisID uiODSceneMgr::add2DLineItem( const Pos::GeomID& geomid,
 				   const SceneID& scnid, bool withdata )
 {
-#if 0 // Textures
     mGetOrAskForScene
 
     auto* itm = new uiOD2DLineTreeItem( geomid );
@@ -1682,9 +1668,6 @@ VisID uiODSceneMgr::add2DLineItem( const Pos::GeomID& geomid,
 	itm->displayDefaultData();
 
     return itm->displayID();
-#else
-    return VisID::udf();
-#endif // Textures
 }
 
 
@@ -1697,7 +1680,6 @@ VisID uiODSceneMgr::add2DLineItem( const Pos::GeomID& geomid,
 
 VisID uiODSceneMgr::add2DLineItem( const MultiID& mid , const SceneID& scnid )
 {
-#if 0 // Textures
     mGetOrAskForScene
     ConstRefMan<Survey::Geometry> geom = Survey::GM().getGeometry( mid );
     if ( !geom )
@@ -1707,16 +1689,12 @@ VisID uiODSceneMgr::add2DLineItem( const MultiID& mid , const SceneID& scnid )
     auto* itm = new uiOD2DLineTreeItem( geomid );
     scene->itemmanager_->addChild( itm, false );
     return itm->displayID();
-#else
-    return VisID::udf();
-#endif // Textures
 }
 
 
 VisID uiODSceneMgr::addInlCrlItem( OD::SliceType st, int nr,
 				   const SceneID& scnid )
 {
-#if 0 // Textures
     mGetOrAskForScene
     uiODPlaneDataTreeItem* itm = nullptr;
     TrcKeyZSampling tkzs = SI().sampling(true);
@@ -1741,16 +1719,12 @@ VisID uiODSceneMgr::addInlCrlItem( OD::SliceType st, int nr,
     itm->setTrcKeyZSampling( tkzs );
     itm->displayDefaultData();
     return itm->displayID();
-#else
-    return VisID::udf();
-#endif // Textures
 }
 
 
 VisID uiODSceneMgr::addZSliceItem( const TrcKeyZSampling& tkzs,
 				   const SceneID& scnid )
 {
-#if 0 // Textures
     mGetOrAskForScene
     auto* itm =
 	new uiODZsliceTreeItem( VisID::udf(), uiODPlaneDataTreeItem::Empty );
@@ -1761,9 +1735,6 @@ VisID uiODSceneMgr::addZSliceItem( const TrcKeyZSampling& tkzs,
     itm->setTrcKeyZSampling( tkzs );
     itm->displayDefaultData();
     return itm->displayID();
-#else
-    return VisID::udf();
-#endif // Textures
 }
 
 
@@ -1771,7 +1742,6 @@ VisID uiODSceneMgr::addZSliceItem( const TrcKeyZSampling& tkzs,
 				   const Attrib::SelSpec& sp,
 				   const SceneID& scnid )
 {
-#if 0 // Textures
     mGetOrAskForScene
     auto* itm =
 	new uiODZsliceTreeItem( VisID::udf(), uiODPlaneDataTreeItem::Empty );
@@ -1783,9 +1753,6 @@ VisID uiODSceneMgr::addZSliceItem( const TrcKeyZSampling& tkzs,
     const Attrib::DescID id = sp.id();
     itm->displayDataFromDesc( id, false );
     return itm->displayID();
-#else
-    return VisID::udf();
-#endif // Textures
 }
 
 
@@ -1794,7 +1761,6 @@ VisID uiODSceneMgr::addZSliceItem( RegularSeisDataPack& dp,
 				   const FlatView::DataDispPars::VD& ddp,
 				   const SceneID& scnid )
 {
-#if 0 // Textures
     mGetOrAskForScene
     auto* itm =
 	new uiODZsliceTreeItem( VisID::udf(), uiODPlaneDataTreeItem::Empty );
@@ -1804,9 +1770,6 @@ VisID uiODSceneMgr::addZSliceItem( RegularSeisDataPack& dp,
 
     itm->displayDataFromDataPack( dp, sp, ddp );
     return itm->displayID();
-#else
-    return VisID::udf();
-#endif // Textures
 }
 
 

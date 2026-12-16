@@ -12,38 +12,38 @@ set( OD_FOLDER "Visualization (3D)" )
 # group (tag at the end) once converted.
 set( OD_MODULE_SOURCES
 	initvissurvey.cc
-#	visarrowdisplay.cc	# Textures
+	visarrowdisplay.cc
 	visaxisdisplay.cc
-#	visemobjdisplay.cc	# Textures
-#	visemsticksetdisplay.cc	# Textures
+	visemobjdisplay.cc
+#	visemsticksetdisplay.cc	# Horizon
 #	visfaultdisplay.cc	# Horizon
 #	visfaultsetdisplay.cc	# Horizon
 #	visfaultsticksetdisplay.cc	# Horizon
-#	vishorizon2ddisplay.cc	# Textures
+	vishorizon2ddisplay.cc
 #	vishorizondisplay.cc	# Horizon
-#	visimagedisplay.cc	# Textures
-#	vislocationdisplay.cc	# Textures
-#	vismarchingcubessurfacedisplay.cc	# Textures
-#	vismpeeditor.cc	# Textures
-#	vismpeseedcatcher.cc	# Textures
-#	vismultiattribsurvobj.cc	# Textures
-#	vispicksetdisplay.cc	# Textures
-#	visplanedatadisplay.cc	# Textures
+	visimagedisplay.cc
+	vislocationdisplay.cc
+	vismarchingcubessurfacedisplay.cc
+	vismpeeditor.cc
+	vismpeseedcatcher.cc
+	vismultiattribsurvobj.cc
+	vispicksetdisplay.cc
+	visplanedatadisplay.cc
 	vispointsetdisplay.cc
-#	vispolygonbodydisplay.cc	# Textures
+	vispolygonbodydisplay.cc
 	vispolylinedisplay.cc
-#	visprestackdisplay.cc	# Textures
-#	vispseventdisplay.cc	# Textures
+	visprestackdisplay.cc
+	vispseventdisplay.cc
 	visrandomposbodydisplay.cc
-#	visrandomtrackdisplay.cc	# Horizon
-#	visscalebardisplay.cc	# Textures
-#	visseedpainter.cc	# Textures
-#	visseis2ddisplay.cc	# Textures
-#	vissower.cc	# Textures
+	visrandomtrackdisplay.cc
+	visscalebardisplay.cc
+	visseedpainter.cc
+	visseis2ddisplay.cc
+	vissower.cc
 	vissurvobj.cc
 	vissurvscene.cc
 	vistransmgr.cc
-#	visvolumedisplay.cc	# Textures
+	visvolumedisplay.cc
 	viswelldisplay.cc
 )
 
