@@ -52,7 +52,7 @@ private:
     osgManipulator::Dragger*	osgdragger_	= nullptr;
     osg::Group*			osgroot_	= nullptr;
     DraggerCallbackHandler*	cbhandler_	= nullptr;
-    bool			is2dtranslate_;
+    bool			is2dtranslate_	= false;
 };
 
 } // namespace visBase

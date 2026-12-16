@@ -113,7 +113,9 @@ OSGDragger::OSGDragger()
 OSGDragger::~OSGDragger()
 {
     unRefOsgPtr( cbhandler_ );
-    osgdragger_->removeDraggerCallback( cbhandler_ );
+    if ( osgdragger_ )
+	osgdragger_->removeDraggerCallback( cbhandler_ );
+
     unRefOsgPtr( osgdragger_ );
 }
 

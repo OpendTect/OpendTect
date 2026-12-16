@@ -99,7 +99,7 @@ protected:
     Interval<float>		spaceranges_[3];
     StepInterval<float>		dragctrlspacing_[3];
 
-    bool			selectable_;
+    bool			selectable_	= false;
     bool			useindepthtransforresize_ = false;
 };
 
