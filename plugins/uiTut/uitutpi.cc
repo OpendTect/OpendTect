@@ -144,6 +144,8 @@ private:
     void		launchDialog(Seis::GeomType);
     void		doHor(CallBacker*);
     void		doWells(CallBacker*);
+    void		fillTutMenu(uiMenu&);
+    uiMenu*		ensureTutSubMenu(uiMenu& parentmnu,const uiString&);
 
     uiVisMenuItemHandler*   wellmnuitmhandler_			=nullptr;
     MenuItem		    addrandomattribmnuitem_;
@@ -191,39 +193,61 @@ void uiTutMgr::init()
 }
 
 
+void uiTutMgr::fillTutMenu( uiMenu& mnu )
+{
+    if ( SI().has2D() && SI().has3D() )
+    {
+	mnu.insertAction( new uiAction(m3Dots(tr("Seismic 2D (Direct)")),
+					mCB(this,uiTutMgr,do2DSeis)) );
+	mnu.insertAction( new uiAction(m3Dots(tr("Seismic 3D (Direct)")),
+					mCB(this,uiTutMgr,do3DSeis)) );
+    }
+    else
+	mnu.insertAction( new uiAction(m3Dots(tr("Seismic (Direct)")),
+					mCB(this,uiTutMgr,doSeis)) );
+
+    mnu.insertAction( new uiAction(m3Dots(uiStrings::sHorizon(1)),
+				    mCB(this,uiTutMgr,doHor)) );
+}
+
+
+uiMenu* uiTutMgr::ensureTutSubMenu( uiMenu& parentmnu, const uiString& txt )
+{
+    auto* mnuaction = parentmnu.findAction( txt );
+    uiMenu* mnu = mnuaction ?
+		  cCast(uiAction*,mnuaction)->getMenu() : nullptr;
+    if ( mnu )
+    {
+	TypeSet<int> ids = mnu->ids();
+	mnu->removeActions( ids );
+	return mnu;
+    }
+
+    mnu = new uiMenu( &appl(), txt );
+    return mnu;
+}
+
+
 void uiTutMgr::dTectMenuChanged()
 {
     if ( !ODMainWin() )
 	return;
 
     auto* toolsmnu = appl().menuMgr().toolsMnu();
-    auto* mnuaction = toolsmnu->findAction( tr("Tut Tools") );
-    uiMenu* mnu = mnuaction ?
-		  cCast( uiAction*, mnuaction )->getMenu() :
-		  nullptr;
-    if ( mnu )
-    {
-	TypeSet<int> ids = mnu->ids();
-	mnu->removeActions( ids );
-    }
-    else
-	mnu = new uiMenu( &appl(), tr("Tut Tools") );
+    const uiString tuttools = tr("Tut Tools");
+    uiMenu* mnu = ensureTutSubMenu( *toolsmnu, tuttools );
+    fillTutMenu( *mnu );
+    if ( !toolsmnu->findAction(tuttools) )
+	toolsmnu->addMenu( mnu );
 
-    if ( SI().has2D() && SI().has3D() )
-    {
-	mnu->insertAction( new uiAction(m3Dots(tr("Seismic 2D (Direct)")),
-					mCB(this, uiTutMgr, do2DSeis)) );
-	mnu->insertAction( new uiAction(m3Dots(tr("Seismic 3D (Direct)")),
-					mCB(this, uiTutMgr, do3DSeis)) );
-    }
-    else
-	mnu->insertAction( new uiAction(m3Dots(tr("Seismic (Direct)")),
-					mCB(this, uiTutMgr, doSeis)) );
-
-    mnu->insertAction( new uiAction(m3Dots(uiStrings::sHorizon(1)),
-				    mCB(this, uiTutMgr, doHor)) );
-
-    toolsmnu->addMenu( mnu );
+    // Example: keep free-plugin items above the Pro section
+    auto* procmnu = appl().menuMgr().procMnu();
+    const uiString tutproc = tr("Tut Processing");
+    uiMenu* proctutmnu = ensureTutSubMenu( *procmnu, tutproc );
+    fillTutMenu( *proctutmnu );
+    if ( !procmnu->findAction(tutproc) )
+	procmnu->addMenu( proctutmnu,
+			  uiODMenuMgr::proMenuSection(procmnu) );
 }
 
 

@@ -137,20 +137,20 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 
     switch ( ot )
     {
-    case uiODApplMgr::NrObjTypes:
+    case uiODApplMgr::ObjType::NrObjTypes:
     break;
-    case uiODApplMgr::Seis:
+    case uiODApplMgr::ObjType::Seis:
 	switch ( at )
 	{
-	case uiODApplMgr::Exp:	seisserv.exportSeis( opt );	break;
-	case uiODApplMgr::Man:	seisserv.manageSeismics( opt ); break;
-	case uiODApplMgr::Imp:	seisserv.importSeis( opt );	break;
+	case uiODApplMgr::ActType::Exp: seisserv.exportSeis( opt );	break;
+	case uiODApplMgr::ActType::Man: seisserv.manageSeismics( opt ); break;
+	case uiODApplMgr::ActType::Imp: seisserv.importSeis( opt );	break;
 	}
     break;
-    case uiODApplMgr::Hor:
+    case uiODApplMgr::ObjType::Hor:
 	switch ( at )
 	{
-	case uiODApplMgr::Imp:
+	case uiODApplMgr::ActType::Imp:
 	    if ( opt == 0 )
 		emserv.import3DHorGeom();
 	    else if ( opt == 1 )
@@ -162,7 +162,7 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 	    else if ( opt == 4 )
 		emserv.importBulk2DHorizon();
 	break;
-	case uiODApplMgr::Exp:
+	case uiODApplMgr::ActType::Exp:
 	    if ( opt == 0 )
 		emserv.export3DHorizon();
 	    else if ( opt == 1 )
@@ -172,7 +172,7 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 	    else if ( opt == 3 )
 		emserv.export2DHorizon(true);
 	break;
-	case uiODApplMgr::Man:
+	case uiODApplMgr::ActType::Man:
 	    if ( opt == 0 )
 		opt = SI().has3D() ? 2 : 1;
 
@@ -183,19 +183,19 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 	break;
 	}
     break;
-    case uiODApplMgr::Flt:
+    case uiODApplMgr::ObjType::Flt:
 	switch( at )
 	{
-	case uiODApplMgr::Imp:
+	case uiODApplMgr::ActType::Imp:
 	    if ( opt==0 )
 		emserv.importFault();
 	    else if ( opt==1 )
 		emserv.importBulkFaults();
 	break;
-	case uiODApplMgr::Exp:
+	case uiODApplMgr::ActType::Exp:
 	    emserv.exportFault( opt==0 );
 	break;
-	case uiODApplMgr::Man:
+	case uiODApplMgr::ActType::Man:
 	    if ( opt == 0 )
 		opt = SI().has3D() ? 2 : 1;
 
@@ -206,10 +206,10 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 	break;
 	}
     break;
-    case uiODApplMgr::Fltss:
+    case uiODApplMgr::ObjType::Fltss:
 	switch ( at )
 	{
-	    case uiODApplMgr::Imp:
+	    case uiODApplMgr::ActType::Imp:
 	    if ( opt == 0 )
 		emserv.importFaultStickSet();
 	    else if ( opt == 1 )
@@ -219,31 +219,31 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 	    else if ( opt == 3 )
 		emserv.importBulk2DFaultStickset();
 	    break;
-	    case uiODApplMgr::Exp:
+	    case uiODApplMgr::ActType::Exp:
 		emserv.exportFaultStickSet( opt==0 );
 	    break;
 	    default:
 		break;
 	}
     break;
-    case uiODApplMgr::FltSet:
+    case uiODApplMgr::ObjType::FltSet:
 	switch( at )
 	{
-	case uiODApplMgr::Imp:
+	case uiODApplMgr::ActType::Imp:
 	    emserv.importFaultSet();
 	break;
-	case uiODApplMgr::Exp:
+	case uiODApplMgr::ActType::Exp:
 	    emserv.exportFaultSet();
 	break;
-	case uiODApplMgr::Man:
+	case uiODApplMgr::ActType::Man:
 	    emserv.manageFaultSets();
 	break;
 	}
     break;
-    case uiODApplMgr::Wll:
+    case uiODApplMgr::ObjType::Wll:
 	switch ( at )
 	{
-	case uiODApplMgr::Imp:
+	case uiODApplMgr::ActType::Imp:
 	    if ( opt == 0 )
 		wellserv.importTrack();
 	    else if ( opt == 1 )
@@ -263,23 +263,23 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 	    else if ( opt == 9 )
 		wellserv.bulkImportDirectional();
 	break;
-	case uiODApplMgr::Exp:
+	case uiODApplMgr::ActType::Exp:
 	    if ( opt == 0 )
 		wellserv.exportWellData();
 	    else if ( opt == 1 )
 		wellserv.exportLogToLAS();
 	break;
-	case uiODApplMgr::Man:	wellserv.manageWells();
+	case uiODApplMgr::ActType::Man: wellserv.manageWells();
 	break;
 	default:	break;
 	}
     break;
-    case uiODApplMgr::Attr:
+    case uiODApplMgr::ObjType::Attr:
 	switch( at )
 	{
-	case uiODApplMgr::Man: attrserv.manageAttribSets( opt==1 );
+	case uiODApplMgr::ActType::Man: attrserv.manageAttribSets( opt==1 );
 	break;
-	case uiODApplMgr::Imp:
+	case uiODApplMgr::ActType::Imp:
 	    if ( opt == 0 )
 		attrserv.importAttrSetFromFile();
 	    else if ( opt == 1 )
@@ -288,24 +288,24 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 	default:	break;
 	}
     break;
-    case uiODApplMgr::Pick:
+    case uiODApplMgr::ObjType::Pick:
 	switch ( at )
 	{
-	case uiODApplMgr::Imp:	pickserv.importSet();		break;
-	case uiODApplMgr::Exp:	pickserv.exportSet();		break;
-	case uiODApplMgr::Man:	pickserv.managePickSets();	break;
+	case uiODApplMgr::ActType::Imp: pickserv.importSet();		break;
+	case uiODApplMgr::ActType::Exp: pickserv.exportSet();		break;
+	case uiODApplMgr::ActType::Man: pickserv.managePickSets();	break;
 	}
     break;
-    case uiODApplMgr::Wvlt:
+    case uiODApplMgr::ObjType::Wvlt:
 	switch ( at )
 	{
-	case uiODApplMgr::Imp:	seisserv.importWavelets();	break;
-	case uiODApplMgr::Exp:	seisserv.exportWavelets();	break;
+	case uiODApplMgr::ActType::Imp: seisserv.importWavelets();	break;
+	case uiODApplMgr::ActType::Exp: seisserv.exportWavelets();	break;
 	default:		seisserv.manageWavelets();	break;
 	}
     break;
-    case uiODApplMgr::MDef:
-	if ( at == uiODApplMgr::Imp )
+    case uiODApplMgr::ObjType::MDef:
+	if ( at == uiODApplMgr::ActType::Imp )
 	{
 	    if ( !impmutedlg_ )
 	    {
@@ -315,7 +315,7 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 
 	    impmutedlg_->show();
 	}
-	else if ( at == uiODApplMgr::Exp )
+	else if ( at == uiODApplMgr::ActType::Exp )
 	{
 	    if ( !expmutedlg_ )
 	    {
@@ -326,8 +326,8 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 	    expmutedlg_->show();
 	}
     break;
-    case uiODApplMgr::Vel:
-	if ( at == uiODApplMgr::Imp)
+    case uiODApplMgr::ObjType::Vel:
+	if ( at == uiODApplMgr::ActType::Imp)
 	{
 	    if ( opt==0 )
 	    {
@@ -345,46 +345,46 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 	    }
 	}
     break;
-    case uiODApplMgr::Strat:
+    case uiODApplMgr::ObjType::Strat:
 	StratTWin().popUp();
     break;
-    case uiODApplMgr::PDF:
-	if ( at == uiODApplMgr::Imp )
+    case uiODApplMgr::ObjType::PDF:
+	if ( at == uiODApplMgr::ActType::Imp )
 	{
 	    if ( !imppdfdlg_ )
 		imppdfdlg_ = new uiImpRokDocPDF( par_ );
 
 	    imppdfdlg_->show();
 	}
-	else if ( at == uiODApplMgr::Exp )
+	else if ( at == uiODApplMgr::ActType::Exp )
 	{
 	    if ( !exppdfdlg_ )
 		exppdfdlg_ = new uiExpRokDocPDF( par_ );
 
 	    exppdfdlg_->show();
 	}
-	else if ( at == uiODApplMgr::Man )
+	else if ( at == uiODApplMgr::ActType::Man )
 	{
 	    delete manpdfdlg_;
 	    manpdfdlg_ = new uiProbDenFuncMan( par_ );
 	    manpdfdlg_->go();
 	}
     break;
-    case uiODApplMgr::Geom:
-	if ( at == uiODApplMgr::Man )
+    case uiODApplMgr::ObjType::Geom:
+	if ( at == uiODApplMgr::ActType::Man )
 	{
 	    delete man2dgeomdlg_;
 	    man2dgeomdlg_ = new ui2DGeomManageDlg( par_ );
 	    man2dgeomdlg_->go();
 	}
-	else if ( at == uiODApplMgr::Exp )
+	else if ( at == uiODApplMgr::ActType::Exp )
 	{
 	    if ( !exp2dgeomdlg_ )
 		exp2dgeomdlg_ = new uiExp2DGeom( par_ );
 
 	    exp2dgeomdlg_->show();
 	}
-	else if ( at == uiODApplMgr::Imp )
+	else if ( at == uiODApplMgr::ActType::Imp )
 	{
 	    if ( opt==0 )
 	    {
@@ -398,34 +398,34 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 	    }
 	}
     break;
-    case uiODApplMgr::PVDS:
-	if ( at == uiODApplMgr::Imp )
+    case uiODApplMgr::ObjType::PVDS:
+	if ( at == uiODApplMgr::ActType::Imp )
 	{
 	    if ( !impcrossplotdlg_ )
 		impcrossplotdlg_ = new uiImpPVDS( par_ );
 
 	    impcrossplotdlg_->show();
 	}
-	else if ( at == uiODApplMgr::Exp )
+	else if ( at == uiODApplMgr::ActType::Exp )
 	{
 	    if ( !expcrossplotdlg_ )
 		expcrossplotdlg_ = new uiExportDataPointSet( par_ );
 
 	    expcrossplotdlg_->show();
 	}
-	else if ( at == uiODApplMgr::Man )
+	else if ( at == uiODApplMgr::ActType::Man )
 	{
 	    delete mandpsdlg_;
 	    mandpsdlg_ = new uiDataPointSetMan( par_ );
 	    mandpsdlg_->show();
 	}
     break;
-    case uiODApplMgr::Body:
-	if ( at == uiODApplMgr::Man )
+    case uiODApplMgr::ObjType::Body:
+	if ( at == uiODApplMgr::ActType::Man )
 	    emserv.manageBodies();
     break;
-    case uiODApplMgr::Props:
-	if ( at == uiODApplMgr::Man )
+    case uiODApplMgr::ObjType::Props:
+	if ( at == uiODApplMgr::ActType::Man )
 	{
 	    delete manpropsdlg_;
 	    manpropsdlg_ = new uiManPROPS( par_ );
@@ -433,42 +433,44 @@ void uiODApplMgrDispatcher::doOperation( int iot, int iat, int opt )
 	    manpropsdlg_->show();
 	}
     break;
-    case uiODApplMgr::Sess:
-	if ( at == uiODApplMgr::Man )
+    case uiODApplMgr::ObjType::Sess:
+	if ( at == uiODApplMgr::ActType::Man )
 	{
 	    delete mansessiondlg_;
 	    mansessiondlg_ = new uiSessionMan( par_ );
 	    mansessiondlg_->show();
 	}
     break;
-    case uiODApplMgr::NLA:
+    case uiODApplMgr::ObjType::NLA:
 	    pErrMsg("NLA event occurred");
     break;
-    case uiODApplMgr::ColTab:
-	if ( at == uiODApplMgr::Man )
+    case uiODApplMgr::ObjType::ColTab:
+	if ( at == uiODApplMgr::ActType::Man )
 	{
 	    ColTab::Sequence ctseq( "" );
 	    uiColorTableMan dlg( par_, ctseq, true );
 	    dlg.go();
 	}
-	else if ( at == uiODApplMgr::Imp )
+	else if ( at == uiODApplMgr::ActType::Imp )
 	{
 	    uiColTabImport dlg( par_ );
 	    dlg.go();
 	}
-	else if ( at == uiODApplMgr::Exp )
+	else if ( at == uiODApplMgr::ActType::Exp )
 	{
 	    uiColTabExport dlg( par_ );
 	    dlg.go();
 	}
     break;
-    case uiODApplMgr::RanL:
-	if ( at == uiODApplMgr::Man )
+    case uiODApplMgr::ObjType::RanL:
+	if ( at == uiODApplMgr::ActType::Man )
 	{
 	    delete manrldlg_;
 	    manrldlg_ = new uiRandomLineMan( par_ );
 	    manrldlg_->show();
 	}
+    break;
+    case uiODApplMgr::ObjType::Shape:
     break;
     }
 }
@@ -479,10 +481,10 @@ void uiODApplMgrDispatcher::manPreLoad( int iot )
     const uiODApplMgr::ObjType ot = (uiODApplMgr::ObjType)iot;
     switch ( ot )
     {
-	case uiODApplMgr::Seis:
+	case uiODApplMgr::ObjType::Seis:
 	    am_.seisServer()->managePreLoad();
 	break;
-	case uiODApplMgr::Hor:
+	case uiODApplMgr::ObjType::Hor:
 	    am_.EMServer()->managePreLoad();
 	break;
 	default:
@@ -566,7 +568,7 @@ protected:
 uiUpdateInfoDlg::uiUpdateInfoDlg( uiParent* p, uiString& infomsg )
     : uiDialog(p,Setup(tr("Information"),infomsg,"mNoHelpID"))
 {
-    setCancelText( uiString::emptyString() );
+    setCancelText( uiString::empty() );
     relnotesbut_ = new uiCheckBox( this, tr("Show release notes") );
     relnotesbut_->setChecked( true );
 }

@@ -9,6 +9,7 @@ ________________________________________________________________________
 -*/
 
 #include "uibasemod.h"
+
 #include "uiaction.h"
 #include "uibaseobject.h"
 
@@ -18,7 +19,6 @@ class uiPixmap;
 mFDQtclass(QAction)
 mFDQtclass(QMenu)
 mFDQtclass(QMenuBar)
-
 
 
 mExpClass(uiBase) uiMenuBar : public uiActionContainer, public uiBaseObject

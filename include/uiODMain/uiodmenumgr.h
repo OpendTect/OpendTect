@@ -44,7 +44,6 @@ public:
     uiMenu*		surveyMnu()		{ return surveymnu_; }
     uiMenu*		analMnu()		{ return analmnu_; }
     uiMenu*		analWellMnu()		{ return analwellmnu_; }
-    uiMenu*		layerModelMnu()		{ return layermodelmnu_; }
     uiMenu*		procMnu()		{ return procmnu_; }
     uiMenu*		procWellMnu()		{ return procwellmnu_; }
     uiMenu*		sceneMnu()		{ return scenemnu_; }
@@ -63,6 +62,15 @@ public:
 			//! < Within Survey menu
     uiMenu*		getMnu(bool imp,uiODApplMgr::ObjType);
 			//! < Within Survey - Import or Export
+
+    static const uiAction* proMenuSection(const uiMenu*);
+			/*!<\returns the Pro separator if present.
+			     Free plugins can use it as the insert-before
+			     action so their items stay above Pro. */
+    static uiAction*	ensureProMenuSection(uiMenu*);
+			/*!< Creates the Pro separator if missing.
+			     Pro packages should call this before
+			     adding Pro items. */
 
     uiToolBar*		dtectTB()		{ return dtecttb_; }
     uiToolBar*		viewTB()		{ return viewtb_; }
@@ -105,7 +113,6 @@ protected:
     uiMenu*		sessionmnu_			= nullptr;
     uiMenu*		analmnu_;
     uiMenu*		analwellmnu_;
-    uiMenu*		layermodelmnu_;
     uiMenu*		procmnu_;
     uiMenu*		procwellmnu_;
     uiMenu*		scenemnu_;

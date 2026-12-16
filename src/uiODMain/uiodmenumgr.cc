@@ -14,6 +14,7 @@ ________________________________________________________________________
 #include "uidatapackmon.h"
 #include "uifirewallprocsetterdlg.h"
 #include "uimain.h"
+#include "uiaction.h"
 #include "uimenu.h"
 #include "uimenuhandler.h"
 #include "uimsg.h"
@@ -143,8 +144,8 @@ uiMenu* uiODMenuMgr::docMnu()
 
 uiMenu* uiODMenuMgr::getBaseMnu( uiODApplMgr::ActType at )
 {
-    return at == uiODApplMgr::Imp ? impmnu_ :
-	  (at == uiODApplMgr::Exp ? expmnu_ : manmnu_);
+    return at == uiODApplMgr::ActType::Imp ? impmnu_ :
+	  (at == uiODApplMgr::ActType::Exp ? expmnu_ : manmnu_);
 }
 
 
@@ -152,6 +153,40 @@ uiMenu* uiODMenuMgr::getMnu( bool imp, uiODApplMgr::ObjType ot )
 {
     const int mnuidx = sCast(int,ot);
     return imp ? impmnus_[mnuidx] : expmnus_[mnuidx];
+}
+
+
+const uiAction* uiODMenuMgr::proMenuSection( const uiMenu* mnu )
+{
+    if ( !mnu )
+	return nullptr;
+
+    // Do not use findAction(): it is startsWith-based and would match
+    // items like "Probability Density Functions".
+    const uiString protxt = uiStrings::sPro();
+    for ( const auto* act : mnu->actions() )
+    {
+	if ( act && act->isSeparator() && act->text() == protxt )
+	    return act;
+    }
+
+    return nullptr;
+}
+
+
+uiAction* uiODMenuMgr::ensureProMenuSection( uiMenu* mnu )
+{
+    if ( !mnu )
+	return nullptr;
+
+    auto* sep = const_cast<uiAction*>( proMenuSection(mnu) );
+    if ( sep )
+	return sep;
+
+    sep = mnu->insertSeparator();
+    sep->setText( uiStrings::sPro() );
+    sep->setSeparatorAlignment( Alignment::HCenter );
+    return sep;
 }
 
 
@@ -232,7 +267,6 @@ void uiODMenuMgr::fillSurveyMenu()
     insertAction( sessionmnu_, m3Dots(uiStrings::sSave()), mSessSaveMnuItm,
 		  "save" );
     insertAction( sessionmnu_, m3Dots(tr("Restore")), mSessRestMnuItm, "open" );
-    sessionmnu_->insertSeparator();
 
     surveymnu_->addMenu( sessionmnu_ );
     surveymnu_->insertSeparator();
@@ -281,6 +315,7 @@ void uiODMenuMgr::fillImportMenu()
     auto* impvelfn = new uiMenu( &appl_, tr("Velocity Functions") );
     auto* imppdf = new uiMenu( &appl_, tr("Probability Density Functions") );
     auto* impgeom2d = new uiMenu( &appl_,tr("Navigation Data / 2D Geometry"));
+    auto* impshape = new uiMenu( &appl_, uiStrings::sShape() );
 
     impmnu_->addMenu( impattr );
     insertAction( impmnu_, m3Dots(uiStrings::sColorTable()), mImpColTabMnuItm );
@@ -294,10 +329,14 @@ void uiODMenuMgr::fillImportMenu()
     impmnu_->addMenu( imppick );
     impmnu_->addMenu( imppdf );
     impmnu_->addMenu( impseis );
+    impmnu_->addMenu( impshape );
     impmnu_->addMenu( impvelfn );
     impmnu_->addMenu( impwvlt );
     impmnu_->addMenu( impwell );
-    impmnu_->insertSeparator();
+
+    uiAction* shapeact = const_cast<uiAction*>( impmnu_->findAction(impshape) );
+    if ( shapeact )
+	shapeact->setVisible( false );
 
     const uiString ascii = m3Dots( uiStrings::sASCII() );
     const uiString ascii2d = uiStrings::phrASCII( uiStrings::s2D() );
@@ -418,15 +457,16 @@ void uiODMenuMgr::fillImportMenu()
 		 mImpBulkWellD2TItm );
     impwell->addMenu( impwellbulk );
 
-    insertAction( impgeom2d, ascii, mImpGeom2DAsciiMnuItm );
+    insertAction( impgeom2d, ascii, mImpGeom2DAsciiMnuItm, "ascii" );
 
 // Fill impmenus_
     impmnus_.erase();
     impmnus_.allowNull();
-    for ( int idx=0; idx<uiODApplMgr::NrObjTypes; idx++ )
+    for ( int idx=0; idx<sCast(int,uiODApplMgr::ObjType::NrObjTypes); idx++ )
 	impmnus_ += nullptr;
 
-#define mAddImpMnu(tp,mnu) impmnus_.replace( sCast(int,uiODApplMgr::tp), mnu )
+#define mAddImpMnu(tp,mnu) impmnus_.replace( \
+	sCast(int,uiODApplMgr::ObjType::tp), mnu )
     mAddImpMnu( Seis, impseis );
     mAddImpMnu( Hor, imphor );
     mAddImpMnu( Flt, impfault );
@@ -440,6 +480,7 @@ void uiODMenuMgr::fillImportMenu()
     mAddImpMnu( MDef, impmute );
     mAddImpMnu( Vel, impvelfn );
     mAddImpMnu( PDF, imppdf );
+    mAddImpMnu( Shape, impshape );
 }
 
 
@@ -473,7 +514,6 @@ void uiODMenuMgr::fillExportMenu()
     insertAction( expmnu_, m3Dots(tr("Survey Setup")), mExpSurveySetupItm );
     expmnu_->addMenu( expwvlt );
     expmnu_->addMenu( expwell );
-    expmnu_->insertSeparator();
 
     const uiString sascii = m3Dots(uiStrings::sASCII());
     insertAction( expcpd, sascii, mExpPVDSAsciiMnuItm, ascic );
@@ -546,10 +586,11 @@ void uiODMenuMgr::fillExportMenu()
 // Fill expmenus_
     expmnus_.erase();
     expmnus_.allowNull();
-    for ( int idx=0; idx<uiODApplMgr::NrObjTypes; idx++ )
+    for ( int idx=0; idx<sCast(int,uiODApplMgr::ObjType::NrObjTypes); idx++ )
 	expmnus_ += nullptr;
 
-#define mAddExpMnu(tp,mnu) expmnus_.replace( sCast(int,uiODApplMgr::tp), mnu )
+#define mAddExpMnu(tp,mnu) expmnus_.replace( \
+	sCast(int,uiODApplMgr::ObjType::tp), mnu )
     mAddExpMnu( Seis, expseis );
     mAddExpMnu( Hor, exphor );
     mAddExpMnu( Flt, expflt );
@@ -618,7 +659,6 @@ void uiODMenuMgr::fillManMenu()
 			mManWvltMnuItm, "man_wvlt" );
     insertAction( manmnu_, m3Dots(uiStrings::sWell(mPlural)),
 			mManWellMnuItm, "man_wll" );
-    manmnu_->insertSeparator();
 }
 
 
@@ -764,8 +804,6 @@ void uiODMenuMgr::fillProcMenu()
 
     insertAction( procmnu_, m3Dots(tr("(Re-)Start Batch Job")),
 		 mStartBatchJobMnuItm );
-
-    procmnu_->insertSeparator();
 }
 
 
@@ -816,12 +854,8 @@ void uiODMenuMgr::fillAnalMenu()
 		    mCB(&applMgr(),uiODApplMgr,tieWellToSeismic), "well_tie" ));
     analmnu_->addMenu( analwellmnu_ );
 
-    layermodelmnu_ = new uiMenu( &appl_, tr("Layer Modeling"),
-				 "stratlayermodeling" );
-    layermodelmnu_->insertAction( new uiAction( m3Dots(tr("Basic")),
-	mCB(&applMgr(),uiODApplMgr,doLayerModeling), "empty") );
-    analmnu_->addMenu( layermodelmnu_ );
-    analmnu_->insertSeparator();
+    analmnu_->insertAction( new uiAction( m3Dots(tr("Basic Layer Modeling")),
+	mCB(&applMgr(),uiODApplMgr,doLayerModeling), "stratlayermodeling") );
 }
 
 
@@ -884,6 +918,8 @@ void uiODMenuMgr::updateSceneMenu()
     int activescene = 0;
     sceneMgr().getSceneNames( scenenms, activescene );
 
+    const uiAction* beforeitm = proMenuSection( scenemnu_ );
+
     for ( int idx=0; idx<=scenenms.size(); idx++ )
     {
 	const int id = mSceneSelMnuItm + idx;
@@ -898,9 +934,9 @@ void uiODMenuMgr::updateSceneMenu()
 
 	if ( !itm )
 	{
-	    auto* newitm = new uiAction( uiString::emptyString(),
+	    auto* newitm = new uiAction( uiString::empty(),
 				mCB(this,uiODMenuMgr,handleClick) );
-	    scenemnu_->insertAction( newitm, id );
+	    scenemnu_->insertAction( newitm, id, beforeitm );
 	    newitm->setCheckable( true );
 	    itm = newitm;
 	}
@@ -1265,14 +1301,14 @@ int uiODMenuMgr::manActionID( uiODApplMgr::ObjType tp ) const
     int id = -1;
     switch ( tp )
     {
-    case uiODApplMgr::Seis: id = manids_.seisid_; break;
-    case uiODApplMgr::Hor: id = manids_.horid_; break;
-    case uiODApplMgr::Flt: id = manids_.fltid_; break;
-    case uiODApplMgr::Wll: id = manids_.wllid_; break;
-    case uiODApplMgr::Pick: id = manids_.pickid_; break;
-    case uiODApplMgr::Body: id = manids_.bodyid_; break;
-    case uiODApplMgr::Wvlt: id = manids_.wvltid_; break;
-    case uiODApplMgr::Strat: id = manids_.stratid_; break;
+    case uiODApplMgr::ObjType::Seis: id = manids_.seisid_; break;
+    case uiODApplMgr::ObjType::Hor: id = manids_.horid_; break;
+    case uiODApplMgr::ObjType::Flt: id = manids_.fltid_; break;
+    case uiODApplMgr::ObjType::Wll: id = manids_.wllid_; break;
+    case uiODApplMgr::ObjType::Pick: id = manids_.pickid_; break;
+    case uiODApplMgr::ObjType::Body: id = manids_.bodyid_; break;
+    case uiODApplMgr::ObjType::Wvlt: id = manids_.wvltid_; break;
+    case uiODApplMgr::ObjType::Strat: id = manids_.stratid_; break;
     default: id = -1;
     }
 
@@ -1541,7 +1577,8 @@ void uiODMenuMgr::setCameraPixmap( bool perspective )
 
 
 #define mDoOp(ot,at,op) \
-	applMgr().doOperation(uiODApplMgr::at,uiODApplMgr::ot,op)
+	applMgr().doOperation(uiODApplMgr::ObjType::at,\
+			      uiODApplMgr::ActType::ot,op)
 
 void uiODMenuMgr::handleClick( CallBacker* cb )
 {
@@ -1645,8 +1682,10 @@ void uiODMenuMgr::handleClick( CallBacker* cb )
     case mManWellMnuItm:		mDoOp(Man,Wll,0); break;
     case mManWvltMnuItm:		mDoOp(Man,Wvlt,0); break;
 
-    case mPreLoadSeisMnuItm:	applMgr().manPreLoad(uiODApplMgr::Seis); break;
-    case mPreLoadHorMnuItm:	applMgr().manPreLoad(uiODApplMgr::Hor); break;
+    case mPreLoadSeisMnuItm:
+		applMgr().manPreLoad(uiODApplMgr::ObjType::Seis); break;
+    case mPreLoadHorMnuItm:
+		applMgr().manPreLoad(uiODApplMgr::ObjType::Hor); break;
     case mOpenFolderMnuItm:	applMgr().openSurveyFolder(); break;
     case mRestartMnuItm:	appl_.restart(); break;
     case mExitMnuItm:		appl_.exit(); break;
@@ -1940,4 +1979,10 @@ void uiODMenuMgr::updateDTectMnus( CallBacker* )
 
     showtreeitm_->setChecked( true );
     dTectMnuChanged.trigger();
+
+    uiMenu* shapemnu = getMnu( true, uiODApplMgr::ObjType::Shape );
+    uiAction* shapeact = shapemnu
+	? const_cast<uiAction*>( impmnu_->findAction(shapemnu) ) : nullptr;
+    if ( shapeact )
+	shapeact->setVisible( shapemnu && !shapemnu->isEmpty() );
 }

@@ -14,25 +14,148 @@ ________________________________________________________________________
 #include "uiicon.h"
 #include "uimain.h"
 #include "uiobjbody.h"
-#include "uiparentbody.h"
 
-#include "keystrs.h"
+#include "draw.h"
 #include "menuhandler.h"
 #include "texttranslator.h"
 #include "uistring.h"
 
 #include "q_uiimpl.h"
 
-#include <climits>
-
+#include <QApplication>
 #include <QCursor>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
+#include <QPainter>
+#include <QProxyStyle>
+#include <QStyleOption>
 
 mUseQtnamespace
 
 // ------------------------------------------------------------------------
+
+/*! Custom painting for menu separators that opted in via
+    uiAction::setSeparatorAlignment (Center / Right). */
+class ODMenuStyle : public QProxyStyle
+{
+public:
+ODMenuStyle( const QString& key )
+    : QProxyStyle(key)
+{}
+
+
+void drawControl( ControlElement element, const QStyleOption* opt,
+		  QPainter* p, const QWidget* w ) const override
+{
+    if ( element == CE_MenuItem )
+    {
+	const auto* mi = qstyleoption_cast<const QStyleOptionMenuItem*>( opt );
+	Alignment::HPos hpos;
+	if ( mi && separatorAlignment( *mi, w, hpos )
+	     && hpos != Alignment::Left )
+	{
+	    drawLabeledSeparator( *mi, p, hpos );
+	    return;
+	}
+    }
+
+    QProxyStyle::drawControl( element, opt, p, w );
+}
+
+
+QSize sizeFromContents( ContentsType type, const QStyleOption* opt,
+			const QSize& csz, const QWidget* w ) const override
+{
+    QSize sz = QProxyStyle::sizeFromContents( type, opt, csz, w );
+    if ( type != CT_MenuItem )
+	return sz;
+
+    const auto* mi = qstyleoption_cast<const QStyleOptionMenuItem*>( opt );
+    Alignment::HPos hpos;
+    if ( mi && separatorAlignment( *mi, w, hpos )
+	 && hpos != Alignment::Left )
+    {
+	const int minh = mi->fontMetrics.height() + 6;
+	if ( sz.height() < minh )
+	    sz.setHeight( minh );
+    }
+
+    return sz;
+}
+
+private:
+
+static bool separatorAlignment( const QStyleOptionMenuItem& mi,
+				const QWidget* w, Alignment::HPos& hpos )
+{
+    if ( mi.menuItemType != QStyleOptionMenuItem::Separator
+	 || mi.text.isEmpty() )
+	return false;
+
+    const auto* menu = qobject_cast<const QMenu*>( w );
+    if ( !menu )
+	return false;
+
+    for ( QAction* act : menu->actions() )
+    {
+	if ( !act->isSeparator() || act->text() != mi.text )
+	    continue;
+
+	const QVariant val = act->property( "odSepAlign" );
+	if ( !val.isValid() )
+	    return false;
+
+	hpos = sCast(Alignment::HPos,val.toInt());
+	return true;
+    }
+
+    return false;
+}
+
+
+void drawLabeledSeparator( const QStyleOptionMenuItem& mi, QPainter* p,
+			   Alignment::HPos hpos ) const
+{
+    const int margin = 8;
+    const int gap = 6;
+    const QRect r = mi.rect.adjusted( margin, 0, -margin, 0 );
+    p->save();
+    p->setFont( mi.font );
+    const QFontMetrics fm( p->font() );
+    const int textw = fm.horizontalAdvance( mi.text );
+
+    int textx = r.left();
+    if ( hpos == Alignment::HCenter )
+	textx = r.left() + (r.width() - textw) / 2;
+    else if ( hpos == Alignment::Right )
+	textx = r.right() - textw;
+
+    const QRect textrect( textx, r.top(), textw, r.height() );
+    proxy()->drawItemText( p, textrect, Qt::AlignCenter, mi.palette,
+			   mi.state & QStyle::State_Enabled, mi.text,
+			   QPalette::Text );
+
+    p->setPen( QPen(mi.palette.color(QPalette::Mid)) );
+    const qreal y = r.center().y() + 0.5;
+    if ( hpos == Alignment::HCenter )
+    {
+	if ( textx - gap > r.left() )
+	    p->drawLine( QPointF(r.left(), y), QPointF(textx - gap, y) );
+	if ( textx + textw + gap < r.right() )
+	    p->drawLine( QPointF(textx + textw + gap, y),
+			 QPointF(r.right(), y) );
+    }
+    else if ( hpos == Alignment::Right )
+    {
+	if ( textx - gap > r.left() )
+	    p->drawLine( QPointF(r.left(), y), QPointF(textx - gap, y) );
+    }
+
+    p->restore();
+}
+
+};
 
 
 uiMenuBar::uiMenuBar( uiParent* parnt, const char* nm )
@@ -180,8 +303,16 @@ uiMenu::~uiMenu()
 
 void uiMenu::useStyleSheet()
 {
-    if ( qmenu_ )
-	qmenu_->setStyleSheet( "QMenu { menu-scrollable: 1; }" );
+    if ( !qmenu_ )
+	return;
+
+    qmenu_->setStyleSheet( "QMenu { menu-scrollable: 1; }" );
+    if ( !dynamic_cast<ODMenuStyle*>(qmenu_->style()) )
+    {
+	auto* style = new ODMenuStyle( QApplication::style()->name() );
+	style->setParent( qmenu_ );
+	qmenu_->setStyle( style );
+    }
 }
 
 

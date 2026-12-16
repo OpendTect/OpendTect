@@ -109,12 +109,12 @@ void uiSEGYMgr::dTectMenuChanged()
     uiODMenuMgr& mnumgr = appl().menuMgr();
     const bool have2d = IOM().isBad() || SI().has2D();
     const bool only2d = !IOM().isBad() && !SI().has3D();
-    uiMenu* impseismnu = mnumgr.getMnu( true, uiODApplMgr::Seis );
+    uiMenu* impseismnu = mnumgr.getMnu( true, uiODApplMgr::ObjType::Seis );
     const uiAction* beforeact = impseismnu->isEmpty() ? nullptr
 			      : impseismnu->actions().first();
     auto* impsgymnu = new uiMenu( &appl(), sSEGYString(true), segyiconid_ );
     impseismnu->addMenu( impsgymnu, beforeact );
-    uiMenu* expseismnu = mnumgr.getMnu( false, uiODApplMgr::Seis );
+    uiMenu* expseismnu = mnumgr.getMnu( false, uiODApplMgr::ObjType::Seis );
     uiMenu* expsgymnu = expseismnu->addMenu(
 			new uiMenu( &appl(), sSEGYString(true), segyiconid_ ),
 			expseismnu->actions()[0]->getMenu() );
@@ -158,7 +158,7 @@ void uiSEGYMgr::dTectMenuChanged()
 					volpsicid) );
     }
 
-    mnumgr.getMnu( true, uiODApplMgr::Wll )->insertAction(
+    mnumgr.getMnu( true, uiODApplMgr::ObjType::Wll )->insertAction(
 	new uiAction( m3Dots(tr("VSP (SEG-Y)")), muiSEGYMgrCB(impVSPCB),
 			"vsp0" ) );
     mnumgr.createSeisOutputMenu()->insertAction(

@@ -78,10 +78,11 @@ public:
     void			exportSurveySetup();
     void			openSurveyFolder();
 
-    enum ObjType		{ Seis, Hor, Flt, Fltss, FltSet, Wll, Attr, NLA,
+    enum class ObjType		{ Seis, Hor, Flt, Fltss, FltSet, Wll, Attr, NLA,
 				  Pick, Sess, Strat, Wvlt, MDef, Vel, PDF, PVDS,
-				  Geom, Body, Props, ColTab, RanL, NrObjTypes };
-    enum ActType		{ Imp, Exp, Man };
+				  Geom, Body, Props, ColTab, RanL, Shape,
+				  NrObjTypes };
+    enum class ActType		{ Imp, Exp, Man };
     void			doOperation(ObjType,ActType,int opt=0);
 				//!< Not all combinations are available ...!
     void			manPreLoad(ObjType);

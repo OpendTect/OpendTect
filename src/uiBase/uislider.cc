@@ -15,7 +15,6 @@ ________________________________________________________________________
 #include "uiobjbodyimpl.h"
 #include "uispinbox.h"
 
-#include "datainpspec.h"
 #include "ranges.h"
 #include "scaler.h"
 

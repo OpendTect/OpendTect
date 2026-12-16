@@ -16,7 +16,6 @@ ________________________________________________________________________
 #include "uipixmap.h"
 
 #include "menuhandler.h"
-#include "perthreadrepos.h"
 #include "texttranslator.h"
 
 #include "q_uiimpl.h"
@@ -216,6 +215,35 @@ void uiAction::setSeparator( bool yn )
 
 bool uiAction::isSeparator() const
 { return qaction_->isSeparator(); }
+
+
+static const char* sKeySeparatorAlign()
+{ return "odSepAlign"; }
+
+
+void uiAction::setSeparatorAlignment( Alignment::HPos hpos )
+{
+    if ( !qaction_ || !isSeparator() )
+	return;
+
+    qaction_->setProperty( sKeySeparatorAlign(), (int)hpos );
+}
+
+
+Alignment::HPos uiAction::separatorAlignment() const
+{
+    if ( !hasSeparatorAlignment() )
+	return Alignment::Left;
+
+    return sCast( Alignment::HPos,
+		  qaction_->property(sKeySeparatorAlign()).toInt() );
+}
+
+
+bool uiAction::hasSeparatorAlignment() const
+{
+    return qaction_ && qaction_->property( sKeySeparatorAlign() ).isValid();
+}
 
 
 void uiAction::updateToolTips()

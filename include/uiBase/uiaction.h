@@ -11,6 +11,7 @@ ________________________________________________________________________
 #include "uibasemod.h"
 
 #include "callback.h"
+#include "draw.h"
 #include "separstr.h"
 #include "uistring.h"
 
@@ -81,6 +82,9 @@ public:
 
     void		setSeparator(bool);
     bool		isSeparator() const;
+    void		setSeparatorAlignment(Alignment::HPos);
+    Alignment::HPos	separatorAlignment() const;
+    bool		hasSeparatorAlignment() const;
 
     void		setParentContainer(const uiActionContainer*);
     int			getID() const;

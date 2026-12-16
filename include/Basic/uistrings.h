@@ -9,7 +9,7 @@ ________________________________________________________________________
 -*/
 
 #include "basicmod.h"
-#include "stringview.h"
+
 #include "uistring.h"
 
 #define mPlural 2
@@ -549,6 +549,7 @@ public:
     static uiString sPreStack()		{ return tr("Prestack"); }
     static uiString sPreStackEvents()	{ return tr("Prestack Events"); }
     static uiString sPrevious()		{ return tr("Previous"); }
+    static uiString sPro()		{ return tr("Pro"); }
     static uiString sProbDensFunc(bool abbrevation=false, int n=1);
     static uiString sProceed()		{ return tr("Proceed"); }
     static uiString sProcessing()	{ return tr("Processing"); }

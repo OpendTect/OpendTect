@@ -65,7 +65,8 @@ uiImpGPRMgr::uiImpGPRMgr()
 
 void uiImpGPRMgr::dTectMenuChanged()
 {
-    uiMenu* impseismnu = appl_.menuMgr().getMnu( true, uiODApplMgr::Seis );
+    uiMenu* impseismnu =
+		appl_.menuMgr().getMnu( true, uiODApplMgr::ObjType::Seis );
     const CallBack cb = mCB(this,uiImpGPRMgr,doWork);
     impseismnu->insertAction( new uiAction(m3Dots(tr("GPR: DZT")),cb,"gpr"),
 			      mImpGPTDZT );
