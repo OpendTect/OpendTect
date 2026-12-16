@@ -78,7 +78,8 @@ class odFaultStickSet : public odFaultObject
 public:
     odFaultStickSet( const odSurvey& thesurvey, const char* name );
     odFaultStickSet( const odSurvey& thesurvey, const char* name,
-		 bool overwrite );
+		 const double* x, const double* y, const double* z,
+		 const int* sizes, int nrsticks, bool overwrite );
     ~odFaultStickSet();
 
     void		getInfo(OD::JSON::Object&) const override;
@@ -99,5 +100,12 @@ mExternC(ODBind) int fault3d_stickcount(hFault3D);
 mDeclareBaseBindings(FaultStickSet, faultstickset)
 mDeclareRemoveBindings(FaultStickSet, faultstickset)
 
+mExternC(ODBind) hFaultStickSet faultstickset_newout(hSurvey, const char* name,
+						     const double* x,
+						     const double* y,
+						     const double* z,
+						     const int* sizes,
+						     int nrsticks,
+						     bool overwrite);
 mExternC(ODBind) void faultstickset_getstick(hFaultStickSet, int, hAllocator);
 mExternC(ODBind) int faultstickset_stickcount(hFaultStickSet);
