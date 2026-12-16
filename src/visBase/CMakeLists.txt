@@ -17,7 +17,7 @@ set( OD_MODULE_SOURCES
 	visaxes.cc
 	visaxespart.cc
 	visbackend.cc
-#	visboxdragger.cc	# Draggers
+	visboxdragger.cc
 	viscamera.cc
 	viscoord.cc
 	visdata.cc

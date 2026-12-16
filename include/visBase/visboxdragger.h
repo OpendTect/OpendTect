@@ -11,24 +11,16 @@ ________________________________________________________________________
 #include "visbasemod.h"
 #include "visobject.h"
 #include "position.h"
-
-
-namespace osgGeo { class TabBoxDragger; }
-namespace osg { class ShapeDrawable; }
-
+#include "ranges.h"
 
 
 namespace visBase
 {
 
-class BoxDraggerCallbackHandler;
-
 mExpClass(visBase) BoxDragger : public VisualObjectImpl
 {
 public:
-    friend class BoxDraggerCallbackHandler;
-
-				mCreateDataObj(BoxDragger);
+				mCreateBackendDataObj(BoxDragger);
 
     void			setCenter(const Coord3&);
     Coord3			center() const;
@@ -86,24 +78,29 @@ public:
     Notifier<BoxDragger>	finished;
 
 protected:
-					~BoxDragger();
+				~BoxDragger();
 
-    ConstRefMan<mVisTrans>		transform_;
+    // Hooks: implemented by the backend class
+    virtual void		setMatrix(const Coord3& worldscale,
+					  const Coord3& worldtrans)	= 0;
+    virtual Coord3		centerImpl() const			= 0;
+    virtual Coord3		widthImpl() const			= 0;
+    virtual void		applyBoxTransparency(float)		= 0;
+    virtual void		applyScaleTabs(bool)			= 0;
+    virtual void		applyDraggerBorder(bool)		= 0;
+    virtual bool		draggerBorderShown() const		= 0;
+    virtual void		applyPlaneTransDragKeys(bool depth,
+							int keys)	= 0;
+    virtual int			planeTransDragKeys(bool depth) const	= 0;
 
-    void				setOsgMatrix(const Coord3& worldscale,
-						     const Coord3& worldtrans);
+    ConstRefMan<mVisTrans>	transform_;
 
-    osgGeo::TabBoxDragger*		osgboxdragger_;
-    osg::ShapeDrawable*			osgdraggerbox_;
-    BoxDraggerCallbackHandler*		osgcallbackhandler_ = nullptr;
+    Interval<float>		widthranges_[3];
+    Interval<float>		spaceranges_[3];
+    StepInterval<float>		dragctrlspacing_[3];
 
-    Interval<float>			widthranges_[3];
-    Interval<float>			spaceranges_[3];
-
-    StepInterval<float>			dragctrlspacing_[3];
-
-    bool				selectable_;
-    bool				useindepthtransforresize_ = false;
+    bool			selectable_;
+    bool			useindepthtransforresize_ = false;
 };
 
 } // namespace visBase

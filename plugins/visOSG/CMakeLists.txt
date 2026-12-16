@@ -21,7 +21,7 @@ set( OD_MODULE_SOURCES
 	osg.cc
 	osgannot.cc
 	osgaxes.cc
-#	osgboxdragger.cc	# Draggers
+	osgboxdragger.cc
 	osgnodebundle.cc
 	osgdataman.cc
 #	osgdepthtabplanedragger.cc	# Draggers

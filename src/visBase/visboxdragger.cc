@@ -9,24 +9,86 @@ ________________________________________________________________________
 
 
 #include "visboxdragger.h"
-#include "dragcontroller.h"
 #include "vistransform.h"
 #include "ranges.h"
-#include "iopar.h"
-#include "mouseevent.h"
-#include "survinfo.h"
+
+mCreateBackendFactoryEntry( visBase::BoxDragger )
 
 namespace visBase
 {
+
+BoxDragger::BoxDragger( const char* backendkey )
+    : VisualObjectImpl( backendkey, false )
+    , started(this)
+    , motion(this)
+    , changed(this)
+    , finished(this)
+{
+}
+
+
+BoxDragger::~BoxDragger()
+{
+}
+
+
 void BoxDragger::setCenter( const Coord3& pos )
 {
-    setOsgMatrix( width(), pos );
+    setMatrix( width(), pos );
 }
 
 
 void BoxDragger::setWidth( const Coord3& scale )
 {
-    setOsgMatrix( scale, center() );
+    setMatrix( scale, center() );
+}
+
+
+void BoxDragger::setBoxTransparency( float transparency )
+{
+    applyBoxTransparency( transparency );
+}
+
+
+void BoxDragger::showScaleTabs( bool yn )
+{
+    applyScaleTabs( yn );
+}
+
+
+Coord3 BoxDragger::center() const
+{
+    return centerImpl();
+}
+
+
+Coord3 BoxDragger::width() const
+{
+    return widthImpl();
+}
+
+
+void BoxDragger::showDraggerBorder( bool yn )
+{
+    applyDraggerBorder( yn );
+}
+
+
+bool BoxDragger::isDraggerBorderShown() const
+{
+    return draggerBorderShown();
+}
+
+
+void BoxDragger::setPlaneTransDragKeys( bool depth, int ns )
+{
+    applyPlaneTransDragKeys( depth, ns );
+}
+
+
+int BoxDragger::getPlaneTransDragKeys( bool depth ) const
+{
+    return planeTransDragKeys( depth );
 }
 
 

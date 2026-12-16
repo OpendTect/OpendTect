@@ -16,6 +16,7 @@ ________________________________________________________________________
 #include "legal.h"
 #include "osgannot.h"
 #include "osgaxes.h"
+#include "osgboxdragger.h"
 #include "osgcamera.h"
 #include "osgcoord.h"
 #include "osgdragger.h"
@@ -132,6 +133,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGNodeBundle::initClass();
     visBase::OSGAnnotation::initClass();
     visBase::OSGAxesPart::initClass();
+    visBase::OSGBoxDragger::initClass();
     visBase::OSGCamera::initClass();
     visBase::OSGCoordinates::initClass();
     visBase::OSGDragger::initClass();
