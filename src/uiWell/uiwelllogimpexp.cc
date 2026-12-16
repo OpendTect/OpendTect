@@ -214,7 +214,7 @@ bool uiImportLogsDlg::acceptOK( CallBacker* )
     for ( int idx=lognms.size()-1; idx>=0; idx-- )
     {
 	const char* lognm = lognms.get(idx).buf();
-	if ( wd->logs().indexOf(lognm) >= 0 )
+	if ( wd->logs().isPresent(lognm) )
 	{
 	    existlogs.add( lognm );
 	    lognms.removeSingle( idx );
