@@ -14,7 +14,7 @@ ________________________________________________________________________
 #include "coltab.h"
 
 #define mNrColors	255
-mCreateFactoryEntry( visBase::ColTabTextureChannel2RGBA );
+mCreateBackendFactoryEntry( visBase::ColTabTextureChannel2RGBA );
 
 namespace visBase
 {
@@ -104,46 +104,23 @@ void TextureChannel2RGBA::getChannelName( int idx, uiString& res ) const
 }
 
 
-int TextureChannel2RGBA::getTexturePixelSizeInBits() const
-{
-    if ( !createRGBA() ) return 0;
-    return createRGBA()->getPixelSizeInBits();
-}
-
-
-const unsigned char* TextureChannel2RGBA::getTextureData() const
-{
-     if ( !createRGBA() ) return 0;
-     return createRGBA()->data();
-}
-
-
-int TextureChannel2RGBA::getTextureWidth() const
-{
-    if ( !createRGBA() ) return 0;
-    return createRGBA()->s();
-}
-
-
-int TextureChannel2RGBA::getTextureHeight() const
-{
-    if ( !createRGBA() ) return 0;
-    return createRGBA()->t();
-}
-
-
 //============================================================================
 
 
-ColTabTextureChannel2RGBA::ColTabTextureChannel2RGBA(
-						const char* backendkey )
+ColTabTextureChannel2RGBA::ColTabTextureChannel2RGBA( const char* backendkey )
     : TextureChannel2RGBA( backendkey )
 {}
 
 
+ColTabTextureChannel2RGBA::~ColTabTextureChannel2RGBA()
+{
+    deepErase( coltabs_ );
+}
+
+
 void ColTabTextureChannel2RGBA::setChannels( TextureChannels* tc )
 {
-    TextureChannel2RGBA::setChannels( tc );
+    attachChannels( tc );
     adjustNrChannels();
     update();
 }
@@ -257,6 +234,37 @@ void ColTabTextureChannel2RGBA::getColors( int channelidx,
     (*arr++) = col.g();
     (*arr++) = col.b();
     (*arr++) = 255-col.t();
+}
+
+
+void ColTabTextureChannel2RGBA::setSequence( int ch,
+					     const ColTab::Sequence& seq )
+{
+    if ( !coltabs_.validIdx(ch) || *coltabs_[ch]==seq )
+	return;
+
+    *coltabs_[ch] = seq;
+    applySequence( ch );
+}
+
+
+void ColTabTextureChannel2RGBA::setEnabled( int ch, bool yn )
+{
+    if ( !enabled_.validIdx(ch) || enabled_[ch]==yn )
+	return;
+
+    enabled_[ch] = yn;
+    applyOpacity( ch );
+}
+
+
+void ColTabTextureChannel2RGBA::setTransparency( int ch, unsigned char t )
+{
+    if ( !opacity_.validIdx(ch) || opacity_[ch]==255-t )
+	return;
+
+    opacity_[ch] = 255-t;
+    applyOpacity( ch );
 }
 
 

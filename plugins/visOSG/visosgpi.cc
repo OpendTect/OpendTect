@@ -36,6 +36,8 @@ ________________________________________________________________________
 #include "osgpolygonselection.h"
 #include "osgsurvscene.h"	// Composition
 #include "osgtext.h"
+#include "osgtexturechannel2rgba.h"
+#include "osgtexturechannels.h"
 #include "osgtexturecoords.h"
 #include "osgthumbwheel.h"
 #include "osgtopbotimage.h"
@@ -136,6 +138,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGAnnotation::initClass();
     visBase::OSGAxesPart::initClass();
     visBase::OSGBoxDragger::initClass();
+    visBase::OSGColTabTextureChannel2RGBA::initClass();
     visBase::OSGCamera::initClass();
     visBase::OSGCoordinates::initClass();
     visBase::OSGDepthTabPlaneDragger::initClass();
@@ -156,6 +159,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGSceneColTab::initClass();
     visBase::OSGShapePart::initClass();
     visBase::OSGText2::initClass();
+    visBase::OSGTextureChannels::initClass();
     visBase::OSGTextureCoords::initClass();
     visBase::OSGThumbWheel::initClass();
     visBase::OSGTopBotImage::initClass();

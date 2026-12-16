@@ -14,8 +14,6 @@ ________________________________________________________________________
 #include "vistexturechannels.h"
 
 namespace ColTab { class Sequence; }
-namespace osgGeo { class ColorSequence; }
-namespace osg { class Image; }
 
 namespace visBase
 {
@@ -31,14 +29,10 @@ mExpClass(visBase) TextureChannel2RGBA : public DataObject
 public:
     virtual RefMan<MappedTextureDataSet> createMappedDataSet() const;
 
-    virtual void		setChannels(TextureChannels*);
+    virtual void		setChannels(TextureChannels*)		= 0;
     virtual void		notifyChannelChange()			{}
     virtual void		notifyChannelInsert(int ch)		{}
     virtual void		notifyChannelRemove(int ch)		{}
-
-    virtual const osg::Image*	createRGBA() const;
-				/*!<Fill the image with the output, using
-				    current settings. */
 
     virtual bool		canSetSequence() const	{ return false; }
     virtual void		setSequence(int,const ColTab::Sequence&)      {}
@@ -48,25 +42,24 @@ public:
     virtual void		setEnabled(int ch,bool yn)	{}
     virtual bool		isEnabled(int ch) const		{ return true; }
 
-    virtual bool		canUseShading() const;
-    virtual void		allowShading(bool);
-    virtual bool		usesShading() const;
+    virtual bool		canUseShading() const			= 0;
+    virtual void		allowShading(bool)			= 0;
+    virtual bool		usesShading() const			= 0;
 
-    virtual int			maxNrChannels() const		= 0;
+    virtual int			maxNrChannels() const			= 0;
     virtual int			minNrChannels() const		{ return 1; }
     virtual void		getChannelName(int,uiString&) const;
 
-    int				getTexturePixelSizeInBits() const;
-    const unsigned char*	getTextureData() const;
-    int				getTextureWidth() const;
-    int				getTextureHeight() const;
+    virtual int			getTexturePixelSizeInBits() const	= 0;
+    virtual const unsigned char* getTextureData() const			= 0;
+    virtual int			getTextureWidth() const			= 0;
+    virtual int			getTextureHeight() const		= 0;
 
 protected:
 				explicit TextureChannel2RGBA(const char*);
 				~TextureChannel2RGBA();
 
     WeakPtr<TextureChannels>	channels_;
-    osgGeo::LayeredTexture*	laytex_ = nullptr;
 };
 
 
@@ -78,9 +71,6 @@ mExpClass(visBase) MappedTextureDataSet : public DataObject
 protected:
 				explicit MappedTextureDataSet(const char*);
 public:
-    const char*		backendKey() const override
-			{ return nodeBackendKey(); }
-
     virtual int		nrChannels() const			= 0;
     virtual bool	addChannel()				= 0;
     virtual bool	enableNotify(bool)			= 0;
@@ -98,7 +88,7 @@ channel and blends it into an RGBA image. */
 mExpClass(visBase) ColTabTextureChannel2RGBA : public TextureChannel2RGBA
 {
 public:
-				mCreateDataObj(ColTabTextureChannel2RGBA);
+				mCreateBackendDataObj(ColTabTextureChannel2RGBA);
 
     void			swapChannels(int ch0,int ch1) override;
 
@@ -113,7 +103,7 @@ public:
     void			setTransparency(int ch,unsigned char yn);
     unsigned char		getTransparency(int ch) const;
 
-    int				maxNrChannels() const override;
+    int				maxNrChannels() const override	= 0;
 
 protected:
 				~ColTabTextureChannel2RGBA();
@@ -125,16 +115,17 @@ protected:
     void			setChannels(TextureChannels*) override;
 
 
-    void			update();
+    virtual void		update()				= 0;
     void			getColors(int channel,
 					  TypeSet<unsigned char>&) const;
+
+    virtual void		attachChannels(TextureChannels*)	= 0;
+    virtual void		applySequence(int channel)		= 0;
+    virtual void		applyOpacity(int channel)		= 0;
 
     ObjectSet<ColTab::Sequence> coltabs_;
     BoolTypeSet			enabled_;
     TypeSet<unsigned char>	opacity_;
-
-    ObjectSet<osgGeo::ColorSequence>	osgcolsequences_;
-    ObjectSet<TypeSet<unsigned char> >	osgcolseqarrays_;
 };
 
 } // namespace visBase

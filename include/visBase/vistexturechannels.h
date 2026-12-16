@@ -15,7 +15,6 @@ ________________________________________________________________________
 
 class SbImagei32;
 class TaskRunner;
-namespace osgGeo { class LayeredTexture; }
 namespace ColTab { class Mapper; class MapperSetup; };
 
 namespace visBase
@@ -45,13 +44,11 @@ store the instantaneous power of the signal.
 
 mExpClass(visBase) TextureChannels : public DataObject
 {
-    class TextureCallbackHandler;
-
 public:
-				mCreateDataObj(TextureChannels);
+				mCreateBackendDataObj(TextureChannels);
 
-    bool			turnOn(bool yn) override;
-    bool			isOn() const override;
+    virtual bool		turnOn(bool yn)				= 0;
+    virtual bool		isOn() const				= 0;
 
     int				nrChannels() const;
     bool			validIdx(int) const;
@@ -107,38 +104,34 @@ public:
     const SbImagei32*		getChannels() const;
     void			touchMappedData();
 
-    osgGeo::LayeredTexture*	getOsgTexture() { return osgtexture_; }
-    const osgGeo::LayeredTexture* getOsgTexture() const { return osgtexture_; }
-    const TypeSet<int>*		getOsgIDs(int channel) const;
-
     void			enableTextureInterpolation(bool);
     bool			textureInterpolationEnabled() const;
 
-    void			setNonShaderResolution(int);
-    int				getNonShaderResolution() const;
+    virtual void		setNonShaderResolution(int)		= 0;
+    virtual int			getNonShaderResolution() const		= 0;
 
     unsigned char		nrDataBands() const;
     inline unsigned char	nrUdfBands() const	   { return 1; }
     inline unsigned char	nrTextureBands() const
 				{ return nrDataBands() + nrUdfBands(); }
 
+    virtual StepInterval<float> getEnvelopeRange(unsigned char dim) const = 0;
 
 protected:
 				~TextureChannels();
 
     friend			class ChannelInfo;
+
+    virtual ChannelInfo*	createChannelInfo()			= 0;
+    virtual void		applyTextureInterpolation()		= 0;
+
     void			update(int channel,bool freezeifnodata=true);
     void			update(ChannelInfo*);
 
-    TextureCallbackHandler*	texturecallbackhandler_;
     ObjectSet<ChannelInfo>	channelinfo_;
 
     RefMan<TextureChannel2RGBA> tc2rgba_;
-    osgGeo::LayeredTexture*	osgtexture_;
     bool			interpolatetexture_ = true;
-
-public:
-    StepInterval<float>		getEnvelopeRange(unsigned char dim) const;
 };
 
 } // namespace visBase

@@ -56,7 +56,8 @@ set( OD_MODULE_SOURCES
 	visshape.cc
 	visshapepart.cc
 	vistext.cc
-#	vistexturechannel2rgba.cc	# Textures
+	vistexturechannel2rgba.cc
+	vistexturechannels.cc
 #	vistexturechannel2voldata.cc	# Textures
 	vistexturecoords.cc
 #	vistexturepanelstrip.cc	# Textures

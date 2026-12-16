@@ -51,8 +51,8 @@ set( OD_MODULE_SOURCES
 	osgscenecoltab.cc
 	osgshape.cc
 	osgtext.cc
-#	osgtexturechannel2rgba.cc	# Textures
-#	osgtexturechannels.cc	# Textures
+	osgtexturechannel2rgba.cc
+	osgtexturechannels.cc
 	osgtexturecoords.cc
 #	osgtexturepanelstrip.cc	# Textures
 #	osgtexturerect.cc	# Textures
