@@ -10,6 +10,7 @@ ________________________________________________________________________
 
 #include "visrandomtrackdragger.h"
 #include "dragcontroller.h"
+#include "visbackend.h"
 #include "linerectangleclipper.h"
 #include "mouseevent.h"
 #include "survinfo.h"
@@ -17,11 +18,47 @@ ________________________________________________________________________
 #include "vismaterial.h"
 #include "vispolyline.h"
 
+mCreateBackendFactoryEntry( visBase::RandomTrackDragger )
+
 namespace visBase
 {
 //============================================================================
 
 #define mZValue(idx) ( (idx%4)<2 ? zrange_.start_ : zrange_.stop_ )
+
+
+RandomTrackDragger::RandomTrackDragger( const char* backendkey )
+    : VisualObjectImpl( backendkey, true )
+    , motion(this)
+    , movefinished(this)
+    , zrange_(SI().zRange(true))
+    , horborder_(-mUdf(double),-mUdf(double),mUdf(double),mUdf(double))
+    , zborder_(-mUdf(float),mUdf(float))
+    , rightclicknotifier_(this)
+{
+    for ( int dim=0; dim<3; dim++ )
+	limits_[dim].setUdf();
+
+    setMaterial( nullptr );
+}
+
+
+RandomTrackDragger::~RandomTrackDragger()
+{
+}
+
+
+void RandomTrackDragger::setTransDragKeys( bool trans1d, int keys,
+					   int groupidx )
+{
+    applyTransDragKeys( trans1d, keys, groupidx );
+}
+
+
+int RandomTrackDragger::getTransDragKeys( bool trans1d, int groupidx ) const
+{
+    return transDragKeys( trans1d, groupidx );
+}
 
 
 void RandomTrackDragger::setDisplayTransformation( const mVisTrans* trans )
@@ -197,9 +234,7 @@ void RandomTrackDragger::setKnot( int knotidx, const Coord& pos )
 {
     for ( int idx=knotidx-1; idx<=knotidx; idx++ )
     {
-	if ( !planedraghandlers_.validIdx(idx) )
-	    continue;
-	if ( planedraghandlers_[idx]->isMoving() )
+	if ( isPlaneDraggerMoving(idx) )
 	    return;
     }
 
@@ -265,11 +300,31 @@ void RandomTrackDragger::insertKnot( int knotidx, const Coord& pos )
 }
 
 
+void RandomTrackDragger::removeKnot( int knotidx )
+{
+    if ( !draggers_.validIdx(4*knotidx) )
+	return;
+
+    for ( int idx=4*knotidx+3; idx>=4*knotidx; idx-- )
+    {
+	removeChild( draggers_[idx] );
+	mDetachCB( draggers_[idx]->started, RandomTrackDragger::startCB );
+	mDetachCB( draggers_[idx]->motion, RandomTrackDragger::moveCB );
+	mDetachCB( draggers_[idx]->finished, RandomTrackDragger::finishCB );
+	draggers_.removeSingle( idx );
+	draggermarkers_.removeSingle( idx );
+    }
+
+    showadjacents_.removeSingle( knotidx );
+    updatePanels();
+}
+
+
 void RandomTrackDragger::removeAllKnots()
 {
     for ( auto* dragger : draggers_ )
     {
-	removeChild( dragger.ptr() );
+	removeChild( dragger );
 	mDetachCB( dragger->started, RandomTrackDragger::startCB );
 	mDetachCB( dragger->motion, RandomTrackDragger::moveCB );
 	mDetachCB( dragger->finished, RandomTrackDragger::finishCB );
@@ -512,52 +567,12 @@ Coord3 RandomTrackDragger::getPlaneBoundingBoxInSteps( int planeidx ) const
 }
 
 
-#define mRank(trans1d,groupidx) (trans1d + 2*groupidx)
-
-int RandomTrackDragger::getDragControlIdx( bool trans1d, int groupidx,
-					   bool docreate )
-{
-    const int newrank = mRank(trans1d,groupidx);
-
-    int idx = 0;
-    while ( idx<dragcontrols_.size() )
-    {
-	const int rank = mRank( dragcontrols_[idx]->trans1d_,
-				dragcontrols_[idx]->groupidx_ );
-	if ( rank >= newrank )
-	{
-	    if ( rank == newrank )
-		return idx;
-
-	    break;
-	}
-	idx++;
-    }
-
-    if ( docreate )
-    {
-	dragcontrols_.insertAt( new DragControl(trans1d,groupidx), idx );
-	return idx;
-    }
-
-    return -1;
-}
-
-
-int RandomTrackDragger::getDragControlIdx( bool trans1d, int groupidx ) const
-{
-    return const_cast<RandomTrackDragger*>(this)->getDragControlIdx(
-						    trans1d, groupidx, false );
-}
-
-
 void RandomTrackDragger::handleEvents( bool yn )
 {
     for ( int idx=0; idx<draggers_.size(); idx++ )
 	draggers_[idx]->handleEvents( yn );
 
-    for ( int idx=0; idx<planedraghandlers_.size(); idx++ )
-	planedraghandlers_[idx]->osgDragger().setHandleEvents( yn );
+    handlePlaneDraggerEvents( yn );
 }
 
 

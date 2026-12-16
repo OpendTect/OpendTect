@@ -19,7 +19,7 @@ set( OD_FOLDER "Base (GUI)" )
 # group (tag at the end) once converted.
 set( OD_MODULE_SOURCES
 	inituiodmain.cc
-#	measuretoolman.cc	# Draggers
+#	measuretoolman.cc	# Textures
 	odsession.cc
 #	uiodannottreeitem.cc	# Textures
 #	uiodannotarrowtreeitem.cc	# Textures
@@ -60,7 +60,7 @@ set( OD_MODULE_SOURCES
 	uiodvw2dfaultss2dtreeitem.cc
 	uiodvw2dhor2dtreeitem.cc
 	uiodvw2dhor3dtreeitem.cc
-#	uiodvw2dpicksettreeitem.cc	# Draggers
+#	uiodvw2dpicksettreeitem.cc	# Textures
 	uiodvw2dwigglevararea.cc
 	uiodvw2dvariabledensity.cc
 #	uiodvolrentreeitem.cc	# Textures

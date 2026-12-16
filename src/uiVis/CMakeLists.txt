@@ -14,13 +14,13 @@ set( OD_MODULE_SOURCES
 	inituivis.cc
 	uiarrowdlg.cc
 	uiattribtransdlg.cc
-#	uidatapointsetpickdlg.cc	# Draggers
+#	uidatapointsetpickdlg.cc	# Textures
 #	uifltdispoptgrp.cc	# Textures
 #	uigridlinesdlg.cc	# Textures
 	uimarkerstyledlg.cc
 	uimaterialdlg.cc
 #	uimpeman.cc	# Horizon
-#	uipickpropdlg.cc	# Draggers
+#	uipickpropdlg.cc	# Textures
 	uiscenecolorbarmgr.cc
 	uistereodlg.cc
 	uiscenepropdlg.cc

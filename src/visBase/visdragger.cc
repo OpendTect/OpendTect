@@ -11,8 +11,30 @@ ________________________________________________________________________
 #include "visdragger.h"
 #include "visevent.h"
 
+mCreateBackendFactoryEntry( visBase::Dragger )
+
 namespace visBase
 {
+
+DraggerBase::DraggerBase( const char* backendkey )
+    : DataObject( backendkey )
+    , started(this)
+    , motion(this)
+    , finished(this)
+    , changed(this)
+{
+    setPickable( true );
+
+    for ( int dim=0; dim<3; dim++ )
+	spaceranges_[dim].setUdf();
+}
+
+
+DraggerBase::~DraggerBase()
+{
+}
+
+
 void DraggerBase::setDisplayTransformation( const mVisTrans* nt )
 {
     displaytrans_ = nt;
@@ -49,6 +71,12 @@ Dragger::~Dragger()
 }
 
 
+void Dragger::setDraggerType( Type tp )
+{
+    createDragger( tp );
+}
+
+
 void Dragger::setDefaultRotation()
 {
     setRotation( Coord3(0,1,0), -M_PI_2 );
@@ -65,7 +93,7 @@ bool Dragger::selectable() const
 { return isHandlingEvents(); }
 
 
-static Dragger* movingdragger_ = 0;
+static Dragger* movingdragger_ = nullptr;
 
 bool Dragger::isMoving() const
 {
@@ -75,7 +103,7 @@ bool Dragger::isMoving() const
 
 void Dragger::notifyStart()
 {
-    movingdragger_ = 0;
+    movingdragger_ = nullptr;
     updateDragger( false );
     started.trigger();
 }
@@ -83,7 +111,7 @@ void Dragger::notifyStart()
 
 void Dragger::notifyStop()
 {
-    movingdragger_ = 0;
+    movingdragger_ = nullptr;
     finished.trigger();
     updateDragger( true );
 }
@@ -97,7 +125,7 @@ void Dragger::notifyMove()
 }
 
 
-void Dragger::setOwnShape( DataObject* newshape, bool activeshape )
+void Dragger::setOwnShape( DataObject* newshape, bool )
 {
     inactiveshape_ = newshape;
 }
@@ -112,7 +140,8 @@ void Dragger::triggerRightClick( const EventInfo* eventinfo )
 
 const TypeSet<VisID>* Dragger::rightClickedPath() const
 {
-    return rightclickeventinfo_ ? &rightclickeventinfo_->pickedobjids : nullptr;
+    return rightclickeventinfo_ ? &rightclickeventinfo_->pickedobjids
+				: nullptr;
 }
 
 
@@ -161,5 +190,29 @@ void Dragger::setArrowColor( const OD::Color& color )
 const OD::Color& Dragger::getArrowColor() const
 { return arrowcolor_; }
 
+
+void Dragger::setPos( const Coord3& pos )
+{
+    if ( !hasDragger() )
+	return;
+
+    Coord3 newpos;
+    mVisTrans::transform( displaytrans_.ptr(), pos, newpos );
+    markerpos_ = newpos;
+    updateDragger( true );
+}
+
+
+Coord3 Dragger::getPos() const
+{
+    return getPosImpl();
+}
+
+
+void Dragger::updateDragger( bool ismarkershape )
+{
+    ismarkershape_ = ismarkershape;
+    rebuildDragger();
+}
 
 } // namespace visBase

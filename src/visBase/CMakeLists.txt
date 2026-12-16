@@ -17,14 +17,14 @@ set( OD_MODULE_SOURCES
 	visaxes.cc
 	visaxespart.cc
 	visbackend.cc
-#	visboxdragger.cc	# Draggers
+	visboxdragger.cc
 	viscamera.cc
 	viscoord.cc
 	visdata.cc
 	visdatagroup.cc
 	visdataman.cc
-#	visdepthtabplanedragger.cc	# Draggers
-#	visdragger.cc	# Draggers
+	visdepthtabplanedragger.cc
+	visdragger.cc
 	visdrawstyle.cc
 	visevent.cc
 #	visflatviewer.cc	# Textures
@@ -47,7 +47,7 @@ set( OD_MODULE_SOURCES
 	vispolygonselection.cc
 	vispolyline.cc
 	visrandompos2body.cc
-#	visrandomtrackdragger.cc	# Draggers
+	visrandomtrackdragger.cc
 #	visrgbatexturechannel2rgba.cc	# Textures
 	visscalebar.cc
 	visscene.cc

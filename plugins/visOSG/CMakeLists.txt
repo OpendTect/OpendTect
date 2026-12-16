@@ -21,11 +21,11 @@ set( OD_MODULE_SOURCES
 	osg.cc
 	osgannot.cc
 	osgaxes.cc
-#	osgboxdragger.cc	# Draggers
+	osgboxdragger.cc
 	osgnodebundle.cc
 	osgdataman.cc
-#	osgdepthtabplanedragger.cc	# Draggers
-#	osgdragger.cc	# Draggers
+	osgdepthtabplanedragger.cc
+	osgdragger.cc
 	osgdrawstyle.cc
 	osgevent.cc
 	osgfontcreator.cc
@@ -44,7 +44,7 @@ set( OD_MODULE_SOURCES
 	osgpolygonoffset.cc
 	osgpolygonselection.cc
 	osgpolyline.cc
-#	osgrandomtrackdragger.cc	# Draggers
+	osgrandomtrackdragger.cc
 #	osgrgbatexturechannel2rgba.cc	# Textures
 	osgscene.cc
 	osgsurvscene.cc	# Composition

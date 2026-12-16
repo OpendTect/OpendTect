@@ -24,7 +24,7 @@ set( OD_MODULE_SOURCES
 #	visimagedisplay.cc	# Textures
 #	vislocationdisplay.cc	# Textures
 #	vismarchingcubessurfacedisplay.cc	# Textures
-#	vismpeeditor.cc	# Draggers
+#	vismpeeditor.cc	# Textures
 #	vismpeseedcatcher.cc	# Textures
 #	vismultiattribsurvobj.cc	# Textures
 #	vispicksetdisplay.cc	# Textures

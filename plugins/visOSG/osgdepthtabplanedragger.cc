@@ -8,7 +8,8 @@ ________________________________________________________________________
 -*/
 
 
-#include "visdepthtabplanedragger.h"
+#include "osgdepthtabplanedragger.h"
+#include "osgnodebundle.h"
 #include "dragcontroller.h"
 #include "visosg.h"
 #include "vistransform.h"
@@ -34,7 +35,7 @@ class PlaneDraggerCallbackHandler : public osgManipulator::DraggerCallback
 
 public:
 
-    PlaneDraggerCallbackHandler( DepthTabPlaneDragger& dragger )
+    PlaneDraggerCallbackHandler( OSGDepthTabPlaneDragger& dragger )
 	: dragger_(dragger)
 	, moved_(false)
 	, dodragcontrol_(false)
@@ -51,7 +52,7 @@ protected:
     void			initDragControl();
     void			applyDragControl(Coord3& newcenter);
 
-    DepthTabPlaneDragger&	dragger_;
+    OSGDepthTabPlaneDragger&	dragger_;
 
     osg::Matrix			initialosgmatrix_;
     Coord3			initialcenter_;
@@ -174,7 +175,7 @@ void PlaneDraggerCallbackHandler::constrain( bool translated, bool is1d )
 	}
     }
 
-    dragger_.setOsgMatrix( scale, center );
+    dragger_.setMatrix( scale, center );
 }
 
 
@@ -243,14 +244,28 @@ void PlaneDraggerCallbackHandler::applyDragControl( Coord3& newcenter )
 }
 
 
-DepthTabPlaneDragger::~DepthTabPlaneDragger()
+OSGDepthTabPlaneDragger::OSGDepthTabPlaneDragger()
+    : DepthTabPlaneDragger(sKeyOSGBackend())
+{
+    ref();
+    initOsgDragger();
+
+    centers_ += center(); centers_ += center(); centers_ += center();
+    sizes_ += size(); sizes_ += size(); sizes_ += size();
+
+    setDim( dim_ );
+    unRefNoDelete();
+}
+
+
+OSGDepthTabPlaneDragger::~OSGDepthTabPlaneDragger()
 {
     osgdragger_->removeDraggerCallback( osgcallbackhandler_ );
     unRefOsgPtr( osgcallbackhandler_ );
 }
 
 
-void DepthTabPlaneDragger::initOsgDragger()
+void OSGDepthTabPlaneDragger::initOsgDragger()
 {
     if ( osgdragger_ )
 	return;
@@ -265,7 +280,7 @@ void DepthTabPlaneDragger::initOsgDragger()
     osgdragger_ = new osgGeo::TabPlaneDragger();
 #endif
 
-    addChild( osgdragger_ );
+    OSGNodeBundleGroup::addChildNode( *this, osgdragger_ );
 
     osgdragger_->setupDefaultGeometry();
     osgdragger_->setHandleEvents( true );
@@ -340,7 +355,7 @@ void DepthTabPlaneDragger::initOsgDragger()
 }
 
 
-void DepthTabPlaneDragger::setOsgMatrix( const Coord3& worldscale,
+void OSGDepthTabPlaneDragger::setMatrix( const Coord3& worldscale,
 					 const Coord3& worldtrans )
 {
     osg::Matrix mat;
@@ -362,7 +377,7 @@ void DepthTabPlaneDragger::setOsgMatrix( const Coord3& worldscale,
 }
 
 
-Coord3 DepthTabPlaneDragger::center() const
+Coord3 OSGDepthTabPlaneDragger::centerImpl() const
 {
     Coord3 res;
     mVisTrans::transformBack( transform_.ptr(),
@@ -373,7 +388,7 @@ Coord3 DepthTabPlaneDragger::center() const
 }
 
 
-Coord3 DepthTabPlaneDragger::size() const
+Coord3 OSGDepthTabPlaneDragger::sizeImpl() const
 {
     Coord3 scale;
     mVisTrans::transformBackSize( transform_.ptr(),
@@ -384,7 +399,7 @@ Coord3 DepthTabPlaneDragger::size() const
 }
 
 
-void DepthTabPlaneDragger::removeScaleTabs()
+void OSGDepthTabPlaneDragger::clearScaleTabs()
 {
     for ( int idx=osgdragger_->getNumDraggers()-1; idx>=0; idx-- )
     {
@@ -400,7 +415,7 @@ void DepthTabPlaneDragger::removeScaleTabs()
 }
 
 
-void DepthTabPlaneDragger::setTransDragKeys( bool depth, int ns )
+void OSGDepthTabPlaneDragger::applyTransDragKeys( bool depth, int ns )
 {
     int mask = osgGA::GUIEventAdapter::NONE;
 
@@ -418,7 +433,7 @@ void DepthTabPlaneDragger::setTransDragKeys( bool depth, int ns )
 }
 
 
-int DepthTabPlaneDragger::getTransDragKeys( bool depth ) const
+int OSGDepthTabPlaneDragger::transDragKeys( bool depth ) const
 {
     const int mask = depth ? osgdragger_->get1DTranslateModKeyMask()
 			   : osgdragger_->get2DTranslateModKeyMask();
@@ -434,11 +449,11 @@ int DepthTabPlaneDragger::getTransDragKeys( bool depth ) const
     if ( mask & osgGA::GUIEventAdapter::MODKEY_ALT )
 	state |= OD::AltButton;
 
-    return (OD::ButtonState) state;
+    return sCast(OD::ButtonState,state);
 }
 
 
-void DepthTabPlaneDragger::showDraggerBorder( bool yn )
+void OSGDepthTabPlaneDragger::applyDraggerBorder( bool yn )
 {
     const float borderopacity = yn ? 1.0 : 0.0;
     for ( int idx=osgdragger_->getNumDraggers()-1; idx>=0; idx-- )
@@ -459,7 +474,7 @@ void DepthTabPlaneDragger::showDraggerBorder( bool yn )
 }
 
 
-bool DepthTabPlaneDragger::isDraggerBorderShown() const
+bool OSGDepthTabPlaneDragger::draggerBorderShown() const
 {
     for ( int idx=osgdragger_->getNumDraggers()-1; idx>=0; idx-- )
     {
@@ -473,14 +488,14 @@ bool DepthTabPlaneDragger::isDraggerBorderShown() const
 }
 
 
-void DepthTabPlaneDragger::showPlane( bool yn )
+void OSGDepthTabPlaneDragger::applyPlane( bool yn )
 {
     if ( osgdraggerplane_ )
 	osgdraggerplane_->setValue( 0, yn );
 }
 
 
-bool DepthTabPlaneDragger::isPlaneShown() const
+bool OSGDepthTabPlaneDragger::planeShown() const
 { return osgdraggerplane_ && osgdraggerplane_->getValue(0); }
 
 

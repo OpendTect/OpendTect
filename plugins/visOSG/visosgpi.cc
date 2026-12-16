@@ -16,8 +16,12 @@ ________________________________________________________________________
 #include "legal.h"
 #include "osgannot.h"
 #include "osgaxes.h"
+#include "osgboxdragger.h"
 #include "osgcamera.h"
 #include "osgcoord.h"
+#include "osgdepthtabplanedragger.h"
+#include "osgrandomtrackdragger.h"
+#include "osgdragger.h"
 #include "osgdrawstyle.h"
 #include "osgscene.h"
 #include "osgscenecoltab.h"
@@ -131,8 +135,12 @@ mDefODInitPlugin(visOSG)
     visBase::OSGNodeBundle::initClass();
     visBase::OSGAnnotation::initClass();
     visBase::OSGAxesPart::initClass();
+    visBase::OSGBoxDragger::initClass();
     visBase::OSGCamera::initClass();
     visBase::OSGCoordinates::initClass();
+    visBase::OSGDepthTabPlaneDragger::initClass();
+    visBase::OSGRandomTrackDragger::initClass();
+    visBase::OSGDragger::initClass();
     visBase::OSGDrawStyle::initClass();
     visBase::OSGEventCatcher::initClass();
     visBase::OSGImageRect::initClass();

@@ -1,38 +1,44 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
+#include "osgboxdragger.h"
 
-#include "osgdataobject.h"
-#include "visboxdragger.h"
 #include "dragcontroller.h"
+#include "mouseevent.h"
+#include "osgnodebundle.h"
+#include "survinfo.h"
 #include "visosg.h"
 #include "vistransform.h"
-#include "ranges.h"
-#include "iopar.h"
-#include "mouseevent.h"
-#include "survinfo.h"
+
 #include <osg/CullFace>
 #include <osg/Geode>
+#include <osg/Material>
 #include <osg/ShapeDrawable>
 #include <osg/Version>
-#include <osg/Material>
+#include <osgGA/GUIEventAdapter>
 #include <osgGeo/TabBoxDragger>
+#include <osgManipulator/Dragger>
+#include <osgManipulator/TabPlaneDragger>
+#include <osgManipulator/TranslatePlaneDragger>
+#include <osgManipulator/Scale1DDragger>
+#include <osgManipulator/Scale2DDragger>
+#include <osgManipulator/Command>
 
-mCreateFactoryEntry( visBase::BoxDragger );
 
 namespace visBase
 {
-class BoxDraggerCallbackHandler: public osgManipulator::DraggerCallback
-{
 
+class BoxDraggerCallbackHandler : public osgManipulator::DraggerCallback
+{
 public:
-				BoxDraggerCallbackHandler( BoxDragger& dragger )
+				BoxDraggerCallbackHandler(
+				    OSGBoxDragger& dragger )
 				    : dragger_( dragger )
 				    , dodragcontrol_(false)
 				{}
@@ -42,20 +48,18 @@ public:
 
 protected:
 
-    void			adjustPolygonOffset(bool start);
-    void			constrain(Coord3 center,Coord3 scale,
-					  bool translated);
+    void		adjustPolygonOffset(bool start);
+    void		constrain(Coord3 center,Coord3 scale,bool translated);
+    void		initDragControl();
+    void		applyDragControl(Coord3& displacement);
 
-    void			initDragControl();
-    void			applyDragControl(Coord3& displacement);
+    OSGBoxDragger&	dragger_;
+    osg::Matrix		initialosgmatrix_;
+    Coord3		initialcenter_;
 
-    BoxDragger&			dragger_;
-    osg::Matrix			initialosgmatrix_;
-    Coord3			initialcenter_;
-
-    DragController		dragcontroller_;
-    double			maxdragdist_;
-    bool			dodragcontrol_;
+    DragController	dragcontroller_;
+    double		maxdragdist_;
+    bool		dodragcontrol_;
 };
 
 
@@ -68,15 +72,15 @@ bool BoxDraggerCallbackHandler::receive(
 	initialcenter_ = dragger_.center();
     }
 
-    mDynamicCastGet( const osgManipulator::Scale1DCommand*, s1d, &cmd );
-    mDynamicCastGet( const osgManipulator::Scale2DCommand*, s2d, &cmd );
-    mDynamicCastGet( const osgManipulator::TranslateInLineCommand*,
-		     translatedinline, &cmd );
-    mDynamicCastGet( const osgManipulator::TranslateInPlaneCommand*,
-		     translatedinplane, &cmd );
+    const auto* s1d = dCast( const osgManipulator::Scale1DCommand*, &cmd );
+    const auto* s2d = dCast( const osgManipulator::Scale2DCommand*, &cmd );
+    const auto* translatedinline =
+	    dCast( const osgManipulator::TranslateInLineCommand*, &cmd );
+    const auto* translatedinplane =
+	    dCast( const osgManipulator::TranslateInPlaneCommand*, &cmd );
 
     if ( !dragger_.useindepthtransforresize_ )
-	translatedinline = 0;
+	translatedinline = nullptr;
 
     if ( !s1d && !s2d && !translatedinline && !translatedinplane )
     {
@@ -104,7 +108,7 @@ bool BoxDraggerCallbackHandler::receive(
 	    if ( dragger_.osgboxdragger_->getEventHandlingTabPlaneIdx()%2 )
 		displacement = -displacement;
 	    if ( !dragger_.isRightHandSystem() )
-                displacement.z_ = -displacement.z_;
+		displacement.z_ = -displacement.z_;
 
 	    scale += displacement;
 	}
@@ -128,20 +132,21 @@ void BoxDraggerCallbackHandler::adjustPolygonOffset( bool start )
 {
     for ( int idx=dragger_.osgboxdragger_->getNumDraggers()-1; idx>=0; idx-- )
     {
-	mDynamicCastGet( osgManipulator::TabPlaneDragger*, tpd,
-			 dragger_.osgboxdragger_->getDragger(idx) );
+	auto* tpd = dCast( osgManipulator::TabPlaneDragger*,
+			   dragger_.osgboxdragger_->getDragger(idx) );
 	if ( !tpd )
 	    continue;
 
 	for ( int idy=tpd->getNumDraggers()-1; idy>=0; idy-- )
 	{
-	    mDynamicCastGet( osgManipulator::TranslatePlaneDragger*, dragger,
-			     tpd->getDragger(idy) );
-	    if ( !dragger )
+	    auto* planedragger =
+		    dCast( osgManipulator::TranslatePlaneDragger*,
+			   tpd->getDragger(idy) );
+	    if ( !planedragger )
 		continue;
 
-	    osg::StateSet* ss =
-		    dragger->getTranslate2DDragger()->getOrCreateStateSet();
+	    osg::StateSet* ss = planedragger->getTranslate2DDragger()
+					    ->getOrCreateStateSet();
 
 	    if ( !start )
 		ss->removeAttribute( osg::StateAttribute::POLYGONOFFSET );
@@ -164,7 +169,7 @@ void BoxDraggerCallbackHandler::constrain( Coord3 center, Coord3 scale,
 	if ( dragger_.spaceranges_[dim].width(false) > 0.0 )
 	{
 	    double diff = center[dim] - 0.5*scale[dim] -
-                          dragger_.spaceranges_[dim].start_;
+			  dragger_.spaceranges_[dim].start_;
 	    if ( diff < 0.0 )
 	    {
 		center[dim] -= translated ? diff : 0.5*diff;
@@ -173,7 +178,7 @@ void BoxDraggerCallbackHandler::constrain( Coord3 center, Coord3 scale,
 	    }
 
 	    diff = center[dim] + 0.5*scale[dim] -
-                   dragger_.spaceranges_[dim].stop_;
+		   dragger_.spaceranges_[dim].stop_;
 	    if ( diff > 0.0 )
 	    {
 		center[dim] -= translated ? diff : 0.5*diff;
@@ -184,7 +189,7 @@ void BoxDraggerCallbackHandler::constrain( Coord3 center, Coord3 scale,
 
 	if ( !translated && dragger_.widthranges_[dim].width(false)>0.0 )
 	{
-            double diff = scale[dim] - dragger_.widthranges_[dim].start_;
+	    double diff = scale[dim] - dragger_.widthranges_[dim].start_;
 	    if ( diff < 0 )
 	    {
 		if ( center[dim] < initialcenter_[dim] )
@@ -195,7 +200,7 @@ void BoxDraggerCallbackHandler::constrain( Coord3 center, Coord3 scale,
 		scale[dim] -= diff;
 	    }
 
-            diff = scale[dim] - dragger_.widthranges_[dim].stop_;
+	    diff = scale[dim] - dragger_.widthranges_[dim].stop_;
 	    if ( diff > 0 )
 	    {
 		if ( center[dim] > initialcenter_[dim] )
@@ -208,7 +213,7 @@ void BoxDraggerCallbackHandler::constrain( Coord3 center, Coord3 scale,
 	}
     }
 
-    dragger_.setOsgMatrix( scale, center );
+    dragger_.setMatrix( scale, center );
 }
 
 
@@ -277,33 +282,30 @@ void BoxDraggerCallbackHandler::applyDragControl( Coord3& displacement )
 
     if ( sense*displacement[dim] < 0.0 )
     {
-        maxboxdragdist = width - dragger_.widthranges_[dim].start_;
-	 offset = -offset;
+	maxboxdragdist = width - dragger_.widthranges_[dim].start_;
+	offset = -offset;
     }
 
     maxdragdist_ = mMIN( maxboxdragdist,
-                         dragger_.spaceranges_[dim].stop_ - initialcenter_[dim] - offset );
+			 dragger_.spaceranges_[dim].stop_
+			 - initialcenter_[dim] - offset );
 
     if ( displacement[dim] < 0.0 )
     {
 	maxdragdist_ = -1 * mMIN( maxboxdragdist,
-                                  initialcenter_[dim] - dragger_.spaceranges_[dim].start_ - offset );
+				  initialcenter_[dim]
+				  - dragger_.spaceranges_[dim].start_
+				  - offset );
     }
 }
 
 
-//=============================================================================
-
-
-BoxDragger::BoxDragger( const char* backendkey )
-    : VisualObjectImpl( backendkey, false )
-    , started(this)
-    , motion(this)
-    , changed(this)
-    , finished(this)
+OSGBoxDragger::OSGBoxDragger()
+    : BoxDragger(sKeyOSGBackend())
 {
     ref();
-    osgboxdragger_ = OSGDataObject::setNode(*this,  new osgGeo::TabBoxDragger(12.0) );
+    osgboxdragger_ = new osgGeo::TabBoxDragger( 12.0 );
+    OSGNodeBundle::setNode( *this, osgboxdragger_ );
     osgboxdragger_->setupDefaultGeometry();
     osgboxdragger_->setHandleEvents( true );
 
@@ -352,20 +354,20 @@ BoxDragger::BoxDragger( const char* backendkey )
 
     showDraggerBorder( true );
 
-    for (int dim=0; dim<3; dim++ )
+    for ( int dim=0; dim<3; dim++ )
 	dragctrlspacing_[dim].setUdf();
 
     unRefNoDelete();
 }
 
 
-BoxDragger::~BoxDragger()
+OSGBoxDragger::~OSGBoxDragger()
 {
     osgboxdragger_->removeDraggerCallback( osgcallbackhandler_ );
 }
 
 
-void BoxDragger::setOsgMatrix( const Coord3& worldscale,
+void OSGBoxDragger::setMatrix( const Coord3& worldscale,
 			       const Coord3& worldtrans )
 {
     Coord3 scalec, transc;
@@ -381,33 +383,33 @@ void BoxDragger::setOsgMatrix( const Coord3& worldscale,
 }
 
 
-void BoxDragger::setBoxTransparency( float transparency )
+void OSGBoxDragger::applyBoxTransparency( float transparency )
 {
     osgdraggerbox_->setColor( osg::Vec4(0.7,0.7,0.7,1.0-transparency) );
 }
 
 
-void BoxDragger::showScaleTabs( bool yn )
+void OSGBoxDragger::applyScaleTabs( bool yn )
 {
-    const float tabopacity = yn ? 1.0 : 0.0;
+    const float tabopacity = yn ? 1.0f : 0.0f;
 
     for ( int idx=osgboxdragger_->getNumDraggers()-1; idx>=0; idx-- )
     {
-	mDynamicCastGet( osgManipulator::TabPlaneDragger*, tpd,
-			 osgboxdragger_->getDragger(idx) );
+	auto* tpd = dCast( osgManipulator::TabPlaneDragger*,
+			   osgboxdragger_->getDragger(idx) );
 	if ( !tpd )
 	    continue;
 
 	for ( int idy=tpd->getNumDraggers()-1; idy>=0; idy-- )
 	{
 	    osgManipulator::Dragger* dragger = tpd->getDragger( idy );
-	    mDynamicCastGet( osgManipulator::Scale1DDragger*, s1dd, dragger );
+	    auto* s1dd = dCast( osgManipulator::Scale1DDragger*, dragger );
 	    if ( s1dd )
 	    {
 		s1dd->setColor( osg::Vec4(0.0,0.7,0.0,tabopacity) );
 		s1dd->setPickColor( osg::Vec4(0.0,1.0,0.0,tabopacity) );
 	    }
-	    mDynamicCastGet( osgManipulator::Scale2DDragger*, s2dd, dragger );
+	    auto* s2dd = dCast( osgManipulator::Scale2DDragger*, dragger );
 	    if ( s2dd )
 	    {
 		s2dd->setColor( osg::Vec4(0.0,0.7,0.0,tabopacity) );
@@ -415,11 +417,10 @@ void BoxDragger::showScaleTabs( bool yn )
 	    }
 	}
     }
-
 }
 
 
-Coord3 BoxDragger::center() const
+Coord3 OSGBoxDragger::centerImpl() const
 {
     Coord3 trans;
     mVisTrans::transformBack( transform_.ptr(),
@@ -430,7 +431,7 @@ Coord3 BoxDragger::center() const
 }
 
 
-Coord3 BoxDragger::width() const
+Coord3 OSGBoxDragger::widthImpl() const
 {
     Coord3 scale;
     mVisTrans::transformBackSize( transform_.ptr(),
@@ -441,50 +442,53 @@ Coord3 BoxDragger::width() const
 }
 
 
-void BoxDragger::showDraggerBorder( bool yn )
+void OSGBoxDragger::applyDraggerBorder( bool yn )
 {
-    const float borderopacity = yn ? 1.0 : 0.0;
+    const float borderopacity = yn ? 1.0f : 0.0f;
     for ( int idx=osgboxdragger_->getNumDraggers()-1; idx>=0; idx-- )
     {
-	mDynamicCastGet( osgManipulator::TabPlaneDragger*, tpd,
-			 osgboxdragger_->getDragger(idx) );
+	auto* tpd = dCast( osgManipulator::TabPlaneDragger*,
+			   osgboxdragger_->getDragger(idx) );
 	if ( !tpd )
 	    continue;
 
 	for ( int idy=tpd->getNumDraggers()-1; idy>=0; idy-- )
 	{
-	    mDynamicCastGet( osgManipulator::TranslatePlaneDragger*, dragger,
-			     tpd->getDragger(idy) );
-	    if ( !dragger )
+	    auto* planedragger =
+		    dCast( osgManipulator::TranslatePlaneDragger*,
+			   tpd->getDragger(idy) );
+	    if ( !planedragger )
 		continue;
 
-	    const osg::Vec4 col( 0.5, 0.5, 0.5, borderopacity );
-	    if ( col != dragger->getTranslate2DDragger()->getColor() )
-		dragger->getTranslate2DDragger()->setColor( col );
+	    const osg::Vec4 col( 0.5f, 0.5f, 0.5f, borderopacity );
+	    if ( col != planedragger->getTranslate2DDragger()->getColor() )
+		planedragger->getTranslate2DDragger()->setColor( col );
 
-	    const osg::Vec4 pickcol( 1.0, 1.0, 1.0, borderopacity );
-	    if ( pickcol != dragger->getTranslate2DDragger()->getPickColor() )
-		dragger->getTranslate2DDragger()->setPickColor( pickcol );
+	    const osg::Vec4 pickcol( 1.0f, 1.0f, 1.0f, borderopacity );
+	    if ( pickcol !=
+		 planedragger->getTranslate2DDragger()->getPickColor() )
+		planedragger->getTranslate2DDragger()->setPickColor( pickcol );
 	}
     }
 }
 
 
-bool BoxDragger::isDraggerBorderShown() const
+bool OSGBoxDragger::draggerBorderShown() const
 {
     for ( int idx=osgboxdragger_->getNumDraggers()-1; idx>=0; idx-- )
     {
-	mDynamicCastGet( osgManipulator::TabPlaneDragger*, tpd,
-			 osgboxdragger_->getDragger(idx) );
+	auto* tpd = dCast( osgManipulator::TabPlaneDragger*,
+			   osgboxdragger_->getDragger(idx) );
 	if ( !tpd )
 	    continue;
 
 	for ( int idy=tpd->getNumDraggers()-1; idy>=0; idy-- )
 	{
-	    mDynamicCastGet( osgManipulator::TranslatePlaneDragger*, dragger,
-			     tpd->getDragger(idy) );
-	    if ( dragger )
-		return dragger->getTranslate2DDragger()->getColor()[3];
+	    auto* planedragger =
+		    dCast( osgManipulator::TranslatePlaneDragger*,
+			   tpd->getDragger(idy) );
+	    if ( planedragger )
+		return planedragger->getTranslate2DDragger()->getColor()[3];
 	}
     }
 
@@ -492,7 +496,7 @@ bool BoxDragger::isDraggerBorderShown() const
 }
 
 
-void BoxDragger::setPlaneTransDragKeys( bool depth, int ns )
+void OSGBoxDragger::applyPlaneTransDragKeys( bool depth, int ns )
 {
     int mask = osgGA::GUIEventAdapter::NONE;
 
@@ -510,7 +514,7 @@ void BoxDragger::setPlaneTransDragKeys( bool depth, int ns )
 }
 
 
-int BoxDragger::getPlaneTransDragKeys( bool depth ) const
+int OSGBoxDragger::planeTransDragKeys( bool depth ) const
 {
     const int mask = depth ? osgboxdragger_->get1DTranslateModKeyMaskOfPlanes()
 			   : osgboxdragger_->get2DTranslateModKeyMaskOfPlanes();
@@ -526,8 +530,7 @@ int BoxDragger::getPlaneTransDragKeys( bool depth ) const
     if ( mask & osgGA::GUIEventAdapter::MODKEY_ALT )
 	state |= OD::AltButton;
 
-    return (OD::ButtonState) state;
+    return sCast(OD::ButtonState,state);
 }
-
 
 } // namespace visBase
