@@ -39,7 +39,7 @@ ________________________________________________________________________
 #include "visbackend.h"
 #include "file.h"
 #include "ioman.h"
-//#include "measuretoolman.h"	// Draggers
+//#include "measuretoolman.h"	// Textures
 #include "oddirs.h"
 #include "odiconfile.h"
 #include "odinst.h"
@@ -106,9 +106,9 @@ uiODMenuMgr::~uiODMenuMgr()
 #if 0 // Textures
     delete faulttoolman_;
 #endif // Textures
-#if 0 // Draggers
+#if 0 // Textures
     delete measuretoolman_;
-#endif // Draggers
+#endif // Textures
 }
 
 
@@ -131,9 +131,9 @@ void uiODMenuMgr::initSceneMgrDepObjs( uiODApplMgr* appman,
     fillManTB();
     uiSettsMgr().loadToolBarCmds( appl_ );
 
-#if 0 // Draggers
+#if 0 // Textures
     measuretoolman_ = new MeasureToolMan( appl_ );
-#endif // Draggers
+#endif // Textures
 }
 
 

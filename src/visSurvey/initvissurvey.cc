@@ -15,7 +15,7 @@ ________________________________________________________________________
 //#include "vishorizon2ddisplay.h"	// Textures
 //#include "vishorizondisplay.h"	// Horizon
 //#include "vismarchingcubessurfacedisplay.h"	// Textures
-//#include "vismpeeditor.h"	// Draggers
+//#include "vismpeeditor.h"	// Textures
 //#include "vismpeseedcatcher.h"	// Textures
 //#include "vispicksetdisplay.h"	// Textures
 //#include "visplanedatadisplay.h"	// Textures
@@ -41,7 +41,7 @@ mDefModInitFn(visSurvey)
     // visSurvey::Horizon2DDisplay::initClass();	// Textures
     // visSurvey::HorizonDisplay::initClass();	// Horizon
     // visSurvey::MarchingCubesDisplay::initClass();	// Textures
-    // visSurvey::MPEEditor::initClass();	// Draggers
+    // visSurvey::MPEEditor::initClass();	// Textures
     // visSurvey::MPEClickCatcher::initClass();	// Textures
     // visSurvey::PickSetDisplay::initClass();	// Textures
     visSurvey::RandomPosBodyDisplay::initClass();

@@ -27,7 +27,7 @@ ________________________________________________________________________
 #include "uiodvw2dfaulttreeitem.h"
 #include "uiodvw2dhor2dtreeitem.h"
 #include "uiodvw2dhor3dtreeitem.h"
-//#include "uiodvw2dpicksettreeitem.h"	// Draggers
+//#include "uiodvw2dpicksettreeitem.h"	// Textures
 #include "uiodvw2dtreeitem.h"
 #include "uistrings.h"
 #include "uitaskrunner.h"
@@ -1762,7 +1762,7 @@ void uiODViewer2D::getPickSetVwr2DIDs( const MultiID& mid,
 {
     if ( !treetp_ ) return;
 
-#if 0 // Draggers
+#if 0 // Textures
     for ( int idx=0; idx<treetp_->nrChildren(); idx++ )
     {
 	mDynamicCastGet(uiODView2DPickSetParentTreeItem*,pickpitem,
@@ -1770,7 +1770,7 @@ void uiODViewer2D::getPickSetVwr2DIDs( const MultiID& mid,
 	if ( pickpitem )
 	    pickpitem->getPickSetVwr2DIDs( mid, vw2dobjids );
     }
-#endif // Draggers
+#endif // Textures
 }
 
 
@@ -1778,7 +1778,7 @@ void uiODViewer2D::removePickSet( const MultiID& mid )
 {
     if ( !treetp_ ) return;
 
-#if 0 // Draggers
+#if 0 // Textures
     for ( int idx=0; idx<treetp_->nrChildren(); idx++ )
     {
 	mDynamicCastGet(uiODView2DPickSetParentTreeItem*,pickitem,
@@ -1786,7 +1786,7 @@ void uiODViewer2D::removePickSet( const MultiID& mid )
 	if ( pickitem )
 	    pickitem->removePickSet( mid );
     }
-#endif // Draggers
+#endif // Textures
 }
 
 
@@ -1794,7 +1794,7 @@ void uiODViewer2D::getLoadedPickSets( TypeSet<MultiID>& mids ) const
 {
     if ( !treetp_ ) return;
 
-#if 0 // Draggers
+#if 0 // Textures
     for ( int idx=0; idx<treetp_->nrChildren(); idx++ )
     {
 	mDynamicCastGet(uiODView2DPickSetParentTreeItem*,pickitem,
@@ -1802,7 +1802,7 @@ void uiODViewer2D::getLoadedPickSets( TypeSet<MultiID>& mids ) const
 	if ( pickitem )
 	    pickitem->getLoadedPickSets( mids );
     }
-#endif // Draggers
+#endif // Textures
 }
 
 
@@ -1810,7 +1810,7 @@ void uiODViewer2D::addPickSets( const TypeSet<MultiID>& mids )
 {
     if ( !treetp_ ) return;
 
-#if 0 // Draggers
+#if 0 // Textures
     for ( int idx=0; idx<treetp_->nrChildren(); idx++ )
     {
 	mDynamicCastGet(uiODView2DPickSetParentTreeItem*,pickitem,
@@ -1818,7 +1818,7 @@ void uiODViewer2D::addPickSets( const TypeSet<MultiID>& mids )
 	if ( pickitem )
 	    pickitem->addPickSets( mids );
     }
-#endif // Draggers
+#endif // Textures
 }
 
 
@@ -1826,7 +1826,7 @@ void uiODViewer2D::setupNewPickSet( const MultiID& pickid )
 {
     if ( !treetp_ ) return;
 
-#if 0 // Draggers
+#if 0 // Textures
     for ( int idx=0; idx<treetp_->nrChildren(); idx++ )
     {
 	mDynamicCastGet(uiODView2DPickSetParentTreeItem*,pickpitem,
@@ -1839,7 +1839,7 @@ void uiODViewer2D::setupNewPickSet( const MultiID& pickid )
 			 picksettingstbid_, false );
 	}
     }
-#endif // Draggers
+#endif // Textures
 }
 
 

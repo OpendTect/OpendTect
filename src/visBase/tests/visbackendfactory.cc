@@ -15,7 +15,6 @@ ________________________________________________________________________
  Later conversion groups add their checks here when their files are built
  again (see the group tags in src/visBase/CMakeLists.txt):
    Visuals     VisualObject, VisualObjectImpl
-   Draggers    Dragger, BoxDragger, RandomTrackDragger, DepthTabPlaneDragger
    Textures    TextureChannels, TexturePanelStrip, TextureRectangle,
 	       VolumeRenderScalarField, FlatViewer, OrthogonalSlice,
 	       SceneColTab

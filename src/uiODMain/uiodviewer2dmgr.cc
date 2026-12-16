@@ -24,7 +24,7 @@ ________________________________________________________________________
 #include "uiodvw2dfaultsstreeitem.h"
 #include "uiodvw2dhor2dtreeitem.h"
 #include "uiodvw2dhor3dtreeitem.h"
-//#include "uiodvw2dpicksettreeitem.h"	// Draggers
+//#include "uiodvw2dpicksettreeitem.h"	// Textures
 #include "uiodvw2dvariabledensity.h"
 #include "uiodvw2dwigglevararea.h"
 #include "uitaskrunner.h"
@@ -88,7 +88,7 @@ uiODViewer2DMgr::uiODViewer2DMgr( uiODMain* a )
     tifs2d_->addFactory( new uiODView2DVariableDensityTreeItemFactory, 2000 );
     tifs2d_->addFactory( new uiODView2DHor2DTreeItemFactory, 3000 );
     tifs2d_->addFactory( new uiODView2DFaultSS2DTreeItemFactory, 4000 );
-    // tifs2d_->addFactory( new uiODView2DPickSetTreeItemFactory, 5000 );	// Draggers
+    // tifs2d_->addFactory( new uiODView2DPickSetTreeItemFactory, 5000 );	// Textures
 
     // for relevant 3D datapack
     tifs3d_->addFactory( new uiODView2DWiggleVarAreaTreeItemFactory, 1500 );
@@ -96,7 +96,7 @@ uiODViewer2DMgr::uiODViewer2DMgr( uiODMain* a )
     tifs3d_->addFactory( new uiODView2DHor3DTreeItemFactory, 3500 );
     tifs3d_->addFactory( new uiODView2DFaultTreeItemFactory, 4500 );
     tifs3d_->addFactory( new uiODView2DFaultSSTreeItemFactory, 5500 );
-    // tifs3d_->addFactory( new uiODView2DPickSetTreeItemFactory, 6500 );	// Draggers
+    // tifs3d_->addFactory( new uiODView2DPickSetTreeItemFactory, 6500 );	// Textures
 
     mAttachCB( IOM().surveyChanged, uiODViewer2DMgr::surveyChangedCB );
     mAttachCB( IOM().applicationClosing, uiODViewer2DMgr::applClosing );
