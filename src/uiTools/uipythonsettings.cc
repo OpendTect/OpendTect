@@ -579,6 +579,7 @@ bool uiPythonSettings::applyCustomEnv( const char* envroot, bool noerr )
 	return false;
 
     const BufferString prevroot( customenv_.envRootPath() );
+    const BufferString prevprefix( customenv_.prefixPath() );
     const int prevsel = customenv_.currentEnvironment();
     const uiRetVal uirv = customenv_.setEnvironmentRoot( root.buf() );
     if ( !uirv.isOK() ||
@@ -600,6 +601,14 @@ bool uiPythonSettings::applyCustomEnv( const char* envroot, bool noerr )
 	return false;
     }
 
+    if ( !prevroot.isEmpty() && customenv_.envRootPath()==prevroot )
+    {
+	if ( !prevprefix.isEmpty() )
+	    customenv_.selectEnvironment( prevprefix.buf() );
+	else if ( prevsel>=0 )
+	    customenv_.selectEnvironment( prevsel );
+    }
+
     customenvselfld_->display( customenv_.size() > 1 );
     if ( customenv_.size()>1 )
     {
@@ -607,8 +616,8 @@ bool uiPythonSettings::applyCustomEnv( const char* envroot, bool noerr )
 	for ( const auto* envinfo : customenv_.getEnvInfos() )
 	    displaynms.add( envinfo->display_ );
 
-	customenvselfld_->newSpec( StringListInpSpec(displaynms),
-				   customenv_.currentEnvironment() );
+	customenvselfld_->newSpec( StringListInpSpec(displaynms), 0 );
+	customenvselfld_->setValue( customenv_.currentEnvironment() );
     }
 
     customenvstatusfld_->display( true );
