@@ -907,7 +907,8 @@ void PlaneDataDisplay::updateChannels( int attrib, TaskRunner* taskr )
 
 	if ( !arr || resolution_>0 )
 	{
-	    mDeclareAndTryAlloc( float*, tmparr, float[sz0*sz1] );
+	    mDeclareAndTryAlloc( float*, tmparr,
+				 float[sCast(od_int64,sz0)*sz1] );
 	    if ( !tmparr ) continue;
 
 	    if ( resolution_ == 0 )

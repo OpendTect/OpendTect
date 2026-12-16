@@ -31,7 +31,7 @@ class HorizonTextureGridFiller : public ParallelTask
 mODTextTranslationClass(HorizonTextureGridFiller)
 public:
 HorizonTextureGridFiller( const ObjectSet<BIDValSetArrAdapter>& adapters,
-	ObjectSet<float>& versiondata, int nrcols, int nrcells,
+	ObjectSet<float>& versiondata, int nrcols, od_int64 nrcells,
 	const StepInterval<int>& rrg, const StepInterval<int>& crg )
     : ParallelTask( "Filling horizon texture grid" )
     , adapters_( adapters )
@@ -98,7 +98,7 @@ private:
     const ObjectSet<BIDValSetArrAdapter>&	adapters_;
     ObjectSet<float>&				versiondata_;
     int						nrcols_;
-    int						nrcells_;
+    od_int64					nrcells_;
     const StepInterval<int>&			rrg_;
     const StepInterval<int>&			crg_;
 };
@@ -378,7 +378,7 @@ void HorizonTextureHandler::updateTexture( int channel, int sectionid,
 
     ObjectSet<float> versiondata;
     versiondata.setNullAllowed();
-    const int nrcells = nrrows*nrcols;
+    const od_int64 nrcells = sCast(od_int64,nrrows)*nrcols;
 
     for ( int idx=0; idx<nrversions; idx++ )
     {
