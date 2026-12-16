@@ -27,7 +27,7 @@ set( OD_MODULE_SOURCES
 	visdragger.cc
 	visdrawstyle.cc
 	visevent.cc
-#	visflatviewer.cc	# Textures
+	visflatviewer.cc
 	visgeomindexedshape.cc
 	visgridlines.cc
 #	vishordatahandler.cc	# Horizon
@@ -60,13 +60,13 @@ set( OD_MODULE_SOURCES
 	vistexturechannels.cc
 #	vistexturechannel2voldata.cc	# Textures
 	vistexturecoords.cc
-#	vistexturepanelstrip.cc	# Textures
-#	vistexturerect.cc	# Textures
+	vistexturepanelstrip.cc
+	vistexturerect.cc
 	visthumbwheel.cc
 	vistopbotimage.cc
 	vistransform.cc
 	vistristripset.cc
-#	visvolorthoslice.cc	# Textures
+	visvolorthoslice.cc
 	visvolrenscalarfield.cc
 	viswell.cc
 )

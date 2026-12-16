@@ -39,10 +39,13 @@ ________________________________________________________________________
 #include "osgtext.h"
 #include "osgtexturechannel2rgba.h"
 #include "osgtexturechannels.h"
+#include "osgtexturepanelstrip.h"
+#include "osgtexturerect.h"
 #include "osgtexturecoords.h"
 #include "osgthumbwheel.h"
 #include "osgtopbotimage.h"
 #include "osgtransform.h"
+#include "osgvolorthoslice.h"
 #include "osgvolrenscalarfield.h"
 #include "osgwell.h"
 #include "settings.h"
@@ -155,6 +158,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGMaterial::initClass();
     visBase::OSGNormals::initClass();
     visBase::OSGPolyLine3DPart::initClass();
+    visBase::OSGOrthogonalSlice::initClass();
     visBase::OSGPolygonOffset::initClass();
     visBase::OSGPolygonSelection::initClass();
     visBase::OSGScene::initClass();
@@ -162,6 +166,8 @@ mDefODInitPlugin(visOSG)
     visBase::OSGSceneColTab::initClass();
     visBase::OSGShapePart::initClass();
     visBase::OSGText2::initClass();
+    visBase::OSGTexturePanelStrip::initClass();
+    visBase::OSGTextureRectangle::initClass();
     visBase::OSGTextureChannels::initClass();
     visBase::OSGTextureCoords::initClass();
     visBase::OSGThumbWheel::initClass();

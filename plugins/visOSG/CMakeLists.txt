@@ -54,12 +54,12 @@ set( OD_MODULE_SOURCES
 	osgtexturechannel2rgba.cc
 	osgtexturechannels.cc
 	osgtexturecoords.cc
-#	osgtexturepanelstrip.cc	# Textures
-#	osgtexturerect.cc	# Textures
+	osgtexturepanelstrip.cc
+	osgtexturerect.cc
 	osgthumbwheel.cc
 	osgtopbotimage.cc
 	osgtransform.cc
-#	osgvolorthoslice.cc	# Textures
+	osgvolorthoslice.cc
 	osgvolrenscalarfield.cc
 	osgwell.cc
 )

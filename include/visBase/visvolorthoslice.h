@@ -26,7 +26,7 @@ Slice that cuts orthogonal through a VolumeData.
 mExpClass(visBase) OrthogonalSlice : public visBase::VisualObjectImpl
 {
 public:
-				mCreateDataObj(OrthogonalSlice);
+				mCreateBackendDataObj(OrthogonalSlice);
 
     void			setVolumeDataSize(int xsz,int ysz,int zsz);
     void			setSpaceLimits(const Interval<float>& x,
@@ -64,6 +64,9 @@ protected:
 				~OrthogonalSlice();
 
     void			draggerMovementCB(CallBacker*);
+
+    virtual void		applyDim(int dim)			= 0;
+    virtual void		applySliceNr(int nr)			= 0;
 
     RefMan<DepthTabPlaneDragger> dragger_;
     RefMan<TextureRectangle>	slice_;

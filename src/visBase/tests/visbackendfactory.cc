@@ -11,13 +11,14 @@ ________________________________________________________________________
  so they are part of this set. DrawStyle (NodeStates) and Normals,
  TextureCoords, VertexShape, Lines, PointSet, PolyLine, PolyLine3D and
  TriangleStripSet (Geometry) are checked too. So are
- RGBATextureChannel2RGBA and VolumeRenderScalarField (Textures).
+ RGBATextureChannel2RGBA, VolumeRenderScalarField, TextureRectangle,
+ TexturePanelStrip and OrthogonalSlice (Textures). FlatViewer is not a
+ factory class: it stays concrete and takes the scene's key.
 
  Later conversion groups add their checks here when their files are built
  again (see the group tags in src/visBase/CMakeLists.txt):
    Visuals     VisualObject, VisualObjectImpl
-   Textures    TextureChannels, TexturePanelStrip, TextureRectangle,
-	       FlatViewer, OrthogonalSlice, SceneColTab
+   Textures    TextureChannels, SceneColTab
    Horizon     HorizonSection
 
 -*/
@@ -45,9 +46,12 @@ ________________________________________________________________________
 #include "visshape.h"
 #include "vistext.h"
 #include "vistexturecoords.h"
+#include "vistexturepanelstrip.h"
+#include "vistexturerect.h"
 #include "visthumbwheel.h"
 #include "vistransform.h"
 #include "vistristripset.h"
+#include "visvolorthoslice.h"
 #include "visvolrenscalarfield.h"
 
 #include "indexedshape.h"
@@ -99,6 +103,12 @@ static bool testBadKeys()
 		      "No RGBA texture channel mapper for an empty key" );
     mRunStandardTest( !visBase::VolumeRenderScalarField::create(nullptr),
 		      "No volume rendering for an empty key" );
+    mRunStandardTest( !visBase::TextureRectangle::create(""),
+		      "No texture rectangle for an empty key" );
+    mRunStandardTest( !visBase::TexturePanelStrip::create(nullptr),
+		      "No texture panel strip for an empty key" );
+    mRunStandardTest( !visBase::OrthogonalSlice::create(""),
+		      "No orthogonal slice for an empty key" );
     return true;
 }
 
@@ -311,9 +321,18 @@ static bool testTextures( const char* key )
 {
     RefMan<visBase::RGBATextureChannel2RGBA> rgbamapper;
     RefMan<visBase::VolumeRenderScalarField> volume;
+    RefMan<visBase::TextureRectangle> rect;
+    RefMan<visBase::TexturePanelStrip> strip;
+    RefMan<visBase::OrthogonalSlice> slice;
     if ( !testCreate(key,"RGBA texture channel mapper",rgbamapper) ||
 	 !testCreate(key,"volume rendering",volume) ||
-	 !testHasBundle(*volume,"volume rendering") )
+	 !testHasBundle(*volume,"volume rendering") ||
+	 !testCreate(key,"texture rectangle",rect) ||
+	 !testHasBundle(*rect,"texture rectangle") ||
+	 !testCreate(key,"texture panel strip",strip) ||
+	 !testHasBundle(*strip,"texture panel strip") ||
+	 !testCreate(key,"orthogonal slice",slice) ||
+	 !testHasBundle(*slice,"orthogonal slice") )
 	return false;
     return true;
 }

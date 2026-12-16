@@ -13,9 +13,6 @@ ________________________________________________________________________
 #include "visobject.h"
 #include "vistransform.h"
 
-
-namespace osgGeo { class TexturePanelStripNode; }
-
 namespace visBase
 {
 
@@ -29,13 +26,13 @@ class TextureChannels;
 mExpClass(visBase) TexturePanelStrip : public VisualObjectImpl
 {
 public:
-				mCreateDataObj(TexturePanelStrip);
+				mCreateBackendDataObj(TexturePanelStrip);
 
     void			setTextureChannels(visBase::TextureChannels*);
     visBase::TextureChannels*	getTextureChannels();
 
-    void			freezeDisplay(bool yn=true);
-    bool			isDisplayFrozen() const;
+    virtual void		freezeDisplay(bool yn=true)		= 0;
+    virtual bool		isDisplayFrozen() const			= 0;
 				/*!<As long as texture panel strip is frozen,
 				    the display of (lengthy) changes to its
 				    geometry and/or texture is postponed.
@@ -51,39 +48,41 @@ public:
 				    one offset per path coordinate. */
     const TypeSet<float>&	getPath2TextureMapping() const;
 
-    void			setPathTextureShift(float shift,int startidx=0);
+    virtual void		setPathTextureShift(float shift,int startidx=0)
+									= 0;
 				/*!<Extra horizontal shift of (part of) the
 				    specified texture mapping (in pixel units).
 				    Shifting starts at path coord "startidx" */
-    float			getPathTextureShift() const;
-    float			getPathTextureShiftStartIdx() const;
+    virtual float		getPathTextureShift() const		= 0;
+    virtual float		getPathTextureShiftStartIdx() const	= 0;
 
-    void			setZRange(const Interval<float>&);
-    Interval<float>		getZRange() const;
+    virtual void		setZRange(const Interval<float>&)	= 0;
+    virtual Interval<float>	getZRange() const			= 0;
 
-    void			unsetZRange2TextureMapping();
-    void			setZRange2TextureMapping(
-						const Interval<float>& offsets);
+    virtual void		unsetZRange2TextureMapping()		= 0;
+    virtual void		setZRange2TextureMapping(
+						const Interval<float>& offsets)
+									= 0;
 				//!<Mapped on full texture row range if not set.
-    bool			isZRange2TextureMappingSet() const;
-    Interval<float>		getZRange2TextureMapping() const;
+    virtual bool		isZRange2TextureMappingSet() const	= 0;
+    virtual Interval<float>	getZRange2TextureMapping() const	= 0;
 
-    void			setZTextureShift(float);
+    virtual void		setZTextureShift(float)			= 0;
 				/*!<Extra vertical shift of the specified
 				    texture mapping (in pixel units). */
-    float			getZTextureShift() const;
+    virtual float		getZTextureShift() const		= 0;
 
-    void			swapTextureAxes(bool yn=true);
-    bool			areTextureAxesSwapped() const;
+    virtual void		swapTextureAxes(bool yn=true)		= 0;
+    virtual bool		areTextureAxesSwapped() const		= 0;
 
-    void			smoothNormals(bool yn=true);
-    bool			areNormalsSmoothed() const;
+    virtual void		smoothNormals(bool yn=true)		= 0;
+    virtual bool		areNormalsSmoothed() const		= 0;
 
     void			setDisplayTransformation(
 						const mVisTrans*) override;
     const mVisTrans*		getDisplayTransformation() const override;
-    int				getNrTextures() const;
-    const unsigned char*	getTextureData() const;
+    virtual int			getNrTextures() const			= 0;
+    virtual const unsigned char* getTextureData() const			= 0;
 
     mStruct(visBase) TextureDataInfo
     {
@@ -97,24 +96,21 @@ public:
 				     ps_.erase(); }
     };
 
-    bool			getTextureDataInfo(int tidx,
-						   TextureDataInfo&) const;
-    bool			getTextureInfo(int& width,int& height,
-					       int& pixsize) const;
+    virtual bool		getTextureDataInfo(int tidx,
+						   TextureDataInfo&) const = 0;
+    virtual bool		getTextureInfo(int& width,int& height,
+					       int& pixsize) const	= 0;
 protected:
 					~TexturePanelStrip();
 
-    void				updatePath();
+    virtual void			attachTexture()			= 0;
+    virtual void			updatePath()			= 0;
+    virtual void			updatePath2TextureMapping()	= 0;
 
     ConstRefMan<mVisTrans>		displaytrans_;
-    osgGeo::TexturePanelStripNode*	osgpanelstrip_;
     RefMan<TextureChannels>		channels_;
     PtrMan<TypeSet<Coord> >		pathcoords_;
     PtrMan<TypeSet<float> >		pathtexoffsets_;
-
-private:
-    bool			calcTextureCoordinates(int,
-						       TypeSet<Coord>&)const;
 };
 
 } // namespace visBase

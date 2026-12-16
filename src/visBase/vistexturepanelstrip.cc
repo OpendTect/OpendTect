@@ -9,11 +9,30 @@ ________________________________________________________________________
 
 
 #include "vistexturepanelstrip.h"
-#include "odversion.h"
 #include "vistexturechannels.h"
+
+mCreateBackendFactoryEntry( visBase::TexturePanelStrip );
 
 namespace visBase
 {
+TexturePanelStrip::TexturePanelStrip( const char* backendkey )
+    : VisualObjectImpl( backendkey, false )
+    , pathcoords_(new TypeSet<Coord>)
+    , pathtexoffsets_(new TypeSet<float>)
+{}
+
+
+TexturePanelStrip::~TexturePanelStrip()
+{}
+
+
+void TexturePanelStrip::setTextureChannels( TextureChannels* channels )
+{
+    channels_ = channels;
+    attachTexture();
+}
+
+
 TextureChannels* TexturePanelStrip::getTextureChannels()
 {
     return channels_.ptr();
@@ -29,6 +48,13 @@ void TexturePanelStrip::setPath( const TypeSet<Coord>& coords )
 
 const TypeSet<Coord>& TexturePanelStrip::getPath() const
 { return *pathcoords_; }
+
+
+void TexturePanelStrip::setPath2TextureMapping( const TypeSet<float>& offsets )
+{
+    *pathtexoffsets_ = offsets;
+    updatePath2TextureMapping();
+}
 
 
 const TypeSet<float>& TexturePanelStrip::getPath2TextureMapping() const

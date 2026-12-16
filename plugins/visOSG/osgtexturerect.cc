@@ -8,8 +8,10 @@ ________________________________________________________________________
 -*/
 
 
+#include "osgtexturerect.h"
+#include "osgnodebundle.h"
+#include "osgtexturechannels.h"
 #include "visosg.h"
-#include "vistexturerect.h"
 #include "coord.h"
 #include "odversion.h"
 #include "vistexturechannels.h"
@@ -19,70 +21,67 @@ ________________________________________________________________________
 #include <osg/Geometry>
 #include <osg/TexMat>
 
-mCreateFactoryEntry( visBase::TextureRectangle )
-
 namespace visBase
 {
-TextureRectangle::TextureRectangle( const char* backendkey )
-    : VisualObjectImpl( backendkey, false )
+OSGTextureRectangle::OSGTextureRectangle()
+    : TextureRectangle(sKeyOSGBackend())
     , textureplane_(new osgGeo::TexturePlaneNode)
-    , spanvec0_( 0.0, 0.0, 0.0 )
-    , spanvec1_( 0.0, 0.0, 0.0 )
 {
     ref();
     refOsgPtr( textureplane_ );
-    addChild( textureplane_ );
+    OSGNodeBundleGroup::addChildNode( *this, textureplane_ );
     setWidth( Coord3(0.0,0.0,0.0) );
     unRefNoDelete();
 }
 
 
-TextureRectangle::~TextureRectangle()
+OSGTextureRectangle::~OSGTextureRectangle()
 {
     unRefOsgPtr( textureplane_ );
 }
 
 
-void TextureRectangle::setTextureChannels( TextureChannels* channels )
+void OSGTextureRectangle::attachTexture()
 {
-    channels_ = channels;
+    auto* osgchannels = dCast(OSGTextureChannels*,channels_.ptr());
+
     // Bricks share one envelope coordinate. Each attribute is placed with
     // its own scale and bias, so units past the 8 built-in coordinates work.
-    if ( channels_ && channels_->getOsgTexture() )
-	channels_->getOsgTexture()->useNormalizedTexCoords( true );
+    if ( osgchannels && osgchannels->getOsgTexture() )
+	osgchannels->getOsgTexture()->useNormalizedTexCoords( true );
 
-    textureplane_->setLayeredTexture( channels_->getOsgTexture() );
+    textureplane_->setLayeredTexture( osgchannels->getOsgTexture() );
 
-    const int maxtexsize = channels_->getOsgTexture()->maxTextureSize();
+    const int maxtexsize = osgchannels->getOsgTexture()->maxTextureSize();
     textureplane_->setTextureBrickSize( maxtexsize, false );
 }
 
 
-void TextureRectangle::freezeDisplay( bool yn )
+void OSGTextureRectangle::freezeDisplay( bool yn )
 { textureplane_->freezeDisplay( yn ); }
 
 
-bool TextureRectangle::isDisplayFrozen() const
+bool OSGTextureRectangle::isDisplayFrozen() const
 { return textureplane_->isDisplayFrozen(); }
 
 
-void TextureRectangle::setTextureShift( const Coord& shift )
+void OSGTextureRectangle::setTextureShift( const Coord& shift )
 { textureplane_->setTextureShift( Conv::to<osg::Vec2>(shift) ); }
 
 
-Coord TextureRectangle::getTextureShift() const
+Coord OSGTextureRectangle::getTextureShift() const
 { return Conv::to<Coord>( textureplane_->getTextureShift() ); }
 
 
-void TextureRectangle::setTextureGrowth( const Coord& growth )
+void OSGTextureRectangle::setTextureGrowth( const Coord& growth )
 { textureplane_->setTextureGrowth( Conv::to<osg::Vec2>(growth) ); }
 
 
-Coord TextureRectangle::getTextureGrowth() const
+Coord OSGTextureRectangle::getTextureGrowth() const
 { return Conv::to<Coord>( textureplane_->getTextureGrowth() ); }
 
 
-void TextureRectangle::setCenter( const Coord3& center )
+void OSGTextureRectangle::setCenter( const Coord3& center )
 {
     Coord3 osgcenterc;
     mVisTrans::transform( displaytrans_.ptr(), center, osgcenterc );
@@ -91,7 +90,7 @@ void TextureRectangle::setCenter( const Coord3& center )
 }
 
 
-Coord3 TextureRectangle::getCenter() const
+Coord3 OSGTextureRectangle::getCenter() const
 {
     Coord3 res;
     mVisTrans::transformBack( displaytrans_.ptr(),
@@ -101,7 +100,7 @@ Coord3 TextureRectangle::getCenter() const
 }
 
 
-void TextureRectangle::setWidth( const Coord3& width )
+void OSGTextureRectangle::setWidth( const Coord3& width )
 {
     Coord3 osgwidthc;
     mVisTrans::transformDir( displaytrans_.ptr(), width, osgwidthc );
@@ -110,7 +109,7 @@ void TextureRectangle::setWidth( const Coord3& width )
 }
 
 
-Coord3 TextureRectangle::getWidth() const
+Coord3 OSGTextureRectangle::getWidth() const
 {
     Coord3 res;
     mVisTrans::transformBackDir( displaytrans_.ptr(),
@@ -119,8 +118,8 @@ Coord3 TextureRectangle::getWidth() const
 }
 
 
-void TextureRectangle::setRotation( const Coord3& spanvec0,
-				    const Coord3& spanvec1 )
+void OSGTextureRectangle::setRotation( const Coord3& spanvec0,
+				       const Coord3& spanvec1 )
 {
     Coord3 v0c, v1c;
     mVisTrans::transformDir( displaytrans_.ptr(), spanvec0, v0c );
@@ -152,8 +151,8 @@ void TextureRectangle::setRotation( const Coord3& spanvec0,
 }
 
 
-void TextureRectangle::setRotationAndWidth( const Coord3& spanvec0,
-					    const Coord3& spanvec1 )
+void OSGTextureRectangle::setRotationAndWidth( const Coord3& spanvec0,
+					       const Coord3& spanvec1 )
 {
     setRotation( spanvec0, spanvec1 );
 
@@ -167,19 +166,19 @@ void TextureRectangle::setRotationAndWidth( const Coord3& spanvec0,
 }
 
 
-void TextureRectangle::swapTextureAxes( bool yn )
+void OSGTextureRectangle::swapTextureAxes( bool yn )
 {
     textureplane_->swapTextureAxes( yn );
 }
 
 
-bool TextureRectangle::areTextureAxesSwapped() const
+bool OSGTextureRectangle::areTextureAxesSwapped() const
 {
     return textureplane_->areTextureAxesSwapped();
 }
 
 
-void TextureRectangle::getTextureCoordinates( TypeSet<Coord3>& coords ) const
+void OSGTextureRectangle::getTextureCoordinates( TypeSet<Coord3>& coords ) const
 {
     Coord3 width = getWidth();
     Coord3 center = getCenter();
@@ -238,7 +237,7 @@ void TextureRectangle::getTextureCoordinates( TypeSet<Coord3>& coords ) const
 }
 
 
-int TextureRectangle::getNrTextures() const
+int OSGTextureRectangle::getNrTextures() const
 {
     const std::vector<osg::Geometry*>& geometries =
 					    textureplane_->getGeometries();
@@ -246,15 +245,15 @@ int TextureRectangle::getNrTextures() const
 }
 
 
-const unsigned char* TextureRectangle::getTextureData() const
+const unsigned char* OSGTextureRectangle::getTextureData() const
 {
     const osg::Image* image = textureplane_->getCompositeTextureImage();
-    return image ? image->data() : 0;
+    return image ? image->data() : nullptr;
 }
 
 
-bool TextureRectangle::getTextureDataInfo( int tidx,
-					   TextureDataInfo& texinfo ) const
+bool OSGTextureRectangle::getTextureDataInfo( int tidx,
+					      TextureDataInfo& texinfo ) const
 {
     texinfo.setEmpty();
     const std::vector<osg::Geometry*>& geometries =
@@ -265,7 +264,7 @@ bool TextureRectangle::getTextureDataInfo( int tidx,
 
     const osg::Array* coords = geometries[tidx]->getVertexArray();
     const osg::Vec3Array* vtxcoords =
-				dynamic_cast<const osg::Vec3Array*>( coords );
+				dCast( const osg::Vec3Array*, coords );
 
     const osg::PrimitiveSet* ps = geometries[tidx]->getPrimitiveSet( 0 );
     if ( !vtxcoords || !ps )
@@ -295,8 +294,8 @@ bool TextureRectangle::getTextureDataInfo( int tidx,
 }
 
 
-bool TextureRectangle::getTextureInfo( int& width, int& height,
-				       int& pixsize ) const
+bool OSGTextureRectangle::getTextureInfo( int& width, int& height,
+					  int& pixsize ) const
 {
     const osg::Image* image = textureplane_->getCompositeTextureImage();
     if ( !image )
