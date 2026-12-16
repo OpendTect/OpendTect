@@ -10,6 +10,7 @@ ________________________________________________________________________
 
 #include "visosgmod.h"
 
+#include "thread.h"
 #include "visshapepart.h"
 
 #include "indexedshape.h"
@@ -56,6 +57,11 @@ public:
     void		detachMaterial(Material&) override;
     void		setLineStyleOverride(DrawStyle*) override;
 
+    void		setTextureChannels(TextureChannels* prev,
+					   TextureChannels* next) override;
+    const unsigned char* getTextureData(int&,int&,int&) const override;
+    void		forceRedraw(bool yn) override;
+
     static void		applyRenderMode(osg::StateSet&,RenderMode);
     static void		applyRenderLighting(osg::StateSet&,bool);
 			//!< Shared with the other OSG shape parts
@@ -72,11 +78,19 @@ private:
 
     static ShapePart*	createPart(VertexShape&);
 
+    class		TextureCallbackHandler;
+    class		NodeCallbackHandler;
+
     osg::ref_ptr<osg::Group>	root_;
 			//!< Needed because pushStateSet() in the texture
 			//!< cull callback has no effect on geodes
     osg::ref_ptr<osg::Geode>	geode_;
     osg::ref_ptr<osg::Geometry> geom_;
+
+    TextureCallbackHandler*	texturecallbackhandler_	= nullptr;
+    NodeCallbackHandler*	nodecallbackhandler_	= nullptr;
+    Threads::Lock		redrawlock_;
+    bool			isredrawing_		= false;
 };
 
 /*!\brief The OSG primitive set behind a Geometry::PrimitiveSet that the
