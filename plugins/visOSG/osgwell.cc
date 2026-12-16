@@ -101,6 +101,7 @@ void OSGWell::replaceLogDisplay( Side side, bool tube )
     else
 	logdisplay = new osgGeo::PlaneWellLog;
 
+    refOsgPtr( logdisplay );
     if ( getLogDisplay(side) )
 	OSGNodeBundleGroup::addChildNode( *this, getLogDisplay(side) );
 }
