@@ -1,36 +1,36 @@
 /*+
 ________________________________________________________________________
 
- Copyright:	(C) 1995-2022 dGB Beheer B.V.
+ Copyright:	(C) 1995-2026 dGB Beheer B.V.
  License:	https://dgbes.com/licensing
 ________________________________________________________________________
 
 -*/
 
+#include "osgdragger.h"
 
-#include "osgdataobject.h"
-#include "visdragger.h"
+#include "osgnodebundle.h"
 #include "visosg.h"
-#include "visevent.h"
-#include <osg/Switch>
-#include <osgGeo/Draggers>
-#include <osg/Material>
-#include <osg/MatrixTransform>
+
 #include <osg/AutoTransform>
-#include <osg/ShapeDrawable>
 #include <osg/Geode>
 #include <osg/Geometry>
 #include <osg/LineWidth>
+#include <osg/Material>
+#include <osg/MatrixTransform>
+#include <osg/ShapeDrawable>
+#include <osg/Switch>
+#include <osgGeo/Draggers>
 #include <osgManipulator/Projector>
 
-mCreateFactoryEntry( visBase::Dragger );
 
 namespace visBase
 {
+
 class DraggerCallbackHandler : public osgManipulator::DraggerCallback
 {
 public:
-    DraggerCallbackHandler( DraggerBase& dragger )
+    DraggerCallbackHandler( OSGDragger& dragger )
 	: dragger_( dragger )
     {}
 
@@ -41,13 +41,13 @@ protected:
 
     void		constrain();
 
-    DraggerBase&	dragger_;
+    OSGDragger&		dragger_;
     osg::Matrix		startmatrix_;
 };
 
 
-
-bool DraggerCallbackHandler::receive( const osgManipulator::MotionCommand& cmd )
+bool DraggerCallbackHandler::receive(
+				const osgManipulator::MotionCommand& cmd )
 {
     if ( cmd.getStage()==osgManipulator::MotionCommand::START )
     {
@@ -100,23 +100,17 @@ void DraggerCallbackHandler::constrain()
 }
 
 
-DraggerBase::DraggerBase( const char* backendkey )
-    : DataObject( backendkey )
-    , started(this)
-    , motion(this)
-    , finished(this)
-    , changed(this)
+OSGDragger::OSGDragger()
+    : Dragger(sKeyOSGBackend())
     , osgroot_(new osg::Group)
 {
-    OSGDataObject::setNode(*this,  osgroot_ );
-    setPickable( true );
-
-    for ( int dim=0; dim<3; dim++ )
-	spaceranges_[dim].setUdf();
+    ref();
+    OSGNodeBundle::setNode( *this, osgroot_ );
+    unRefNoDelete();
 }
 
 
-DraggerBase::~DraggerBase()
+OSGDragger::~OSGDragger()
 {
     unRefOsgPtr( cbhandler_ );
     osgdragger_->removeDraggerCallback( cbhandler_ );
@@ -124,7 +118,7 @@ DraggerBase::~DraggerBase()
 }
 
 
-void DraggerBase::initDragger( osgManipulator::Dragger* d )
+void OSGDragger::initDragger( osgManipulator::Dragger* d )
 {
     if ( osgdragger_ && cbhandler_ )
 	osgdragger_->removeDraggerCallback( cbhandler_ );
@@ -141,26 +135,14 @@ void DraggerBase::initDragger( osgManipulator::Dragger* d )
 
 	cbhandler_ = new DraggerCallbackHandler( *this );
 	refOsgPtr( cbhandler_ );
-	osgdragger_->setHandleEvents(true);
+	osgdragger_->setHandleEvents( true );
 	osgdragger_->addDraggerCallback( cbhandler_ );
 	osgdragger_->setIntersectionMask( cDraggerIntersecTraversalMask() );
     }
 }
 
 
-void DraggerBase::handleEvents( bool yn )
-{
-    if ( osgdragger_ ) osgdragger_->setHandleEvents( yn );
-}
-
-
-bool DraggerBase::isHandlingEvents() const
-{
-    return osgdragger_ ? osgdragger_->getHandleEvents() : true;
-}
-
-
-void Dragger::setDraggerType( Type tp )
+void OSGDragger::createDragger( Type tp )
 {
     if ( tp==Translate1D )
     {
@@ -183,30 +165,38 @@ void Dragger::setDraggerType( Type tp )
 }
 
 
-void Dragger::updateDragger( bool ismarkershape )
+bool OSGDragger::hasDragger() const
 {
-    ismarkershape_ = ismarkershape;
+    return osgdragger_;
+}
+
+
+Coord3 OSGDragger::getPosImpl() const
+{
+    if ( !osgdragger_ )
+	return Coord3( 0, 0, 0 );
+
+    osg::Vec3d pos = osgdragger_->getMatrix().getTrans();
+    Coord3 coord;
+    mVisTrans::transformBack( displaytrans_.ptr(), Conv::to<Coord3>(pos),
+			      coord );
+    return coord;
+}
+
+
+void OSGDragger::rebuildDragger()
+{
     osgdragger_->removeChildren( 0 , osgdragger_->getNumChildren() );
 
-    if ( ismarkershape && inactiveshape_ )
-	osgdragger_->addChild( inactiveshape_.ptr() );
+    if ( ismarkershape_ && inactiveshape_ )
+	osgdragger_->addChild( OSGNodeBundle::node(*inactiveshape_) );
     else
 	osgdragger_->addChild( createDefaultDraggerGeometry() );
     setScaleAndTranslation();
 }
 
 
-void Dragger::setPos( const Coord3& pos )
-{
-    if ( !osgdragger_ ) return;
-    Coord3 newpos;
-    mVisTrans::transform( displaytrans_.ptr(), pos, newpos );
-    markerpos_ = newpos;
-    updateDragger( true );
-}
-
-
-void Dragger::setScaleAndTranslation( bool move )
+void OSGDragger::setScaleAndTranslation( bool move )
 {
     const float scale = ismarkershape_ ? 1.0f : draggersizescale_;
 
@@ -223,26 +213,26 @@ void Dragger::setScaleAndTranslation( bool move )
 }
 
 
-Coord3 Dragger::getPos() const
+void OSGDragger::handleEvents( bool yn )
 {
-    if ( !osgdragger_ )
-	return Coord3( 0, 0, 0 );
-
-    osg::Vec3d pos = osgdragger_->getMatrix().getTrans();
-    Coord3 coord;
-    mVisTrans::transformBack( displaytrans_.ptr(), Conv::to<Coord3>(pos),
-			      coord );
-    return coord;
+    if ( osgdragger_ )
+	osgdragger_->setHandleEvents( yn );
 }
 
 
-osg::MatrixTransform* Dragger::createDefaultDraggerGeometry()
+bool OSGDragger::isHandlingEvents() const
+{
+    return osgdragger_ ? osgdragger_->getHandleEvents() : true;
+}
+
+
+osg::MatrixTransform* OSGDragger::createDefaultDraggerGeometry()
 {
     return createTranslateDefaultGeometry();
 }
 
 
-osg::MatrixTransform* Dragger::createTranslateDefaultGeometry()
+osg::MatrixTransform* OSGDragger::createTranslateDefaultGeometry()
 {
     // Create a line.
     osg::ref_ptr<osg::Geode> linegeode = new osg::Geode;
@@ -265,11 +255,11 @@ osg::MatrixTransform* Dragger::createTranslateDefaultGeometry()
 
     // Turn off lighting for line and set line width.
     osg::LineWidth* linewidth = new osg::LineWidth();
-    linewidth->setWidth(4.0f);
+    linewidth->setWidth( 4.0f );
     linegeode->getOrCreateStateSet()->setAttributeAndModes(
-	linewidth, osg::StateAttribute::ON);
+	linewidth, osg::StateAttribute::ON );
     linegeode->getOrCreateStateSet()->setMode(
-	GL_LIGHTING,osg::StateAttribute::OFF);
+	GL_LIGHTING, osg::StateAttribute::OFF );
 
     osg::ref_ptr<osg::Geode> geode = new osg::Geode;
     osg::ref_ptr<osg::Material> material = new osg::Material;
@@ -311,7 +301,8 @@ osg::MatrixTransform* Dragger::createTranslateDefaultGeometry()
 	geode->addDrawable( drawable );
     }
 
-    geode->getOrCreateStateSet()->setMode(GL_NORMALIZE,osg::StateAttribute::ON);
+    geode->getOrCreateStateSet()->setMode( GL_NORMALIZE,
+					   osg::StateAttribute::ON );
 
     // MatrixTransform to rotate the geometry according to the normal of the
     // plane.
@@ -342,7 +333,8 @@ osg::MatrixTransform* Dragger::createTranslateDefaultGeometry()
     // Rotate the xform so that the geometry lies on the plane.
     {
 	osg::ref_ptr<osgManipulator::PlaneProjector >projector =
-	    new osgManipulator::PlaneProjector( osg::Plane( 0.0,1.0,0.0,0.0 ) );
+	    new osgManipulator::PlaneProjector(
+					osg::Plane( 0.0,1.0,0.0,0.0 ) );
 	osg::Vec3 normal = projector->getPlane().getNormal();
 	normal.normalize();
 	osg::Quat rotation; rotation.makeRotate(
@@ -352,6 +344,5 @@ osg::MatrixTransform* Dragger::createTranslateDefaultGeometry()
 
     return xform;
 }
-
 
 } // namespace visBase

@@ -24,7 +24,7 @@ set( OD_MODULE_SOURCES
 	visdatagroup.cc
 	visdataman.cc
 #	visdepthtabplanedragger.cc	# Draggers
-#	visdragger.cc	# Draggers
+	visdragger.cc
 	visdrawstyle.cc
 	visevent.cc
 #	visflatviewer.cc	# Textures

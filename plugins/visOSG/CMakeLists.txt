@@ -25,7 +25,7 @@ set( OD_MODULE_SOURCES
 	osgnodebundle.cc
 	osgdataman.cc
 #	osgdepthtabplanedragger.cc	# Draggers
-#	osgdragger.cc	# Draggers
+	osgdragger.cc
 	osgdrawstyle.cc
 	osgevent.cc
 	osgfontcreator.cc

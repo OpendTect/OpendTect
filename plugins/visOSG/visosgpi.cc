@@ -18,6 +18,7 @@ ________________________________________________________________________
 #include "osgaxes.h"
 #include "osgcamera.h"
 #include "osgcoord.h"
+#include "osgdragger.h"
 #include "osgdrawstyle.h"
 #include "osgscene.h"
 #include "osgscenecoltab.h"
@@ -133,6 +134,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGAxesPart::initClass();
     visBase::OSGCamera::initClass();
     visBase::OSGCoordinates::initClass();
+    visBase::OSGDragger::initClass();
     visBase::OSGDrawStyle::initClass();
     visBase::OSGEventCatcher::initClass();
     visBase::OSGImageRect::initClass();
