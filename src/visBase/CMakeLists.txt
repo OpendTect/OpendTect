@@ -47,7 +47,7 @@ set( OD_MODULE_SOURCES
 	vispolygonselection.cc
 	vispolyline.cc
 	visrandompos2body.cc
-#	visrandomtrackdragger.cc	# Draggers
+	visrandomtrackdragger.cc
 #	visrgbatexturechannel2rgba.cc	# Textures
 	visscalebar.cc
 	visscene.cc

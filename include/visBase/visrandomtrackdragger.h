@@ -17,8 +17,6 @@ ________________________________________________________________________
 #include "vismarkerset.h"
 #include "vistransform.h"
 
-namespace osg { class Switch; }
-
 namespace visBase
 {
 
@@ -26,15 +24,12 @@ namespace visBase
 */
 
 class Transformation;
-class PlaneDragCBHandler;
 
 
 mExpClass(visBase) RandomTrackDragger : public VisualObjectImpl
 {
-    friend class PlaneDragCBHandler;
-
 public:
-				mCreateDataObj(RandomTrackDragger);
+				mCreateBackendDataObj(RandomTrackDragger);
 
     int				nrKnots() const;
     Coord			getKnot(int) const;
@@ -76,6 +71,10 @@ public:
     const TypeSet<VisID>*	rightClickedPath() const override;
     const EventInfo*		rightClickedEventInfo() const;
 
+    int				getKnotIdx(const TypeSet<VisID>& pckpath) const;
+    void			handleEvents(bool yn);
+    bool			isHandlingEvents() const;
+
 protected:
 				~RandomTrackDragger();
 
@@ -89,15 +88,8 @@ protected:
     void			doSetKnot(int,const Coord&);
 
     void			followActiveDragger(int activeidx);
-    void			updatePanels();
     void			postponePanelUpdate(bool);
-    void			turnPanelOn(int planeidx,bool yn);
-    void			setPanelsPolygonOffset(bool);
 
-    void			removePlaneDraggerCBHandler(int idx);
-    void			addPlaneDraggerCBHandler();
-
-    void			updatePlaneDraggers();
     void			updateKnotColor(int idx,bool horoverlap);
     bool			canShowPlaneDragger(int planeidx,
 						    bool& horoverlap) const;
@@ -107,13 +99,18 @@ protected:
     bool			doesKnotStickToBorder(int knotidx) const;
     unsigned char		getOnBorderFlags(int knotidx) const;
 
-    void			showRotationAxis(bool yn,int planeidx=0,
-					    Coord normpickedpos=Coord::udf());
-
-    int				getDragControlIdx(bool trans1d,int groupidx,
-						  bool docreate);
-    int				getDragControlIdx(bool trans1d,
-						  int groupidx) const;
+    virtual void		turnPanelOn(int planeidx,bool yn)	= 0;
+    virtual void		updatePanels()				= 0;
+    virtual void		updatePlaneDraggers()			= 0;
+    virtual void		showRotationAxis(bool yn,int planeidx=0,
+				    Coord normpickedpos=Coord::udf())	= 0;
+    virtual void		setPanelsPolygonOffset(bool)		= 0;
+    virtual bool		isPlaneDraggerMoving(int planeidx) const = 0;
+    virtual void		handlePlaneDraggerEvents(bool yn)	= 0;
+    virtual void		applyTransDragKeys(bool trans1d,int keys,
+						   int groupidx)	= 0;
+    virtual int			transDragKeys(bool trans1d,
+					      int groupidx) const	= 0;
 
     RefObjectSet<Dragger>	draggers_;
 				/* Contains four coupled draggers per knot:
@@ -122,12 +119,6 @@ protected:
 				idx%4==2: 2D horizontal dragger at stop depth
 				idx%4==3: 1D vertical dragger at stop depth */
     RefObjectSet<MarkerSet>	draggermarkers_;
-
-    ObjectSet<PlaneDragCBHandler> planedraghandlers_;
-
-    osg::Switch*		panels_;
-    osg::Switch*		planedraggers_;
-    osg::Switch*		rotationaxis_;
 
     BoolTypeSet			showadjacents_;
     bool			showallpanels_ = false;
@@ -148,25 +139,7 @@ protected:
 
     ConstRefMan<mVisTrans>	displaytrans_;
 
-    struct DragControl
-    {
-				DragControl(bool trans1d,int groupidx);
-				~DragControl()				{}
-
-	bool			trans1d_;
-	int			groupidx_;
-	int			mousebutmask_;
-	int			modkeymask_;
-    };
-
-    ObjectSet<DragControl>	dragcontrols_;
-
     static const char*		sKeyDraggerScale() { return "subDraggerScale"; }
-
-public:
-    int				getKnotIdx(const TypeSet<VisID>& pckpath) const;
-    void			handleEvents(bool yn);
-    bool			isHandlingEvents() const;
 };
 
 } // namespace visBase

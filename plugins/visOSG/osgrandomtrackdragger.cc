@@ -8,9 +8,9 @@ ________________________________________________________________________
 -*/
 
 
-#include "osgdataobject.h"
+#include "osgrandomtrackdragger.h"
+#include "osgnodebundle.h"
 #include "visosg.h"
-#include "visrandomtrackdragger.h"
 #include "dragcontroller.h"
 #include "linerectangleclipper.h"
 #include "mouseevent.h"
@@ -26,14 +26,12 @@ ________________________________________________________________________
 #include <osg/Material>
 #include <osgGeo/TabPlaneDragger>
 
-mCreateFactoryEntry( visBase::RandomTrackDragger );
-
 namespace visBase
 {
 class PlaneDragCBHandler : public osgManipulator::DraggerCallback
 {
     public:
-				PlaneDragCBHandler(RandomTrackDragger&);
+				PlaneDragCBHandler(OSGRandomTrackDragger&);
 
     using			osgManipulator::DraggerCallback::receive;
     bool			receive(const osgManipulator::MotionCommand&)
@@ -74,7 +72,7 @@ protected:
     void			applyDragControl(Coord3& newtopleft,
 						 Coord3& newbotright);
 
-    RandomTrackDragger&		rtdragger_;
+    OSGRandomTrackDragger&		rtdragger_;
 
     bool			ismoving_;
     double			extension_;
@@ -97,7 +95,7 @@ protected:
 };
 
 
-PlaneDragCBHandler::PlaneDragCBHandler( RandomTrackDragger& rtd )
+PlaneDragCBHandler::PlaneDragCBHandler( OSGRandomTrackDragger& rtd )
     : rtdragger_( rtd )
     , ismoving_( false )
     , localdir_( 0.0, 0.0, 0.0 )
@@ -588,29 +586,18 @@ int PlaneDragCBHandler::getTransModKeyMask( bool trans1d, int groupidx ) const
 }
 
 
-RandomTrackDragger::RandomTrackDragger( const char* backendkey )
-    : VisualObjectImpl( backendkey, true )
-    , motion(this)
-    , movefinished(this)
+OSGRandomTrackDragger::OSGRandomTrackDragger()
+    : RandomTrackDragger(sKeyOSGBackend())
     , panels_(new osg::Switch)
     , planedraggers_(new osg::Switch)
     , rotationaxis_(new osg::Switch)
-    , zrange_(SI().zRange(true))
-    , horborder_(-mUdf(double),-mUdf(double),mUdf(double),mUdf(double))
-    , zborder_(-mUdf(float),mUdf(float))
-    , rightclicknotifier_(this)
 {
     ref();
-    for ( int dim=0; dim<3; dim++ )
-	limits_[dim].setUdf();
-
-    setMaterial( nullptr );
-
     refOsgPtr( panels_ );
     panels_->getOrCreateStateSet()->setMode(GL_BLEND, osg::StateAttribute::ON);
     panels_->getStateSet()->setRenderingHint( osg::StateSet::TRANSPARENT_BIN );
     panels_->getStateSet()->setMode( GL_LIGHTING, osg::StateAttribute::OFF );
-    addChild( panels_ );
+    OSGNodeBundleGroup::addChildNode( *this, panels_ );
     setPanelsPolygonOffset( true );
 
     refOsgPtr( planedraggers_ );
@@ -622,7 +609,7 @@ RandomTrackDragger::RandomTrackDragger( const char* backendkey )
     planedraggers_->getStateSet()->setAttributeAndModes(
 		new osg::Material,
 		osg::StateAttribute::PROTECTED | osg::StateAttribute::ON );
-    addChild( planedraggers_ );
+    OSGNodeBundleGroup::addChildNode( *this, planedraggers_ );
 
     refOsgPtr( rotationaxis_ );
     rotationaxis_->getOrCreateStateSet()->setMode( GL_LIGHTING,
@@ -633,14 +620,14 @@ RandomTrackDragger::RandomTrackDragger( const char* backendkey )
     rotationaxis_->getStateSet()->setAttributeAndModes(
 		new osg::PolygonOffset(-1.0,-1.0),
 		osg::StateAttribute::PROTECTED | osg::StateAttribute::ON );
-    addChild( rotationaxis_ );
+    OSGNodeBundleGroup::addChildNode( *this, rotationaxis_ );
 
     setTransDragKeys( true, OD::ControlButton, 1 );
     unRefNoDelete();
 }
 
 
-RandomTrackDragger::~RandomTrackDragger()
+OSGRandomTrackDragger::~OSGRandomTrackDragger()
 {
     detachAllNotifiers();
     deepErase( dragcontrols_ );
@@ -649,31 +636,11 @@ RandomTrackDragger::~RandomTrackDragger()
     unRefOsgPtr( rotationaxis_ );
 
     while ( !planedraghandlers_.isEmpty() )
-	removePlaneDraggerCBHandler( 0 );
+	removePlaneDragger( 0 );
 }
 
 
-void RandomTrackDragger::removeKnot( int knotidx )
-{
-    if ( !draggers_.validIdx(4*knotidx) )
-	return;
-
-    for ( int idx=4*knotidx+3; idx>=4*knotidx; idx-- )
-    {
-	removeChild( OSGDataObject::node(*draggers_[idx]) );
-	mDetachCB( draggers_[idx]->started, RandomTrackDragger::startCB );
-	mDetachCB( draggers_[idx]->motion, RandomTrackDragger::moveCB );
-	mDetachCB( draggers_[idx]->finished, RandomTrackDragger::finishCB );
-	draggers_.removeSingle( idx );
-	draggermarkers_.removeSingle( idx );
-    }
-
-    showadjacents_.removeSingle( knotidx );
-    updatePanels();
-}
-
-
-void RandomTrackDragger::turnPanelOn( int planeidx, bool yn )
+void OSGRandomTrackDragger::turnPanelOn( int planeidx, bool yn )
 {
     if ( planeidx>=0 && planeidx<panels_->getNumChildren() )
 	panels_->setValue( planeidx, yn );
@@ -683,7 +650,7 @@ void RandomTrackDragger::turnPanelOn( int planeidx, bool yn )
 }
 
 
-void RandomTrackDragger::updatePanels()
+void OSGRandomTrackDragger::updatePanels()
 {
     if ( postponepanelupdate_ )
 	return;
@@ -785,7 +752,7 @@ void RandomTrackDragger::updatePanels()
 }
 
 
-void RandomTrackDragger::addPlaneDraggerCBHandler()
+void OSGRandomTrackDragger::addPlaneDragger()
 {
     auto* pdcbh = new PlaneDragCBHandler( *this );
     refOsgPtr( pdcbh );
@@ -795,7 +762,7 @@ void RandomTrackDragger::addPlaneDraggerCBHandler()
 }
 
 
-void RandomTrackDragger::removePlaneDraggerCBHandler( int idx )
+void OSGRandomTrackDragger::removePlaneDragger( int idx )
 {
     if ( planedraghandlers_.validIdx(idx) )
     {
@@ -807,12 +774,28 @@ void RandomTrackDragger::removePlaneDraggerCBHandler( int idx )
 }
 
 
-void RandomTrackDragger::updatePlaneDraggers()
+bool OSGRandomTrackDragger::isPlaneDraggerMoving( int planeidx ) const
+{
+    if ( !planedraghandlers_.validIdx(planeidx) )
+	return false;
+
+    return planedraghandlers_[planeidx]->isMoving();
+}
+
+
+void OSGRandomTrackDragger::handlePlaneDraggerEvents( bool yn )
+{
+    for ( int idx=0; idx<planedraghandlers_.size(); idx++ )
+	planedraghandlers_[idx]->osgDragger().setHandleEvents( yn );
+}
+
+
+void OSGRandomTrackDragger::updatePlaneDraggers()
 {
     while ( !planedraghandlers_.isEmpty() &&
 	    planedraghandlers_.size()>=nrKnots() )
     {
-	removePlaneDraggerCBHandler( 0 );
+	removePlaneDragger( 0 );
     }
 
     bool showverticalknotdraggers = true;
@@ -820,7 +803,7 @@ void RandomTrackDragger::updatePlaneDraggers()
     for ( int knotidx=0; knotidx<nrKnots()-1; knotidx++ )
     {
 	if ( knotidx >= planedraghandlers_.size() )
-	    addPlaneDraggerCBHandler();
+	    addPlaneDragger();
 
 	const bool ok = planedraghandlers_[knotidx]->setCorners(
 					    draggers_[knotidx*4]->getPos(),
@@ -860,7 +843,7 @@ void RandomTrackDragger::updatePlaneDraggers()
 }
 
 
-void RandomTrackDragger::showRotationAxis( bool yn, int planeidx,
+void OSGRandomTrackDragger::showRotationAxis( bool yn, int planeidx,
 					   Coord normpickedpos )
 {
     while ( rotationaxis_->getNumChildren() )
@@ -910,7 +893,7 @@ void RandomTrackDragger::showRotationAxis( bool yn, int planeidx,
 }
 
 
-void RandomTrackDragger::setPanelsPolygonOffset( bool yn )
+void OSGRandomTrackDragger::setPanelsPolygonOffset( bool yn )
 {
     panels_->getOrCreateStateSet()->removeAttribute(
 					osg::StateAttribute::POLYGONOFFSET );
@@ -923,7 +906,7 @@ void RandomTrackDragger::setPanelsPolygonOffset( bool yn )
 }
 
 
-RandomTrackDragger::DragControl::DragControl( bool trans1d, int groupidx )
+OSGRandomTrackDragger::DragControl::DragControl( bool trans1d, int groupidx )
     : trans1d_( trans1d )
     , groupidx_( groupidx )
     , mousebutmask_( osgGA::GUIEventAdapter::LEFT_MOUSE_BUTTON )
@@ -931,7 +914,7 @@ RandomTrackDragger::DragControl::DragControl( bool trans1d, int groupidx )
 {}
 
 
-void RandomTrackDragger::setTransDragKeys( bool trans1d,
+void OSGRandomTrackDragger::applyTransDragKeys( bool trans1d,
 					   int keys, int groupidx )
 {
     int mask = osgGA::GUIEventAdapter::NONE;
@@ -951,7 +934,7 @@ void RandomTrackDragger::setTransDragKeys( bool trans1d,
 }
 
 
-int RandomTrackDragger::getTransDragKeys( bool trans1d, int groupidx ) const
+int OSGRandomTrackDragger::transDragKeys( bool trans1d, int groupidx ) const
 {
     int mask = osgGA::GUIEventAdapter::NONE;
 
@@ -974,6 +957,45 @@ int RandomTrackDragger::getTransDragKeys( bool trans1d, int groupidx ) const
 	state |= OD::AltButton;
 
     return (OD::ButtonState) state;
+}
+
+
+#define mRank(trans1d,groupidx) (trans1d + 2*groupidx)
+
+int OSGRandomTrackDragger::getDragControlIdx( bool trans1d, int groupidx,
+					   bool docreate )
+{
+    const int newrank = mRank(trans1d,groupidx);
+
+    int idx = 0;
+    while ( idx<dragcontrols_.size() )
+    {
+	const int rank = mRank( dragcontrols_[idx]->trans1d_,
+				dragcontrols_[idx]->groupidx_ );
+	if ( rank >= newrank )
+	{
+	    if ( rank == newrank )
+		return idx;
+
+	    break;
+	}
+	idx++;
+    }
+
+    if ( docreate )
+    {
+	dragcontrols_.insertAt( new DragControl(trans1d,groupidx), idx );
+	return idx;
+    }
+
+    return -1;
+}
+
+
+int OSGRandomTrackDragger::getDragControlIdx( bool trans1d, int groupidx ) const
+{
+    return const_cast<OSGRandomTrackDragger*>(this)->getDragControlIdx(
+						    trans1d, groupidx, false );
 }
 
 

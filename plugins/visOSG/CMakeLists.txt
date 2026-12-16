@@ -44,7 +44,7 @@ set( OD_MODULE_SOURCES
 	osgpolygonoffset.cc
 	osgpolygonselection.cc
 	osgpolyline.cc
-#	osgrandomtrackdragger.cc	# Draggers
+	osgrandomtrackdragger.cc
 #	osgrgbatexturechannel2rgba.cc	# Textures
 	osgscene.cc
 	osgsurvscene.cc	# Composition

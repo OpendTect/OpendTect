@@ -20,6 +20,7 @@ ________________________________________________________________________
 #include "osgcamera.h"
 #include "osgcoord.h"
 #include "osgdepthtabplanedragger.h"
+#include "osgrandomtrackdragger.h"
 #include "osgdragger.h"
 #include "osgdrawstyle.h"
 #include "osgscene.h"
@@ -138,6 +139,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGCamera::initClass();
     visBase::OSGCoordinates::initClass();
     visBase::OSGDepthTabPlaneDragger::initClass();
+    visBase::OSGRandomTrackDragger::initClass();
     visBase::OSGDragger::initClass();
     visBase::OSGDrawStyle::initClass();
     visBase::OSGEventCatcher::initClass();
