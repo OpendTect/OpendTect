@@ -76,6 +76,9 @@ protected:
 
 private:
 
+    bool		ownerIsOn() const;
+			//!< The DataObject::turnOn state, not owner's isOn()
+
     osg::StateSet*	getStateSet();
 
     RefObjectSet<OSGNodeState>	nodestates_;
