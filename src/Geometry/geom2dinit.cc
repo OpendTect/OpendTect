@@ -252,6 +252,7 @@ void Geom2DInit::closeQueueCB( CallBacker* )
     queueid_ = -1;
     if ( queueid >= 0 )
 	Threads::WorkManager::twm().removeQueue( queueid, true );
+
     finishGeom2DLoad( Geom2DLoadStatus::Failed,
 		      "2D geometry loading was aborted." );
 }

@@ -13,6 +13,7 @@ ________________________________________________________________________
 #include "dirlist.h"
 #include "file.h"
 #include "filepath.h"
+#include "genc.h"
 #include "ioman.h"
 #include "ioobj.h"
 #include "keystrs.h"
@@ -97,6 +98,70 @@ const char*
 }
 
 
+// Seis2DLineIOProviderFactory
+
+static void deleteSeis2DLineIOProviders()
+{
+    S2DLIOPF().setEmpty();
+}
+
+
+Seis2DLineIOProviderFactory& S2DLIOPF()
+{
+    mDefineStaticLocalObject( Seis2DLineIOProviderFactory, theinst, )
+    return theinst;
+}
+
+
+Seis2DLineIOProviderFactory::~Seis2DLineIOProviderFactory()
+{}
+
+
+void Seis2DLineIOProviderFactory::setEmpty()
+{
+    provs_.erase();
+}
+
+
+int Seis2DLineIOProviderFactory::add( Seis2DLineIOProvider* prov )
+{
+    if ( provs_.isEmpty() )
+	NotifyExitProgram( &deleteSeis2DLineIOProviders );
+
+    provs_.add( prov );
+    return provs_.size() - 1;
+}
+
+
+const Seis2DLineIOProvider* Seis2DLineIOProviderFactory::provider(
+	const char* typ ) const
+{
+    return getNonConst(*this).provider( typ );
+}
+
+
+Seis2DLineIOProvider* Seis2DLineIOProviderFactory::provider( const char* typ )
+{
+    if ( provs_.isEmpty() )
+	return nullptr;
+
+    const StringView typstr( typ );
+    if ( typstr.isEmpty() )
+	return provs_.first();
+
+    for ( auto* prov : provs_ )
+    {
+	if ( StringView(prov->type()) == typ )
+	    return prov;
+    }
+
+    return nullptr;
+
+}
+
+
+// Seis2DLineIOProviderSet and S2DLIOPs (deprecated)
+
 class Seis2DLineIOProviderSet : public ObjectSet<Seis2DLineIOProvider>
 {
 public:
@@ -111,6 +176,8 @@ ObjectSet<Seis2DLineIOProvider>& S2DLIOPs()
     return *theinst.ptr();
 }
 
+
+// TwoDSeisTrcTranslator
 
 TwoDSeisTrcTranslator::TwoDSeisTrcTranslator( const char* s1, const char* s2 )
     : SeisTrcTranslator(s1,s2)

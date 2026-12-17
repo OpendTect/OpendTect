@@ -33,7 +33,7 @@ odGeom2D::odGeom2D( const odSurvey& thesurvey, const char* name )
 
 
 odGeom2D::odGeom2D( const odSurvey& survey, const char* name, bool overwrite )
-    : odSurveyObject(survey, name, nullptr, overwrite)
+    : odSurveyObject(survey,name,nullptr,overwrite)
 {
     tgname_.set( translatorGrp() );
     if ( !waitForGeom2DLoad(errmsg_) )

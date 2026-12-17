@@ -46,9 +46,8 @@ public:
 
     static const StringBase&	getFileName(const IOObj&,Pos::GeomID);
 
-private:
+    static void		initClass();
 
-    static int		factid_;
 };
 
 

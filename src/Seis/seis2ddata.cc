@@ -9,17 +9,15 @@ ________________________________________________________________________
 
 #include "seis2ddata.h"
 
+#include "binidvalset.h"
+#include "keystrs.h"
+#include "linesetposinfo.h"
 #include "seis2dlineio.h"
 #include "seisbuf.h"
 #include "seisioobjinfo.h"
 #include "survgeom2d.h"
 #include "survgeom.h"
-#include "linesetposinfo.h"
-#include "binidvalset.h"
 #include "survinfo.h"
-#include "keystrs.h"
-#include "od_ostream.h"
-
 
 
 Seis2DDataSet::Seis2DDataSet( const IOObj& ioobj )
@@ -41,7 +39,9 @@ Seis2DDataSet::Seis2DDataSet( const Seis2DDataSet& s2dds )
 
 
 Seis2DDataSet::~Seis2DDataSet()
-{ delete &ioobj_; }
+{
+    delete &ioobj_;
+}
 
 
 void Seis2DDataSet::init()
@@ -49,35 +49,42 @@ void Seis2DDataSet::init()
     readonly_ = false;
     const BufferString typestr = ioobj_.translator();
 
-    liop_ = nullptr;
     geomids_.erase();
-    const ObjectSet<Seis2DLineIOProvider>& liops = S2DLIOPs();
-    for ( int idx=0; idx<liops.size(); idx++ )
-    {
-	const Seis2DLineIOProvider* liop = liops[idx];
-	if ( typestr == liop->type() )
-	    { liop_ = const_cast<Seis2DLineIOProvider*>(liop); break; }
-    }
-
+    liop_ = S2DLIOPF().provider( typestr.buf() );
     if ( liop_ )
 	liop_->getGeomIDs( ioobj_, geomids_ );
 }
 
 
 const char* Seis2DDataSet::type() const
-{ return liop_ ? liop_->type() : ioobj_.translator(); }
+{
+    return liop_ ? liop_->type() : ioobj_.translator();
+}
+
 
 bool Seis2DDataSet::isEmpty() const
-{ return !nrLines(); }
+{
+    return !nrLines();
+}
+
 
 const char* Seis2DDataSet::lineName( int idx ) const
-{ return Survey::GM().getName( geomID(idx) ); }
+{
+    return Survey::GM().getName( geomID(idx) );
+}
+
 
 Pos::GeomID Seis2DDataSet::geomID( int idx ) const
-{ return geomids_.validIdx(idx) ? geomids_[idx] : Pos::GeomID::udf(); }
+{
+    return geomids_.validIdx(idx) ? geomids_[idx] : Pos::GeomID::udf();
+}
+
 
 int Seis2DDataSet::indexOf( Pos::GeomID geomid ) const
-{ return geomids_.indexOf( geomid ); }
+{
+    return geomids_.indexOf( geomid );
+}
+
 
 int Seis2DDataSet::indexOf( const char* linename ) const
 {
@@ -86,10 +93,14 @@ int Seis2DDataSet::indexOf( const char* linename ) const
 }
 
 bool Seis2DDataSet::isPresent( Pos::GeomID geomid ) const
-{ return indexOf( geomid ) >= 0; }
+{
+    return indexOf( geomid ) >= 0;
+}
 
 bool Seis2DDataSet::isPresent( const char* linename ) const
-{ return indexOf( linename ) >= 0; }
+{
+    return indexOf( linename ) >= 0;
+}
 
 bool Seis2DDataSet::getGeometry( Pos::GeomID geomid,
 				 PosInfo::Line2DData& geom ) const
@@ -97,13 +108,13 @@ bool Seis2DDataSet::getGeometry( Pos::GeomID geomid,
     if ( !liop_ )
     {
 	ErrMsg("No suitable 2D line information object found");
-	return 0;
+	return false;
     }
 
     if ( !isPresent(geomid) )
     {
 	ErrMsg("Requested line not found in Dataset");
-	return 0;
+	return false;
     }
 
     return liop_->getGeometry( ioobj_, geomid, geom );
@@ -119,7 +130,10 @@ void Seis2DDataSet::getLineNames( BufferStringSet& nms ) const
 
 
 void Seis2DDataSet::getGeomIDs( TypeSet<Pos::GeomID>& geomids ) const
-{ geomids = geomids_; }
+{
+    geomids = geomids_;
+}
+
 
 Executor* Seis2DDataSet::lineFetcher( Pos::GeomID geomid, SeisTrcBuf& tbuf,
 				      int ntps, const Seis::SelData* sd ) const
@@ -157,7 +171,7 @@ Seis2DLinePutter* Seis2DDataSet::linePutter( Pos::GeomID newgeomid )
     if ( !liop_ )
     {
 	ErrMsg("No suitable 2D line creation object found");
-	return 0;
+	return nullptr;
     }
 
     if ( !isPresent(newgeomid) )
@@ -170,7 +184,7 @@ Seis2DLinePutter* Seis2DDataSet::linePutter( Pos::GeomID newgeomid )
 	    msg += Survey::GM().getName(newgeomid); msg += " not yet in set ";
 	    msg += name();
 	    pErrMsg( msg );
-	    return 0;
+	    return nullptr;
 	}
     }
 
@@ -196,22 +210,32 @@ bool Seis2DDataSet::remove( Pos::GeomID geomid )
 
 
 bool Seis2DDataSet::rename( const char* newname )
-{ return liop_ && liop_->renameImpl( ioobj_, newname ); }
+{
+    return liop_ && liop_->renameImpl( ioobj_, newname );
+}
+
 
 bool Seis2DDataSet::getTxtInfo( Pos::GeomID geomid, BufferString& uinf,
 				BufferString& stdinf ) const
-{ return liop_ && liop_->getTxtInfo( ioobj_, geomid, uinf, stdinf ); }
+{
+    return liop_ && liop_->getTxtInfo( ioobj_, geomid, uinf, stdinf );
+}
+
 
 bool Seis2DDataSet::getRanges( Pos::GeomID geomid, StepInterval<int>& sii,
 			       StepInterval<float>& sif ) const
-{ return liop_ && liop_->getRanges( ioobj_, geomid, sii, sif ); }
+{
+    return liop_ && liop_->getRanges( ioobj_, geomid, sii, sif );
+}
+
 
 bool Seis2DDataSet::haveMatch( Pos::GeomID geomid,
 			       const BinIDValueSet& bivs ) const
 {
     const Survey::Geometry* geometry = Survey::GM().getGeometry( geomid );
     mDynamicCastGet( const Survey::Geometry2D*, geom2d, geometry )
-    if ( !geom2d ) return false;
+    if ( !geom2d )
+	return false;
 
     const PosInfo::Line2DData& geom = geom2d->data();
     for ( int idx=0; idx<geom.positions().size(); idx++ )
@@ -228,9 +252,13 @@ bool Seis2DDataSet::haveMatch( Pos::GeomID geomid,
 
 
 void Seis2DDataSet::getDataSetsOnLine( const char* lnm, BufferStringSet& ds )
-{ Seis2DDataSet::getDataSetsOnLine( Survey::GM().getGeomID(lnm), ds ); }
+{
+    Seis2DDataSet::getDataSetsOnLine( Survey::GM().getGeomID(lnm), ds );
+}
 
 
 void Seis2DDataSet::getDataSetsOnLine( Pos::GeomID geomid,
 				       BufferStringSet& ds )
-{ SeisIOObjInfo::getDataSetNamesForLine( geomid, ds ); }
+{
+    SeisIOObjInfo::getDataSetNamesForLine( geomid, ds );
+}

@@ -9,9 +9,8 @@ ________________________________________________________________________
 -*/
 
 #include "seismod.h"
+
 #include "namedobj.h"
-#include "objectset.h"
-#include "od_iosfwd.h"
 
 class IOObj;
 class Executor;
