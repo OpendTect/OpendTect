@@ -91,6 +91,9 @@ public:
     odHorizon2D( const odSurvey& thesurvey, const char* name );
     odHorizon2D( const odSurvey& thesurvey, const char* name,
 		 bool overwrite );
+    mDeprecated("Use 3 parameter form")
+    odHorizon2D( const odSurvey& thesurvey, const char* name, bool creategeom,
+		 bool overwrite );
     ~odHorizon2D();
 
     BufferStringSet*	getLineNames() const;
@@ -148,8 +151,14 @@ mExternC(ODBind) bool		horizon3d_deleteattribs(hHorizon3D,
 mDeclareBaseBindings(Horizon2D, horizon2d)
 mDeclareRemoveBindings(Horizon2D, horizon2d)
 
-mExternC(ODBind) hHorizon2D	horizon2d_newout(hSurvey, const char* name,
+extern "C" {
+mDeprecated("Use horizon2d_newout_v2")
+mGlobal(ODBind) hHorizon2D	horizon2d_newout(hSurvey, const char* name,
+						 bool creategeom,
 						 bool overwrite);
+}
+mExternC(ODBind) hHorizon2D	horizon2d_newout_v2(hSurvey, const char* name,
+						    bool overwrite);
 mExternC(ODBind) hStringSet	horizon2d_attribnames(hHorizon2D);
 mExternC(ODBind) int		horizon2d_linecount(hHorizon2D);
 mExternC(ODBind) void		horizon2d_lineids(hHorizon2D, int, int*);

@@ -534,6 +534,12 @@ odHorizon2D::odHorizon2D( const odSurvey& thesurvey, const char* name,
 }
 
 
+odHorizon2D::odHorizon2D( const odSurvey& thesurvey, const char* name,
+			  bool /*creategeom*/, bool overwrite )
+    : odHorizon2D(thesurvey, name, overwrite)
+{}
+
+
 odHorizon2D::~odHorizon2D()
 {
 }
@@ -941,7 +947,14 @@ mDefineBaseBindings(Horizon2D, horizon2d)
 mDefineRemoveBindings(Horizon2D, horizon2d)
 
 hHorizon2D horizon2d_newout( hSurvey survey, const char* name,
-			     bool overwrite )
+			     bool /*creategeom*/, bool overwrite )
+{
+    return horizon2d_newout_v2( survey, name, overwrite );
+}
+
+
+hHorizon2D horizon2d_newout_v2( hSurvey survey, const char* name,
+				bool overwrite )
 {
     const auto* p = static_cast<odSurvey*>(survey);
     if ( !p ) return nullptr;
