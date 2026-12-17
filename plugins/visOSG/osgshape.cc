@@ -441,11 +441,30 @@ void setPrimitiveType( Geometry::PrimitiveSet::PrimitiveType tp ) override \
 }
 
 
+/*!\brief An osg::DrawElements* that draws nothing while it has no indices.
+  osg::DrawElements*::draw passes &front() to GL, which asserts on an empty
+  vector in Debug builds. The sets are empty between their creation and the
+  first set() or append(), and after setEmpty(). */
+
 template <class T>
+class OSGDrawElements : public T
+{
+public:
+    void draw( osg::State& state, bool usevbo ) const override
+    {
+	if ( !this->empty() )
+	    T::draw( state, usevbo );
+    }
+};
+
+
+template <class DrawElementsType>
 class OSGIndexedPrimitiveSet : public Geometry::IndexedPrimitiveSet,
 			       public OSGPrimitiveSet
 {
 public:
+			typedef OSGDrawElements<DrawElementsType> T;
+
 			OSGIndexedPrimitiveSet()
 			    : element_( new T ) {}
 
