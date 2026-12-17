@@ -223,10 +223,8 @@ OSGShapePart::OSGShapePart( VertexShape& owner )
     OSGNodeBundle::setNode( owner_, root_ );
 
     nodecallbackhandler_ = new NodeCallbackHandler( *this );
-    refOsgPtr( nodecallbackhandler_ );
-    root_->setCullCallback( nodecallbackhandler_ );
+    root_->setCullCallback( nodecallbackhandler_.get() );
     texturecallbackhandler_ = new TextureCallbackHandler( *this );
-    refOsgPtr( texturecallbackhandler_ );
 
     geom_->setDataVariance( osg::Object::STATIC );
     geode_->addDrawable( geom_.get() );
@@ -241,12 +239,12 @@ OSGShapePart::~OSGShapePart()
 	detachMaterial( *owner_.getMaterial() );
 
     setTextureChannels( textureChannels(), nullptr );
-    unRefOsgPtr( texturecallbackhandler_ );
+    texturecallbackhandler_ = nullptr;
     forceRedraw( false );
     if ( nodecallbackhandler_ )
 	root_->setCullCallback( nullptr );
 
-    unRefOsgPtr( nodecallbackhandler_ );
+    nodecallbackhandler_ = nullptr;
 }
 
 
@@ -360,11 +358,11 @@ void OSGShapePart::setTextureChannels( TextureChannels* prev,
 {
     if ( prev && texturecallbackhandler_ )
 	dCast(OSGTextureChannels*,prev)->getOsgTexture()->removeCallback(
-						texturecallbackhandler_ );
+					texturecallbackhandler_.get() );
 
     if ( next && texturecallbackhandler_ )
 	dCast(OSGTextureChannels*,next)->getOsgTexture()->addCallback(
-						texturecallbackhandler_ );
+					texturecallbackhandler_.get() );
 }
 
 
@@ -396,7 +394,7 @@ void OSGShapePart::forceRedraw( bool yn )
     if ( isredrawing_!=yn && nodecallbackhandler_ )
     {
 	isredrawing_ = yn;
-	root_->setUpdateCallback( yn ? nodecallbackhandler_ : nullptr );
+	root_->setUpdateCallback( yn ? nodecallbackhandler_.get() : nullptr );
     }
 }
 

@@ -15,6 +15,8 @@ ________________________________________________________________________
 #include "visrgbatexturechannel2rgba.h"
 #include "osgtexturechannel2rgba.h"
 
+#include <osg/ref_ptr>
+
 namespace osgGeo { class RGBALayerProcess; }
 
 namespace visBase
@@ -49,7 +51,7 @@ protected:
     void		swapProcessLayers(int ch0,int ch1) override;
 
     LayeredTextureOps			ops_;
-    osgGeo::RGBALayerProcess*		proc_ = nullptr;
+    osg::ref_ptr<osgGeo::RGBALayerProcess> proc_;
 };
 
 } // namespace visBase

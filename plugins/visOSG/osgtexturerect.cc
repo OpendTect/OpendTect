@@ -28,17 +28,14 @@ OSGTextureRectangle::OSGTextureRectangle()
     , textureplane_(new osgGeo::TexturePlaneNode)
 {
     ref();
-    refOsgPtr( textureplane_ );
-    OSGNodeBundleGroup::addChildNode( *this, textureplane_ );
+    OSGNodeBundleGroup::addChildNode( *this, textureplane_.get() );
     setWidth( Coord3(0.0,0.0,0.0) );
     unRefNoDelete();
 }
 
 
 OSGTextureRectangle::~OSGTextureRectangle()
-{
-    unRefOsgPtr( textureplane_ );
-}
+{}
 
 
 void OSGTextureRectangle::attachTexture()

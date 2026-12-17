@@ -94,11 +94,9 @@ OSGColTabTextureChannel2RGBA::OSGColTabTextureChannel2RGBA()
 
 OSGColTabTextureChannel2RGBA::~OSGColTabTextureChannel2RGBA()
 {
-    for ( int idx=0; idx<osgcolsequences_.size(); idx++ )
-	unRefOsgPtr( osgcolsequences_[idx] );
-
+    // Sequences before their arrays, as the members are released in reverse
     osgcolsequences_.erase();
-    deepErase( osgcolseqarrays_ );
+    osgcolseqarrays_.erase();
 }
 
 
@@ -163,9 +161,18 @@ void OSGColTabTextureChannel2RGBA::update()
 	    if ( laytex_->getDataLayerIndex(layerid)<0 )
 	    {
 		const osgGeo::ColorSequence* colseq = proc->getColorSequence();
-		const int colseqidx = osgcolsequences_.indexOf( colseq );
-		unRefOsgPtr( osgcolsequences_.removeSingle(colseqidx) );
-		delete osgcolseqarrays_.removeSingle( colseqidx );
+		int colseqidx = -1;
+		for ( int idx=0; idx<osgcolsequences_.size(); idx++ )
+		{
+		    if ( osgcolsequences_[idx].get() == colseq )
+		    {
+			colseqidx = idx;
+			break;
+		    }
+		}
+
+		osgcolsequences_.removeSingle( colseqidx );
+		osgcolseqarrays_.removeSingle( colseqidx );
 		laytex_->removeProcess( proc );
 	    }
 	    else
@@ -199,11 +206,10 @@ void OSGColTabTextureChannel2RGBA::update()
 		    TypeSet<unsigned char>* ts = new TypeSet<unsigned char>();
 		    getColors( channel, *ts );
 		    osgcolseqarrays_ += ts;
-		    auto* colseq = new osgGeo::ColorSequence( ts->arr() );
-		    refOsgPtr( colseq );
-		    osgcolsequences_ += colseq;
+		    osgcolsequences_ +=
+				new osgGeo::ColorSequence( ts->arr() );
 
-		    proc->setColorSequence( osgcolsequences_[procidx] );
+		    proc->setColorSequence( osgcolsequences_[procidx].get() );
 
 		    const OD::Color& udfcol =
 					    getSequence(channel)->undefColor();

@@ -25,17 +25,14 @@ OSGTexturePanelStrip::OSGTexturePanelStrip()
     , osgpanelstrip_(new osgGeo::TexturePanelStripNode)
 {
     ref();
-    refOsgPtr( osgpanelstrip_ );
-    OSGNodeBundleGroup::addChildNode( *this, osgpanelstrip_ );
+    OSGNodeBundleGroup::addChildNode( *this, osgpanelstrip_.get() );
     // osgpanelstrip_->toggleTilingMode();	// for testing purposes only
     unRefNoDelete();
 }
 
 
 OSGTexturePanelStrip::~OSGTexturePanelStrip()
-{
-    unRefOsgPtr( osgpanelstrip_ );
-}
+{}
 
 
 void OSGTexturePanelStrip::attachTexture()

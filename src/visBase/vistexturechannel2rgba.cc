@@ -61,7 +61,7 @@ void touch() override
 protected:
 
 ~MappedTextureDataSetImpl()
-{} //{ unRefOsgPtr( tc_ ); }
+{}
 
 //    SoTextureChannelSet*	tc_;
 };

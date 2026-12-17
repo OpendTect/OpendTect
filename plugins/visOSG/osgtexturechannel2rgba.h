@@ -12,7 +12,10 @@ ________________________________________________________________________
 
 #include "uistring.h"
 #include "visbackend.h"
+#include "manobjectset.h"
 #include "vistexturechannel2rgba.h"
+
+#include <osg/ref_ptr>
 
 namespace osg { class Image; }
 namespace osgGeo { class ColorSequence; class LayeredTexture; }
@@ -75,8 +78,8 @@ protected:
     void		applyOpacity(int channel) override;
 
     LayeredTextureOps	ops_;
-    ObjectSet<osgGeo::ColorSequence>		osgcolsequences_;
-    ObjectSet<TypeSet<unsigned char> >		osgcolseqarrays_;
+    TypeSet<osg::ref_ptr<osgGeo::ColorSequence> >	osgcolsequences_;
+    ManagedObjectSet<TypeSet<unsigned char> >		osgcolseqarrays_;
 };
 
 } // namespace visBase

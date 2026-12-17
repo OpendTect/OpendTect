@@ -14,6 +14,8 @@ ________________________________________________________________________
 #include "visbackend.h"
 #include "vistexturerect.h"
 
+#include <osg/ref_ptr>
+
 namespace osgGeo { class TexturePlaneNode; }
 
 namespace visBase
@@ -54,7 +56,7 @@ protected:
 
     void		attachTexture() override;
 
-    osgGeo::TexturePlaneNode*	textureplane_;
+    osg::ref_ptr<osgGeo::TexturePlaneNode>	textureplane_;
 };
 
 } // namespace visBase

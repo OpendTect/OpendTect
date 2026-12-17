@@ -14,6 +14,8 @@ ________________________________________________________________________
 #include "visbackend.h"
 #include "vistexturechannels.h"
 
+#include <osg/ref_ptr>
+
 namespace osgGeo { class LayeredTexture; }
 
 namespace visBase
@@ -47,8 +49,8 @@ private:
 
     class			TextureCallbackHandler;
 
-    osgGeo::LayeredTexture*	osgtexture_;
-    TextureCallbackHandler*	texturecallbackhandler_;
+    osg::ref_ptr<osgGeo::LayeredTexture>	osgtexture_;
+    osg::ref_ptr<TextureCallbackHandler>	texturecallbackhandler_;
 };
 
 } // namespace visBase

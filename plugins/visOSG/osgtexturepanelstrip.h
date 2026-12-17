@@ -14,6 +14,8 @@ ________________________________________________________________________
 #include "visbackend.h"
 #include "vistexturepanelstrip.h"
 
+#include <osg/ref_ptr>
+
 namespace osgGeo { class TexturePanelStripNode; }
 
 namespace visBase
@@ -62,7 +64,7 @@ protected:
 private:
     bool		calcTextureCoordinates(int,TypeSet<Coord>&) const;
 
-    osgGeo::TexturePanelStripNode*	osgpanelstrip_;
+    osg::ref_ptr<osgGeo::TexturePanelStripNode>	osgpanelstrip_;
 };
 
 } // namespace visBase

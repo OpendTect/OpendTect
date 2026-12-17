@@ -23,9 +23,7 @@ OSGRGBATextureChannel2RGBA::OSGRGBATextureChannel2RGBA()
 
 
 OSGRGBATextureChannel2RGBA::~OSGRGBATextureChannel2RGBA()
-{
-    unRefOsgPtr( proc_ );
-}
+{}
 
 
 void OSGRGBATextureChannel2RGBA::setChannels( TextureChannels* ch )
@@ -68,10 +66,9 @@ void OSGRGBATextureChannel2RGBA::notifyChannelInsert( int channel )
 	return;
 
     proc_ = new osgGeo::RGBALayerProcess( *ops_.laytex() );
-    refOsgPtr( proc_ );
     proc_->applyUndefPerChannel( true );
 
-    ops_.laytex()->addProcess( proc_ );
+    ops_.laytex()->addProcess( proc_.get() );
 
     RefMan<TextureChannels> channels = channels_.get();
     if ( channels )

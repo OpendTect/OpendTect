@@ -82,12 +82,6 @@ OSGVolumeRenderScalarField::OSGVolumeRenderScalarField()
     , osgtransprop_( new osgVolume::TransparencyProperty(1.0) )
 {
     OSGNodeBundle::setNode( *this, osgvolroot_ );
-    refOsgPtr( osgvolroot_ );
-    refOsgPtr( osgvoltile_ );
-    refOsgPtr( osgvolume_ );
-    refOsgPtr( osgimagelayer_ );
-    refOsgPtr( osgvoldata_ );
-    refOsgPtr( osgtransfunc_ );
 
     osgimagelayer_->setImage( osgvoldata_ );
     osgvolume_->addChild( osgvoltile_ );
@@ -123,13 +117,6 @@ OSGVolumeRenderScalarField::OSGVolumeRenderScalarField()
 OSGVolumeRenderScalarField::~OSGVolumeRenderScalarField()
 {
     deepErase( attribs_ );
-
-    unRefOsgPtr( osgvolroot_ );
-    unRefOsgPtr( osgvoltile_ );
-    unRefOsgPtr( osgvolume_ );
-    unRefOsgPtr( osgimagelayer_ );
-    unRefOsgPtr( osgvoldata_ );
-    unRefOsgPtr( osgtransfunc_ );
 }
 
 

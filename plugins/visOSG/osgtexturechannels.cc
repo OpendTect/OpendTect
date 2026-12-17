@@ -42,16 +42,14 @@ private:
     osgGeo::LayeredTexture*	osgTexture();
     osgGeo::FilterType		filterType() const;
 
-    ObjectSet<osg::Image>	osgimages_;
-    TypeSet<int>		osgids_;
+    TypeSet<osg::ref_ptr<osg::Image> >	osgimages_;
+    TypeSet<int>			osgids_;
 };
 
 
 OSGChannelInfo::OSGChannelInfo( TextureChannels& nc )
     : ChannelInfo(nc)
-{
-    osgimages_.setNullAllowed();
-}
+{}
 
 
 osgGeo::LayeredTexture* OSGChannelInfo::osgTexture()
@@ -122,18 +120,14 @@ void OSGChannelInfo::setOsgIDs( const TypeSet<int>& osgids )
 	osgimages_ += nullptr;
 
     while ( osgimages_.size()>nr )
-	unRefOsgPtr( osgimages_.removeSingle(nr) );
+	osgimages_.removeSingle( nr );
 }
 
 
 void OSGChannelInfo::removeImages()
 {
     for ( int idx=0; idx<osgimages_.size(); idx++ )
-    {
-	if ( osgimages_.get(idx) )
-	    unRefOsgPtr( osgimages_.get(idx) );
-	osgimages_.replace( idx, nullptr );
-    }
+	osgimages_[idx] = nullptr;
 }
 
 
@@ -156,11 +150,7 @@ void OSGChannelInfo::updateOsgImages()
     for ( int idx=0; idx<osgimages_.size(); idx++ )
     {
 	if ( !osgimages_[idx] )
-	{
-	    auto* image = new osg::Image;
-	    refOsgPtr( image );
-	    osgimages_.replace( idx, image );
-	}
+	    osgimages_[idx] = new osg::Image;
 
 	const od_int64 offset = idx * componentsize * nrbands;
 
@@ -246,9 +236,7 @@ OSGTextureChannels::OSGTextureChannels()
 			    anisotropicpower );
     osgtexture_->setAnisotropicPower( anisotropicpower );
 
-    refOsgPtr( osgtexture_ );
-    refOsgPtr( texturecallbackhandler_ );
-    osgtexture_->addCallback( texturecallbackhandler_ );
+    osgtexture_->addCallback( texturecallbackhandler_.get() );
 
     addChannel();
 }
@@ -259,9 +247,7 @@ OSGTextureChannels::~OSGTextureChannels()
     deepErase( channelinfo_ );
     setChannels2RGBA( nullptr );
 
-    osgtexture_->removeCallback( texturecallbackhandler_ );
-    unRefOsgPtr( texturecallbackhandler_ );
-    unRefOsgPtr( osgtexture_ );
+    osgtexture_->removeCallback( texturecallbackhandler_.get() );
 }
 
 

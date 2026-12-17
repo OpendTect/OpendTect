@@ -87,8 +87,8 @@ private:
     osg::ref_ptr<osg::Geode>	geode_;
     osg::ref_ptr<osg::Geometry> geom_;
 
-    TextureCallbackHandler*	texturecallbackhandler_	= nullptr;
-    NodeCallbackHandler*	nodecallbackhandler_	= nullptr;
+    osg::ref_ptr<TextureCallbackHandler>	texturecallbackhandler_;
+    osg::ref_ptr<NodeCallbackHandler>		nodecallbackhandler_;
     Threads::Lock		redrawlock_;
     bool			isredrawing_		= false;
 };

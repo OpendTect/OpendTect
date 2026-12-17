@@ -14,6 +14,8 @@ ________________________________________________________________________
 #include "visbackend.h"
 #include "visvolrenscalarfield.h"
 
+#include <osg/ref_ptr>
+
 namespace osgVolume { class Volume; class VolumeTile; class ImageLayer;
 		      class TransparencyProperty; }
 namespace osg { class Switch; class Image; class TransferFunction1D; }
@@ -60,12 +62,12 @@ private:
 
     void		setDefaultRGBAValue(int channel);
 
-    osgVolume::VolumeTile*		osgvoltile_;
-    osg::Switch*			osgvolroot_;
-    osgVolume::Volume*			osgvolume_;
-    osgVolume::ImageLayer*		osgimagelayer_;
-    osg::Image*				osgvoldata_;
-    osg::TransferFunction1D*		osgtransfunc_;
+    osg::ref_ptr<osgVolume::VolumeTile>		osgvoltile_;
+    osg::ref_ptr<osg::Switch>			osgvolroot_;
+    osg::ref_ptr<osgVolume::Volume>		osgvolume_;
+    osg::ref_ptr<osgVolume::ImageLayer>		osgimagelayer_;
+    osg::ref_ptr<osg::Image>			osgvoldata_;
+    osg::ref_ptr<osg::TransferFunction1D>	osgtransfunc_;
     osgVolume::TransparencyProperty*	osgtransprop_;
     osgGeo::RayTracedTechnique*		raytt_ = nullptr;
 };
