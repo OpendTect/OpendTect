@@ -21,19 +21,14 @@ class DataPointSet;
 class BinIDValueSet;
 class TaskRunner;
 
-namespace osg { class Node; }
-
 namespace visBase
 {
 
-class HorizonTextureHandler : public ReferencedObject
+mExpClass(visBase) HorizonTextureHandler : public ReferencedObject
 {
 public:
 				HorizonTextureHandler(HorizonSection*);
 
-    osg::Node*			getOsgNode();
-    osgGeo::LayeredTexture*	getOsgTexture();
-    const osgGeo::LayeredTexture* getOsgTexture() const;
     int				nrChannels() const;
     void			useChannel(bool);
     void			addChannel();

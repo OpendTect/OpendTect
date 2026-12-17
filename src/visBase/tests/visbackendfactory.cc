@@ -12,14 +12,14 @@ ________________________________________________________________________
  TextureCoords, VertexShape, Lines, PointSet, PolyLine, PolyLine3D and
  TriangleStripSet (Geometry) are checked too. So are
  RGBATextureChannel2RGBA, VolumeRenderScalarField, TextureRectangle,
- TexturePanelStrip and OrthogonalSlice (Textures). FlatViewer is not a
- factory class: it stays concrete and takes the scene's key.
+ TexturePanelStrip and OrthogonalSlice (Textures) and HorizonSection
+ (Horizon). FlatViewer is not a factory class: it stays concrete and
+ takes the scene's key.
 
  Later conversion groups add their checks here when their files are built
  again (see the group tags in src/visBase/CMakeLists.txt):
    Visuals     VisualObject, VisualObjectImpl
    Textures    TextureChannels, SceneColTab
-   Horizon     HorizonSection
 
 -*/
 
@@ -51,6 +51,7 @@ ________________________________________________________________________
 #include "visthumbwheel.h"
 #include "vistransform.h"
 #include "vistristripset.h"
+#include "vishorizonsection.h"
 #include "visvolorthoslice.h"
 #include "visvolrenscalarfield.h"
 
@@ -109,6 +110,8 @@ static bool testBadKeys()
 		      "No texture panel strip for an empty key" );
     mRunStandardTest( !visBase::OrthogonalSlice::create(""),
 		      "No orthogonal slice for an empty key" );
+    mRunStandardTest( !visBase::HorizonSection::create(""),
+		      "No horizon section for an empty key" );
     return true;
 }
 
@@ -338,6 +341,16 @@ static bool testTextures( const char* key )
 }
 
 
+static bool testHorizon( const char* key )
+{
+    RefMan<visBase::HorizonSection> horizon;
+    if ( !testCreate(key,"horizon section",horizon) ||
+	 !testHasBundle(*horizon,"horizon section") )
+	return false;
+    return true;
+}
+
+
 int mTestMainFnName( int argc, char** argv )
 {
     mInitTestProg();
@@ -351,7 +364,8 @@ int mTestMainFnName( int argc, char** argv )
     if ( !testBackendLoaded(osgkey) || !testBadKeys() ||
 	 !testScene(osgkey,scene) || !testDrawStyle(osgkey) ||
 	 !testSceneGroup(osgkey) || !testArrays(osgkey) ||
-	 !testShapes(osgkey) || !testTextures(osgkey) )
+	 !testShapes(osgkey) || !testTextures(osgkey) ||
+	 !testHorizon(osgkey) )
 	return 1;
 
     return 0;
