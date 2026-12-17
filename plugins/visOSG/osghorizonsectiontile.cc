@@ -8,15 +8,17 @@ ________________________________________________________________________
 -*/
 
 #include "osghorizonsectiontile.h"
+#include "osghorizonsection.h"
+#include "visosg.h"
 #include "osghortileresolutiondata.h"
-#include "vishorizonsectiontileglue.h"
+#include "osghorizonsectiontileglue.h"
 
 
 #include "arraynd.h"
 #include "binidsurface.h"
 #include "survinfo.h"
 #include "threadwork.h"
-#include "vishorthreadworks.h"
+#include "osghorthreadworks.h"
 #include "vistransform.h"
 
 #include <osgGeo/LayeredTexture>
@@ -32,7 +34,7 @@ ________________________________________________________________________
 namespace visBase
 {
 
-HorizonSectionTile::HorizonSectionTile( const HorizonSection& section,
+HorizonSectionTile::HorizonSectionTile( const OSGHorizonSection& section,
 					const RowCol& origin )
     : righttileglue_( new HorizonSectionTileGlue( section.backendKey() ) )
     , bottomtileglue_( new HorizonSectionTileGlue( section.backendKey() ) )

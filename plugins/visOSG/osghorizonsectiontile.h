@@ -16,11 +16,11 @@ ________________________________________________________________________
 #include "color.h"
 #include "rowcol.h"
 #include "visdata.h"
-#include "vishorizonsection.h"
+#include "osghorizonsection.h"
 
-#if defined(visBase_EXPORTS) || defined(VISBASE_EXPORTS)
 #include <osg/BoundingBox>
-#endif
+#include <osg/Vec2>
+#include <osg/Vec3>
 
 namespace osg
 {
@@ -36,7 +36,7 @@ namespace osg
 namespace visBase
 {
     class HorizonSectionTilePosSetup;
-    class HorizonSection;
+    class OSGHorizonSection;
     class TileResolutionData;
     class HorizonSectionTileGlue;
     class Coordinates;
@@ -45,7 +45,7 @@ namespace visBase
 class HorizonSectionTile : CallBacker
 {
 public:
-    HorizonSectionTile(const visBase::HorizonSection&,const RowCol& origin);
+    HorizonSectionTile(const visBase::OSGHorizonSection&,const RowCol& origin);
     ~HorizonSectionTile();
     char			getActualResolution() const;
     void			updateAutoResolution(const osg::CullStack*);
@@ -106,13 +106,13 @@ protected:
 
     friend class		HorizonSectionTilePosSetup;
     friend class		TileTesselator;
-    friend class		HorizonSection;
+    friend class		OSGHorizonSection;
     friend class		TileResolutionData;
     friend class		HorTilesCreatorAndUpdator;
     friend class		HorizonSectionTileGlue;
     friend class		HorizonTextureHandler;
     friend class		TileCoordinatesUpdator;
-    friend class		HorizonTileResolutionTesselator;
+    friend class		OSGHorizonTileResolutionTesselator;
 
     void			updateBBox();
     void			buildOsgGeometries();
@@ -133,7 +133,7 @@ protected:
 
     osg::BoundingBox		bbox_;
     const RowCol		origin_;
-    const HorizonSection&	hrsection_;
+    const OSGHorizonSection&	hrsection_;
     bool			wireframedisplayed_;
 
     char			desiredresolution_;

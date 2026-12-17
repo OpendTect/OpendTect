@@ -28,6 +28,7 @@ ________________________________________________________________________
 #include "osgscenecoltab.h"
 #include "osgshape.h"
 #include "osgevent.h"
+#include "osghorizonsection.h"
 #include "osgimagerect.h"
 #include "osglight.h"
 #include "osgmarkerset.h"
@@ -152,6 +153,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGDragger::initClass();
     visBase::OSGDrawStyle::initClass();
     visBase::OSGEventCatcher::initClass();
+    visBase::OSGHorizonSection::initClass();
     visBase::OSGImageRect::initClass();
     visBase::OSGLight::initClass();
     visBase::OSGMarkerSet::initClass();

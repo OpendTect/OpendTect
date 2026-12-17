@@ -29,13 +29,12 @@ set( OD_MODULE_SOURCES
 	osgdrawstyle.cc
 	osgevent.cc
 	osgfontcreator.cc
-#	osghorizonsection.cc	# Horizon
-#	osghorizonsectiontile.cc	# Horizon
-#	osghorizonsectiontileglue.cc	# Horizon
-#	osghorizontexturehandler.cc	# Horizon
-#	osghorthreadworks.cc	# Horizon
-#	osghortileresolutiondata.cc	# Horizon
-#	osghortilescreatorandupdator.cc	# Horizon
+	osghorizonsection.cc
+	osghorizonsectiontile.cc
+	osghorizonsectiontileglue.cc
+	osghorthreadworks.cc
+	osghortileresolutiondata.cc
+	osghortilescreatorandupdator.cc
 	osgimagerect.cc
 	osglight.cc
 	osgmarkerset.cc
