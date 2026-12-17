@@ -59,7 +59,7 @@ ________________________________________________________________________
 //#include "visfaultdisplay.h"	// Horizon
 //#include "visfaultsticksetdisplay.h"	// Horizon
 #include "vispicksetdisplay.h"
-//#include "visrandomtrackdisplay.h"	// Horizon
+#include "visrandomtrackdisplay.h"
 
 
 uiODViewer2DMgr::SelectedAuxAnnot::SelectedAuxAnnot( int auxposidx,
@@ -414,11 +414,9 @@ void uiODViewer2DMgr::displayIn2DViewer( const VisID& visid, int attribid,
 		visServ().getZAxisTransform( visServ().getSceneID(visid) );
 	vwr2d->setZAxisTransform( const_cast<ZAxisTransform*>(zat.ptr()) );
 	ConstRefMan<visBase::DataObject> dataobj = visServ().getObject( visid );
-#if 0 // Horizon
 	mDynamicCastGet(const visSurvey::RandomTrackDisplay*,rtd,dataobj.ptr());
 	if ( rtd )
 	    vwr2d->setRandomLineID( rtd->getRandomLineID() );
-#endif // Horizon
     }
 
     const Attrib::SelSpec* as = visServ().getSelSpec( visid, attribid );

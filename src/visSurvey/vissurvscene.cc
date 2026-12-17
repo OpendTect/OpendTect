@@ -30,7 +30,7 @@ ________________________________________________________________________
 #include "visevent.h"
 //#include "visfaultdisplay.h"	// Horizon
 #include "vismaterial.h"
-//#include "visrandomtrackdisplay.h"	// Horizon
+#include "visrandomtrackdisplay.h"
 #include "visselman.h"
 #include "vissurvobj.h"
 #include "vistransmgr.h"
@@ -945,7 +945,6 @@ void Scene::mouseCB( CallBacker* cb )
 	const visBase::DataObject* dataobj =
 				visBase::DM().getObject( selectedids[idx] );
 	mDynamicCastGet( const SurveyObject*, so, dataobj );
-#if 0 // Horizon
 	mDynamicCastGet( const RandomTrackDisplay*, rtd, so );
 
 	if ( rtd && rtd->getSelMousePosInfo(eventinfo, xytmousepos_,
@@ -958,7 +957,6 @@ void Scene::mouseCB( CallBacker* cb )
 	    mouseposchange.trigger();
 	    return;
 	}
-#endif // Horizon
     }
 
     const int sz = eventinfo.pickedobjids.size();

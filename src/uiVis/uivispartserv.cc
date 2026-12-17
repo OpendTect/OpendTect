@@ -54,7 +54,7 @@ ________________________________________________________________________
 #include "vismpeseedcatcher.h"
 #include "visobject.h"
 #include "visplanedatadisplay.h"
-//#include "visrandomtrackdisplay.h"	// Horizon
+#include "visrandomtrackdisplay.h"
 #include "visseis2ddisplay.h"
 #include "visscenecoltab.h"
 #include "visselman.h"
@@ -863,13 +863,9 @@ bool uiVisPartServer::setRegularSeisDataPack( const VisID& id, int attrib,
 bool uiVisPartServer::setRandomSeisDataPack( const VisID& id, int attrib,
 					     RandomSeisDataPack* randsdp )
 {
-#if 0 // Horizon
     const visBase::DataObject* visobj = getObject( id );
     mDynamicCastGet(const visSurvey::RandomTrackDisplay*,rtd,visobj);
     return rtd ? setVolumeDataPack( id, attrib, randsdp ) : false;
-#else
-    return false;
-#endif // Horizon
 }
 
 
@@ -1730,7 +1726,6 @@ void uiVisPartServer::moveRandomLineAndCalcAttribs( const VisID& id,
 					       const TrcKeyZSampling& tkzs,
 					       bool moveplane )
 {
-#if 0 // Horizon
     mDynamicCastGet(visSurvey::RandomTrackDisplay*,rtd,getObject(id))
     if ( !rtd || rtd->nrNodes()!=2 )
 	return;
@@ -1752,7 +1747,6 @@ void uiVisPartServer::moveRandomLineAndCalcAttribs( const VisID& id,
 	rtd->acceptManipulation();
 	rtd->displayDraggerPlane( true );
     }
-#endif // Horizon
 }
 
 

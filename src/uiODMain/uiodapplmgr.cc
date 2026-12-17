@@ -49,7 +49,7 @@ ________________________________________________________________________
 #include "vishorizon2ddisplay.h"
 //#include "vishorizondisplay.h"	// Horizon
 #include "vispolylinedisplay.h"
-//#include "visrandomtrackdisplay.h"	// Horizon
+#include "visrandomtrackdisplay.h"
 #include "visseis2ddisplay.h"
 #include "visselman.h"
 #include "vissurvobj.h"
@@ -649,7 +649,6 @@ bool uiODApplMgr::getNewData( const VisID& visid, int attrib )
 	}
 	case uiVisPartServer::Traces :
 	{
-#if 0 // Horizon
 	    const Interval<float> zrg = visserv_->getDataTraceRange( visid );
 	    attrserv_->setTargetSelSpecs( myas );
 	    mDynamicCastGet(visSurvey::RandomTrackDisplay*,rdmtdisp,
@@ -683,9 +682,6 @@ bool uiODApplMgr::getNewData( const VisID& visid, int attrib )
 	    res = visserv_->setRandomSeisDataPack( visid, attrib,
 						   newdp.getNonConstPtr() );
 	    break;
-#else
-	    break;
-#endif // Horizon
 	}
 	case uiVisPartServer::RandomPos :
 	{
@@ -898,7 +894,6 @@ bool uiODApplMgr::evaluateAttribute( const VisID& visid, int attrib )
     }
     else if ( format==uiVisPartServer::Traces )
     {
-#if 0 // Horizon
 	const Interval<float> zrg = visserv_->getDataTraceRange( visid );
 	mDynamicCastGet(visSurvey::RandomTrackDisplay*,rdmtdisp,
 			visserv_->getObject(visid) );
@@ -908,9 +903,6 @@ bool uiODApplMgr::evaluateAttribute( const VisID& visid, int attrib )
 	RefMan<RandomSeisDataPack> randdp =
 	    attrserv_->createRdmTrcsOutputRM( zrg, rdmtdisp->getRandomLineID());
 	visserv_->setRandomSeisDataPack( visid, attrib, randdp.ptr() );
-#else
-	return false;
-#endif // Horizon
     }
     else if ( format==uiVisPartServer::RandomPos )
     {
