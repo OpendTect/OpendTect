@@ -52,13 +52,15 @@ bool uiVisPickRetriever::enable( const TypeSet<SceneID>* scenes )
 
 void uiVisPickRetriever::addScene( visSurvey::Scene* scene )
 {
-    mAttachCB( scene->eventCatcher().eventhappened, uiVisPickRetriever::pickCB);
+    mAttachCB( scene->baseScene().eventCatcher().eventhappened,
+	       uiVisPickRetriever::pickCB);
 }
 
 
 void uiVisPickRetriever::removeScene( visSurvey::Scene* scene )
 {
-    mDetachCB( scene->eventCatcher().eventhappened, uiVisPickRetriever::pickCB);
+    mDetachCB( scene->baseScene().eventCatcher().eventhappened,
+	       uiVisPickRetriever::pickCB);
 }
 
 
@@ -78,17 +80,17 @@ void uiVisPickRetriever::pickCB( CallBacker* cb )
     for ( const auto& sceneid : sceneids )
     {
 	RefMan<visSurvey::Scene> scene = visserv_->getScene( sceneid );
-	if ( scene && &scene->eventCatcher()==caller )
+	if ( scene && &scene->baseScene().eventCatcher()==caller )
 	{
 	    curscene = scene;
 	    break;
 	}
     }
 
-    if ( !curscene || curscene->eventCatcher().isHandled() )
+    if ( !curscene || curscene->baseScene().eventCatcher().isHandled() )
 	return;
 
-    curscene->eventCatcher().setHandled();
+    curscene->baseScene().eventCatcher().setHandled();
 
     if ( eventinfo.pressed ) //Block other objects from taking action
 	return;

@@ -13,7 +13,6 @@ ________________________________________________________________________
 #include "legal.h"
 #include "vsgcamera.h"
 #include "vsgscene.h"
-#include "vsgsurvscene.h"
 #include "vsgmaterial.h"
 #include "vsgnodebundle.h"
 #include "visvsgscenecoltab.h"
@@ -41,7 +40,6 @@ mDefODInitPlugin(visVSG)
     visBase::registerBackend( visBase::sKeyVSGBackend() );
     visBase::VSGNodeBundle::initClass();
     visBase::VSGScene::initClass();
-    visSurvey::VSGScene::initClass();
     visBase::VSGCamera::initClass();
     visBase::VSGTransformation::initClass();
     visBase::VSGMaterial::initClass();

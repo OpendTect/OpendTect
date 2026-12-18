@@ -256,7 +256,7 @@ SceneID uiODSceneMgr::addScene( bool maximized, ZAxisTransform* zt,
     }
 
     RefMan<visSurvey::Scene> visscene = visServ().getScene( sceneid );
-    scn.vwr3d_->setScene( visscene.ptr() );
+    scn.vwr3d_->setScene( visscene ? &visscene->baseScene() : nullptr );
 
     uiString title = uiStrings::phrJoinStrings( uiStrings::sScene(),
 					       toUiString(vwridx_) );

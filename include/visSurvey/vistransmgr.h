@@ -44,7 +44,7 @@ public:
 
 private:
 
-    WeakPtr<visBase::Scene>	scene_;	// Composition
+    WeakPtr<Scene>		scene_;
 };
 
 mGlobal(visSurvey) SceneTransformManager& STM();

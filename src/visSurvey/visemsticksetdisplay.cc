@@ -23,7 +23,7 @@ namespace visSurvey
 {
 
 #define mDefaultMarkerSize 3
-#define mSceneIdx (ownerscene ? ownerscene->fixedIdx() : -1)
+#define mSceneIdx (ownerscene ? ownerscene->baseScene().fixedIdx() : -1)
 
 StickSetDisplay::StickSetDisplay( bool faultstickset )
     : faultstickset_( faultstickset )
@@ -328,15 +328,13 @@ void StickSetDisplay::setCurScene( Scene* scene )
 
 ConstRefMan<Scene> StickSetDisplay::getCurScene() const
 {
-    ConstRefMan<visBase::Scene> basescene = ownerscene_.get();	// Composition
-    return dCast( const Scene*, basescene.ptr() );	// Composition
+    return ownerscene_.get();
 }
 
 
 RefMan<Scene> StickSetDisplay::getCurScene()
 {
-    RefMan<visBase::Scene> basescene = ownerscene_.get();	// Composition
-    return dCast( Scene*, basescene.ptr() );	// Composition
+    return ownerscene_.get();
 }
 
 

@@ -52,7 +52,6 @@ mDefModInitFn(visSurvey)
     visSurvey::PSEventDisplay::initClass();
     visSurvey::RandomTrackDisplay::initClass();
     visSurvey::Seis2DDisplay::initClass();
-    visSurvey::Scene::initClass();
     visSurvey::VolumeDisplay::initClass();
     visSurvey::WellDisplay::initClass();
 }
