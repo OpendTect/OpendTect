@@ -66,6 +66,7 @@ bool uiHor2DFrom3DDlg::acceptOK( CallBacker* )
 
     EM::EMManager& em = EM::EMM();
     emobjids_.setEmpty();
+    emobjs_.erase();
     for ( int idx=0; idx<horids.size(); idx++ )
     {
 	const MultiID mid = horids[idx];
@@ -104,7 +105,7 @@ bool uiHor2DFrom3DDlg::acceptOK( CallBacker* )
 	if ( doDisplay() )
 	{
 	    emobjids_ += emid;
-	    em2dobj->unRefNoDelete(); //Should not be needed
+	    emobjs_ += em2dobj.ptr();
 	}
     }
 
