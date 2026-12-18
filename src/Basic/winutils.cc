@@ -282,7 +282,7 @@ bool isFileInUse( const char* fnm )
 bool getFileSystemInfo( const char* path, BufferString& volname,
 			BufferString& fstype )
 {
-    // Prefer this over QStorageInfo for UNC, where Qt reports an invalid volume.
+    // Prefer this over QStorageInfo for UNC, where Qt reports an invalid volume
     // Samba/SMB advertise fstype "NTFS" for Windows compatibility; treat remote
     // volumes as SMB instead of trusting that string.
     volname.setEmpty();
