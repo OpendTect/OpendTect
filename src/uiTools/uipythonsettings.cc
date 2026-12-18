@@ -1265,6 +1265,15 @@ void uiSettingsMgr::doTerminalCmdCB( CallBacker* cb )
 }
 
 
+static bool isJupyterCommand( const char* cmd )
+{
+    const BufferString fnm( FilePath(cmd).fileName() );
+    const StringView fnmv( fnm.buf() );
+    return fnmv.startsWith( "jupyter-lab", OD::CaseInsensitive ) ||
+	   fnmv.startsWith( "jupyter-notebook", OD::CaseInsensitive );
+}
+
+
 void uiSettingsMgr::doToolBarCmdCB( CallBacker* cb )
 {
     mDynamicCastGet(uiAction*,action,cb);
@@ -1276,9 +1285,46 @@ void uiSettingsMgr::doToolBarCmdCB( CallBacker* cb )
     if ( !toolbarids_.validIdx(idx) )
 	return;
 
+    if ( __islinux__ && isJupyterCommand(commands_.get(idx)) )
+    {
+	startJupyter( commands_.get(idx), programArgs(idx) );
+	return;
+    }
+
     OS::MachineCommand mc( commands_.get(idx) );
     if ( programArgs(idx) )
 	mc.addArgs( *programArgs(idx) );
+
+    uiRetVal uirv;
+    if ( !OD::PythA().execute(mc,uirv,false) )
+	uiMSG().error( tr("Error starting %1").arg(mc.toString()), uirv );
+}
+
+
+void uiSettingsMgr::startJupyter( const char* cmdstr,
+				  const BufferStringSet* args )
+{
+    BufferStringSet paths;
+    FilePath pybinpath;
+    OD::PythonAccess::GetPythonEnvBinPath( pybinpath );
+    if ( pybinpath.isAbsolute() )
+	paths.add( pybinpath.fullPath() );
+
+    BufferString prognm( File::findExecutable( cmdstr, paths, false ) );
+    if ( prognm.isEmpty() )
+	prognm.set( File::findExecutable( cmdstr, BufferStringSet(), true ) );
+
+    if ( prognm.isEmpty() )
+    {
+	uiMSG().error( tr("Cannot find %1").arg(cmdstr) );
+	return;
+    }
+
+    // Run isolated so od_external.sh cleans the OpendTect environment while
+    // PythonAccess::execute provides the required PYTHONPATH entries.
+    OS::MachineCommand mc( prognm.buf(), true );
+    if ( args )
+	mc.addArgs( *args );
 
     uiRetVal uirv;
     if ( !OD::PythA().execute(mc,uirv,false) )
