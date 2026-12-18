@@ -132,7 +132,7 @@ bool FilePath::operator != ( const char* fnm ) const
 { return !(*this == FilePath(fnm)); }
 
 
-static bool isServerPath( const char* path )
+bool FilePath::hasUncPrefix( const char* path )
 {
     const StringView pathstr = path;
     if ( pathstr.size() < 2 )
@@ -287,7 +287,7 @@ FilePath& FilePath::set( const char* inpfnm )
 		fnm = ptr + 1;
 	    }
 	}
-	else if ( isServerPath(fnm) )
+	else if ( hasUncPrefix(fnm) )
 	{
 	    prefix_ = fnm;
 	    char* prefixptr = prefix_.getCStr();
@@ -430,6 +430,12 @@ bool FilePath::isURI() const
 }
 
 
+bool FilePath::isUNC() const
+{
+    return hasUncPrefix( prefix_.buf() );
+}
+
+
 bool FilePath::isSubDirOf( const FilePath& oth, FilePath* relpath ) const
 {
     if ( oth.isabs_ != isabs_ || oth.prefix_ != prefix_ ||
@@ -486,53 +492,9 @@ bool FilePath::makeCanonical()
 
 bool FilePath::makeRelativeTo( const FilePath& oth )
 {
-/* Qt's path canonicalization is unreliable for UNC server paths,
-   so for those compute the relative path structurally
-   from the parsed levels instead. Other paths keep the Qt-based behavior. */
-    const bool unc = isServerPath( prefix_.buf() ) ||
-		     isServerPath( oth.prefix_.buf() );
-    if ( !unc )
-    {
-	const BufferString file = fullPath();
-	const BufferString path = oth.fullPath();
-	set( File::getRelativePath( path.buf(), file.buf() ) );
-	return true;
-    }
-
-    // A relative path only exists when both are absolute and rooted on the
-    // same server (prefix) and domain; otherwise keep the absolute path.
-    if ( !isabs_ || !oth.isabs_ || prefix_ != oth.prefix_ ||
-	 domain_ != oth.domain_ )
-	return true;
-
-    const int nrlvls = nrLevels();
-    const int othnrlvls = oth.nrLevels();
-    int common = 0;
-    while ( common < nrlvls && common < othnrlvls &&
-	    *lvls_[common] == *oth.lvls_[common] )
-	common++;
-
-    BufferString rel;
-    for ( int idx=common; idx<othnrlvls; idx++ )
-    {
-	if ( !rel.isEmpty() )
-	    rel.add( "/" );
-
-	rel.add( ".." );
-    }
-
-    for ( int idx=common; idx<nrlvls; idx++ )
-    {
-	if ( !rel.isEmpty() )
-	    rel.add( "/" );
-
-	rel.add( lvls_[idx]->buf() );
-    }
-
-    if ( rel.isEmpty() )
-	rel.set( "." );
-
-    set( rel.buf() );
+    const BufferString file = fullPath();
+    const BufferString path = oth.fullPath();
+    set( File::getRelativePath( path.buf(), file.buf() ) );
     return true;
 }
 
@@ -672,7 +634,7 @@ BufferString FilePath::dirUpTo( int lvl ) const
 	ret.set( prefix_ );
 	if ( isuri )
 	    ret.add( uriProtocolSeparator() ).add( domain_ );
-	else if ( !isServerPath(prefix_.buf()) )
+	else if ( !isUNC() )
 	    ret.add( sPrefSep );
     }
     if ( lvl < 0 )

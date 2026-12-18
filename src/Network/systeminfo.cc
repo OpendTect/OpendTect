@@ -21,12 +21,16 @@ ________________________________________________________________________
 #include "oddirs.h"
 #include "perthreadrepos.h"
 #include "settingsaccess.h"
+#include "stringview.h"
 
 #include <QHostAddress>
 #include <QHostInfo>
 #include <QNetworkInterface>
 #include <QStorageInfo>
 #include <QSysInfo>
+
+#include <filesystem>
+#include <system_error>
 
 #ifdef __lux__
 # include <sys/statfs.h>
@@ -446,30 +450,68 @@ void macAddresses( BufferStringSet& names, BufferStringSet& addresses,
 }
 
 
+bool getDiskSpace( const char* path, od_int64& avail, od_int64& freebytes,
+		   od_int64& total )
+{
+    avail = freebytes = total = -1;
+    if ( StringView(path).isEmpty() )
+	return false;
+
+#if defined(__win__) && defined(UNICODE)
+    const std::filesystem::path fspath( StringView(path).toStdWString() );
+#else
+    const std::filesystem::path fspath( path );
+#endif
+
+    std::error_code ec;
+    const auto si = std::filesystem::space( fspath, ec );
+    if ( ec )
+	return false;
+
+    const auto und = static_cast<std::uintmax_t>(-1);
+    if ( si.available == und || si.free == und || si.capacity == und )
+	return false;
+
+    avail = sCast(od_int64,si.available);
+    freebytes = sCast(od_int64,si.free);
+    total = sCast(od_int64,si.capacity);
+    return true;
+}
+
+
 od_int64 bytesAvailable( const char* path )
 {
-    const QStorageInfo storageinfo( path );
-    return storageinfo.bytesAvailable();
+    od_int64 avail, freebytes, total;
+    return getDiskSpace( path, avail, freebytes, total ) ? avail : -1;
 }
 
 
 od_int64 bytesFree( const char* path )
 {
-    const QStorageInfo storageinfo( path );
-    return storageinfo.bytesFree();
+    od_int64 avail, freebytes, total;
+    return getDiskSpace( path, avail, freebytes, total ) ? freebytes : -1;
 }
 
 
 od_int64 bytesTotal( const char* path )
 {
-    const QStorageInfo storageinfo( path );
-    return storageinfo.bytesTotal();
+    od_int64 avail, freebytes, total;
+    return getDiskSpace( path, avail, freebytes, total ) ? total : -1;
 }
 
 
 const char* fileSystemName( const char* path )
 {
     mDeclStaticString( str );
+#ifdef __win__
+    BufferString volname, fstype;
+    if ( WinUtils::getFileSystemInfo(path,volname,fstype) )
+    {
+	str = volname;
+	return str.buf();
+    }
+#endif
+
     const QStorageInfo storageinfo( path );
     str = storageinfo.name();
     if ( str.isEmpty() )
@@ -482,6 +524,15 @@ const char* fileSystemName( const char* path )
 const char* fileSystemType( const char* path )
 {
     mDeclStaticString( str );
+#ifdef __win__
+    BufferString volname, fstype;
+    if ( WinUtils::getFileSystemInfo(path,volname,fstype) )
+    {
+	str = fstype;
+	return str.buf();
+    }
+#endif
+
     const QStorageInfo storageinfo( path );
     str = storageinfo.fileSystemType().constData();
     return str.buf();
@@ -492,12 +543,11 @@ const char* fileSystemType( const char* path )
 
 int getFreeMBOnDisk( const char* path )
 {
-    const QStorageInfo storageinfo( path );
-    if ( !storageinfo.isReady() || !storageinfo.isValid() )
+    const od_int64 bytesavail = bytesAvailable( path );
+    if ( bytesavail < 0 )
 	return mUdf(int);
 
-    const od_int64 bytesavail = storageinfo.bytesAvailable();
-    return (int)(bytesavail/1024/1024);
+    return sCast(int,bytesavail/1024/1024);
 }
 
 
@@ -556,7 +606,6 @@ const char* getFileSystemName( const char* path )
 {
     FilePath fp( path );
 #ifdef __win__
-    const char* drive = fp.winDrive();
     mDefineStaticLocalObject( char, filesystemname, [MAX_PATH+1] = { 0 } );
     char volumename[MAX_PATH+1] = { 0 };
 

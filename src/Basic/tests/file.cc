@@ -7,8 +7,10 @@ ________________________________________________________________________
 
 -*/
 
+#include "dirlist.h"
 #include "file.h"
 #include "filepath.h"
+#include "genc.h"
 #include "od_istream.h"
 #include "od_ostream.h"
 #include "oddirs.h"
@@ -394,6 +396,16 @@ static bool testUNCFilePathParsing()
 
     mRunStandardTest( forwardunc.isAbsolute(),
 	    "Forward-slash UNC path is absolute" )
+    mRunStandardTest( FilePath::hasUncPrefix("//server/share/dir/file.txt"),
+	    "hasUncPrefix accepts forward-slash UNC" )
+    mRunStandardTest(FilePath::hasUncPrefix("\\\\server\\share\\dir\\file.txt"),
+	    "hasUncPrefix accepts backslash UNC" )
+    mRunStandardTest( !FilePath::hasUncPrefix("C:\\data\\file.txt"),
+	    "hasUncPrefix rejects drive path" )
+    mRunStandardTest( forwardunc.isUNC() && backslashunc.isUNC(),
+	    "Parsed UNC paths report isUNC" )
+    mRunStandardTest( !FilePath("C:\\data\\file.txt").isUNC(),
+	    "Drive path is not UNC" )
     mRunStandardTest( StringView(forwardunc.prefix()) == "\\\\server",
 	    BufferString("Forward-slash UNC server prefix: ",
 			 forwardunc.prefix()) )
@@ -418,6 +430,33 @@ static bool testUNCFilePathParsing()
 	abs.fullPath(FilePath::Unix) == "../Seismics/data.cbvs",
 	BufferString("UNC path made relative: ",
 		    abs.fullPath(FilePath::Unix)) )
+
+    // File::getCanonicalPath must resolve ".." and normalize //server UNC,
+    // even when the path does not exist (Qt's canonicalPath is empty then).
+    const BufferString canon = File::getCanonicalPath(
+		"\\\\server\\survey\\Proc\\..\\Seismics\\data.cbvs" );
+    mRunStandardTest(
+	canon == "\\\\server\\survey\\Seismics\\data.cbvs",
+	BufferString("UNC getCanonicalPath resolves ..: ", canon) )
+
+    const BufferString canonfwd = File::getCanonicalPath(
+		"//server/survey/Proc/../Seismics/data.cbvs" );
+    mRunStandardTest(
+	canonfwd == "\\\\server\\survey\\Seismics\\data.cbvs",
+	BufferString("Forward-slash UNC getCanonicalPath: ", canonfwd) )
+
+    const BufferString relpath = File::getRelativePath(
+		"\\\\server\\survey\\Proc",
+		"\\\\server\\survey\\Seismics\\data.cbvs" );
+    mRunStandardTest(
+	relpath == "../Seismics/data.cbvs",
+	BufferString("UNC getRelativePath: ", relpath) )
+
+    const BufferString abspath = File::getAbsolutePath(
+		"\\\\server\\survey\\Proc", "../Seismics/data.cbvs" );
+    mRunStandardTest(
+	abspath == "\\\\server\\survey\\Seismics\\data.cbvs",
+	BufferString("UNC getAbsolutePath: ", abspath) )
 #endif
 
     return true;
@@ -621,7 +660,7 @@ static bool testFileTime( const char* fnm )
 		      "File timestamps of a symbolic link (object)" )
     std::timespec modtime = linktimes.getModificationTime();
     od_int64 timens = modtime.tv_nsec + 5e7; //50ms
-    if ( timens > 999999999ULL )
+    if ( timens > 999999999LL )
     {
 	modtime.tv_sec += 1;
 	modtime.tv_nsec = long (timens) - 1e9;
@@ -696,6 +735,89 @@ static bool testFileTime( const char* fnm )
 	    !File::isSymLink( linkdeepcpnm ) &&
 	    File::isDirectory( linkdeepcpnm.buf() ),
 	      "Deep copy from a link to a directory", msg.getString().buf() )
+
+    return true;
+}
+
+
+static bool testPathTimestamps( const char* path, const char* description )
+{
+    if ( StringView(path).isEmpty() || !File::exists(path) )
+	return true;
+
+    const od_int64 timesec = File::getTimeInSeconds( path );
+    mRunStandardTest( !mIsUdf(timesec) && timesec > 0,
+	BufferString( "File time in seconds for ", description ) )
+    const od_int64 timeinms = File::getTimeInMilliSeconds( path );
+    mRunStandardTest( !mIsUdf(timeinms) && timeinms > 0,
+	BufferString( "File time in milliseconds for ", description ) )
+
+    const BufferString crtimestr = File::timeCreated( path );
+    mRunStandardTest( !crtimestr.isEmpty() && crtimestr != "-",
+	BufferString( "File time created string for ", description ) )
+    const BufferString modtimestr = File::timeLastModified( path );
+    mRunStandardTest( !modtimestr.isEmpty() && modtimestr != "-",
+	BufferString( "File time last modified string for ", description ) )
+
+    Time::FileTimeSet times;
+    mRunStandardTest( File::getTimes( path, times ),
+	BufferString( "Get all timestamps for ", description ) )
+    mRunStandardTest( times.getModificationTime().tv_sec > 0,
+	BufferString( "Modification timestamp set for ", description ) )
+    mRunStandardTest( times.getCreationTime().tv_sec > 0,
+	BufferString( "Creation timestamp set for ", description ) )
+
+    return true;
+}
+
+
+static bool testSharePathTimestamps( const char* dirnm,
+				     const char* description )
+{
+    if ( StringView(dirnm).isEmpty() || !File::isDirectory(dirnm) )
+	return true;
+
+    if ( !testPathTimestamps(dirnm,
+	    BufferString(description," folder").buf()) )
+	return false;
+
+    const DirList files( dirnm, File::DirListType::FilesInDir );
+    if ( files.isEmpty() )
+	return true;
+
+    const BufferString filenm = files.fullPath( 0 );
+    return testPathTimestamps( filenm.buf(),
+	    BufferString(description," file").buf() );
+}
+
+
+static bool testNetworkShareFileTimes()
+{
+#ifdef __win__
+    const FilePath mountedfp( "H:", "Downloads" );
+    const BufferString mounteddir = mountedfp.fullPath();
+    if ( !testSharePathTimestamps(mounteddir.buf(),
+				  "Mounted share Downloads") )
+	return false;
+
+    // Same layout as test_systeminfo: homeserver.<domain>\<user>\Downloads
+    BufferString servernm( "homeserver.enschede.dgbes.com" );
+    const BufferString usernm = GetUserNm();
+    if ( !usernm.isEmpty() )
+    {
+	const FilePath uncfp( BufferString("\\\\",servernm.buf()).buf(),
+			      usernm.buf(), "Downloads" );
+	const BufferString uncdir = uncfp.fullPath();
+	if ( !testSharePathTimestamps(uncdir.buf(),
+				      "UNC share Downloads") )
+	    return false;
+    }
+#elif defined(__linux__)
+    // Often a network home mount on Linux workstations
+    if ( !testSharePathTimestamps(GetDownloadsDir(),
+				  "Downloads") )
+	return false;
+#endif
 
     return true;
 }
@@ -1065,6 +1187,7 @@ int mTestMainFnName( int argc, char** argv )
 	 !testFileReadWrite() ||
 	 !testFileTime(parfile.buf()) ||
 	 !testFileTime(pardir.buf()) ||
+	 !testNetworkShareFileTimes() ||
 	 !testMergeDir() ||
 	 !testFilePermissions() ||
 	 !testDirPermissions() )
