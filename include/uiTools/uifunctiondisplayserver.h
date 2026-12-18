@@ -11,6 +11,8 @@ ________________________________________________________________________
 #include "uitoolsmod.h"
 #include "uifuncdispbase.h"
 #include "uifuncdrawerbase.h"
+#include "uidirectionalplotbase.h"
+#include "uipolardiagrambase.h"
 
 class uiParent;
 
@@ -26,6 +28,11 @@ public:
 					const uiFuncDrawerBase::Setup&) = 0;
     virtual uiMultiFuncDispBase* createMultiFunctionDisplay(uiParent*,
 					const uiMultiFuncDispBase::Setup&) = 0;
+    virtual uiPolarDiagramBase*	createPolarDiagram(uiParent*);
+				//<! Default: the uiGraphicsView based one
+    virtual uiDirectionalPlotBase* createDirectionalPlot(
+		uiParent*,const uiDirectionalPlotBase::Setup&);
+				//<! Default: the uiGraphicsView based one
 
     virtual bool	isBasic() const { return false; }
 };

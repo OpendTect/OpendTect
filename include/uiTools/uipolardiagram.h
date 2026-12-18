@@ -10,6 +10,7 @@ ________________________________________________________________________
 
 #include "uitoolsmod.h"
 #include "uigraphicsview.h"
+#include "uipolardiagrambase.h"
 
 class uiCircleItem;
 class uiLineItem;
@@ -23,6 +24,7 @@ by linear motion towards or away from the center.
 */
 
 mExpClass(uiTools) uiPolarDiagram : public uiGraphicsView
+				   , public uiPolarDiagramBase
 { mODTextTranslationClass(uiPolarDiagram);
 public:
 
@@ -30,8 +32,11 @@ public:
 				~uiPolarDiagram();
 
     // angles in user degrees
-    void			setValues(float azimuth, float dip);
-    void			getValues(float* azimuth, float* dip) const;
+    void			setValues(float azimuth,float dip) override;
+    void			getValues(float*,float*) const override;
+    uiObject*			uiobj() override	{ return this; }
+    const NotifierAccess&	valueChangedNotifier() override
+				{ return valueChanged; }
 
     Notifier<uiPolarDiagram>	valueChanged;
 

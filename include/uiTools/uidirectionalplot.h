@@ -10,6 +10,7 @@ ________________________________________________________________________
 
 #include "uitoolsmod.h"
 #include "uigraphicsview.h"
+#include "uidirectionalplotbase.h"
 #include "statdirdata.h"
 #include "draw.h"
 
@@ -24,85 +25,49 @@ class uiGraphicsItemGroup;
 namespace ColTab { class Sequence; }
 
 /*!\brief creates a directional plot: Rose diagrams and more.
-
-  * For Type Rose, the sector part count_ will be used only
-  * For Type Scatter, (pos_,val_) are the polar coordinates.
-  * For Type Vals, the pos_ will be used as the 'R' of a polar coordinate. The
-    'val_' will be used for a color table lookup. If setup_.docount_ the
-    coloring will be on count_.
-
- */
+  See uiDirectionalPlotBase for the plot types. */
 
 mExpClass(uiTools) uiDirectionalPlot : public uiGraphicsView
+				      , public uiDirectionalPlotBase
 { mODTextTranslationClass(uiDirectionalPlot)
 public:
-
-    mStruct(uiTools) Setup
-    {
-	enum Type		{ Rose, Scatter, Vals };
-			Setup( Type t=Rose )
-			    : type_(t)
-			    , circlels_(OD::LineStyle::Solid)
-			    , sectorls_(OD::LineStyle::Solid)
-			    , equils_(OD::LineStyle::Dot)
-			    , markstyle_(MarkerStyle2D::Circle)
-			    , hlmarkstyle_(MarkerStyle2D::Square,4,
-					   OD::Color::Green())
-			    , docount_(false)
-			    , curissel_(true)
-			    , valcolor_(true)
-			    , clipratio_(0.02)
-			    , prefsize_(400,400)
-			{}
-			~Setup()
-			{}
-
-	mDefSetupMemb(Type,type)
-	mDefSetupMemb(OD::LineStyle,circlels)
-	mDefSetupMemb(OD::LineStyle,sectorls)
-	mDefSetupMemb(OD::LineStyle,equils)
-	mDefSetupMemb(MarkerStyle2D,markstyle)
-	mDefSetupMemb(MarkerStyle2D,hlmarkstyle) // Highlight marker style
-	mDefSetupMemb(bool,curissel)	// Must clicked sector become selected?
-	mDefSetupMemb(bool,docount)	// Show count rather than val_ (Vals)
-	mDefSetupMemb(bool,valcolor)	// Use val_ to color (Rose)
-	mDefSetupMemb(float,clipratio)	// Vals
-	mDefSetupMemb(BufferString,hdrannot)
-	mDefSetupMemb(BufferString,nameforpos)
-	mDefSetupMemb(BufferString,nameforval)
-	mDefSetupMemb(uiSize,prefsize)
-    };
 
 				uiDirectionalPlot(uiParent*,const Setup&);
 				~uiDirectionalPlot();
 
-    void			setData(const Stats::DirectionalData&);
+    uiObject*			uiobj() override	{ return this; }
+    void			setData(const Stats::DirectionalData&) override;
     void			setData(const float*,int);	//!< Rose dgrm
     Stats::DirectionalData::Setup& dataSetup()	{ return data_.setup_; }
 
-    Setup&			setup()		{ return setup_; }
-    const Stats::DirectionalData& data() const	{ return data_; }
+    Setup&			setup() override	{ return setup_; }
+    const Stats::DirectionalData& data() const override	{ return data_; }
 
     int				nrSectors() const { return data().size(); }
     int				size() const	{ return nrSectors(); }
     float			angle( int s ) const { return data_.angle(s); }
 
     Notifier<uiDirectionalPlot>	sectorPicked;
-    int				curSector() const { return cursector_; }
+    int				curSector() const override
+				{ return cursector_; }
     int				selSector() const { return selsector_; }
     void			setSelectedSector( int i )
 						{ selsector_ = i; }
 
     void			setColTab(const char* nm);
-    void			showColTabItem(bool);
-    void			showScaleItem(bool);
+    void			showColTabItem(bool) override;
+    void			showScaleItem(bool) override;
 
-    void			setNrEquicircles(int);
+    void			setNrEquicircles(int) override;
     void			getMousePosInfo(int& count,float& angle,
-						float& pos);
+						float& pos) override;
 
-    void			setHighlighted(const TypeSet<int>&);
+    void			setHighlighted(const TypeSet<int>&) override;
     void			setHighlighted(int);
+
+    const NotifierAccess&	sectorPickedNotifier() override
+				{ return sectorPicked; }
+    const NotifierAccess&	mouseMovedNotifier() override;
 
 protected:
 

@@ -37,6 +37,7 @@ set( OD_MODULE_SOURCES
 	uidatapackmon.cc
 	uidatarootsel.cc
 	uidirectionalplot.cc
+	uidirectionalplotbase.cc
 	uidlggroup.cc
 	uifileinput.cc
 	uifilesel.cc
@@ -85,6 +86,7 @@ set( OD_MODULE_SOURCES
 	uipathsel.cc
 	uipluginman.cc
 	uipolardiagram.cc
+	uipolardiagrambase.cc
 	uipositiontable.cc
 	uipropvalfld.cc
 	uiproxydlg.cc
