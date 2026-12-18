@@ -279,7 +279,7 @@ HorizonDisplay::HorizonDisplay( const char* backendkey )
 {
     ref();
     translation_ = visBase::Transformation::create( backendKey() );
-    setGroupNode( translation_.ptr() );
+    setChildGroup( *translation_ );
 
     setLockable();
     maxintersectionlinethickness_ = 0.02f *

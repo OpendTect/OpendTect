@@ -6,7 +6,7 @@ ________________________________________________________________________
 ________________________________________________________________________
 
  visBase::VisualObjectImpl is backend-neutral: its group node, children,
- material and setGroupNode go through the node bundle, and its children live
+ and material go through the node bundle, and its children live
  in a DataObjectGroup whose node is a child of the object's node. Checks the
  OSG graph it produces. No viewer, no GPU.
 
@@ -47,8 +47,6 @@ public:
 			{ removeChild( obj ); }
     int			testChildIndex( const visBase::DataObject* obj ) const
 			{ return childIndex( obj ); }
-    void		setTestGroupNode( visBase::DataObjectGroup* grp )
-			{ setGroupNode( grp ); }
     void		setTestChildGroup( visBase::DataObjectGroup& grp )
 			{ setChildGroup( grp ); }
 
@@ -270,43 +268,6 @@ static bool testScene( TestVisual& vis )
 }
 
 
-static bool testGroupNode( TestVisual& vis, visBase::Transformation& child )
-{
-    const char* key = visBase::sKeyOSGBackend();
-    RefMan<visBase::Transformation> newroot =
-				visBase::Transformation::create( key );
-    vis.addTestChild( &child );
-    vis.setTestGroupNode( newroot.ptr() );
-
-    const osg::Node* rootnode = visBase::OSGNodeBundle::node( *newroot, true );
-    mRunStandardTest( visBase::OSGNodeBundle::node(vis,true)==rootnode,
-		      "setGroupNode makes the other object's node its node" );
-
-    const osg::Node* childnode = visBase::OSGNodeBundle::node( child );
-    const osg::Node* childgrpnode = parentOf( childnode );
-    bool movedgroup = false;
-    for ( unsigned int idx=0; childgrpnode &&
-			      idx<childgrpnode->getNumParents(); idx++ )
-    {
-	if ( childgrpnode->getParent(idx)==rootnode )
-	    movedgroup = true;
-    }
-
-    mRunStandardTest( movedgroup,
-	"setGroupNode moves the children group into the new group" );
-    mRunStandardTest( vis.testChildIndex(&child)==0,
-		      "The moved child is still a child" );
-
-    RefMan<visBase::Transformation> later =
-				visBase::Transformation::create( key );
-    vis.addTestChild( later.ptr() );
-    mRunStandardTest(
-	parentOf(visBase::OSGNodeBundle::node(*later))==childgrpnode,
-	"A child added later lands in the moved children group" );
-    return true;
-}
-
-
 static bool testSetChildGroup()
 {
     const char* key = visBase::sKeyOSGBackend();
@@ -352,7 +313,7 @@ int mTestMainFnName( int argc, char** argv )
 	 !testChildren(*vis,*trans) || !testOrderAndLifetime(*vis) ||
 	 !testPickPath(*vis,*trans) || !testMaterial(*vis) ||
 	 !testOnOff(*vis) || !testScene(*vis) ||
-	 !testGroupNode(*vis,*trans) || !testSetChildGroup() )
+	 !testSetChildGroup() )
 	return 1;
 
     return 0;

@@ -36,7 +36,7 @@ Horizon2DDisplay::Horizon2DDisplay( const char* backendkey )
     points_.setNullAllowed();
 
     translation_ = visBase::Transformation::create( backendKey() );
-    setGroupNode( translation_.ptr() );
+    setChildGroup( *translation_ );
 
     EMObjectDisplay::setLineStyle( OD::LineStyle(OD::LineStyle::Solid,5 ) );
 

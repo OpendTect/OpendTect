@@ -376,18 +376,3 @@ int visBase::VSGNodeBundleGroup::childIndex( const DataObject& child ) const
 		{ return childref.get()==childnode; } );
     return it==children.end() ? -1 : int( it-children.begin() );
 }
-
-
-void visBase::VSGNodeBundleGroup::takeOverGroup( DataObjectGroup& other )
-{
-    vsg::ref_ptr<vsg::Group> newgroup(
-			dCast(vsg::Group*,node(other,true)) );
-    vsg::Group* oldgroup = getGroup();
-    if ( !newgroup || !oldgroup || newgroup.get()==oldgroup )
-	return;
-
-    for ( const auto& child : oldgroup->children )
-	newgroup->addChild( child );
-
-    setBundleNode( newgroup );
-}
