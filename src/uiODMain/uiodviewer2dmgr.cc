@@ -54,10 +54,10 @@ ________________________________________________________________________
 #include "survgeom2d.h"
 #include "view2ddata.h"
 #include "view2ddataman.h"
-//#include "vishorizondisplay.h"	// Horizon
+#include "vishorizondisplay.h"
 #include "vishorizon2ddisplay.h"
-//#include "visfaultdisplay.h"	// Horizon
-//#include "visfaultsticksetdisplay.h"	// Horizon
+#include "visfaultdisplay.h"
+#include "visfaultsticksetdisplay.h"
 #include "vispicksetdisplay.h"
 #include "visrandomtrackdisplay.h"
 
@@ -153,7 +153,6 @@ void uiODViewer2DMgr::setupCurInterpItem( uiODViewer2D* vwr2d )
 	return;
 
     ConstRefMan<visBase::DataObject> dataobj = visServ().getObject(visselobjid);
-#if 0 // Horizon
     mDynamicCastGet(const visSurvey::HorizonDisplay*,hor3ddisp,dataobj.ptr());
     mDynamicCastGet(const visSurvey::Horizon2DDisplay*,hor2ddisp,dataobj.ptr());
     mDynamicCastGet(const visSurvey::FaultDisplay*,fltdisp,dataobj.ptr());
@@ -173,7 +172,6 @@ void uiODViewer2DMgr::setupCurInterpItem( uiODViewer2D* vwr2d )
     }
     else if ( pickdisp )
 	vwr2d->setupNewPickSet( pickdisp->getMultiID() );
-#endif // Horizon
 }
 
 
