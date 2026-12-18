@@ -24,6 +24,7 @@ ________________________________________________________________________________
 #include "coordsystem.h"
 #include "filepath.h"
 #include "genc.h"
+#include "geom2dinit.h"
 #include "iodir.h"
 #include "ioman.h"
 #include "keystrs.h"
@@ -453,6 +454,16 @@ bool odSurvey::activate() const
     cursurvey_ = survey_;
 
     return hasiom ? true : InitBindings( moddeps, false );
+}
+
+
+bool waitForGeom2DLoad( BufferString& errmsg )
+{
+    if ( waitForGeom2DLoadReady() )
+	return true;
+
+    errmsg = geom2DLoadErrMsg();
+    return false;
 }
 
 

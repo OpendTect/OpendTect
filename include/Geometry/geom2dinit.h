@@ -9,7 +9,22 @@ ________________________________________________________________________
 -*/
 
 #include "geometrymod.h"
+
+#include "bufstring.h"
 #include "callback.h"
+
+
+enum class Geom2DLoadStatus
+{
+    NotStarted,
+    Loading,
+    Ready,
+    Failed
+};
+
+mGlobal(Geometry) Geom2DLoadStatus	geom2DLoadStatus();
+mGlobal(Geometry) bool			waitForGeom2DLoadReady();
+mGlobal(Geometry) BufferString		geom2DLoadErrMsg();
 
 
 mExpClass(Geometry) Geom2DInit final : public CallBacker

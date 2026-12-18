@@ -158,6 +158,9 @@ void odSeismic2D::getData( hAllocator allocator, const char* linenm,
     if ( !seisdata || !isOK() )
 	return;
 
+    if ( !waitForGeom2DLoad(errmsg_) )
+	return;
+
     if ( !seisdata->isPresent(linenm) )
     {
 	errmsg_ = "invalid data request.";
@@ -247,6 +250,9 @@ void odSeismic2D::putData( const char* linenm, const float** data,
 
     PtrMan<Seis2DDataSet> seisdata( seisdata_ptr() );
     if ( !seisdata || !isOK() )
+	return;
+
+    if ( !waitForGeom2DLoad(errmsg_) )
 	return;
 
     const Pos::GeomID geomid = Survey::GM().getGeomID( linenm );
@@ -375,6 +381,9 @@ void odSeismic2D::getPoints( OD::JSON::Array& jsarr, bool towgs ) const
     TypeSet<Pos::GeomID> geomids;
     PtrMan<Seis2DDataSet> seisdata( seisdata_ptr() );
     if ( !seisdata )
+	return;
+
+    if ( !waitForGeom2DLoad(errmsg_) )
 	return;
 
     seisdata->getGeomIDs( geomids );

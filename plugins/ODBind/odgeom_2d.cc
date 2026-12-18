@@ -23,6 +23,7 @@ ________________________________________________________________________________
 #include "posinfo2d.h"
 #include "survgeom2d.h"
 
+#include "bufstring.h"
 
 
 odGeom2D::odGeom2D( const odSurvey& thesurvey, const char* name )
@@ -34,6 +35,10 @@ odGeom2D::odGeom2D( const odSurvey& thesurvey, const char* name )
 odGeom2D::odGeom2D( const odSurvey& survey, const char* name, bool overwrite )
     : odSurveyObject(survey, name, nullptr, overwrite)
 {
+    tgname_.set( translatorGrp() );
+    if ( !waitForGeom2DLoad(errmsg_) )
+	return;
+
     Pos::GeomID geomid = Survey::GM().getGeomID( name );
     if ( geomid.isUdf() )
     {
@@ -60,7 +65,6 @@ odGeom2D::odGeom2D( const odSurvey& survey, const char* name, bool overwrite )
     else
 	errmsg_ = "Object already exists and overwrite is disabled.";
 
-    tgname_.set( translatorGrp() );
     ConstPtrMan<IOObj> ioobj( ioobj_ptr() );
     if ( !ioobj )
 	errmsg_ += "on new 2D geometry";
@@ -84,6 +88,10 @@ void odGeom2D::getData( hAllocator allocator ) const
 {
     errmsg_.setEmpty();
     if ( !canRead() )
+	return;
+
+    survey_.activate();
+    if ( !waitForGeom2DLoad(errmsg_) )
 	return;
 
     ConstPtrMan<IOObj> ioobj( ioobj_ptr() );
@@ -129,6 +137,10 @@ void odGeom2D::putData( int32_t numpos, const int32_t* trcnrs,
     if ( !canWrite() )
 	return;
 
+    survey_.activate();
+    if ( !waitForGeom2DLoad(errmsg_) )
+	return;
+
     ConstPtrMan<IOObj> ioobj( ioobj_ptr() );
     if ( !ioobj )
 	return;
@@ -162,6 +174,9 @@ void odGeom2D::getInfo( OD::JSON::Object& jsobj ) const
     errmsg_.setEmpty();
     jsobj.setEmpty();
     survey_.activate();
+    if ( !waitForGeom2DLoad(errmsg_) )
+	return;
+
     const Pos::GeomID geomid = Survey::GM().getGeomID( getName().buf() );
     if ( !geomid.is2D() )
 	return;
@@ -203,6 +218,9 @@ void odGeom2D::getPoints( OD::JSON::Array& jsarr, bool towgs ) const
 {
     errmsg_.setEmpty();
     survey_.activate();
+    if ( !waitForGeom2DLoad(errmsg_) )
+	return;
+
     const Pos::GeomID geomid = Survey::GM().getGeomID( getName().buf() );
     if ( !geomid.is2D() )
 	return;
@@ -266,10 +284,20 @@ void geom2d_put( hGeom2D self, int32_t numpos, const int32_t* trcnrs,
 
 void geom2d_removeobjs( hSurvey survey, hStringSet objnms )
 {
-    const auto* p = static_cast<odSurvey*>(survey);
+    auto* p = static_cast<odSurvey*>(survey);
     const auto* nms = static_cast<BufferStringSet*>(objnms);
     if ( !p || !nms )
 	return;
+
+    if ( !p->activate() )
+	return;
+
+    BufferString errmsg;
+    if ( !waitForGeom2DLoad(errmsg) )
+    {
+	p->setErrMsg( errmsg.buf() );
+	return;
+    }
 
     for ( const auto* nm : *nms )
     {
