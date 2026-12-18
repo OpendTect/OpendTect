@@ -21,6 +21,7 @@ class Coordinates;
 class DrawStyle;
 class Material;
 class Normals;
+class TextureChannels;
 
 /*!\brief Backend side of a VertexShape: its geometry node, arrays,
   primitive sets and per-vertex colours. Made by the backend; the shape
@@ -66,7 +67,21 @@ public:
 			     itself, switched on and overriding the parents
 			     (PolyLine) */
 
+    virtual void	setTextureChannels(TextureChannels* prev,
+					   TextureChannels* next)	{}
+    virtual const unsigned char* getTextureData(int&,int&,int&) const
+			{ return nullptr; }
+    virtual void	forceRedraw(bool)				{}
+
 protected:
+
+    TextureChannels*	textureChannels();
+    const TextureChannels* textureChannels() const;
+    bool		needsTextureUpdate() const;
+    void		setTextureUpdate(bool yn);
+    Coordinates*	coordinates();
+    TextureCoords*	textureCoords();
+
 			ShapePart(VertexShape&);
 
     VertexShape&	owner_;

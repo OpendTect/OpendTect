@@ -71,12 +71,6 @@ protected:
 
 mExpClass(visBase) VertexShape : public Shape
 {
-// Textures: back when the Textures group is converted
-#if 0
-    class TextureCallbackHandler;
-    class NodeCallbackHandler;
-#endif // Textures
-
 public:
 
 			mCreateDataObj(VertexShape);
@@ -132,12 +126,9 @@ public:
     int			getNormalBindType();
     void		setNormalBindType(BindType);
 
-// Textures: back when the Textures group is converted
-#if 0
     void		setTextureChannels(TextureChannels*);
-    const unsigned char*  getTextureData(int&,int&,int&) const;
-    void		forceRedraw(bool=true);
-#endif // Textures
+    const unsigned char* getTextureData(int&,int&,int&) const;
+    void		forceRedraw(bool yn=true);
 
 protected:
 			VertexShape(const char* backendkey,
@@ -155,14 +146,12 @@ protected:
     TextureCoords*	gtTextureCoords();
     const TextureCoords* gtTextureCoords() const;
 
-// Textures: back when the Textures group is converted
-#if 0
     void		setUpdateVar(bool& var,bool yn);
 			//!<Will trigger redraw request if necessary
 
     bool		needstextureupdate_			= false;
 			// Only set via setUpdateVar(.)
-#endif // Textures
+    RefMan<TextureChannels> channels_;
 
     RefMan<Normals>	normals_;
     RefMan<Coordinates> coords_;
@@ -176,21 +165,14 @@ protected:
     BindType		colorbindtype_			= BIND_OVERALL;
     BindType		normalbindtype_			= BIND_PER_VERTEX;
 
-// Textures: back when the Textures group is converted
-#if 0
-    RefMan<TextureChannels>	channels_;
-    NodeCallbackHandler*	nodecallbackhandler_		= nullptr;
-    TextureCallbackHandler*	texturecallbackhandler_		= nullptr;
-    Threads::Lock		redrawlock_;
-    bool			isredrawing_			= false;
-#endif // Textures
-
     Geometry::PrimitiveSet::PrimitiveType	primitivetype_;
 
     Threads::Lock				lock_;
 						/*!<lock protects the
 						primitive sets */
     RefObjectSet<Geometry::PrimitiveSet>	primitivesets_;
+
+    friend class	ShapePart;
 
 };
 

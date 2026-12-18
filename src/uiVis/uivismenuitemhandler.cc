@@ -11,7 +11,7 @@ ________________________________________________________________________
 
 #include "uivispartserv.h"
 #include "vissurvobj.h"
-//#include "vispicksetdisplay.h"	// Textures
+#include "vispicksetdisplay.h"
 
 
 uiVisMenuItemHandler::uiVisMenuItemHandler(const char* classnm,
@@ -75,7 +75,6 @@ VisID uiPickSetPolygonMenuItemHandler::getDisplayID() const
 bool uiPickSetPolygonMenuItemHandler::shouldAddMenu() const
 {
     RefMan<visBase::DataObject> dataobj = visserv_.getObject( getDisplayID() );
-#if 0 // Textures
     mDynamicCastGet(visSurvey::PickSetDisplay*,psd,dataobj.ptr())
     if ( !psd )
 	return false;
@@ -84,7 +83,4 @@ bool uiPickSetPolygonMenuItemHandler::shouldAddMenu() const
 	return addwhenpolygon_;
 
     return psd->isPolygon()==addwhenpolygon_;
-#else
-    return false;
-#endif // Textures
 }

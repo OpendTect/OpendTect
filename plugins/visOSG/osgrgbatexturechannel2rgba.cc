@@ -8,37 +8,76 @@ ________________________________________________________________________
 -*/
 
 
-#include "visrgbatexturechannel2rgba.h"
-#include "coltabsequence.h"
-#include "uistrings.h"
+#include "osgrgbatexturechannel2rgba.h"
+
+#include "osgtexturechannels.h"
 #include "visosg.h"
 #include <osgGeo/LayeredTexture>
 
 namespace visBase
 {
-RGBATextureChannel2RGBA::~RGBATextureChannel2RGBA()
+
+OSGRGBATextureChannel2RGBA::OSGRGBATextureChannel2RGBA()
+    : RGBATextureChannel2RGBA(sKeyOSGBackend())
+{}
+
+
+OSGRGBATextureChannel2RGBA::~OSGRGBATextureChannel2RGBA()
+{}
+
+
+void OSGRGBATextureChannel2RGBA::setChannels( TextureChannels* ch )
 {
-    unRefOsgPtr( proc_ );
+    ops_.bind( channels_, ch );
 }
 
 
-void RGBATextureChannel2RGBA::notifyChannelInsert( int channel )
+void OSGRGBATextureChannel2RGBA::allowShading( bool yn )
+{ ops_.allowShading( yn ); }
+
+
+bool OSGRGBATextureChannel2RGBA::canUseShading() const
+{ return ops_.canUseShading(); }
+
+
+bool OSGRGBATextureChannel2RGBA::usesShading() const
+{ return ops_.usesShading(); }
+
+
+int OSGRGBATextureChannel2RGBA::getTexturePixelSizeInBits() const
+{ return ops_.getTexturePixelSizeInBits(); }
+
+
+const unsigned char* OSGRGBATextureChannel2RGBA::getTextureData() const
+{ return ops_.getTextureData(); }
+
+
+int OSGRGBATextureChannel2RGBA::getTextureWidth() const
+{ return ops_.getTextureWidth(); }
+
+
+int OSGRGBATextureChannel2RGBA::getTextureHeight() const
+{ return ops_.getTextureHeight(); }
+
+
+void OSGRGBATextureChannel2RGBA::notifyChannelInsert( int channel )
 {
-    if ( !laytex_ || proc_ || channel!=3 )
+    if ( !ops_.laytex() || proc_ || channel!=3 )
 	return;
 
-    proc_ = new osgGeo::RGBALayerProcess( *laytex_ );
-    refOsgPtr( proc_ );
+    proc_ = new osgGeo::RGBALayerProcess( *ops_.laytex() );
     proc_->applyUndefPerChannel( true );
 
-    laytex_->addProcess( proc_ );
+    ops_.laytex()->addProcess( proc_.get() );
 
     RefMan<TextureChannels> channels = channels_.get();
     if ( channels )
     {
 	for ( int idx=0; idx<=3; idx++ )
 	{
-	    const int layerid = (*channels->getOsgIDs(idx))[0];
+	    const int layerid =
+		    (*dCast(const OSGTextureChannels*,
+			    channels.ptr())->getOsgIDs(idx))[0];
 	    proc_->setDataLayerID( idx, layerid );
 	    setEnabled( idx, enabled_[idx] );
 	}
@@ -48,53 +87,40 @@ void RGBATextureChannel2RGBA::notifyChannelInsert( int channel )
 }
 
 
-void RGBATextureChannel2RGBA::swapChannels( int ch0, int ch1 )
+void OSGRGBATextureChannel2RGBA::turnChannelOn( int channel, bool yn )
 {
-    if ( ch0>=0 && ch0<=3 && ch1>=0 && ch1<=3 )
-    {
-	const bool wason0 = isEnabled( ch0 );
-	setEnabled( ch0, isEnabled(ch1) );
-	setEnabled( ch1, wason0 );
-
-	if ( proc_ )
-	{
-	    const int oldid0 = proc_->getDataLayerID( ch0 );
-	    proc_->setDataLayerID( ch0, proc_->getDataLayerID(ch1) );
-	    proc_->setDataLayerID( ch1, oldid0 );
-	}
-    }
+    if ( proc_ )
+	proc_->turnOn( channel, yn );
 }
 
 
-void RGBATextureChannel2RGBA::setEnabled( int channel, bool yn )
+void OSGRGBATextureChannel2RGBA::applyProcessOpacity(
+					unsigned char transparency )
 {
-    if ( enabled_.validIdx(channel) )
-    {
-	enabled_[channel] = yn;
-
-	if ( proc_ )
-	    proc_->turnOn( channel, yn );
-    }
-}
-
-
-void RGBATextureChannel2RGBA::setTransparency( unsigned char transparency )
-{
-    proctransparency_ = transparency;
-
     if ( proc_ )
 	proc_->setOpacity( 1.0f - sCast(float,transparency)/255.0f );
 }
 
 
-void RGBATextureChannel2RGBA::applyUndefPerChannel( bool yn )
+void OSGRGBATextureChannel2RGBA::swapProcessLayers( int ch0, int ch1 )
+{
+    if ( !proc_ )
+	return;
+
+    const int oldid0 = proc_->getDataLayerID( ch0 );
+    proc_->setDataLayerID( ch0, proc_->getDataLayerID(ch1) );
+    proc_->setDataLayerID( ch1, oldid0 );
+}
+
+
+void OSGRGBATextureChannel2RGBA::applyUndefPerChannel( bool yn )
 {
     if ( proc_ && isUndefPerChannel()!=yn )
 	proc_->applyUndefPerChannel( yn );
 }
 
 
-bool RGBATextureChannel2RGBA::isUndefPerChannel() const
+bool OSGRGBATextureChannel2RGBA::isUndefPerChannel() const
 {
     return proc_ ? proc_->isUndefPerChannel() : true;
 }

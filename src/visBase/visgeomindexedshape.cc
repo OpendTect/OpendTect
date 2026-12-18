@@ -512,9 +512,7 @@ void GeomIndexedShape::useOsgNormal( bool yn )
 
 void GeomIndexedShape::setTextureChannels( TextureChannels* channels )
 {
-#if 0 // Textures
     vtexshape_->setTextureChannels( channels );
-#endif
 }
 
 

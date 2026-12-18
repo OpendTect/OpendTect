@@ -13,11 +13,6 @@ ________________________________________________________________________
 #include "visobject.h"
 #include "vistransform.h"
 
-
-/*!\brief A collection of geoscientific extensions to OpenSceneGraph.*/
-
-namespace osgGeo { class TexturePlaneNode; }
-
 namespace visBase
 {
 
@@ -30,71 +25,59 @@ class TextureChannels;
 mExpClass(visBase) TextureRectangle : public VisualObjectImpl
 {
 public:
-				mCreateDataObj(TextureRectangle);
+				mCreateBackendDataObj(TextureRectangle);
 
     void			setTextureChannels(visBase::TextureChannels*);
     visBase::TextureChannels*	getTextureChannels();
 
-    void			freezeDisplay(bool yn=true);
-    bool			isDisplayFrozen() const;
+    virtual void		freezeDisplay(bool yn=true)		= 0;
+    virtual bool		isDisplayFrozen() const			= 0;
 				/*!<As long as texture rectangle is frozen,
 				    the display of (lengthy) changes to its
 				    geometry and/or texture is postponed.
 				    Avoids showing half-finished updates. */
 
-    void			setTextureShift(const Coord&);
+    virtual void		setTextureShift(const Coord&)		= 0;
 				/*!<Shift of the texture envelope center
 				    (in pixel units) with regard to the
 				    center of the plane geometry. */
-    Coord			getTextureShift() const;
+    virtual Coord		getTextureShift() const			= 0;
 
-    void			setTextureGrowth(const Coord&);
+    virtual void		setTextureGrowth(const Coord&)		= 0;
 				/*!<Size increase/decrease of the texture
 				    envelope (in pixel units). Its default
 				    size is one pixel shorter than the image
 				    envelope (half-a-pixel at every border). */
-    Coord			getTextureGrowth() const;
+    virtual Coord		getTextureGrowth() const		= 0;
 
-    void			setCenter(const Coord3& center);
-    void			setWidth(const Coord3& width);
+    virtual void		setCenter(const Coord3& center)		= 0;
+    virtual void		setWidth(const Coord3& width)		= 0;
 				//!<One dim must be set zero
-    Coord3			getWidth() const;
-    Coord3			getCenter() const;
+    virtual Coord3		getWidth() const			= 0;
+    virtual Coord3		getCenter() const			= 0;
 
-    void			setRotation(const Coord3& spanvec0,
-					    const Coord3& spanvec1);
+    virtual void		setRotation(const Coord3& spanvec0,
+					    const Coord3& spanvec1)	= 0;
 				//!<Aligns rectangle to both spanning vectors
-    void			setRotationAndWidth(const Coord3& spanvec0,
-						    const Coord3& spanvec1);
+    virtual void		setRotationAndWidth(const Coord3& spanvec0,
+						    const Coord3& spanvec1)= 0;
 				/*!<Aligns rectangle to both spanning vectors,
 				  and calls setWidth(.) using their lengths. */
     const Coord3&		getSpanningVector(int idx) const;
 
-    void			swapTextureAxes(bool yn=true);
-    bool			areTextureAxesSwapped() const;
+    virtual void		swapTextureAxes(bool yn=true)		= 0;
+    virtual bool		areTextureAxesSwapped() const		= 0;
 
     void			setDisplayTransformation(
 						const mVisTrans*) override;
     const mVisTrans*		getDisplayTransformation() const override;
 
     // deprecated
-    void			getTextureCoordinates(TypeSet<Coord3>&) const;
+    virtual void		getTextureCoordinates(TypeSet<Coord3>&) const
+									= 0;
 
-protected:
-				~TextureRectangle();
-
-    ConstRefMan<mVisTrans>	displaytrans_;
-
-    osgGeo::TexturePlaneNode*	textureplane_;
-    RefMan<TextureChannels>	channels_;
-
-    Coord3			spanvec0_;
-    Coord3			spanvec1_;
-
-public:
-
-    int				getNrTextures() const;
-    const unsigned char*	getTextureData() const;
+    virtual int			getNrTextures() const			= 0;
+    virtual const unsigned char* getTextureData() const			= 0;
 
     mStruct(visBase) TextureDataInfo
     {
@@ -108,10 +91,21 @@ public:
 					  ps_.erase(); }
     };
 
-    bool			getTextureDataInfo(int tidx,
-					    TextureDataInfo& texinfo) const;
-    bool			getTextureInfo(int& width,int& height,
-					       int& pixsize) const;
+    virtual bool		getTextureDataInfo(int tidx,
+					    TextureDataInfo& texinfo) const = 0;
+    virtual bool		getTextureInfo(int& width,int& height,
+					       int& pixsize) const	= 0;
+
+protected:
+				~TextureRectangle();
+
+    virtual void		attachTexture()				= 0;
+
+    ConstRefMan<mVisTrans>	displaytrans_;
+    RefMan<TextureChannels>	channels_;
+
+    Coord3			spanvec0_;
+    Coord3			spanvec1_;
 };
 
 } // namespace visBase

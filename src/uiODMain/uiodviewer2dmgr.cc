@@ -24,7 +24,7 @@ ________________________________________________________________________
 #include "uiodvw2dfaultsstreeitem.h"
 #include "uiodvw2dhor2dtreeitem.h"
 #include "uiodvw2dhor3dtreeitem.h"
-//#include "uiodvw2dpicksettreeitem.h"	// Textures
+#include "uiodvw2dpicksettreeitem.h"
 #include "uiodvw2dvariabledensity.h"
 #include "uiodvw2dwigglevararea.h"
 #include "uitaskrunner.h"
@@ -55,11 +55,11 @@ ________________________________________________________________________
 #include "view2ddata.h"
 #include "view2ddataman.h"
 //#include "vishorizondisplay.h"	// Horizon
-//#include "vishorizon2ddisplay.h"	// Textures
+#include "vishorizon2ddisplay.h"
 //#include "visfaultdisplay.h"	// Horizon
 //#include "visfaultsticksetdisplay.h"	// Horizon
-//#include "vispicksetdisplay.h"	// Textures
-//#include "visrandomtrackdisplay.h"	// Horizon
+#include "vispicksetdisplay.h"
+#include "visrandomtrackdisplay.h"
 
 
 uiODViewer2DMgr::SelectedAuxAnnot::SelectedAuxAnnot( int auxposidx,
@@ -88,7 +88,7 @@ uiODViewer2DMgr::uiODViewer2DMgr( uiODMain* a )
     tifs2d_->addFactory( new uiODView2DVariableDensityTreeItemFactory, 2000 );
     tifs2d_->addFactory( new uiODView2DHor2DTreeItemFactory, 3000 );
     tifs2d_->addFactory( new uiODView2DFaultSS2DTreeItemFactory, 4000 );
-    // tifs2d_->addFactory( new uiODView2DPickSetTreeItemFactory, 5000 );	// Textures
+    tifs2d_->addFactory( new uiODView2DPickSetTreeItemFactory, 5000 );
 
     // for relevant 3D datapack
     tifs3d_->addFactory( new uiODView2DWiggleVarAreaTreeItemFactory, 1500 );
@@ -96,7 +96,7 @@ uiODViewer2DMgr::uiODViewer2DMgr( uiODMain* a )
     tifs3d_->addFactory( new uiODView2DHor3DTreeItemFactory, 3500 );
     tifs3d_->addFactory( new uiODView2DFaultTreeItemFactory, 4500 );
     tifs3d_->addFactory( new uiODView2DFaultSSTreeItemFactory, 5500 );
-    // tifs3d_->addFactory( new uiODView2DPickSetTreeItemFactory, 6500 );	// Textures
+    tifs3d_->addFactory( new uiODView2DPickSetTreeItemFactory, 6500 );
 
     mAttachCB( IOM().surveyChanged, uiODViewer2DMgr::surveyChangedCB );
     mAttachCB( IOM().applicationClosing, uiODViewer2DMgr::applClosing );
@@ -414,11 +414,9 @@ void uiODViewer2DMgr::displayIn2DViewer( const VisID& visid, int attribid,
 		visServ().getZAxisTransform( visServ().getSceneID(visid) );
 	vwr2d->setZAxisTransform( const_cast<ZAxisTransform*>(zat.ptr()) );
 	ConstRefMan<visBase::DataObject> dataobj = visServ().getObject( visid );
-#if 0 // Horizon
 	mDynamicCastGet(const visSurvey::RandomTrackDisplay*,rtd,dataobj.ptr());
 	if ( rtd )
 	    vwr2d->setRandomLineID( rtd->getRandomLineID() );
-#endif // Horizon
     }
 
     const Attrib::SelSpec* as = visServ().getSelSpec( visid, attribid );

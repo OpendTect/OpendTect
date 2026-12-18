@@ -8,9 +8,10 @@ ________________________________________________________________________
 -*/
 
 
-#include "osgdataobject.h"
+#include "osgvolrenscalarfield.h"
 #include "osgmaterial.h"
-#include "visvolrenscalarfield.h"
+#include "osgnodebundle.h"
+#include "visosg.h"
 #include "arraynd.h"
 #include "draw.h"
 #include "envvars.h"
@@ -27,8 +28,6 @@ ________________________________________________________________________
 #include <osg/CullFace>
 #include <osgGeo/VolumeTechniques>
 
-mCreateFactoryEntry( visBase::VolumeRenderScalarField );
-
 namespace visBase
 {
 #define mNrColors 256
@@ -39,9 +38,41 @@ namespace visBase
     while ( !attribs_.validIdx(attr) ) \
 	attribs_ += new AttribData(); \
 
-VolumeRenderScalarField::VolumeRenderScalarField( const char* backendkey )
-    : DataObject( backendkey )
-    , isrighthandsystem_(DataObject::isRightHandSystem())
+static bool volumeShadingSupported();
+
+// May be parallelized if necessary
+#define mStepwiseDataIteration( operation ) \
+    while ( (nrbytes--) > 0 ) \
+	{ operation; destptr += deststep; srcptr += srcstep; }
+
+static void copyDataStepwise( od_int64 nrbytes,
+			      unsigned char* srcptr, int srcstep,
+			      unsigned char* destptr, int deststep,
+			      bool mutual=false )
+{
+    if ( mutual )
+	mStepwiseDataIteration( Swap(*destptr,*srcptr) )
+    else
+	mStepwiseDataIteration( *destptr=*srcptr )
+}
+
+
+static void addDataStepwise( od_int64 nrbytes,
+			     unsigned char* srcptr, int srcstep,
+			     unsigned char* destptr, int deststep )
+{
+    mStepwiseDataIteration( *destptr+=*srcptr )
+}
+
+
+void OSGVolumeRenderScalarField::registerShadingQuery()
+{
+    shadingquery_ = volumeShadingSupported;
+}
+
+
+OSGVolumeRenderScalarField::OSGVolumeRenderScalarField()
+    : VolumeRenderScalarField(sKeyOSGBackend())
     , osgvoltile_( new osgVolume::VolumeTile() )
     , osgvolume_( new osgVolume::Volume() )
     , osgvolroot_( new osg::Switch() )
@@ -50,15 +81,7 @@ VolumeRenderScalarField::VolumeRenderScalarField( const char* backendkey )
     , osgtransfunc_( new osg::TransferFunction1D() )
     , osgtransprop_( new osgVolume::TransparencyProperty(1.0) )
 {
-    attribs_ += new AttribData();	// Need at least one for dummy returns
-
-    OSGDataObject::setNode(*this,  osgvolroot_ );
-    refOsgPtr( osgvolroot_ );
-    refOsgPtr( osgvoltile_ );
-    refOsgPtr( osgvolume_ );
-    refOsgPtr( osgimagelayer_ );
-    refOsgPtr( osgvoldata_ );
-    refOsgPtr( osgtransfunc_ );
+    OSGNodeBundle::setNode( *this, osgvolroot_ );
 
     osgimagelayer_->setImage( osgvoldata_ );
     osgvolume_->addChild( osgvoltile_ );
@@ -91,26 +114,19 @@ VolumeRenderScalarField::VolumeRenderScalarField( const char* backendkey )
 }
 
 
-VolumeRenderScalarField::~VolumeRenderScalarField()
+OSGVolumeRenderScalarField::~OSGVolumeRenderScalarField()
 {
     deepErase( attribs_ );
-
-    unRefOsgPtr( osgvolroot_ );
-    unRefOsgPtr( osgvoltile_ );
-    unRefOsgPtr( osgvolume_ );
-    unRefOsgPtr( osgimagelayer_ );
-    unRefOsgPtr( osgvoldata_ );
-    unRefOsgPtr( osgtransfunc_ );
 }
 
 
-bool VolumeRenderScalarField::textureInterpolationEnabled() const
+bool OSGVolumeRenderScalarField::textureInterpolationEnabled() const
 {
     return osgimagelayer_->getMagFilter()==osg::Texture::LINEAR;
 }
 
 
-void VolumeRenderScalarField::enableTextureInterpolation( bool yn )
+void OSGVolumeRenderScalarField::enableTextureInterpolation( bool yn )
 {
 /*  Mipmap is said not to do a good job, and that shows unless colormap
     is non-transparent and sample density is set very high.
@@ -139,7 +155,7 @@ static osg::Matrix getLocatorMatrix( const Coord3& trans, const Coord3& rotvec,
 }
 
 
-void VolumeRenderScalarField::setTexVolumeTransform( const Coord3& trans,
+void OSGVolumeRenderScalarField::setTexVolumeTransform( const Coord3& trans,
 				    const Coord3& rotvec, double rotangle,
 				    const Coord3& scale )
 {
@@ -154,7 +170,7 @@ void VolumeRenderScalarField::setTexVolumeTransform( const Coord3& trans,
 }
 
 
-void VolumeRenderScalarField::setROIVolumeTransform( const Coord3& trans,
+void OSGVolumeRenderScalarField::setROIVolumeTransform( const Coord3& trans,
 				    const Coord3& rotvec, double rotangle,
 				    const Coord3& scale )
 {
@@ -164,18 +180,18 @@ void VolumeRenderScalarField::setROIVolumeTransform( const Coord3& trans,
 }
 
 
-bool VolumeRenderScalarField::isShadingSupported()
+static bool volumeShadingSupported()
 {
     return osgGeo::RayTracedTechnique::isShadingSupported();
 }
 
 
-void VolumeRenderScalarField::allowShading( bool yn )
+void OSGVolumeRenderScalarField::allowShading( bool yn )
 {
     if ( osgvoldata_->data() )	// ignore calls after initialization
 	return;
 
-    if ( yn && !isShadingSupported() )
+    if ( yn && !volumeShadingSupported() )
 	yn = false;
 
     if ( useshading_==yn && osgvoltile_->getVolumeTechnique() )
@@ -199,7 +215,7 @@ void VolumeRenderScalarField::allowShading( bool yn )
 }
 
 
-void VolumeRenderScalarField::updateFragShaderType()
+void OSGVolumeRenderScalarField::updateFragShaderType()
 {
     const osg::Vec4 rgbabordercolor( 0.0, 0.0, 0.0, 1.0 );
 
@@ -230,7 +246,7 @@ void VolumeRenderScalarField::updateFragShaderType()
 }
 
 
-void VolumeRenderScalarField::updateVolumeSlicing()
+void OSGVolumeRenderScalarField::updateVolumeSlicing()
 {
     mDynamicCastGet( osgGeo::FixedFunctionTechnique*, fft,
 		     osgvoltile_->getVolumeTechnique() );
@@ -251,7 +267,7 @@ void VolumeRenderScalarField::updateVolumeSlicing()
 }
 
 
-bool VolumeRenderScalarField::turnOn( bool yn )
+bool OSGVolumeRenderScalarField::turnOn( bool yn )
 {
     const bool wason = isOn();
     osgvolroot_->setValue( 0, yn );
@@ -259,13 +275,13 @@ bool VolumeRenderScalarField::turnOn( bool yn )
 }
 
 
-bool VolumeRenderScalarField::isOn() const
+bool OSGVolumeRenderScalarField::isOn() const
 {
     return osgvolroot_->getValue(0);
 }
 
 
-void VolumeRenderScalarField::makeColorTables( int attr )
+void OSGVolumeRenderScalarField::makeColorTables( int attr )
 {
     mCheckAttribStore( attr );
 
@@ -293,7 +309,7 @@ void VolumeRenderScalarField::makeColorTables( int attr )
 }
 
 
-void VolumeRenderScalarField::setDefaultRGBAValue( int channel )
+void OSGVolumeRenderScalarField::setDefaultRGBAValue( int channel )
 {
     if ( channel>=0 && channel<=3 && osgvoldata_->data() )
     {
@@ -308,7 +324,8 @@ void VolumeRenderScalarField::setDefaultRGBAValue( int channel )
 }
 
 
-void VolumeRenderScalarField::makeIndices( int attr, bool doset, TaskRunner* tr)
+void OSGVolumeRenderScalarField::makeIndices( int attr, bool doset,
+					      TaskRunner* tr )
 {
     mCheckAttribStore( attr );
 
@@ -488,7 +505,7 @@ void VolumeRenderScalarField::makeIndices( int attr, bool doset, TaskRunner* tr)
 }
 
 
-void VolumeRenderScalarField::enableAttrib( int attr, bool yn )
+void OSGVolumeRenderScalarField::enableAttrib( int attr, bool yn )
 {
     mCheckAttribStore( attr );
 
@@ -522,7 +539,7 @@ void VolumeRenderScalarField::enableAttrib( int attr, bool yn )
 }
 
 
-void VolumeRenderScalarField::swapAttribs( int attr0, int attr1 )
+void OSGVolumeRenderScalarField::swapAttribs( int attr0, int attr1 )
 {
     if ( attr0 == attr1 )
 	return;
@@ -562,7 +579,7 @@ void VolumeRenderScalarField::swapAttribs( int attr0, int attr1 )
 }
 
 
-void VolumeRenderScalarField::setAttribTransparency( int attr,
+void OSGVolumeRenderScalarField::setAttribTransparency( int attr,
 						     unsigned char trans )
 {
     const float rescaledtrans = pow( sCast(float,trans)/255.0,
@@ -579,12 +596,12 @@ void VolumeRenderScalarField::setAttribTransparency( int attr,
 }
 
 
-void VolumeRenderScalarField::setMaterial( Material* newmat )
+void OSGVolumeRenderScalarField::setMaterial( Material* newmat )
 {
     if ( material_.ptr() == newmat )
 	return;
 
-    mDynamicCastGet(OSGMaterial*,oldmat,material_.ptr())
+    auto* oldmat = dCast(OSGMaterial*,material_.ptr());
     if ( oldmat )
 	oldmat->detachStateSet( osgvolume_->getOrCreateStateSet() );
 
@@ -592,7 +609,7 @@ void VolumeRenderScalarField::setMaterial( Material* newmat )
 	return;
 
     material_ = newmat;
-    mDynamicCastGet(OSGMaterial*,osgmat,material_.ptr())
+    auto* osgmat = dCast(OSGMaterial*,material_.ptr());
     if ( osgmat )
 	osgmat->attachStateSet( osgvolume_->getOrCreateStateSet() );
 
@@ -602,16 +619,6 @@ void VolumeRenderScalarField::setMaterial( Material* newmat )
     osgvolume_->getStateSet()->setAttribute( attr,
 					    osg::StateAttribute::OVERRIDE );
     updateTransparencyRescaling();
-}
-
-
-void VolumeRenderScalarField::updateTransparencyRescaling()
-{
-    if ( material_ )
-    {
-	const float bendpower = useshading_ ? 1.0 : mTransparencyBendPower;
-	material_->rescaleTransparency( bendpower );
-    }
 }
 
 

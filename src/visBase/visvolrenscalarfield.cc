@@ -23,6 +23,12 @@ ________________________________________________________________________
 namespace visBase
 {
 
+mCreateBackendFactoryEntry( visBase::VolumeRenderScalarField );
+
+bool (*VolumeRenderScalarField::shadingquery_)() = nullptr;
+
+
+#define mTransparencyBendPower (100.0/255.0)
 /* By nature the cloud-like transparancy of volumes tends to be responsive
    for the highest transparancies only. This setting at least guarantees that
    all discrete values of the transparency byte will be adressed at the high
@@ -97,7 +103,7 @@ bool VolumeRenderScalarField::isRightHandSystem() const
 void VolumeRenderScalarField::setChannels2RGBA( TextureChannel2RGBA* tc2rgba )
 {
     channels2rgba_ = tc2rgba;
-    mDynamicCast( RGBATextureChannel2RGBA*, isrgba_, channels2rgba_.ptr() );
+    isrgba_ = dCast(RGBATextureChannel2RGBA*,channels2rgba_.ptr());
     updateFragShaderType();
 }
 
@@ -117,6 +123,34 @@ const TextureChannel2RGBA* VolumeRenderScalarField::getChannels2RGBA() const
 bool VolumeRenderScalarField::usesShading() const
 {
     return useshading_;
+}
+
+
+VolumeRenderScalarField::VolumeRenderScalarField( const char* backendkey )
+    : DataObject( backendkey )
+    , isrighthandsystem_( DataObject::isRightHandSystem() )
+{
+    attribs_ += new AttribData();	// Need at least one for dummy returns
+}
+
+
+VolumeRenderScalarField::~VolumeRenderScalarField()
+{}
+
+
+bool VolumeRenderScalarField::isShadingSupported()
+{
+    return shadingquery_ ? (*shadingquery_)() : false;
+}
+
+
+void VolumeRenderScalarField::updateTransparencyRescaling()
+{
+    if ( material_ )
+    {
+	const float bendpower = useshading_ ? 1.0 : mTransparencyBendPower;
+	material_->rescaleTransparency( bendpower );
+    }
 }
 
 
@@ -367,31 +401,6 @@ void VolumeRenderScalarField::clipData( int attr, TaskRunner* tr )
 
     attribs_[attr]->mapper_.setData( *attribs_[attr]->resizecache_, tr );
     attribs_[attr]->mapper_.setup_.triggerRangeChange();
-}
-
-
-// May be parallelized if necessary
-#define mStepwiseDataIteration( operation ) \
-    while ( (nrbytes--) > 0 ) \
-	{ operation; destptr += deststep; srcptr += srcstep; }
-
-static void copyDataStepwise( od_int64 nrbytes,
-			      unsigned char* srcptr, int srcstep,
-			      unsigned char* destptr, int deststep,
-			      bool mutual=false )
-{
-    if ( mutual )
-	mStepwiseDataIteration( Swap(*destptr,*srcptr) )
-    else
-	mStepwiseDataIteration( *destptr=*srcptr )
-}
-
-
-static void addDataStepwise( od_int64 nrbytes,
-			     unsigned char* srcptr, int srcstep,
-			     unsigned char* destptr, int deststep )
-{
-    mStepwiseDataIteration( *destptr+=*srcptr )
 }
 
 

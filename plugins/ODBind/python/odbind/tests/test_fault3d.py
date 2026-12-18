@@ -19,13 +19,13 @@ def test_Fault3D_sticks(survey):
             assert inl == inlines[idx]
             assert crlrg[0] <= crl <= crlrg[1]
 
-        # Z is returned as stored: two-way time in seconds, the survey's Z range is in milliseconds
-        assert np.all(stick['z']*1000 > zrg[0]) and np.all(stick['z']*1000 < zrg[1])
+        # Z is returned in user units: two-way time in milliseconds, as the survey's Z range
+        assert np.all(stick['z'] > zrg[0]) and np.all(stick['z'] < zrg[1])
 
     first = fault[0]
     assert first['x'][0] == pytest.approx(624690.0625)
     assert first['y'][0] == pytest.approx(6074133.0)
-    assert first['z'][0] == pytest.approx(0.29446, abs=1e-5)
+    assert first['z'][0] == pytest.approx(294.46, abs=1e-2)
     np.testing.assert_allclose(fault[-1]['x'], fault[12]['x'])
     with pytest.raises(IndexError):
         fault[13]

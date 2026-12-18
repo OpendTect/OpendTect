@@ -10,12 +10,30 @@ ________________________________________________________________________
 
 #include "vistexturerect.h"
 #include "coord.h"
-#include "odversion.h"
 #include "vistexturechannels.h"
-#include "vistexturechannel2rgba.h"
+
+mCreateBackendFactoryEntry( visBase::TextureRectangle );
 
 namespace visBase
 {
+TextureRectangle::TextureRectangle( const char* backendkey )
+    : VisualObjectImpl( backendkey, false )
+    , spanvec0_( 0.0, 0.0, 0.0 )
+    , spanvec1_( 0.0, 0.0, 0.0 )
+{}
+
+
+TextureRectangle::~TextureRectangle()
+{}
+
+
+void TextureRectangle::setTextureChannels( TextureChannels* channels )
+{
+    channels_ = channels;
+    attachTexture();
+}
+
+
 TextureChannels* TextureRectangle::getTextureChannels()
 {
     return channels_.ptr();

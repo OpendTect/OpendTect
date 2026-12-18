@@ -78,10 +78,17 @@ void visBase::OSGNodeBundle::setBundleNode(
 {
     node_ = node;
     updateNodeData();
+    if ( !offswitch_ && !ownerIsOn() )
+    {
+	// Turned off before the first node: the parents get the off-switch
+	offswitch_ = new osg::Switch;
+	offswitch_->setAllChildrenOff();
+    }
+
     if ( offswitch_ )
     {
 	offswitch_->removeChildren( 0, offswitch_->getNumChildren() );
-	if ( !owner_.isOn() && node_ )
+	if ( !ownerIsOn() && node_ )
 	    offswitch_->addChild( node_.get() );
     }
 }
@@ -102,15 +109,23 @@ const osg::Node* visBase::OSGNodeBundle::node( const DataObject& obj,
 }
 
 
+bool visBase::OSGNodeBundle::ownerIsOn() const
+{
+    // The state that DataObject::turnOn switches, as in main: objects with
+    // their own turnOn/isOn (volume, texture channels, ...) leave it alone
+    return owner_.DataObject::isOn();
+}
+
+
 osg::Node* visBase::OSGNodeBundle::getNode( bool skipswitch )
 {
-    return owner_.isOn() || skipswitch ? node_.get() : offswitch_.get();
+    return ownerIsOn() || skipswitch ? node_.get() : offswitch_.get();
 }
 
 
 const osg::Node* visBase::OSGNodeBundle::getNode( bool skipswitch ) const
 {
-    return owner_.isOn() || skipswitch ? node_.get() : offswitch_.get();
+    return ownerIsOn() || skipswitch ? node_.get() : offswitch_.get();
 }
 
 
@@ -160,7 +175,7 @@ void visBase::OSGNodeBundle::updateOffSwitch()
 	offswitch_->setAllChildrenOff();
     }
 
-    if ( owner_.isOn() )
+    if ( ownerIsOn() )
     {
 	offswitch_->removeChildren( 0, offswitch_->getNumChildren() );
 	const osg::Node::ParentList parents = offswitch_->getParents();

@@ -12,7 +12,7 @@ ________________________________________________________________________
 #include "mousecursor.h"
 #include "uivispartserv.h"
 #include "visevent.h"
-//#include "visseis2ddisplay.h"	// Textures
+#include "visseis2ddisplay.h"
 #include "vissurvscene.h"
 #include "vistransform.h"
 #include "zaxistransform.h"
@@ -113,7 +113,6 @@ void uiVisPickRetriever::pickCB( CallBacker* cb )
 	if ( !dataobj )
 	    continue;
 
-#if 0 // Textures
 	mDynamicCastGet(visSurvey::Seis2DDisplay*,s2dd,dataobj);
 	if ( !s2dd || !s2dd->isOn() )
 	    continue;
@@ -124,7 +123,6 @@ void uiVisPickRetriever::pickCB( CallBacker* cb )
 	    s2dd->getGeometry().getPos( pickedpos_, pos2d, mUdf(float) );
 	if ( res )
 	    pickedtrcnr_ = pos2d.nr_;
-#endif // Textures
     }
 
     MouseCursorManager::restoreOverride();

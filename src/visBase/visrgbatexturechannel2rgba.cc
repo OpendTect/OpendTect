@@ -12,7 +12,7 @@ ________________________________________________________________________
 #include "coltabsequence.h"
 #include "uistrings.h"
 
-mCreateFactoryEntry( visBase::RGBATextureChannel2RGBA );
+mCreateBackendFactoryEntry( visBase::RGBATextureChannel2RGBA );
 
 namespace visBase
 {
@@ -97,6 +97,39 @@ bool RGBATextureChannel2RGBA::isEnabled( int channel ) const
 unsigned char RGBATextureChannel2RGBA::getTransparency() const
 {
     return proctransparency_;
+}
+
+
+RGBATextureChannel2RGBA::~RGBATextureChannel2RGBA()
+{}
+
+
+void RGBATextureChannel2RGBA::swapChannels( int ch0, int ch1 )
+{
+    if ( ch0>=0 && ch0<=3 && ch1>=0 && ch1<=3 )
+    {
+	const bool wason0 = isEnabled( ch0 );
+	setEnabled( ch0, isEnabled(ch1) );
+	setEnabled( ch1, wason0 );
+	swapProcessLayers( ch0, ch1 );
+    }
+}
+
+
+void RGBATextureChannel2RGBA::setEnabled( int channel, bool yn )
+{
+    if ( enabled_.validIdx(channel) )
+    {
+	enabled_[channel] = yn;
+	turnChannelOn( channel, yn );
+    }
+}
+
+
+void RGBATextureChannel2RGBA::setTransparency( unsigned char transparency )
+{
+    proctransparency_ = transparency;
+    applyProcessOpacity( transparency );
 }
 
 

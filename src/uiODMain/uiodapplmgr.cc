@@ -46,11 +46,11 @@ ________________________________________________________________________
 //#include "visfaultdisplay.h"	// Horizon
 //#include "visfaultsetdisplay.h"	// Horizon
 //#include "visfaultsticksetdisplay.h"	// Horizon
-//#include "vishorizon2ddisplay.h"	// Textures
+#include "vishorizon2ddisplay.h"
 //#include "vishorizondisplay.h"	// Horizon
 #include "vispolylinedisplay.h"
-//#include "visrandomtrackdisplay.h"	// Horizon
-//#include "visseis2ddisplay.h"	// Textures
+#include "visrandomtrackdisplay.h"
+#include "visseis2ddisplay.h"
 #include "visselman.h"
 #include "vissurvobj.h"
 
@@ -649,7 +649,6 @@ bool uiODApplMgr::getNewData( const VisID& visid, int attrib )
 	}
 	case uiVisPartServer::Traces :
 	{
-#if 0 // Horizon
 	    const Interval<float> zrg = visserv_->getDataTraceRange( visid );
 	    attrserv_->setTargetSelSpecs( myas );
 	    mDynamicCastGet(visSurvey::RandomTrackDisplay*,rdmtdisp,
@@ -683,9 +682,6 @@ bool uiODApplMgr::getNewData( const VisID& visid, int attrib )
 	    res = visserv_->setRandomSeisDataPack( visid, attrib,
 						   newdp.getNonConstPtr() );
 	    break;
-#else
-	    break;
-#endif // Horizon
 	}
 	case uiVisPartServer::RandomPos :
 	{
@@ -898,7 +894,6 @@ bool uiODApplMgr::evaluateAttribute( const VisID& visid, int attrib )
     }
     else if ( format==uiVisPartServer::Traces )
     {
-#if 0 // Horizon
 	const Interval<float> zrg = visserv_->getDataTraceRange( visid );
 	mDynamicCastGet(visSurvey::RandomTrackDisplay*,rdmtdisp,
 			visserv_->getObject(visid) );
@@ -908,9 +903,6 @@ bool uiODApplMgr::evaluateAttribute( const VisID& visid, int attrib )
 	RefMan<RandomSeisDataPack> randdp =
 	    attrserv_->createRdmTrcsOutputRM( zrg, rdmtdisp->getRandomLineID());
 	visserv_->setRandomSeisDataPack( visid, attrib, randdp.ptr() );
-#else
-	return false;
-#endif // Horizon
     }
     else if ( format==uiVisPartServer::RandomPos )
     {
@@ -931,7 +923,6 @@ bool uiODApplMgr::evaluateAttribute( const VisID& visid, int attrib )
 
 bool uiODApplMgr::evaluate2DAttribute( const VisID& visid, int attrib )
 {
-#if 0 // Textures
     mDynamicCastGet(visSurvey::Seis2DDisplay*,s2d,
 		    visserv_->getObject(visid))
     if ( !s2d )
@@ -941,9 +932,6 @@ bool uiODApplMgr::evaluate2DAttribute( const VisID& visid, int attrib )
     RefMan<RegularSeisDataPack> regsdp =
 				attrserv_->createOutputRM( tkzs, nullptr );
     return visserv_->setRegularSeisDataPack( visid, attrib, regsdp.ptr() );
-#else
-    return false;
-#endif // Textures
 }
 
 
@@ -1010,7 +998,6 @@ bool uiODApplMgr::handleMPEServEv( int evid )
 	if ( !sdid.isValid() )
 	    return false;
 
-#if 0 // Textures
 	mDynamicCastGet(visSurvey::EMObjectDisplay*,visemdisplay,
 			visserv_->getObject(sdid));
 	if ( !visemdisplay || !visemdisplay->activateTracker() )
@@ -1028,9 +1015,6 @@ bool uiODApplMgr::handleMPEServEv( int evid )
 
 	sceneMgr().updateTrees();
 	return true;
-#else
-	return false;
-#endif // Textures
     }
     else if ( evid == uiMPEPartServer::evRemoveTreeObject() )
     {
@@ -1517,19 +1501,14 @@ bool uiODApplMgr::handleVisServEv( int evid )
     else if ( evid == uiVisPartServer::evShowMPESetupDlg() )
     {
 	const VisID selobjvisid = visserv_->getSelObjectId();
-#if 0 // Textures
 	mDynamicCastGet(visSurvey::EMObjectDisplay*,emod,
 				visserv_->getObject(selobjvisid))
 	const EM::ObjectID emid =
 		emod ? emod->getObjectID() : EM::ObjectID::udf();
-#else
-	const EM::ObjectID emid = EM::ObjectID::udf();
-#endif // Textures
 	mpeserv_->showSetupDlg( emid );
     }
     else if ( evid == uiVisPartServer::evShowSetupGroupOnTop() )
     {
-#if 0 // Textures
 	mDynamicCastGet( visSurvey::EMObjectDisplay*, emod,
 			 visserv_->getObject(visserv_->getSelObjectId()) );
 	if ( !emod )
@@ -1537,21 +1516,14 @@ bool uiODApplMgr::handleVisServEv( int evid )
 
 	return mpeserv_->showSetupGroupOnTop( emod->getObjectID(),
 					      visserv_->getTopSetupGroupName());
-#else
-	return false;
-#endif // Textures
     }
     else if ( evid == uiVisPartServer::evDisableSelTracker() )
     {
 	const VisID selobjvisid = visserv_->getSelObjectId();
-#if 0 // Textures
 	mDynamicCastGet(visSurvey::EMObjectDisplay*,emod,
 			visserv_->getObject(selobjvisid))
 	const EM::ObjectID emid =
 			emod ? emod->getObjectID() : EM::ObjectID::udf();
-#else
-	const EM::ObjectID emid = EM::ObjectID::udf();
-#endif // Textures
 	RefMan<MPE::EMTracker> tracker =  mpeserv_->getTrackerByID( emid );
 	if ( tracker )
 	    tracker->enable( false );
@@ -1967,7 +1939,6 @@ void uiODApplMgr::storeEMObject()
     if ( selectedids.size()!=1 || visserv_->isLocked(selectedids[0]) )
 	return;
 
-#if 0 // Textures
     mDynamicCastGet( visSurvey::EMObjectDisplay*,
 				surface, visserv_->getObject(selectedids[0]) );
     if ( !surface ) return;
@@ -1987,9 +1958,6 @@ void uiODApplMgr::storeEMObject()
 
     mpeserv_->saveSetup( mid );
     sceneMgr().updateTrees();
-#else
-    return;
-#endif // Textures
 }
 
 

@@ -8,58 +8,129 @@ ________________________________________________________________________
 -*/
 
 
-#include "vistexturechannel2rgba.h"
+#include "osgtexturechannel2rgba.h"
+
 #include "color.h"
 #include "coltabsequence.h"
-#include "coltab.h"
+#include "osgtexturechannels.h"
 #include "visosg.h"
 #include <osgGeo/LayeredTexture>
 #include <osg/Image>
 
 namespace visBase
 {
-void TextureChannel2RGBA::setChannels( TextureChannels* ch )
+
+void LayeredTextureOps::bind( WeakPtr<TextureChannels>& slot,
+			      TextureChannels* next )
 {
-    RefMan<TextureChannels> channels = channels_.get();
-    if ( ch!=channels.ptr() && laytex_ )
+    RefMan<TextureChannels> current = slot.get();
+    if ( next!=current.ptr() && laytex_ )
     {
 	for ( int idx=laytex_->nrProcesses()-1; idx>=0; idx-- )
 	    laytex_->removeProcess( laytex_->getProcess(idx) );
     }
 
-    channels = ch;
-    channels_ = ch;
-    laytex_ = channels ? channels->getOsgTexture() : nullptr;
+    slot = next;
+    laytex_ = next ? dCast(OSGTextureChannels*,next)->getOsgTexture() : nullptr;
 }
 
 
-void TextureChannel2RGBA::allowShading( bool yn )
+void LayeredTextureOps::allowShading( bool yn )
 {
     if ( laytex_ ) laytex_->allowShaders( yn );
 }
 
 
-bool TextureChannel2RGBA::canUseShading() const
+bool LayeredTextureOps::canUseShading() const
 {
     return laytex_ ? laytex_->areShadersAllowed() : false;
 }
 
 
-bool TextureChannel2RGBA::usesShading() const
+bool LayeredTextureOps::usesShading() const
 {
     return laytex_ ? laytex_->areShadersUsedNow() : false;
 }
 
 
-const osg::Image* TextureChannel2RGBA::createRGBA() const
+const osg::Image* LayeredTextureOps::createRGBA() const
 {
      return laytex_ ? laytex_->getCompositeTextureImage() : 0;
 }
 
 
-int ColTabTextureChannel2RGBA::maxNrChannels() const
+int LayeredTextureOps::getTexturePixelSizeInBits() const
 {
-    const int nrunits = laytex_ ? laytex_->nrTextureUnits() : -1;
+    if ( !createRGBA() ) return 0;
+    return createRGBA()->getPixelSizeInBits();
+}
+
+
+const unsigned char* LayeredTextureOps::getTextureData() const
+{
+     if ( !createRGBA() ) return 0;
+     return createRGBA()->data();
+}
+
+
+int LayeredTextureOps::getTextureWidth() const
+{
+    if ( !createRGBA() ) return 0;
+    return createRGBA()->s();
+}
+
+
+int LayeredTextureOps::getTextureHeight() const
+{
+    if ( !createRGBA() ) return 0;
+    return createRGBA()->t();
+}
+
+
+OSGColTabTextureChannel2RGBA::OSGColTabTextureChannel2RGBA()
+    : ColTabTextureChannel2RGBA(sKeyOSGBackend())
+{}
+
+
+OSGColTabTextureChannel2RGBA::~OSGColTabTextureChannel2RGBA()
+{
+    // Sequences before their arrays, as the members are released in reverse
+    osgcolsequences_.erase();
+    osgcolseqarrays_.erase();
+}
+
+
+void OSGColTabTextureChannel2RGBA::allowShading( bool yn )
+{ ops_.allowShading( yn ); }
+
+
+bool OSGColTabTextureChannel2RGBA::canUseShading() const
+{ return ops_.canUseShading(); }
+
+
+bool OSGColTabTextureChannel2RGBA::usesShading() const
+{ return ops_.usesShading(); }
+
+
+int OSGColTabTextureChannel2RGBA::getTexturePixelSizeInBits() const
+{ return ops_.getTexturePixelSizeInBits(); }
+
+
+const unsigned char* OSGColTabTextureChannel2RGBA::getTextureData() const
+{ return ops_.getTextureData(); }
+
+
+int OSGColTabTextureChannel2RGBA::getTextureWidth() const
+{ return ops_.getTextureWidth(); }
+
+
+int OSGColTabTextureChannel2RGBA::getTextureHeight() const
+{ return ops_.getTextureHeight(); }
+
+
+int OSGColTabTextureChannel2RGBA::maxNrChannels() const
+{
+    const int nrunits = ops_.laytex() ? ops_.laytex()->nrTextureUnits() : -1;
     // Unit 0 is the shared color table. Until a context reports its limit,
     // keep the previous cap so attributes cannot be added without bound.
     if ( nrunits < 2 )
@@ -69,19 +140,15 @@ int ColTabTextureChannel2RGBA::maxNrChannels() const
 }
 
 
-ColTabTextureChannel2RGBA::~ColTabTextureChannel2RGBA()
+void OSGColTabTextureChannel2RGBA::attachChannels( TextureChannels* ch )
 {
-    deepErase( coltabs_ );
-    for ( int idx=0; idx<osgcolsequences_.size(); idx++ )
-	unRefOsgPtr( osgcolsequences_[idx] );
-
-    osgcolsequences_.erase();
-    deepErase( osgcolseqarrays_ );
+    ops_.bind( channels_, ch );
 }
 
 
-void ColTabTextureChannel2RGBA::update()
+void OSGColTabTextureChannel2RGBA::update()
 {
+    osgGeo::LayeredTexture* laytex_ = ops_.laytex();
     if ( laytex_ )
     {
 	TypeSet<int> layerids;
@@ -94,9 +161,18 @@ void ColTabTextureChannel2RGBA::update()
 	    if ( laytex_->getDataLayerIndex(layerid)<0 )
 	    {
 		const osgGeo::ColorSequence* colseq = proc->getColorSequence();
-		const int colseqidx = osgcolsequences_.indexOf( colseq );
-		unRefOsgPtr( osgcolsequences_.removeSingle(colseqidx) );
-		delete osgcolseqarrays_.removeSingle( colseqidx );
+		int colseqidx = -1;
+		for ( int idx=0; idx<osgcolsequences_.size(); idx++ )
+		{
+		    if ( osgcolsequences_[idx].get() == colseq )
+		    {
+			colseqidx = idx;
+			break;
+		    }
+		}
+
+		osgcolsequences_.removeSingle( colseqidx );
+		osgcolseqarrays_.removeSingle( colseqidx );
 		laytex_->removeProcess( proc );
 	    }
 	    else
@@ -109,7 +185,9 @@ void ColTabTextureChannel2RGBA::update()
 
 	for ( int channel=0; channel<channels->nrChannels(); channel++ )
 	{
-	    const int layerid = (*channels->getOsgIDs(channel))[0];
+	    const int layerid =
+		    (*dCast(const OSGTextureChannels*,
+			    channels.ptr())->getOsgIDs(channel))[0];
 	    int procidx = layerids.indexOf(layerid);
 
 	    mDynamicCastGet( osgGeo::ColTabLayerProcess*, proc,
@@ -128,11 +206,10 @@ void ColTabTextureChannel2RGBA::update()
 		    TypeSet<unsigned char>* ts = new TypeSet<unsigned char>();
 		    getColors( channel, *ts );
 		    osgcolseqarrays_ += ts;
-		    auto* colseq = new osgGeo::ColorSequence( ts->arr() );
-		    refOsgPtr( colseq );
-		    osgcolsequences_ += colseq;
+		    osgcolsequences_ +=
+				new osgGeo::ColorSequence( ts->arr() );
 
-		    proc->setColorSequence( osgcolsequences_[procidx] );
+		    proc->setColorSequence( osgcolsequences_[procidx].get() );
 
 		    const OD::Color& udfcol =
 					    getSequence(channel)->undefColor();
@@ -166,57 +243,30 @@ void ColTabTextureChannel2RGBA::update()
 }
 
 
-void ColTabTextureChannel2RGBA::setSequence( int ch,
-					     const ColTab::Sequence& seq )
+void OSGColTabTextureChannel2RGBA::applySequence( int ch )
 {
-    if ( !coltabs_.validIdx(ch) || *coltabs_[ch]==seq )
+    if ( !ops_.laytex() )
 	return;
 
-    *coltabs_[ch] = seq;
+    getColors( ch, *osgcolseqarrays_[ch] );
+    osgcolsequences_[ch]->touch();
 
-    if ( laytex_ )
+    if ( ops_.laytex()->getProcess(ch) )
     {
-	getColors( ch, *osgcolseqarrays_[ch] );
-	osgcolsequences_[ch]->touch();
-
-	if ( laytex_->getProcess(ch) )
-	{
-	    const OD::Color& udfcol = getSequence(ch)->undefColor();
-	    laytex_->getProcess(ch)->setNewUndefColor(
+	const OD::Color& udfcol = getSequence(ch)->undefColor();
+	ops_.laytex()->getProcess(ch)->setNewUndefColor(
 						Conv::to<osg::Vec4f>(udfcol) );
-	}
     }
 }
 
 
-void ColTabTextureChannel2RGBA::setEnabled( int ch, bool yn )
+void OSGColTabTextureChannel2RGBA::applyOpacity( int ch )
 {
-    if ( !enabled_.validIdx(ch) || enabled_[ch]==yn )
+    if ( !ops_.laytex() )
 	return;
 
-    enabled_[ch] = yn;
-
-    if ( laytex_ )
-    {
-	const float opac = yn ? float(opacity_[ch])/255.0f : 0.0f;
-	laytex_->getProcess(ch)->setOpacity( opac );
-    }
+    const float opac = enabled_[ch] ? float(opacity_[ch])/255.0f : 0.0f;
+    ops_.laytex()->getProcess(ch)->setOpacity( opac );
 }
-
-
-void ColTabTextureChannel2RGBA::setTransparency( int ch, unsigned char t )
-{
-    if ( !opacity_.validIdx(ch) || opacity_[ch]==255-t )
-	return;
-
-    opacity_[ch] = 255-t;
-
-    if ( laytex_ )
-    {
-	const float opac = enabled_[ch] ? float(opacity_[ch])/255.0f : 0.0f;
-	laytex_->getProcess(ch)->setOpacity( opac );
-    }
-}
-
 
 } // namespace visBase

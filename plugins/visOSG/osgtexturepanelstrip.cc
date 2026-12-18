@@ -8,61 +8,58 @@ ________________________________________________________________________
 -*/
 
 
-#include "vistexturepanelstrip.h"
+#include "osgtexturepanelstrip.h"
+#include "osgnodebundle.h"
+#include "osgtexturechannels.h"
+#include "visosg.h"
 #include "odversion.h"
 #include "vistexturechannels.h"
 #include <osgGeo/LayeredTexture>
 #include <osgGeo/TexturePanelStrip>
 #include <osg/Geometry>
 
-mCreateFactoryEntry( visBase::TexturePanelStrip );
-
 namespace visBase
 {
-TexturePanelStrip::TexturePanelStrip( const char* backendkey )
-    : VisualObjectImpl( backendkey, false )
+OSGTexturePanelStrip::OSGTexturePanelStrip()
+    : TexturePanelStrip(sKeyOSGBackend())
     , osgpanelstrip_(new osgGeo::TexturePanelStripNode)
-    , pathcoords_(new TypeSet<Coord>)
-    , pathtexoffsets_(new TypeSet<float>)
 {
     ref();
-    refOsgPtr( osgpanelstrip_ );
-    addChild( osgpanelstrip_ );
+    OSGNodeBundleGroup::addChildNode( *this, osgpanelstrip_.get() );
     // osgpanelstrip_->toggleTilingMode();	// for testing purposes only
     unRefNoDelete();
 }
 
 
-TexturePanelStrip::~TexturePanelStrip()
-{
-    unRefOsgPtr( osgpanelstrip_ );
-}
+OSGTexturePanelStrip::~OSGTexturePanelStrip()
+{}
 
 
-void TexturePanelStrip::setTextureChannels( TextureChannels* channels )
+void OSGTexturePanelStrip::attachTexture()
 {
-    channels_ = channels;
+    auto* osgchannels = dCast(OSGTextureChannels*,channels_.ptr());
+
     // One shared envelope coordinate. Attributes past the 8 built-in
     // texture coordinates are placed with their own scale and bias.
-    if ( channels_ && channels_->getOsgTexture() )
-	channels_->getOsgTexture()->useNormalizedTexCoords( true );
+    if ( osgchannels && osgchannels->getOsgTexture() )
+	osgchannels->getOsgTexture()->useNormalizedTexCoords( true );
 
-    osgpanelstrip_->setTexture( channels_->getOsgTexture() );
+    osgpanelstrip_->setTexture( osgchannels->getOsgTexture() );
 
-    const int maxtexsize = channels_->getOsgTexture()->maxTextureSize();
+    const int maxtexsize = osgchannels->getOsgTexture()->maxTextureSize();
     osgpanelstrip_->setTextureBrickSize( maxtexsize, false );
 }
 
 
-void TexturePanelStrip::freezeDisplay( bool yn )
+void OSGTexturePanelStrip::freezeDisplay( bool yn )
 { osgpanelstrip_->freezeDisplay( yn ); }
 
 
-bool TexturePanelStrip::isDisplayFrozen() const
+bool OSGTexturePanelStrip::isDisplayFrozen() const
 { return osgpanelstrip_->isDisplayFrozen(); }
 
 
-void TexturePanelStrip::updatePath()
+void OSGTexturePanelStrip::updatePath()
 {
     if ( !pathcoords_ )
 	return;
@@ -81,9 +78,9 @@ void TexturePanelStrip::updatePath()
 }
 
 
-void TexturePanelStrip::setPath2TextureMapping( const TypeSet<float>& offsets )
+void OSGTexturePanelStrip::updatePath2TextureMapping()
 {
-    *pathtexoffsets_ = offsets;
+    const TypeSet<float>& offsets = *pathtexoffsets_;
 
     osg::ref_ptr<osg::FloatArray> osgmapping =
 					new osg::FloatArray( offsets.size() );
@@ -95,19 +92,19 @@ void TexturePanelStrip::setPath2TextureMapping( const TypeSet<float>& offsets )
 }
 
 
-void TexturePanelStrip::setPathTextureShift( float shift, int startidx )
+void OSGTexturePanelStrip::setPathTextureShift( float shift, int startidx )
 { osgpanelstrip_->setPathTextureShift( shift, startidx ); }
 
 
-float TexturePanelStrip::getPathTextureShift() const
+float OSGTexturePanelStrip::getPathTextureShift() const
 { return osgpanelstrip_->getPathTextureShift(); }
 
 
-float TexturePanelStrip::getPathTextureShiftStartIdx() const
+float OSGTexturePanelStrip::getPathTextureShiftStartIdx() const
 { return osgpanelstrip_->getPathTextureShiftStartIdx(); }
 
 
-void TexturePanelStrip::setZRange( const Interval<float>& zrange )
+void OSGTexturePanelStrip::setZRange( const Interval<float>& zrange )
 {
     Coord3 topdummy( Coord(), zrange.start_ );
     mVisTrans::transform( displaytrans_.ptr(), topdummy );
@@ -118,7 +115,7 @@ void TexturePanelStrip::setZRange( const Interval<float>& zrange )
 }
 
 
-Interval<float> TexturePanelStrip::getZRange() const
+Interval<float> OSGTexturePanelStrip::getZRange() const
 {
     Coord3 topdummy( Coord(), osgpanelstrip_->getTop() );
     mVisTrans::transformBack( displaytrans_.ptr(), topdummy );
@@ -129,7 +126,7 @@ Interval<float> TexturePanelStrip::getZRange() const
 }
 
 
-void TexturePanelStrip::setZRange2TextureMapping(
+void OSGTexturePanelStrip::setZRange2TextureMapping(
 					    const Interval<float>& offsets )
 {
     osgpanelstrip_->setZRange2TextureMapping( true, offsets.start_,
@@ -137,46 +134,46 @@ void TexturePanelStrip::setZRange2TextureMapping(
 }
 
 
-void TexturePanelStrip::unsetZRange2TextureMapping()
+void OSGTexturePanelStrip::unsetZRange2TextureMapping()
 { osgpanelstrip_->setZRange2TextureMapping( false ); }
 
 
-bool TexturePanelStrip::isZRange2TextureMappingSet() const
+bool OSGTexturePanelStrip::isZRange2TextureMappingSet() const
 { return osgpanelstrip_->isZRange2TextureMappingSet(); }
 
 
-Interval<float> TexturePanelStrip::getZRange2TextureMapping() const
+Interval<float> OSGTexturePanelStrip::getZRange2TextureMapping() const
 {
     return Interval<float>( osgpanelstrip_->getTopTextureMapping(),
 			    osgpanelstrip_->getBottomTextureMapping() );
 }
 
 
-void TexturePanelStrip::setZTextureShift( float shift )
+void OSGTexturePanelStrip::setZTextureShift( float shift )
 { osgpanelstrip_->setZTextureShift( shift ); }
 
 
-float TexturePanelStrip::getZTextureShift() const
+float OSGTexturePanelStrip::getZTextureShift() const
 { return osgpanelstrip_->getZTextureShift(); }
 
 
-void TexturePanelStrip::swapTextureAxes( bool yn )
+void OSGTexturePanelStrip::swapTextureAxes( bool yn )
 { osgpanelstrip_->swapTextureAxes( yn ); }
 
 
-bool TexturePanelStrip::areTextureAxesSwapped() const
+bool OSGTexturePanelStrip::areTextureAxesSwapped() const
 { return osgpanelstrip_->areTextureAxesSwapped(); }
 
 
-void TexturePanelStrip::smoothNormals( bool yn )
+void OSGTexturePanelStrip::smoothNormals( bool yn )
 { osgpanelstrip_->smoothNormals( yn ); }
 
 
-bool TexturePanelStrip::areNormalsSmoothed() const
+bool OSGTexturePanelStrip::areNormalsSmoothed() const
 { return osgpanelstrip_->areNormalsSmoothed(); }
 
 
-int TexturePanelStrip::getNrTextures() const
+int OSGTexturePanelStrip::getNrTextures() const
 {
     const std::vector<osg::Geometry*>& geometries =
 	osgpanelstrip_->getGeometries();
@@ -185,7 +182,7 @@ int TexturePanelStrip::getNrTextures() const
 }
 
 
-bool TexturePanelStrip::getTextureDataInfo( int tidx,
+bool OSGTexturePanelStrip::getTextureDataInfo( int tidx,
 	TextureDataInfo& texinfo ) const
 {
     texinfo.setEmpty();
@@ -197,7 +194,7 @@ bool TexturePanelStrip::getTextureDataInfo( int tidx,
 
     const osg::Array* coords = geometries[tidx]->getVertexArray();
     const osg::Vec3Array* vtxcoords =
-	dynamic_cast<const osg::Vec3Array*>(coords);
+	dCast(const osg::Vec3Array*,coords);
 
     const osg::PrimitiveSet* ps = geometries[tidx]->getPrimitiveSet(0);
 
@@ -217,8 +214,8 @@ bool TexturePanelStrip::getTextureDataInfo( int tidx,
 }
 
 
-bool TexturePanelStrip::getTextureInfo( int& width, int& height,
-					int& pixsize ) const
+bool OSGTexturePanelStrip::getTextureInfo( int& width, int& height,
+					   int& pixsize ) const
 {
     const osg::Image* image = osgpanelstrip_->getCompositeTextureImage();
     if ( !image )
@@ -232,7 +229,7 @@ bool TexturePanelStrip::getTextureInfo( int& width, int& height,
 }
 
 
-bool TexturePanelStrip::calcTextureCoordinates( int geomidx,
+bool OSGTexturePanelStrip::calcTextureCoordinates( int geomidx,
 						TypeSet<Coord>& coords ) const
 {
     coords.setEmpty();
@@ -248,10 +245,10 @@ bool TexturePanelStrip::calcTextureCoordinates( int geomidx,
 }
 
 
-const unsigned char* TexturePanelStrip::getTextureData() const
+const unsigned char* OSGTexturePanelStrip::getTextureData() const
 {
     const osg::Image* image = osgpanelstrip_->getCompositeTextureImage();
-    return image ? image->data() : 0;
+    return image ? image->data() : nullptr;
 }
 
 } // namespace visBase

@@ -14,7 +14,7 @@ ________________________________________________________________________
 #include "vistexturechannels.h"
 #include "vistexturerect.h"
 
-mCreateFactoryEntry( visBase::OrthogonalSlice );
+mCreateBackendFactoryEntry( visBase::OrthogonalSlice );
 
 namespace visBase
 {
@@ -86,6 +86,32 @@ const DepthTabPlaneDragger* OrthogonalSlice::getDragger() const
 
 int OrthogonalSlice::getDim() const
 { return curdim_; }
+
+
+void OrthogonalSlice::setDim( int dim )
+{
+    if ( dim<0 || dim>2 )
+	return;
+
+    applyDim( dim );
+
+    curdim_ = dim;
+
+    dragger_->setDim( dim );
+    draggerMovementCB( nullptr );
+}
+
+
+void OrthogonalSlice::setSliceNr( int nr, int dim )
+{
+    if ( dim<0 || dim>2 )
+	dim = curdim_;
+
+    if ( dim==curdim_ )
+	applySliceNr( nr );
+
+    slicenr_[dim] = nr;
+}
 
 
 float OrthogonalSlice::getPosition() const

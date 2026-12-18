@@ -30,11 +30,11 @@ ________________________________________________________________________
 #include "visevent.h"
 //#include "visfaultdisplay.h"	// Horizon
 #include "vismaterial.h"
-//#include "visrandomtrackdisplay.h"	// Horizon
+#include "visrandomtrackdisplay.h"
 #include "visselman.h"
 #include "vissurvobj.h"
 #include "vistransmgr.h"
-//#include "visvolumedisplay.h"	// Textures
+#include "visvolumedisplay.h"
 
 
 mCreateBackendFactoryEntry( visSurvey::Scene )
@@ -502,12 +502,8 @@ void Scene::addObject( visBase::DataObject* obj )
 
 	so->setScene( this );
 	STM().setCurrentScene( this );
-#if 0 // Textures
 	mDynamicCastGet( const VolumeDisplay*, voldisplay, so );
 	so->allowShading( SettingsAccess().doesUserWantShading(voldisplay) );
-#else
-	so->allowShading( SettingsAccess().doesUserWantShading(false) );
-#endif // Textures
     }
 
     if ( vo )
@@ -949,7 +945,6 @@ void Scene::mouseCB( CallBacker* cb )
 	const visBase::DataObject* dataobj =
 				visBase::DM().getObject( selectedids[idx] );
 	mDynamicCastGet( const SurveyObject*, so, dataobj );
-#if 0 // Horizon
 	mDynamicCastGet( const RandomTrackDisplay*, rtd, so );
 
 	if ( rtd && rtd->getSelMousePosInfo(eventinfo, xytmousepos_,
@@ -962,7 +957,6 @@ void Scene::mouseCB( CallBacker* cb )
 	    mouseposchange.trigger();
 	    return;
 	}
-#endif // Horizon
     }
 
     const int sz = eventinfo.pickedobjids.size();

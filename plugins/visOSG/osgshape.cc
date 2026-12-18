@@ -15,30 +15,26 @@ ________________________________________________________________________
 #include "osgmaterial.h"
 #include "osgnodebundle.h"
 #include "osgnormals.h"
+#include "osgtexturechannels.h"
+#include "osgtexturecoords.h"
 #include "visbackend.h"
 #include "viscoord.h"
 #include "visdrawstyle.h"
 #include "vismaterial.h"
 #include "visnormals.h"
 #include "visosg.h"
+#include "vistexturechannels.h"
+#include "vistexturecoords.h"
 #include <osg/CullFace>
 #include <osg/Geode>
 #include <osg/Geometry>
 #include <osg/LightModel>
 #include <osg/LineStipple>
+#include <osgGeo/LayeredTexture>
+#include <osgUtil/CullVisitor>
 #include <osgUtil/SmoothingVisitor>
 
 #include <algorithm>
-
-// Textures: back when the Textures group is converted
-#if 0
-#include "osgtexturecoords.h"
-#include "vistexturechannels.h"
-#include "vistexturecoords.h"
-#include <osgGeo/LayeredTexture>
-#include <osgUtil/CullVisitor>
-#endif // Textures
-
 
 namespace visBase
 {
@@ -95,60 +91,58 @@ void OSGShapePart::setRenderMode( RenderMode mode )
 
 //=============================================================================
 
-// Textures: back when the Textures group is converted; moves into
-// OSGShapePart then
-#if 0
-class VertexShape::TextureCallbackHandler :
+class OSGShapePart::TextureCallbackHandler :
 				public osgGeo::LayeredTexture::Callback
 {
 public:
-    TextureCallbackHandler( VertexShape& vtxshape )
-	: vtxshape_( vtxshape )
+    explicit TextureCallbackHandler( OSGShapePart& part )
+	: part_(part)
     {}
 
-    void requestRedraw() const override		{ vtxshape_.forceRedraw(); }
+    void requestRedraw() const override	{ part_.forceRedraw( true ); }
 
 protected:
-    VertexShape&		vtxshape_;
+    OSGShapePart&		part_;
 };
 
 
-class VertexShape::NodeCallbackHandler: public osg::NodeCallback
+class OSGShapePart::NodeCallbackHandler : public osg::NodeCallback
 {
 public:
-    NodeCallbackHandler( VertexShape& vtxshape )
-	: vtxshape_( vtxshape )
+    explicit NodeCallbackHandler( OSGShapePart& part )
+	: part_(part)
     {}
 
     void		operator()(osg::Node*,osg::NodeVisitor*) override;
     void		updateTexture();
 
 protected:
-    VertexShape&		vtxshape_;
+    OSGShapePart&		part_;
 };
 
 
 #define mGetLayeredTexture( laytex ) \
-    osgGeo::LayeredTexture* laytex = \
-		vtxshape_.channels_ ? vtxshape_.channels_->getOsgTexture() : 0;
+    TextureChannels* channels = part_.textureChannels(); \
+    osgGeo::LayeredTexture* laytex = channels \
+	? dCast(OSGTextureChannels*,channels)->getOsgTexture() : nullptr;
 
-void VertexShape::NodeCallbackHandler::operator()( osg::Node* node,
-						   osg::NodeVisitor* nv )
+void OSGShapePart::NodeCallbackHandler::operator()( osg::Node* node,
+						    osg::NodeVisitor* nv )
 {
     mGetLayeredTexture( laytex );
 
     if ( laytex && nv->getVisitorType()==osg::NodeVisitor::UPDATE_VISITOR )
     {
-	vtxshape_.forceRedraw( false );
+	part_.forceRedraw( false );
 
-	if ( vtxshape_.needstextureupdate_ || laytex->needsRetiling() )
+	if ( part_.needsTextureUpdate() || laytex->needsRetiling() )
 	    updateTexture();
 
 	traverse( node, nv );
     }
     else if ( laytex && nv->getVisitorType()==osg::NodeVisitor::CULL_VISITOR )
     {
-	osgUtil::CullVisitor* cv = dynamic_cast<osgUtil::CullVisitor*>(nv);
+	auto* cv = dCast(osgUtil::CullVisitor*,nv);
 	if ( laytex->getSetupStateSet() )
 	    cv->pushStateSet( laytex->getSetupStateSet() );
 
@@ -162,11 +156,11 @@ void VertexShape::NodeCallbackHandler::operator()( osg::Node* node,
 }
 
 
-void VertexShape::NodeCallbackHandler::updateTexture()
+void OSGShapePart::NodeCallbackHandler::updateTexture()
 {
     mGetLayeredTexture( laytex );
 
-    if ( !laytex || !vtxshape_.osggeom_ || !vtxshape_.texturecoords_ )
+    if ( !laytex || !part_.geom_ || !part_.textureCoords() )
 	return;
 
     laytex->setTextureSizePolicy( osgGeo::LayeredTexture::AnySize );
@@ -179,8 +173,8 @@ void VertexShape::NodeCallbackHandler::updateTexture()
 	pErrMsg( "Texture size overflow, because tiling not yet supported" );
     }
 
-    const int nrcoords = vtxshape_.coords_->size();
-    const int nrtexturecoords = vtxshape_.texturecoords_->size();
+    const int nrcoords = part_.coordinates()->size();
+    const int nrtexturecoords = part_.textureCoords()->size();
     if ( laytex->isOn() && nrcoords!=nrtexturecoords )
     {
 	pErrMsg( "One texture coordinate per vertex expected" );
@@ -191,16 +185,15 @@ void VertexShape::NodeCallbackHandler::updateTexture()
     const osg::Vec2f opposite( laytex->textureEnvelopeSize() );
     std::vector<osgGeo::LayeredTexture::TextureCoordData> tcdata;
 
-    vtxshape_.osggeom_->setStateSet( !laytex->isOn() ? 0 :
+    part_.geom_->setStateSet( !laytex->isOn() ? nullptr :
 		    laytex->createCutoutStateSet(origin, opposite, tcdata) );
 
     const int maxbuiltin = osgGeo::LayeredTexture::maxBuiltinTextureCoords();
     const int nrunits = laytex->nrTextureUnits();
     for ( int unit=0; unit<nrunits && unit<maxbuiltin; unit++ )
-	vtxshape_.osggeom_->setTexCoordArray( unit, 0 );
+	part_.geom_->setTexCoordArray( unit, nullptr );
 
-    auto* osgtexcoords =
-		dCast(OSGTextureCoords*,vtxshape_.texturecoords_.ptr());
+    auto* osgtexcoords = dCast(OSGTextureCoords*,part_.textureCoords());
     osg::Vec2Array* sharedcoords =
 		osgtexcoords ? osgtexcoords->osgArray() : nullptr;
     for ( int idx=0; idx<tcdata.size(); idx++ )
@@ -209,15 +202,14 @@ void VertexShape::NodeCallbackHandler::updateTexture()
 	if ( unit<0 || unit>=maxbuiltin )
 	    continue;
 
-	vtxshape_.osggeom_->setTexCoordArray( unit, sharedcoords );
+	part_.geom_->setTexCoordArray( unit, sharedcoords );
     }
 
     if ( !tcdata.empty() )
-	vtxshape_.osggeom_->setTexCoordArray( 0, sharedcoords );
+	part_.geom_->setTexCoordArray( 0, sharedcoords );
 
-    vtxshape_.setUpdateVar( vtxshape_.needstextureupdate_ , false );
+    part_.setTextureUpdate( false );
 }
-#endif // Textures
 
 
 //=============================================================================
@@ -230,14 +222,9 @@ OSGShapePart::OSGShapePart( VertexShape& owner )
 {
     OSGNodeBundle::setNode( owner_, root_ );
 
-// Textures
-#if 0
     nodecallbackhandler_ = new NodeCallbackHandler( *this );
-    refOsgPtr( nodecallbackhandler_ );
-    node_->setCullCallback( nodecallbackhandler_ );
+    root_->setCullCallback( nodecallbackhandler_.get() );
     texturecallbackhandler_ = new TextureCallbackHandler( *this );
-    refOsgPtr( texturecallbackhandler_ );
-#endif // Textures
 
     geom_->setDataVariance( osg::Object::STATIC );
     geode_->addDrawable( geom_.get() );
@@ -251,16 +238,13 @@ OSGShapePart::~OSGShapePart()
     if ( owner_.getMaterial() )
 	detachMaterial( *owner_.getMaterial() );
 
-// Textures
-#if 0
-    setTextureChannels( nullptr );
-    unRefOsgPtr( texturecallbackhandler_ );
+    setTextureChannels( textureChannels(), nullptr );
+    texturecallbackhandler_ = nullptr;
     forceRedraw( false );
     if ( nodecallbackhandler_ )
-	node_->setCullCallback( nullptr );
+	root_->setCullCallback( nullptr );
 
-    unRefOsgPtr( nodecallbackhandler_ );
-#endif // Textures
+    nodecallbackhandler_ = nullptr;
 }
 
 
@@ -369,63 +353,51 @@ void OSGShapePart::setNormalBinding( VertexShape::BindType normalbind )
 
 //=============================================================================
 
-// Textures: back when the Textures group is converted; moves into
-// OSGShapePart then
-#if 0
-void VertexShape::setTextureChannels( TextureChannels* channels )
+void OSGShapePart::setTextureChannels( TextureChannels* prev,
+				      TextureChannels* next )
 {
-    if ( channels_ && texturecallbackhandler_ )
-	channels_->getOsgTexture()->removeCallback( texturecallbackhandler_ );
+    if ( prev && texturecallbackhandler_ )
+	dCast(OSGTextureChannels*,prev)->getOsgTexture()->removeCallback(
+					texturecallbackhandler_.get() );
 
-    channels_ = channels;
-
-    if ( channels_ && texturecallbackhandler_ )
-	channels_->getOsgTexture()->addCallback( texturecallbackhandler_ );
-
-    setUpdateVar( needstextureupdate_, true );
+    if ( next && texturecallbackhandler_ )
+	dCast(OSGTextureChannels*,next)->getOsgTexture()->addCallback(
+					texturecallbackhandler_.get() );
 }
 
 
-const unsigned char* VertexShape::getTextureData( int& width, int& height,
-    int& pixelsz ) const
+const unsigned char* OSGShapePart::getTextureData( int& width, int& height,
+						   int& pixelsz ) const
 {
-    const osgGeo::LayeredTexture* laytex =
-	channels_ ? channels_->getOsgTexture() : 0;
-
-    osgGeo::LayeredTexture* laytexture =
-	const_cast<osgGeo::LayeredTexture*>( laytex );
-
-    if ( !laytexture ) return 0;
+    const TextureChannels* channels = textureChannels();
+    const osgGeo::LayeredTexture* laytex = channels
+		? dCast(const OSGTextureChannels*,channels)->getOsgTexture()
+		: nullptr;
+    auto* laytexture = const_cast<osgGeo::LayeredTexture*>( laytex );
+    if ( !laytexture )
+	return nullptr;
 
     const osg::Image* img = laytexture->getCompositeTextureImage();
-    if ( !img ) return 0;
+    if ( !img )
+	return nullptr;
+
     width = img->s();
     height = img->t();
     pixelsz = img->getPixelSizeInBits();
-
     return img->data();
 }
 
 
-void VertexShape::forceRedraw( bool yn )
+void OSGShapePart::forceRedraw( bool yn )
 {
     Threads::Locker lckr( redrawlock_, Threads::Locker::WriteLock );
     if ( isredrawing_!=yn && nodecallbackhandler_ )
     {
 	isredrawing_ = yn;
-	node_->setUpdateCallback( yn ? nodecallbackhandler_ : 0 );
+	root_->setUpdateCallback( yn ? nodecallbackhandler_.get() : nullptr );
     }
 }
 
-
-void VertexShape::setUpdateVar( bool& variable, bool yn )
-{
-    if ( yn )
-	forceRedraw( true );
-
-    variable = yn;
-}
-#endif // Textures
 
 //=============================================================================
 
@@ -467,11 +439,30 @@ void setPrimitiveType( Geometry::PrimitiveSet::PrimitiveType tp ) override \
 }
 
 
+/*!\brief An osg::DrawElements* that draws nothing while it has no indices.
+  osg::DrawElements*::draw passes &front() to GL, which asserts on an empty
+  vector in Debug builds. The sets are empty between their creation and the
+  first set() or append(), and after setEmpty(). */
+
 template <class T>
+class OSGDrawElements : public T
+{
+public:
+    void draw( osg::State& state, bool usevbo ) const override
+    {
+	if ( !this->empty() )
+	    T::draw( state, usevbo );
+    }
+};
+
+
+template <class DrawElementsType>
 class OSGIndexedPrimitiveSet : public Geometry::IndexedPrimitiveSet,
 			       public OSGPrimitiveSet
 {
 public:
+			typedef OSGDrawElements<DrawElementsType> T;
+
 			OSGIndexedPrimitiveSet()
 			    : element_( new T ) {}
 

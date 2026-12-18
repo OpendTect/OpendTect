@@ -21,6 +21,7 @@ ________________________________________________________________________
 #include "osgcoord.h"
 #include "osgdepthtabplanedragger.h"
 #include "osgrandomtrackdragger.h"
+#include "osgrgbatexturechannel2rgba.h"
 #include "osgdragger.h"
 #include "osgdrawstyle.h"
 #include "osgscene.h"
@@ -36,17 +37,23 @@ ________________________________________________________________________
 #include "osgpolygonselection.h"
 #include "osgsurvscene.h"	// Composition
 #include "osgtext.h"
+#include "osgtexturechannel2rgba.h"
+#include "osgtexturechannels.h"
+#include "osgtexturepanelstrip.h"
+#include "osgtexturerect.h"
 #include "osgtexturecoords.h"
 #include "osgthumbwheel.h"
 #include "osgtopbotimage.h"
 #include "osgtransform.h"
+#include "osgvolorthoslice.h"
+#include "osgvolrenscalarfield.h"
 #include "osgwell.h"
 #include "settings.h"
 #include "uistring.h"
 #include "osgnodebundle.h"
 #include "osgpolyline.h"
-//#include "visrgbatexturechannel2rgba.h"	// Textures
-//#include "vistexturechannel2rgba.h"	// Textures
+#include "visrgbatexturechannel2rgba.h"
+#include "vistexturechannel2rgba.h"
 
 #include <osgGeo/LayeredTexture>
 #include <osg/DisplaySettings>
@@ -136,10 +143,12 @@ mDefODInitPlugin(visOSG)
     visBase::OSGAnnotation::initClass();
     visBase::OSGAxesPart::initClass();
     visBase::OSGBoxDragger::initClass();
+    visBase::OSGColTabTextureChannel2RGBA::initClass();
     visBase::OSGCamera::initClass();
     visBase::OSGCoordinates::initClass();
     visBase::OSGDepthTabPlaneDragger::initClass();
     visBase::OSGRandomTrackDragger::initClass();
+    visBase::OSGRGBATextureChannel2RGBA::initClass();
     visBase::OSGDragger::initClass();
     visBase::OSGDrawStyle::initClass();
     visBase::OSGEventCatcher::initClass();
@@ -149,6 +158,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGMaterial::initClass();
     visBase::OSGNormals::initClass();
     visBase::OSGPolyLine3DPart::initClass();
+    visBase::OSGOrthogonalSlice::initClass();
     visBase::OSGPolygonOffset::initClass();
     visBase::OSGPolygonSelection::initClass();
     visBase::OSGScene::initClass();
@@ -156,17 +166,22 @@ mDefODInitPlugin(visOSG)
     visBase::OSGSceneColTab::initClass();
     visBase::OSGShapePart::initClass();
     visBase::OSGText2::initClass();
+    visBase::OSGTexturePanelStrip::initClass();
+    visBase::OSGTextureRectangle::initClass();
+    visBase::OSGTextureChannels::initClass();
     visBase::OSGTextureCoords::initClass();
     visBase::OSGThumbWheel::initClass();
     visBase::OSGTopBotImage::initClass();
     visBase::OSGTransformation::initClass();
+    visBase::OSGVolumeRenderScalarField::initClass();
+    visBase::OSGVolumeRenderScalarField::registerShadingQuery();
     visBase::OSGWell::initClass();
     initOSGRuntime();
 
     Geometry::PrimitiveSetCreator::setCreator(
 				new visBase::OSGPrimitiveSetCreator );
-//    visBase::ColTabTextureChannel2RGBA::initClass();	// Textures
-//    visBase::RGBATextureChannel2RGBA::initClass();	// Textures
+    visBase::ColTabTextureChannel2RGBA::initClass();
+    visBase::RGBATextureChannel2RGBA::initClass();
 
     legalInformation().addCreator( osgLegalText, "OpenSceneGraph" );
     legalInformation().addCreator( openGLLegalText, "OpenGL" );

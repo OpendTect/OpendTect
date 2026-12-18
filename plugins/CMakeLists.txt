@@ -59,7 +59,7 @@ list( APPEND OD_PLUGINS
     uiMadagascar
     uiMATLABLink
     uiPresentationMaker
-#    uiPreStackViewer	# Textures
+    uiPreStackViewer
     uiQtApp
     uiSEGY
 #    uiTut	# Horizon

@@ -9,6 +9,7 @@ ________________________________________________________________________
 
 
 #include "visshape.h"
+
 #include "iopar.h"
 #include "viscoord.h"
 #include "visdataman.h"
@@ -16,6 +17,7 @@ ________________________________________________________________________
 #include "vismaterial.h"
 #include "visnormals.h"
 #include "visshapepart.h"
+#include "vistexturechannels.h"
 #include "vistexturecoords.h"
 #include "vistransform.h"
 
@@ -298,8 +300,12 @@ const Normals* VertexShape::gtNormals() const
 
 void VertexShape::setTextureCoords( TextureCoords* newitem )
 {
-    // Textures: needs a texture update when the Textures group is converted
+    if ( texturecoords_ )
+	setUpdateVar( needstextureupdate_, true );
+
     texturecoords_ = newitem;
+    if ( newitem )
+	setUpdateVar( needstextureupdate_, true );
 }
 
 
@@ -373,6 +379,40 @@ Geometry::PrimitiveSet* VertexShape::getPrimitiveSet( int idx )
 const Geometry::PrimitiveSet* VertexShape::getPrimitiveSet( int idx ) const
 {
     return primitivesets_[idx];
+}
+
+
+void VertexShape::setTextureChannels( TextureChannels* channels )
+{
+    RefMan<TextureChannels> previous = channels_;
+    channels_ = channels;
+    if ( part_ )
+	part_->setTextureChannels( previous.ptr(), channels );
+
+    setUpdateVar( needstextureupdate_, true );
+}
+
+
+const unsigned char* VertexShape::getTextureData( int& width, int& height,
+						  int& pixelsz ) const
+{
+    return part_ ? part_->getTextureData(width,height,pixelsz) : nullptr;
+}
+
+
+void VertexShape::forceRedraw( bool yn )
+{
+    if ( part_ )
+	part_->forceRedraw( yn );
+}
+
+
+void VertexShape::setUpdateVar( bool& variable, bool yn )
+{
+    if ( yn )
+	forceRedraw( true );
+
+    variable = yn;
 }
 
 } // namespace visBase
