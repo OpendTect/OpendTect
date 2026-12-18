@@ -12,7 +12,7 @@ ________________________________________________________________________
 #include "uidialog.h"
 #include "emposid.h"
 
-namespace EM { class Horizon2D; }
+namespace EM { class EMObject; class Horizon2D; }
 class uiSeis2DMultiLineSel;
 class uiHorizonParSel;
 class uiGenInput;
@@ -33,6 +33,7 @@ protected:
     uiGenInput*			hor2dnmfld_;
     uiCheckBox*			displayfld_;
     TypeSet<EM::ObjectID>	emobjids_;
+    RefObjectSet<EM::EMObject>	emobjs_;
 
     bool			checkOutNames(BufferStringSet&) const;
     bool			checkFlds();

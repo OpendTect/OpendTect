@@ -183,16 +183,6 @@ Material* VisualObjectImpl::getMaterial()
 }
 
 
-void VisualObjectImpl::setGroupNode( DataObjectGroup* grp )
-{
-    NodeBundleGroup* nb = NodeBundleGroup::get( *this );
-    if ( !grp || !nb )
-	return;
-
-    nb->takeOverGroup( *grp );
-}
-
-
 void VisualObjectImpl::setChildGroup( DataObjectGroup& grp )
 {
     NodeBundleGroup* nb = NodeBundleGroup::get( *this );

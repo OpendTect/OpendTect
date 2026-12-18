@@ -201,7 +201,7 @@ protected:
     ui3DViewer&				handle_;
     IOPar&				printpar_;
 
-    WeakPtr<visSurvey::Scene>		scene_;
+    WeakPtr<visBase::Scene>		scene_;
     RefMan<visBase::Camera>		vishudcamera_;
     RefMan<visBase::Camera>		camera_;
     RefMan<visBase::ThumbWheel>		horthumbwheel_;

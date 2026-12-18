@@ -8,10 +8,10 @@ ________________________________________________________________________
 -*/
 
 
-#include "vishorizonsectiontileglue.h"
+#include "osghorizonsectiontileglue.h"
 #include "osgcoord.h"
 #include "viscoord.h"
-#include "vishorizonsection.h"
+#include "osghorizonsection.h"
 #include "vishorizonsectiondef.h"
 #include "osghorizonsectiontile.h"
 #include "osghortileresolutiondata.h"
@@ -121,7 +121,7 @@ void HorizonSectionTileGlue::buildGlue( HorizonSectionTile* thistile,
 
     osg::StateSet* stateset = gluetile->stateset_;
 
-    const HorizonSection& hrsection = gluetile->hrsection_;
+    const OSGHorizonSection& hrsection = gluetile->hrsection_;
     const int spacing = hrsection.spacing_[highestres];
     const int nrblocks = spacing == 1 ?
 			 (int)hrsection.nrcoordspertileside_/spacing :

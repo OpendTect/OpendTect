@@ -8,7 +8,7 @@ ________________________________________________________________________
 -*/
 
 #include "osghortileresolutiondata.h"
-#include "vishorizonsection.h"
+#include "osghorizonsection.h"
 #include "osghorizonsectiontile.h"
 
 #include "viscoord.h"
@@ -61,7 +61,7 @@ TileResolutionData::TileResolutionData( const HorizonSectionTile* sectile,
 {
     refOsgPtr( geodes_ );
     refOsgPtr( osgswitch_ );
-    const HorizonSection& section = sectile_->hrsection_;
+    const OSGHorizonSection& section = sectile_->hrsection_;
     const int spacing = section.spacing_[resolution_];
     if ( spacing>=0 )
     {
@@ -180,7 +180,7 @@ void TileResolutionData::hideFromDisplay()
 
 bool TileResolutionData::tesselateResolution( bool onlyifabsness )
 {
-    const HorizonSection& hrsection = sectile_->hrsection_;
+    const OSGHorizonSection& hrsection = sectile_->hrsection_;
     const int spacing = hrsection.spacing_[resolution_];
 
     if ( resolution_<0 || needsretesselation_==cNoTesselationNeeded ||
@@ -443,7 +443,7 @@ void TileResolutionData::tesselateCell( const unsigned char* isdef,
 bool TileResolutionData::detectIsolatedLine( int curidx, char direction )
 {
     HorizonSectionTile* curtile = const_cast<HorizonSectionTile*>( sectile_ );
-    const HorizonSection& section = curtile->hrsection_;
+    const OSGHorizonSection& section = curtile->hrsection_;
     const int size = section.nrcoordspertileside_;
     const int currow = (int)Math::Floor( (double)curidx/size );
     const int curcol = curidx - currow*size;

@@ -22,7 +22,7 @@ namespace visBase
 /*!\brief OSG scene-graph scene. Owns the root group that used to sit on
     visBase::Scene. */
 
-mExpClass(visOSG) OSGScene : public virtual Scene
+mExpClass(visOSG) OSGScene : public Scene
 {
 public:
 			mDefaultFactoryInstantiation( Scene, OSGScene,

@@ -26,14 +26,14 @@ namespace osgGeo { class LayeredTexture; }
 
 namespace visBase
 {
-class HorizonSection;
+class OSGHorizonSection;
 class HorizonSectionTile;
 
 
 class HorTilesCreatorAndUpdator : public ReferencedObject
 {
 public:
-			HorTilesCreatorAndUpdator(HorizonSection*);
+			HorTilesCreatorAndUpdator(OSGHorizonSection*);
 
     void		updateTiles(const TypeSet<GeomPosID>*,TaskRunner*);
     void		createAllTiles(TaskRunner*);
@@ -53,7 +53,7 @@ private:
 				     int tilecolidx);
 
 
-    HorizonSection*	horsection_;
+    OSGHorizonSection*	horsection_;
     Threads::SpinLock	spinlock_;
     Threads::Mutex	updatelock_;
 };

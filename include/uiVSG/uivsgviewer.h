@@ -78,8 +78,8 @@ public:
     bool		maxCaptureSize(uint32_t& maxwidth,
 				       uint32_t& maxheight) const;
 
-    visSurvey::Scene*	getScene() override;
-    const visSurvey::Scene* getScene() const override;
+    visBase::Scene*	getScene() override;
+    const visBase::Scene* getScene() const override;
     SceneID		sceneID() const override;
     void		setScene(visBase::Scene*) override;
 			//!<Only before the viewer is first shown; without a
@@ -152,7 +152,8 @@ private:
     vsg::ref_ptr<vsgGeo::NearFar>	nearfar_;
     PtrMan<SceneBoundsWatch>		boundswatch_;
     vsg::ref_ptr<vsg::Group>		root_;
-    RefMan<visSurvey::Scene>		scene_;
+    RefMan<visBase::Scene>		scene_;
+    RefMan<visSurvey::Scene>		ownedsurvscene_;
     OD::Color				annotcolor_	= OD::Color::White();
     OD::Color				bgcolor_	= OD::Color::Anthracite();
     bool				gradient_	= false;

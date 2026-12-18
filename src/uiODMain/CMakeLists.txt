@@ -15,8 +15,6 @@ set( OD_MODULE_DEPS
 )
 set( OD_FOLDER "Base (GUI)" )
 
-# Commented out: not converted to the backend design yet. Uncomment a
-# group (tag at the end) once converted.
 set( OD_MODULE_SOURCES
 	inituiodmain.cc
 	measuretoolman.cc
@@ -30,20 +28,20 @@ set( OD_MODULE_SOURCES
 	uiodapplmgrattrvis.cc
 	uiodattribtreeitem.cc
 	uiodbodydisplaytreeitem.cc
-#	uiodcontourtreeitem.cc	# Horizon
+	uiodcontourtreeitem.cc
 	uioddatatreeitem.cc
 	uioddisplaytreeitem.cc
-#	uiodfaultsettreeitem.cc	# Horizon
-#	uiodfaulttoolman.cc	# Horizon
-#	uiodfaulttreeitem.cc	# Horizon
+	uiodfaultsettreeitem.cc
+	uiodfaulttoolman.cc
+	uiodfaulttreeitem.cc
 	uiodeditattribcolordlg.cc
 	uiodhelpmenumgr.cc
 	uiodmain.cc
 	uiodmenumgr.cc
 	uiodscenemgr.cc
 	uiodtreeitem.cc
-#	uiodemsurftreeitem.cc	# Horizon
-#	uiodhortreeitem.cc	# Horizon
+	uiodemsurftreeitem.cc
+	uiodhortreeitem.cc
 	uiodpicksettreeitem.cc
 	uiodplanedatatreeitem.cc
 	uiodpseventstreeitem.cc

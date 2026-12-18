@@ -38,7 +38,7 @@ const char* FaultStickSetDisplay::sKeyDisplayOnlyAtSections()
 					{ return "Display only at sections"; }
 
 #define mDefaultMarkerSize 3
-#define mSceneIdx (scene_ ? scene_->fixedIdx() : -1)
+#define mSceneIdx (scene_ ? scene_->baseScene().fixedIdx() : -1)
 
 FaultStickSetDisplay::FaultStickSetDisplay( const char* backendkey )
     : visBase::VisualObjectImpl( backendkey, true )
@@ -904,7 +904,14 @@ void FaultStickSetDisplay::emChangeCB( CallBacker* cber )
     }
 
     if ( fault_ && !fault_->hasBurstAlert() )
-	updateAll();
+	updateAllCB( nullptr );
+}
+
+
+void FaultStickSetDisplay::updateAllCB( CallBacker* )
+{
+    mEnsureExecutedInMainThread( FaultStickSetDisplay::updateAllCB );
+    updateAll();
 }
 
 

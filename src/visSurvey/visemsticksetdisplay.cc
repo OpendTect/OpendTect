@@ -23,7 +23,7 @@ namespace visSurvey
 {
 
 #define mDefaultMarkerSize 3
-#define mSceneIdx (ownerscene ? ownerscene->fixedIdx() : -1)
+#define mSceneIdx (ownerscene ? ownerscene->baseScene().fixedIdx() : -1)
 
 StickSetDisplay::StickSetDisplay( bool faultstickset )
     : faultstickset_( faultstickset )

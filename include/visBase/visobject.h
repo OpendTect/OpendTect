@@ -127,10 +127,6 @@ protected:
 			     the backend's material applies the change itself.
 			     Subclasses override it to react to the change. */
 
-    void		setGroupNode(DataObjectGroup*);
-			/*!< The other object's group becomes this object's
-			     node; children and state move into it. Must be
-			     called during construction. */
     void		setChildGroup(DataObjectGroup&);
 			/*!< The group that holds this object's children,
 			     instead of the current one. Existing children

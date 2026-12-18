@@ -103,7 +103,8 @@ SceneID SurveyObject::getSceneID() const
 OD::Color SurveyObject::getBackgroundColor() const
 {
     const Scene* scene = getScene();
-    return scene ? scene->getBackgroundColor() : OD::Color::NoColor();
+    return scene ? scene->baseScene().getBackgroundColor()
+		 : OD::Color::NoColor();
 }
 
 

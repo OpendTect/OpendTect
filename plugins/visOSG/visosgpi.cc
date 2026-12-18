@@ -28,6 +28,7 @@ ________________________________________________________________________
 #include "osgscenecoltab.h"
 #include "osgshape.h"
 #include "osgevent.h"
+#include "osghorizonsection.h"
 #include "osgimagerect.h"
 #include "osglight.h"
 #include "osgmarkerset.h"
@@ -35,7 +36,6 @@ ________________________________________________________________________
 #include "osgnormals.h"
 #include "osgpolygonoffset.h"
 #include "osgpolygonselection.h"
-#include "osgsurvscene.h"	// Composition
 #include "osgtext.h"
 #include "osgtexturechannel2rgba.h"
 #include "osgtexturechannels.h"
@@ -152,6 +152,7 @@ mDefODInitPlugin(visOSG)
     visBase::OSGDragger::initClass();
     visBase::OSGDrawStyle::initClass();
     visBase::OSGEventCatcher::initClass();
+    visBase::OSGHorizonSection::initClass();
     visBase::OSGImageRect::initClass();
     visBase::OSGLight::initClass();
     visBase::OSGMarkerSet::initClass();
@@ -162,7 +163,6 @@ mDefODInitPlugin(visOSG)
     visBase::OSGPolygonOffset::initClass();
     visBase::OSGPolygonSelection::initClass();
     visBase::OSGScene::initClass();
-    visSurvey::OSGScene::initClass();	// Composition
     visBase::OSGSceneColTab::initClass();
     visBase::OSGShapePart::initClass();
     visBase::OSGText2::initClass();

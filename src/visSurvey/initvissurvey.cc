@@ -9,11 +9,11 @@ ________________________________________________________________________
 
 #include "moddepmgr.h"
 
-//#include "visfaultdisplay.h"	// Horizon
-//#include "visfaultsetdisplay.h"	// Horizon
-//#include "visfaultsticksetdisplay.h"	// Horizon
+#include "visfaultdisplay.h"
+#include "visfaultsetdisplay.h"
+#include "visfaultsticksetdisplay.h"
 #include "vishorizon2ddisplay.h"
-//#include "vishorizondisplay.h"	// Horizon
+#include "vishorizondisplay.h"
 #include "vismarchingcubessurfacedisplay.h"
 #include "vismpeeditor.h"
 #include "vismpeseedcatcher.h"
@@ -35,11 +35,11 @@ mDefModInitFn(visSurvey)
 {
     mIfNotFirstTime( return );
 
-    // visSurvey::FaultDisplay::initClass();	// Horizon
-    // visSurvey::FaultSetDisplay::initClass();	// Horizon
-    // visSurvey::FaultStickSetDisplay::initClass();	// Horizon
+    visSurvey::FaultDisplay::initClass();
+    visSurvey::FaultSetDisplay::initClass();
+    visSurvey::FaultStickSetDisplay::initClass();
     visSurvey::Horizon2DDisplay::initClass();
-    // visSurvey::HorizonDisplay::initClass();	// Horizon
+    visSurvey::HorizonDisplay::initClass();
     visSurvey::MarchingCubesDisplay::initClass();
     visSurvey::MPEEditor::initClass();
     visSurvey::MPEClickCatcher::initClass();
@@ -52,7 +52,6 @@ mDefModInitFn(visSurvey)
     visSurvey::PSEventDisplay::initClass();
     visSurvey::RandomTrackDisplay::initClass();
     visSurvey::Seis2DDisplay::initClass();
-    visSurvey::Scene::initClass();
     visSurvey::VolumeDisplay::initClass();
     visSurvey::WellDisplay::initClass();
 }

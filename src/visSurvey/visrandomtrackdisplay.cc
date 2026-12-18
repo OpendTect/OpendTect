@@ -19,7 +19,7 @@ ________________________________________________________________________
 #include "settings.h"
 #include "uistrings.h"
 #include "visdragger.h"
-//#include "vishorizondisplay.h"	// Horizon
+#include "vishorizondisplay.h"
 #include "vismaterial.h"
 #include "visplanedatadisplay.h"
 #include "visselman.h"
@@ -1121,7 +1121,7 @@ void RandomTrackDisplay::showManipulator( bool yn )
 	polyline_->turnOn( yn );
 	markerset_->turnOn( yn );
 	if ( scene_ )
-	    scene_->blockMouseSelection( yn );
+	    scene_->baseScene().blockMouseSelection( yn );
     }
 }
 
@@ -1971,7 +1971,7 @@ void RandomTrackDisplay::setPolyLineMode( bool yn )
     ispicking_ = yn;
 
     if ( scene_ )
-	scene_->blockMouseSelection( yn );
+	scene_->baseScene().blockMouseSelection( yn );
 }
 
 
@@ -1997,14 +1997,9 @@ bool RandomTrackDisplay::checkValidPick( const visBase::EventInfo& evi,
 	if ( !tbi && (!so || !so->allowsPicks()) )
 	    continue;
 
-#if 0 // Horizon
 	mDynamicCastGet(const HorizonDisplay*,hd,so);
-	const bool horizonpick = hd;
-#else
-	const bool horizonpick = false;
-#endif // Horizon
 	mDynamicCastGet(const PlaneDataDisplay*,pdd,so);
-	validpicksurface = tbi || horizonpick ||
+	validpicksurface = tbi || hd ||
 		(pdd && pdd->getOrientation() == OD::SliceType::Z);
 
 	if ( eventid.isValid() )

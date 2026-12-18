@@ -8,19 +8,17 @@
 set( OD_MODULE_DEPS visBase EarthModel MPEEngine Well PreStackProcessing )
 set( OD_FOLDER "Visualization (3D)" )
 
-# Commented out: not converted to the backend design yet. Uncomment a
-# group (tag at the end) once converted.
 set( OD_MODULE_SOURCES
 	initvissurvey.cc
 	visarrowdisplay.cc
 	visaxisdisplay.cc
 	visemobjdisplay.cc
-#	visemsticksetdisplay.cc	# Horizon
-#	visfaultdisplay.cc	# Horizon
-#	visfaultsetdisplay.cc	# Horizon
-#	visfaultsticksetdisplay.cc	# Horizon
+	visemsticksetdisplay.cc
+	visfaultdisplay.cc
+	visfaultsetdisplay.cc
+	visfaultsticksetdisplay.cc
 	vishorizon2ddisplay.cc
-#	vishorizondisplay.cc	# Horizon
+	vishorizondisplay.cc
 	visimagedisplay.cc
 	vislocationdisplay.cc
 	vismarchingcubessurfacedisplay.cc

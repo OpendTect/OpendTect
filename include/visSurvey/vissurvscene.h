@@ -72,13 +72,34 @@ inl/crl/t to display coords, so the objects does not need any own transform.
 
 */
 
-mExpClass(visSurvey) Scene : public virtual visBase::Scene
+mExpClass(visSurvey) Scene : public SharedObject
 {
 public:
-				mCreateBackendDataObj(Scene);
+    static RefMan<Scene>	create(const char* backendkey);
+    static Scene*		find(const visBase::Scene&);
 
-    void			removeAll() override;
-    void			addObject(visBase::DataObject*) override;
+    visBase::Scene&		baseScene();
+    const visBase::Scene&	baseScene() const;
+    /* Render root: camera, lights, polygon offset, events, and what the
+       viewer draws. Displays are added with visSurvey::Scene::addObject,
+       never on the base scene. */
+
+    VisID			id() const;
+    void			setID(const VisID&);
+    const StringBase&		name() const override;
+    BufferString		getName() const override;
+    void			setName(const char*) override;
+    uiString			uiName() const;
+    void			setUiName(const uiString&);
+    const char*			backendKey() const;
+    bool			serialize(const char* filename,
+					  bool binary=false);
+    const char*			serializeExtension() const;
+
+    Notifier<Scene>		nameChanged;
+
+    void			removeAll();
+    void			addObject(visBase::DataObject*);
 				/*!< If the object is a visSurvey::SurveyObject
 				     it will ask if it's an inlcrl-object or
 				     not. If it's not an
@@ -87,15 +108,15 @@ public:
 				*/
 
     SceneID			getID() const;
-    int				size() const override;
-    int				getFirstIdx(const DataObject*) const override;
-    int				getFirstIdx(const VisID&) const override;
-    visBase::DataObject*	getObject(int) override;
+    int				size() const;
+    int				getFirstIdx(const visBase::DataObject*) const;
+    int				getFirstIdx(const VisID&) const;
+    visBase::DataObject*	getObject(int);
     const visBase::DataObject*	getObject(int) const;
 
     void			addUTMObject(visBase::VisualObject*);
     void			addInlCrlZObject(visBase::DataObject*);
-    void			removeObject(int idx) override;
+    void			removeObject(int idx);
     virtual  bool		isVSGScene() const
 				{ return visBase::isVSGBackend(backendKey()); }
     virtual void		setTrcKeyZSampling(const TrcKeyZSampling&);
@@ -177,7 +198,7 @@ public:
     ZAxisTransform*		getZAxisTransform();
     const ZAxisTransform*	getZAxisTransform() const;
 
-    bool			isRightHandSystem() const override;
+    bool			isRightHandSystem() const;
 
     virtual void		setZDomainInfo(const ZDomain::Info&);
     virtual const ZDomain::Info& zDomainInfo() const;
@@ -209,6 +230,7 @@ public:
     static const char*		sKeyZStretch();
 
 protected:
+				explicit Scene(const char* backendkey);
 				~Scene();
 
     void			setup();
@@ -224,6 +246,8 @@ protected:
 
     void			togglePosModeManipObjSel();
     void			selChangeCB(CallBacker*);
+
+    RefMan<visBase::Scene>	basescene_;
 
     TypeSet<VisID>		hoveredposmodemanipobjids_;
     VisID			posmodemanipdeselobjid_;

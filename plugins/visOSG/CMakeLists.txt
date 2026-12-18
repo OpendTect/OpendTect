@@ -5,7 +5,7 @@
 #________________________________________________________________________
 #
 
-set( OD_MODULE_DEPS visBase visSurvey )	# Composition
+set( OD_MODULE_DEPS visBase )
 set( OD_IS_PLUGIN yes )
 set( OD_FOLDER "Visualization (3D)" )
 set( OD_USEOSG TRUE )
@@ -29,13 +29,12 @@ set( OD_MODULE_SOURCES
 	osgdrawstyle.cc
 	osgevent.cc
 	osgfontcreator.cc
-#	osghorizonsection.cc	# Horizon
-#	osghorizonsectiontile.cc	# Horizon
-#	osghorizonsectiontileglue.cc	# Horizon
-#	osghorizontexturehandler.cc	# Horizon
-#	osghorthreadworks.cc	# Horizon
-#	osghortileresolutiondata.cc	# Horizon
-#	osghortilescreatorandupdator.cc	# Horizon
+	osghorizonsection.cc
+	osghorizonsectiontile.cc
+	osghorizonsectiontileglue.cc
+	osghorthreadworks.cc
+	osghortileresolutiondata.cc
+	osghortilescreatorandupdator.cc
 	osgimagerect.cc
 	osglight.cc
 	osgmarkerset.cc
@@ -47,7 +46,6 @@ set( OD_MODULE_SOURCES
 	osgrandomtrackdragger.cc
 	osgrgbatexturechannel2rgba.cc
 	osgscene.cc
-	osgsurvscene.cc	# Composition
 	osgscenecoltab.cc
 	osgshape.cc
 	osgtext.cc
