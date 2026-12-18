@@ -71,11 +71,6 @@ public:
     virtual int		childIndex(const DataObject&) const		= 0;
 			//!< -1 if it is not a child
 
-    virtual void	takeOverGroup(DataObjectGroup& other)		= 0;
-			/*!< Uses the other object's group as this object's
-			     node, and moves this object's children and state
-			     into it */
-
     static NodeBundleGroup* get(DataObject&);
     static const NodeBundleGroup* get(const DataObject&);
 			//!< Null if the object's bundle is not a group bundle

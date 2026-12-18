@@ -449,25 +449,3 @@ int visBase::OSGNodeBundleGroup::childIndex( const DataObject& child ) const
     const unsigned int idx = group->getChildIndex( childnode );
     return idx<group->getNumChildren() ? int(idx) : -1;
 }
-
-
-void visBase::OSGNodeBundleGroup::takeOverGroup( DataObjectGroup& other )
-{
-    osg::ref_ptr<osg::Group> newgroup =
-			dCast(osg::Group*,node(other,true));
-    osg::Group* oldgroup = getGroup();
-    if ( !newgroup || !oldgroup || newgroup.get()==oldgroup )
-	return;
-
-    for ( unsigned int idx=0; idx<oldgroup->getNumChildren(); idx++ )
-	newgroup->addChild( oldgroup->getChild(idx) );
-
-    // The node states sit on the group of the children (stateSetNode)
-    if ( oldgroup->getStateSet() )
-	newgroup->setStateSet( oldgroup->getStateSet() );
-
-    if ( childgroup_ )
-	childgroup_ = newgroup;
-
-    setBundleNode( newgroup );
-}
