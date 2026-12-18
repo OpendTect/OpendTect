@@ -432,7 +432,7 @@ void uiODMenuMgr::fillImportMenu()
 		 mImpBulkWellD2TItm );
     impwell->addMenu( impwellbulk );
 
-    insertAction( impgeom2d, ascii, mImpGeom2DAsciiMnuItm );
+    insertAction( impgeom2d, ascii, mImpGeom2DAsciiMnuItm, "ascii" );
 
 // Fill impmenus_
     impmnus_.erase();
