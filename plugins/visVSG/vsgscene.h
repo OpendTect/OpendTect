@@ -22,7 +22,7 @@ namespace visBase
 /*!\brief VSG scene-graph scene. The root is this object's group.
     Survey annotation, the UTM chain and Z stretch stay on visSurvey::Scene. */
 
-mExpClass(visVSG) VSGScene : public virtual Scene
+mExpClass(visVSG) VSGScene : public Scene
 {
 public:
 			mDefaultFactoryInstantiation( Scene, VSGScene,
