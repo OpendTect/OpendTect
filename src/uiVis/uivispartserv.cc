@@ -32,7 +32,7 @@ ________________________________________________________________________
 #include "uimainwin.h"
 #include "uimapperrangeeditordlg.h"
 #include "uimaterialdlg.h"
-//#include "uimpeman.h"	// Horizon
+#include "uimpeman.h"
 #include "uimsg.h"
 #include "uiposprovider.h"
 #include "uiscenecolorbarmgr.h"
@@ -49,7 +49,7 @@ ________________________________________________________________________
 #include "visdataman.h"
 #include "visevent.h"
 #include "vissurvobj.h"
-//#include "vishorizondisplay.h"	// Horizon
+#include "vishorizondisplay.h"
 #include "vishorizon2ddisplay.h"
 #include "vismpeseedcatcher.h"
 #include "visobject.h"
@@ -165,9 +165,7 @@ uiVisPartServer::~uiVisPartServer()
     delete vismgr_;
 
     delete &eventmutex_;
-#if 0 // Horizon
     delete mpetools_;
-#endif // Horizon
     menu_ = nullptr;
     toolbar_ = nullptr;
     pickretriever_ = nullptr;
@@ -389,11 +387,7 @@ bool uiVisPartServer::getClickableAttributesInScene(
 
 bool uiVisPartServer::selectAttribForTracking()
 {
-#if 0 // Horizon
     return mpetools_ && mpetools_->selectAttribForTracking();
-#else
-    return false;
-#endif // Horizon
 }
 
 
@@ -407,9 +401,7 @@ bool uiVisPartServer::disabMenus( bool yn )
 
 void uiVisPartServer::createToolBars()
 {
-#if 0 // Horizon
     mpetools_ = new uiMPEMan( appserv().parent(), this );
-#endif // Horizon
 
     toolbar_ = new uiTreeItemTBHandler( appserv().parent() );
     mAttachCB( toolbar_->createnotifier, uiVisPartServer::addToToolBarCB );
@@ -1263,9 +1255,7 @@ bool uiVisPartServer::hasSingleColorFallback( const VisID& id ) const
 
 bool uiVisPartServer::deleteAllObjects()
 {
-#if 0 // Horizon
     mpetools_->deleteVisObjects();
-#endif // Horizon
 
     NotifyStopper ns( nrscenesChange );
     while ( !scenes_.isEmpty() )
@@ -1686,9 +1676,7 @@ bool uiVisPartServer::usePar( const IOPar& par )
 
     objectAdded.trigger( VisID::udf() );
 
-#if 0 // Horizon
     mpetools_->initFromDisplay();
-#endif // Horizon
 
     return true;
 }
@@ -1875,9 +1863,7 @@ bool uiVisPartServer::isTrackingSetupActive() const
 
 void uiVisPartServer::turnSeedPickingOn( bool yn )
 {
-#if 0 // Horizon
     mpetools_->turnSeedPickingOn( yn );
-#endif // Horizon
 }
 
 
@@ -1886,10 +1872,8 @@ bool uiVisPartServer::isPicking() const
     if ( isViewMode() )
 	return false;
 
-#if 0 // Horizon
     if ( mpetools_ && mpetools_->isSeedPickingOn() )
 	return true;
-#endif // Horizon
 
     const TypeSet<VisID>& sel = visBase::DM().selMan().selected();
     if ( sel.size()!=1 )
@@ -2188,9 +2172,7 @@ void uiVisPartServer::setUpConnections( const VisID& id )
     NotifierAccess* na = so ? so->getManipulationNotifier() : nullptr;
     if ( na ) na->notify( mCB(this,uiVisPartServer,interactionCB) );
     na = so ? so->getLockNotifier() : nullptr;
-#if 0 // Horizon
     if ( na ) na->notify( mCB(mpetools_,uiMPEMan,visObjectLockedCB) );
-#endif // Horizon
 
     mDynamicCastGet(visBase::VisualObject*,vo,getObject(id))
     if ( vo && vo->rightClicked() )
@@ -2218,9 +2200,7 @@ void uiVisPartServer::removeConnections( const VisID& id )
     NotifierAccess* na = so ? so->getManipulationNotifier() : nullptr;
     if ( na ) na->remove( mCB(this,uiVisPartServer,interactionCB) );
     na = so ? so->getLockNotifier() : nullptr;
-#if 0 // Horizon
     if ( na ) na->remove( mCB(mpetools_,uiMPEMan,visObjectLockedCB) );
-#endif // Horizon
 
     mDynamicCastGet(visBase::VisualObject*,vo,getObject(id));
     if ( vo && vo->rightClicked() )
@@ -2575,7 +2555,6 @@ void uiVisPartServer::colTabChangeCB( CallBacker* )
 
 void uiVisPartServer::initMPEStuff()
 {
-#if 0 // Horizon
     TypeSet<VisID> visids;
     findObject( typeid(visSurvey::HorizonDisplay), visids );
     findObject( typeid(visSurvey::Horizon2DDisplay), visids );
@@ -2595,7 +2574,6 @@ void uiVisPartServer::initMPEStuff()
     }
 
     mpetools_->initFromDisplay();
-#endif // Horizon
 }
 
 

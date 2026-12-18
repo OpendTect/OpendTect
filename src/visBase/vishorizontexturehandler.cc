@@ -7,7 +7,6 @@ ________________________________________________________________________
 
 -*/
 
-#include "osgdataobject.h"
 #include "vishorizontexturehandler.h"
 
 #include "bidvsetarrayadapter.h"
@@ -19,10 +18,7 @@ ________________________________________________________________________
 #include "paralleltask.h"
 #include "posvecdataset.h"
 #include "trckeysampling.h"
-#include "osghorizonsectiontile.h"
-
-#include <osgGeo/LayeredTexture>
-
+#include "vistexturechannels.h"
 
 namespace visBase
 {
@@ -118,8 +114,6 @@ HorizonTextureHandler::HorizonTextureHandler( HorizonSection* horsection )
     else
 	cache_ += nullptr;
 
-    channels_->getOsgTexture()->setTextureSizePolicy(
-					osgGeo::LayeredTexture::AnySize );
     unRefNoDelete();
 }
 
@@ -127,24 +121,6 @@ HorizonTextureHandler::HorizonTextureHandler( HorizonSection* horsection )
 HorizonTextureHandler::~HorizonTextureHandler()
 {
     deepErase( cache_ );
-}
-
-
-osg::Node* HorizonTextureHandler::getOsgNode()
-{
-    return OSGDataObject::node(*channels_);
-}
-
-
-const osgGeo::LayeredTexture* HorizonTextureHandler::getOsgTexture() const
-{
-    return channels_->getOsgTexture();
-}
-
-
-osgGeo::LayeredTexture*	HorizonTextureHandler::getOsgTexture()
-{
-    return channels_->getOsgTexture();
 }
 
 
@@ -414,33 +390,9 @@ void HorizonTextureHandler::updateTexture( int channel, int sectionid,
 
 void HorizonTextureHandler::updateTileTextureOrigin()
 {
-    ConstRefMan<HorizonSection> horsection = horsection_.get();
-    if ( !horsection )
-	return;
-
-    const float tilesize = horsection->nrcoordspertileside_ - 1;
-
-    for ( int idx=0; idx<horsection->tiles_.info().getSize(0); idx++ )
-    {
-	for ( int idy=0; idy<horsection->tiles_.info().getSize(1); idy++ )
-	{
-	    HorizonSectionTile* tile = horsection->tiles_.get( idx, idy );
-	    if ( !tile )
-		continue;
-
-	    Coord origin( tile->origin_.col(), tile->origin_.row() );
-            origin.x_ -= horsection->texturecolrg_.start_;
-            origin.y_ -= horsection->texturerowrg_.start_;
-
-	    if ( horsection->texturecolrg_.step_ )
-                origin.x_ /= horsection->texturecolrg_.step_;
-
-	    if ( horsection->texturerowrg_.step_ )
-                origin.y_ /= horsection->texturerowrg_.step_;
-
-	    tile->setTexture( origin, origin+Coord(tilesize,tilesize) );
-	}
-    }
+    RefMan<HorizonSection> horsection = horsection_.get();
+    if ( horsection )
+	horsection->updateTileTextureOrigin();
 }
 
 

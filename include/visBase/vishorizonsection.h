@@ -10,7 +10,6 @@ ________________________________________________________________________
 
 #include "visbasemod.h"
 
-#include "arrayndimpl.h"
 #include "geomelement.h"
 #include "rowcol.h"
 #include "vishorizonsectiondef.h"
@@ -18,24 +17,20 @@ ________________________________________________________________________
 
 class BinIDValueSet;
 class DataPointSet;
-
-class ZAxisTransform;
 class TaskRunner;
-
+class ZAxisTransform;
 
 namespace Geometry { class BinIDSurface; }
 namespace ColTab { class Sequence; class MapperSetup; }
-namespace osgGeo { class LayeredTexture; }
-namespace osg { class CullStack; }
 
 namespace visBase
 {
     class TextureChannel2RGBA;
-    class HorizonSectionTile;
     class TextureChannels;
     class HorizonSectionDataHandler;
     class HorizonTextureHandler;
-    class HorTilesCreatorAndUpdator;
+    class HorizonTileTesselatorImpl;
+    class HorizonTileResolutionTesselator;
 
 /*!Horizon geometry is divided into 64*64 pixel tiles. Each tile has it's own
   glue edge to merge into it's neighbors in case of different resolutions. Each
@@ -46,11 +41,8 @@ namespace visBase
 
 mExpClass(visBase) HorizonSection : public VisualObjectImpl
 {
-    class TextureCallbackHandler;
-    class NodeCallbackHandler;
-
 public:
-				mCreateDataObj(HorizonSection);
+				mCreateBackendDataObj(HorizonSection);
 
     void			setDisplayTransformation(
 						const mVisTrans*) override;
@@ -118,10 +110,8 @@ public:
     void			setResolution(char,TaskRunner*);
 
     void			setWireframeColor(OD::Color col);
-    osgGeo::LayeredTexture*	getOsgTexture();
-    const osgGeo::LayeredTexture* getOsgTexture() const;
     void			updatePrimitiveSets();
-    void			turnOsgOn( bool );
+    void			turnOsgOn(bool);
     void			enableGeometryTypeDisplay(GeometryType type,
 							  bool yn);
 				/*!<type 0 is triangle,1 is line,
@@ -133,9 +123,9 @@ public:
     bool			executePendingUpdates();
 
     int				getNrTiles() const;
-    const unsigned char*	getTextureData(int titleidx,int& w,int& h)const;
-    bool			getTileTextureCoordinates(
-				    int tileidx,TypeSet<Coord>&) const;
+    const unsigned char*	getTextureData(int titleidx,int& w,int& h) const;
+    bool			getTileTextureCoordinates(int tileidx,
+						TypeSet<Coord>&) const;
     int				getTexturePixelSizeInBits() const;
     void			setUsingNeighborsInIsolatedLine(bool);
     bool			usingNeighborsInIsolatedLine() const;
@@ -146,17 +136,10 @@ public:
 protected:
 				~HorizonSection();
 
-    friend class		HorizonSectionTile;
-    friend class		HorizonTileRenderPreparer;
-    friend class		TileResolutionData;
     friend class		HorizonSectionDataHandler;
     friend class		HorizonTextureHandler;
-    friend class		HorTilesCreatorAndUpdator;
-    friend class		HorizonSectionTileGlue;
-    friend class		HorizonSectionTilePosSetup;
-    friend class		TileCoordinatesUpdator;
-    friend class		HorizonTileResolutionTesselator;
     friend class		DataPointSetFiller;
+    friend class		HorizonTileResolutionTesselator;
 
     void			surfaceChangeCB(CallBacker*);
     void			surfaceChange(const TypeSet<GeomPosID>*,
@@ -165,13 +148,31 @@ protected:
     void			updateZAxisVOI();
 
     void			configSizeParameters();
-    void			updateAutoResolution( const osg::CullStack* );
-    HorizonSectionTile*		getTile(int idx);
-    bool			checkTileIndex(int) const;
+    virtual void		applyDisplayTransformation(const mVisTrans*) = 0;
+    virtual void		applyResolution(char,TaskRunner*)	= 0;
+    virtual void		applyWireframeColor(OD::Color)		= 0;
+    virtual void		applyLineWidth(int)			= 0;
+    virtual void		applyGeometryTypeDisplay(GeometryType,
+							 bool)			= 0;
+    virtual void		applyForceRedraw(bool)			= 0;
+    virtual void		applyPrimitiveSets()			= 0;
+    virtual void		applyTextureHandler(HorizonTextureHandler&) = 0;
+    virtual int			nrTilesImpl() const			= 0;
+    virtual const unsigned char* textureDataImpl(int tileidx,
+					int& width,int& height) const	= 0;
+    virtual bool		tileTextureCoordinatesImpl(int tileidx,
+					TypeSet<Coord>&) const		= 0;
+    virtual int			texturePixelSizeInBitsImpl() const	= 0;
+    virtual HorizonTileTesselatorImpl* createTesselatorImpl(char res)
+								const	= 0;
+    virtual void		removeAllTiles()			= 0;
+    virtual void		applySurfaceChange(
+					const TypeSet<GeomPosID>*,
+					TaskRunner*)			= 0;
+    virtual void		updateTileTextureOrigin()		= 0;
 
     void			setUpdateVar(bool& var,bool yn);
 				//! Will trigger redraw request if necessary
-    void			stopTileTesselation();
 
     bool			forceupdate_ = false;
 				// Only set via setUpdateVar(.)
@@ -190,14 +191,6 @@ protected:
 
     RefMan<HorizonSectionDataHandler> hordatahandler_;
     RefMan<HorizonTextureHandler> hortexturehandler_;
-    RefMan<HorTilesCreatorAndUpdator> hortilescreatorandupdator_;
-
-    NodeCallbackHandler*	nodecallbackhandler_ = nullptr;
-    TextureCallbackHandler*	texturecallbackhandler_ = nullptr;
-    Threads::Lock		redrawlock_;
-    bool			isredrawing_ = false;
-
-    Array2DImpl<HorizonSectionTile*> tiles_;
 
     ConstRefMan<mVisTrans>	transformation_;
 
@@ -220,11 +213,8 @@ protected:
     TypeSet<int>		normalstartidx_;
     TypeSet<int>		normalsidesize_;
 
-    osg::Group*			osghorizon_;
     RefMan<ZAxisTransform>	zaxistransform_;
 
-    ObjectSet<HorizonSectionTile> updatedtiles_;
-    TypeSet<int>		updatedtileresolutions_;
     bool			wireframedisplayed_ = false;
     bool			useneighbors_ = true;
 };

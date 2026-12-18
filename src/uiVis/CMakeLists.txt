@@ -8,18 +8,16 @@
 set( OD_MODULE_DEPS uiVisBase visSurvey uiMPE )
 set( OD_FOLDER "Visualization (3D)" )
 
-# Commented out: not converted to the backend design yet. Uncomment a
-# group (tag at the end) once converted.
 set( OD_MODULE_SOURCES
 	inituivis.cc
 	uiarrowdlg.cc
 	uiattribtransdlg.cc
 	uidatapointsetpickdlg.cc
-#	uifltdispoptgrp.cc	# Horizon
+	uifltdispoptgrp.cc
 	uigridlinesdlg.cc
 	uimarkerstyledlg.cc
 	uimaterialdlg.cc
-#	uimpeman.cc	# Horizon
+	uimpeman.cc
 	uipickpropdlg.cc
 	uiscenecolorbarmgr.cc
 	uistereodlg.cc
@@ -29,7 +27,7 @@ set( OD_MODULE_SOURCES
 	uiviscoltabed.cc
 	uivisdatapointsetdisplaymgr.cc
 	uivisdirlightdlg.cc
-#	uivisemobj.cc	# Horizon
+	uivisemobj.cc
 	uivisisosurface.cc
 	uivismenuitemhandler.cc
 	uivispartserv.cc

@@ -30,8 +30,10 @@ set( OD_MODULE_SOURCES
 	visflatviewer.cc
 	visgeomindexedshape.cc
 	visgridlines.cc
-#	vishordatahandler.cc	# Horizon
-#	vishorizonsection.cc	# Horizon
+	vishordatahandler.cc
+	vishorizonsection.cc
+	vishorizontexturehandler.cc
+	vishorthreadworks.cc
 	visimagerect.cc
 	vislight.cc
 	vislines.cc

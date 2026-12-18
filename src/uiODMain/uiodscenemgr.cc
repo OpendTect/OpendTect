@@ -66,10 +66,10 @@ ________________________________________________________________________
 // For factories
 #include "uiodannottreeitem.h"
 #include "uiodbodydisplaytreeitem.h"
-//#include "uiodemsurftreeitem.h"	// Horizon
-//#include "uiodfaultsettreeitem.h"	// Horizon
-//#include "uiodfaulttreeitem.h"	// Horizon
-//#include "uiodhortreeitem.h"	// Horizon
+#include "uiodemsurftreeitem.h"
+#include "uiodfaultsettreeitem.h"
+#include "uiodfaulttreeitem.h"
+#include "uiodhortreeitem.h"
 #include "uiodpicksettreeitem.h"
 #include "uiodplanedatatreeitem.h"
 #include "uiodpseventstreeitem.h"
@@ -117,15 +117,15 @@ uiODSceneMgr::uiODSceneMgr( uiODMain* a )
     tifs_->addFactory( new uiODRandomLineTreeItemFactory, 2000,
 		       OD::Only3D );
     tifs_->addFactory( new Line2DTreeItemFactory, 3000, OD::Only2D );
-    // tifs_->addFactory( new uiODHorizonTreeItemFactory, 4000,
-    //		       OD::Both2DAnd3D );	// Horizon
-    // tifs_->addFactory( new uiODHorizon2DTreeItemFactory, 4500,
-    //		       OD::Only2D );	// Horizon
-    // tifs_->addFactory( new uiODFaultTreeItemFactory, 5000 );	// Horizon
-    // tifs_->addFactory( new uiODFaultSetTreeItemFactory, 5250,
-    //		       OD::Only3D );	// Horizon
-    // tifs_->addFactory( new uiODFaultStickSetTreeItemFactory, 5500,
-    //		       OD::Both2DAnd3D );	// Horizon
+    tifs_->addFactory( new uiODHorizonTreeItemFactory, 4000,
+		       OD::Both2DAnd3D );
+    tifs_->addFactory( new uiODHorizon2DTreeItemFactory, 4500,
+		       OD::Only2D );
+    tifs_->addFactory( new uiODFaultTreeItemFactory, 5000 );
+    tifs_->addFactory( new uiODFaultSetTreeItemFactory, 5250,
+		       OD::Only3D );
+    tifs_->addFactory( new uiODFaultStickSetTreeItemFactory, 5500,
+		       OD::Both2DAnd3D );
     tifs_->addFactory( new uiODBodyDisplayTreeItemFactory, 6000,
 		       OD::Only3D );
     tifs_->addFactory( new uiODWellTreeItemFactory, 7000,
@@ -1531,7 +1531,6 @@ void uiODSceneMgr::gtLoadedEMIDs( const uiTreeItem* topitm,
     for ( int chidx=0; chidx<topitm->nrChildren(); chidx++ )
     {
 	const uiTreeItem* chlditm = topitm->getChild( chidx );
-#if 0 // Horizon
 	mDynamicCastGet(const uiODEarthModelSurfaceTreeItem*,emtreeitem,chlditm)
 	mDynamicCastGet(const uiODFaultTreeItem*,flttreeitem,chlditm)
 	mDynamicCastGet(const uiODFaultStickSetTreeItem*,fsstreeitem,chlditm)
@@ -1566,7 +1565,6 @@ void uiODSceneMgr::gtLoadedEMIDs( const uiTreeItem* topitm,
 	    if ( fltsettreeitem )
 		emids.addIfNew( fltsettreeitem->emObjectID() );
 	}
-#endif // Horizon
     }
 }
 
@@ -1585,7 +1583,6 @@ void uiODSceneMgr::gtLoadedEMIDs( const SceneBundle* scene,
 
 VisID uiODSceneMgr::addEMItem( const EM::ObjectID& emid, const SceneID& scnid )
 {
-#if 0 // Horizon
     mGetOrAskForScene;
 
     RefMan<EM::EMObject> obj = EM::EMM().getObject( emid );
@@ -1613,9 +1610,6 @@ VisID uiODSceneMgr::addEMItem( const EM::ObjectID& emid, const SceneID& scnid )
 
     scene->itemmanager_->addChild( itm, false );
     return itm->displayID();
-#else
-    return VisID::udf();
-#endif // Horizon
 }
 
 

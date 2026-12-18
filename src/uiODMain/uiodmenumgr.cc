@@ -18,7 +18,7 @@ ________________________________________________________________________
 #include "uimenuhandler.h"
 #include "uimsg.h"
 #include "uiodapplmgr.h"
-//#include "uiodfaulttoolman.h"	// Horizon
+#include "uiodfaulttoolman.h"
 #include "uiodhelpmenumgr.h"
 #include "uiodlangmenumgr.h"
 #include "uiodscenemgr.h"
@@ -103,9 +103,7 @@ uiODMenuMgr::~uiODMenuMgr()
 
     delete helpmgr_;
     delete langmnumgr_;
-#if 0 // Horizon
     delete faulttoolman_;
-#endif // Horizon
     delete measuretoolman_;
 }
 
@@ -135,10 +133,8 @@ void uiODMenuMgr::initSceneMgrDepObjs( uiODApplMgr* appman,
 
 void uiODMenuMgr::createFaultToolMan()
 {
-#if 0 // Horizon
     if ( !faulttoolman_ )
 	faulttoolman_ = new uiODFaultToolMan( appl_ );
-#endif // Horizon
 }
 
 

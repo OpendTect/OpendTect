@@ -7,7 +7,7 @@ ________________________________________________________________________
 
 -*/
 
-#include "vishorthreadworks.h"
+#include "osghorthreadworks.h"
 
 #include "arraynd.h"
 #include "binidsurface.h"
@@ -15,7 +15,7 @@ ________________________________________________________________________
 #include "sorting.h"
 #include "survinfo.h"
 #include "thread.h"
-#include "vishorizonsection.h"
+#include "osghorizonsection.h"
 #include "osghorizonsectiontile.h"
 #include "vishorizonsectiondef.h"
 #include "zaxistransform.h"
@@ -181,7 +181,7 @@ static bool fillTilePositions( const HorTileSampleCache& cache,
 
 
 HorizonTileRenderPreparer::HorizonTileRenderPreparer(
-    HorizonSection& hrsection, const osg::CullStack* cs, char res )
+    OSGHorizonSection& hrsection, const osg::CullStack* cs, char res )
     : hrsectiontiles_( hrsection.tiles_.getData() )
     , hrsection_( hrsection )
     , nrtiles_( hrsection.tiles_.info().getTotalSz() )
@@ -269,38 +269,23 @@ bool HorizonTileRenderPreparer::doFinish( bool sucess )
 }
 
 
-HorizonTileResolutionTesselator::HorizonTileResolutionTesselator(
-    const HorizonSection* hrsection, char res )
-    : horsection_(hrsection)
-    , resolution_(res)
+OSGHorizonTileResolutionTesselator::OSGHorizonTileResolutionTesselator(
+    const OSGHorizonSection& section, char res )
+    : horsection_( &section )
+    , resolution_( res )
 {
-    if ( hrsection )
-	nrtiles_ =  hrsection->tiles_.info().getTotalSz();
-
-    setName( "Horizon resolution tessellation" );
+    nrtiles_ = horsection_->tiles_.info().getTotalSz();
 }
 
 
-HorizonTileResolutionTesselator::~HorizonTileResolutionTesselator()
+OSGHorizonTileResolutionTesselator::~OSGHorizonTileResolutionTesselator()
 {
     deepErase( hrtiles_ );
     delete cache_;
 }
 
 
-uiString HorizonTileResolutionTesselator::uiNrDoneText() const
-{
-    return tr("Parts completed");
-}
-
-
-uiString HorizonTileResolutionTesselator::uiMessage() const
-{
-    return tr("Tessellating horizon");
-}
-
-
-bool HorizonTileResolutionTesselator:: doPrepare( int nrthreads )
+bool OSGHorizonTileResolutionTesselator:: doPrepare( int nrthreads )
 {
     if ( !createTiles() )
 	return false;
@@ -317,7 +302,7 @@ bool HorizonTileResolutionTesselator:: doPrepare( int nrthreads )
 }
 
 
-bool HorizonTileResolutionTesselator::doWork( od_int64 start, od_int64 stop,int)
+bool OSGHorizonTileResolutionTesselator::doWork( od_int64 start, od_int64 stop,int)
 {
     if ( !horsection_ || !horsection_->geometry_ )
 	return false;
@@ -325,7 +310,7 @@ bool HorizonTileResolutionTesselator::doWork( od_int64 start, od_int64 stop,int)
     if ( !cache_ || !cache_->ready )
 	return false;
 
-    for ( int idx=start; idx<=stop && shouldContinue(); idx++ )
+    for ( int idx=start; idx<=stop && continueWork(); idx++ )
     {
 	if ( !hrtiles_[idx] )
 	     continue;
@@ -337,21 +322,21 @@ bool HorizonTileResolutionTesselator::doWork( od_int64 start, od_int64 stop,int)
 
 	hrtiles_[idx]->setPositions( positions );
 	hrtiles_[idx]->tesselateResolution( resolution_, false );
-	addToNrDone( 1 );
+	addTileDone();
     }
 
     return true;
 }
 
 
-bool HorizonTileResolutionTesselator::doFinish( bool sucess )
+bool OSGHorizonTileResolutionTesselator::doFinish( bool sucess )
 {
     deleteAndNullPtr( cache_ );
     return sucess;
 }
 
 
-bool HorizonTileResolutionTesselator::createTiles()
+bool OSGHorizonTileResolutionTesselator::createTiles()
 {
     if ( !horsection_ )
 	return false;
@@ -387,7 +372,7 @@ bool HorizonTileResolutionTesselator::createTiles()
 }
 
 
-bool HorizonTileResolutionTesselator::getTileCoordinates( int idx,
+bool OSGHorizonTileResolutionTesselator::getTileCoordinates( int idx,
 				TypeSet<Coord3>& coords ) const
 {
     if ( idx>=0 && idx<hrtiles_.size() )
@@ -397,7 +382,7 @@ bool HorizonTileResolutionTesselator::getTileCoordinates( int idx,
 }
 
 
-bool HorizonTileResolutionTesselator::getTileNormals(
+bool OSGHorizonTileResolutionTesselator::getTileNormals(
 				int idx, TypeSet<Coord3>& normals ) const
 {
     if ( idx>=0 && idx<hrtiles_.size() )
@@ -407,7 +392,7 @@ bool HorizonTileResolutionTesselator::getTileNormals(
 }
 
 
-bool HorizonTileResolutionTesselator::getTilePrimitiveSet( int idx,
+bool OSGHorizonTileResolutionTesselator::getTilePrimitiveSet( int idx,
 		TypeSet<int>& ps, GeometryType type ) const
 {
     if ( idx>=0 && idx<hrtiles_.size() )
@@ -456,7 +441,7 @@ int TileGlueTesselator::nextStep()
 
 HorizonSectionTilePosSetup::HorizonSectionTilePosSetup(
 		TypeSet<RowCol>& tiles, TypeSet<RowCol>& indexes,
-		HorizonSection* horsection,
+		OSGHorizonSection* horsection,
 		StepInterval<int>rrg, StepInterval<int>crg )
     : rrg_( rrg )
     , crg_( crg )

@@ -7,13 +7,13 @@ ________________________________________________________________________
 
 -*/
 
-#include "vishortilescreatorandupdator.h"
+#include "osghortilescreatorandupdator.h"
 
-#include "vishorizonsection.h"
+#include "osghorizonsection.h"
 #include "osghorizonsectiontile.h"
 #include "vishordatahandler.h"
 #include "vishorizonsectiondef.h"
-#include "vishorthreadworks.h"
+#include "osghorthreadworks.h"
 #include "vishorizontexturehandler.h"
 #include "simpnumer.h"
 
@@ -32,7 +32,7 @@ namespace visBase
 
 #define cFullResolution 0
 
-HorTilesCreatorAndUpdator::HorTilesCreatorAndUpdator(HorizonSection* horsection)
+HorTilesCreatorAndUpdator::HorTilesCreatorAndUpdator(OSGHorizonSection* horsection)
 :   horsection_( horsection )
 {}
 

@@ -22,7 +22,9 @@ namespace osg
     class DrawElementsUShort;
     class Geode;
     class Geometry;
+    class PrimitiveSet;
     class StateSet;
+    class Switch;
     class UserDataContainer;
 }
 
