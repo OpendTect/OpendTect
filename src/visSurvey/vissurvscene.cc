@@ -28,7 +28,7 @@ ________________________________________________________________________
 #include "zdomain.h"
 
 #include "visevent.h"
-//#include "visfaultdisplay.h"	// Horizon
+#include "visfaultdisplay.h"
 #include "vismaterial.h"
 #include "visrandomtrackdisplay.h"
 #include "visselman.h"
@@ -756,12 +756,8 @@ void Scene::objectMoved( CallBacker* cb )
 	mDynamicCastGet(SurveyObject*,so,getObject(idx))
 
 	// ABI preservation: fault got no getMovementNotifier() (virtual!)
-#if 0 // Horizon
 	mDynamicCastGet(FaultDisplay*,fd,so);
 	const bool shouldhavemovementnotifier = fd;
-#else
-	const bool shouldhavemovementnotifier = false;
-#endif // Horizon
 
 	if ( !so || (!so->getMovementNotifier() && !shouldhavemovementnotifier)
 	       || (!so->isAnyAttribEnabled() && !so->hasSingleColorFallback()) )

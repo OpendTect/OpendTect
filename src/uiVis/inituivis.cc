@@ -10,11 +10,11 @@ ________________________________________________________________________
 #include "moddepmgr.h"
 #include "uivismod.h"
 
-//#include "uivisemobj.h"	// Horizon
+#include "uivisemobj.h"
 
 mDefModInitFn(uiVis)
 {
     mIfNotFirstTime( return );
 
-    // uiHorizonSettings::initClass();	// Horizon
+    uiHorizonSettings::initClass();
 }

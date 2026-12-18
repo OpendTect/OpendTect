@@ -62,7 +62,7 @@ list( APPEND OD_PLUGINS
     uiPreStackViewer
     uiQtApp
     uiSEGY
-#    uiTut	# Horizon
+    uiTut
     uiTutMadagascar
 )
 
