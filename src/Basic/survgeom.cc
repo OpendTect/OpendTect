@@ -651,10 +651,50 @@ bool GeometryManager::removeGeometry( const Pos::GeomID& geomid )
 	namemap_.erase( geom->getName() );
 	geomidmap_.erase( geom->getID().asInt() );
 	geometries_.removeSingle( index );
+	for ( auto& entry : namemap_ )
+	{
+	    if ( entry.second>index )
+		entry.second--;
+	}
+	for ( auto& entry : geomidmap_ )
+	{
+	    if ( entry.second>index )
+		entry.second--;
+	}
 	return true;
     }
 
     return false;
+}
+
+
+bool GeometryManager::renameGeometry( const Pos::GeomID& geomid,
+				      const char* newname )
+{
+    if ( StringView(newname).isEmpty() )
+	return false;
+
+    Threads::Locker locker( lock_ );
+    const int index = indexOf( geomid );
+    if ( !geometries_.validIdx(index) )
+	return false;
+
+    Geometry* geom = geometries_[index];
+    Geometry2D* geom2d = geom ? geom->as2D() : nullptr;
+    if ( !geom2d )
+	return false;
+
+    for ( auto it=namemap_.begin(); it!=namemap_.end(); )
+    {
+	if ( it->second==index )
+	    it = namemap_.erase( it );
+	else
+	    ++it;
+    }
+
+    namemap_[newname] = index;
+    geom2d->dataAdmin().setLineName( newname );
+    return true;
 }
 
 

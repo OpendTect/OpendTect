@@ -174,6 +174,9 @@ public:
     Pos::GeomID			addNewEntry(Geometry*,uiString&);
 				/*! Returns new GeomID. */
     bool			removeGeometry(const Pos::GeomID&);
+    bool			renameGeometry(const Pos::GeomID&,const char*);
+				/*!< Updates the manager name mapping and the
+				     in-memory geometry name without writing. */
 
     Pos::GeomID			getGeomID(const char* lsm,
 					  const char* linenm) const;
