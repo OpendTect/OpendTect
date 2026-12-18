@@ -174,7 +174,7 @@ void uiDirLightDlg::onOffChg( CallBacker* cb )
 
 	RefMan<visSurvey::Scene> scene = getScene( idx );
 	if ( scene )
-	    scene->getDirectionalLight()->turnOn( turnedon );
+	    scene->baseScene().getDirectionalLight()->turnOn( turnedon );
     }
 }
 
@@ -259,7 +259,7 @@ void uiDirLightDlg::updateInitInfo()
 	if ( scene )
 	{
 	    mDetachCB( scene->nameChanged, uiDirLightDlg::sceneNameChangedCB );
-	    scene->getDirectionalLight( )->turnOn(
+	    scene->baseScene().getDirectionalLight()->turnOn(
 		    initinfo_[idx].directlighton_ );
 	}
 
@@ -293,11 +293,11 @@ void uiDirLightDlg::updateInitInfo()
 
 	InitInfoType it;
 	it.sceneid_ = scene->getID();
-	it.directlighton_ = scene->getDirectionalLight()->isOn();
-	it.dirintensity_ = scene->getDirectionalLight()->getDiffuse();
-	it.dx_ = scene->getDirectionalLight()->direction( 0 );
-	it.dy_ = scene->getDirectionalLight()->direction( 1 );
-	it.dz_ = scene->getDirectionalLight()->direction( 2 );
+	it.directlighton_ = scene->baseScene().getDirectionalLight()->isOn();
+	it.dirintensity_ = scene->baseScene().getDirectionalLight()->getDiffuse();
+	it.dx_ = scene->baseScene().getDirectionalLight()->direction( 0 );
+	it.dy_ = scene->baseScene().getDirectionalLight()->direction( 1 );
+	it.dz_ = scene->baseScene().getDirectionalLight()->direction( 2 );
 	initinfo_.add( it );
     }
 
@@ -411,7 +411,7 @@ void uiDirLightDlg::setWidgets( bool resetinitinfo )
 visBase::Light* uiDirLightDlg::getDirLight( int sceneidx ) const
 {
     RefMan<visSurvey::Scene> scene = getScene( sceneidx );
-    return scene ? scene->getDirectionalLight() : nullptr;
+    return scene ? scene->baseScene().getDirectionalLight() : nullptr;
 }
 
 
@@ -454,7 +454,7 @@ void uiDirLightDlg::setDirLight()
 float uiDirLightDlg::getCameraAmbientIntensity( int sceneidx ) const
 {
     RefMan<visSurvey::Scene> scene = getScene( sceneidx );
-    return scene ? scene->getCameraAmbientLight() * 100.f : 0.f;
+    return scene ? scene->baseScene().getCameraAmbientLight() * 100.f : 0.f;
 }
 
 
@@ -477,7 +477,7 @@ void uiDirLightDlg::cameraAmbientChangedCB( CallBacker* )
 
 	RefMan<visSurvey::Scene> scene = getScene( idx );
 	if ( scene )
-	    scene->setCameraAmbientLight( intensity );
+	    scene->baseScene().setCameraAmbientLight( intensity );
     }
 }
 
@@ -485,7 +485,7 @@ void uiDirLightDlg::cameraAmbientChangedCB( CallBacker* )
 float uiDirLightDlg::getCameraLightIntensity( int sceneidx ) const
 {
     RefMan<visSurvey::Scene> scene = getScene( sceneidx );
-    return scene ? scene->getCameraLightIntensity() * 100.f : 0.f;
+    return scene ? scene->baseScene().getCameraLightIntensity() * 100.f : 0.f;
 }
 
 
@@ -504,7 +504,7 @@ void uiDirLightDlg::setCameraLightIntensity()
 
 	RefMan<visSurvey::Scene> scene = getScene( idx );
 	if ( scene )
-	    scene->setCameraLightIntensity( diffuseintensity );
+	    scene->baseScene().setCameraLightIntensity( diffuseintensity );
     }
 }
 
@@ -579,12 +579,12 @@ bool uiDirLightDlg::acceptOK( CallBacker* )
 	if ( !scene )
 	    continue;
 
-	initinfo_[ idx ].directlighton_ = scene->getDirectionalLight()->isOn();
+	initinfo_[ idx ].directlighton_ = scene->baseScene().getDirectionalLight()->isOn();
 	initinfo_[ idx ].dirintensity_=
-				    scene->getDirectionalLight()->getDiffuse();
-	initinfo_[ idx ].dx_ = scene->getDirectionalLight()->direction( 0 );
-	initinfo_[ idx ].dy_ = scene->getDirectionalLight()->direction( 1 );
-	initinfo_[ idx ].dz_ = scene->getDirectionalLight()->direction( 2 );
+				    scene->baseScene().getDirectionalLight()->getDiffuse();
+	initinfo_[ idx ].dx_ = scene->baseScene().getDirectionalLight()->direction( 0 );
+	initinfo_[ idx ].dy_ = scene->baseScene().getDirectionalLight()->direction( 1 );
+	initinfo_[ idx ].dz_ = scene->baseScene().getDirectionalLight()->direction( 2 );
     }
 
     return true;
@@ -605,7 +605,7 @@ bool uiDirLightDlg::rejectOK( CallBacker* )
 	RefMan<visSurvey::Scene> scene = getScene( idx );
 	if ( scene )
 	{
-	    visBase::Light& dl = *scene->getDirectionalLight();
+	    visBase::Light& dl = *scene->baseScene().getDirectionalLight();
 	    dl.turnOn(initinfo_[idx].directlighton_);
 	    dl.setDirection( initinfo_[idx].dx_, initinfo_[idx].dy_,
 			     initinfo_[idx].dz_ );
@@ -638,7 +638,7 @@ void uiDirLightDlg::setlightSwitch()
 	    continue;
 
 	RefMan<visSurvey::Scene> scene = getScene( idx );
-	if ( scene && scene->getDirectionalLight()->isOn() )
+	if ( scene && scene->baseScene().getDirectionalLight()->isOn() )
 	{
 	    lighton = true;
 	    break;

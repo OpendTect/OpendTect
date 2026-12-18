@@ -85,7 +85,7 @@ protected:
     bool			displaysticks_		= false;
     bool			hideallknots_		= true;
     bool			pickmarker_		= false;
-    WeakPtr<visBase::Scene>	ownerscene_;	// Composition
+    WeakPtr<Scene>		ownerscene_;
     RefMan<visBase::EventCatcher> eventcatcher_;
     RefMan<ZAxisTransform>	zaxistransform_;
 

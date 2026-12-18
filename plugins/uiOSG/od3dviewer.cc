@@ -459,13 +459,14 @@ const visBase::Scene* OD3DViewer::getScene() const
 }
 
 
-visSurvey::Scene* OD3DViewer::getSurvScene()	// Composition
+visSurvey::Scene* OD3DViewer::getSurvScene()
 {
-    return dCast( visSurvey::Scene*, scene_.get().ptr() );
+    RefMan<visBase::Scene> scene = scene_.get();
+    return scene ? visSurvey::Scene::find( *scene ) : nullptr;
 }
 
 
-const visSurvey::Scene* OD3DViewer::getSurvScene() const	// Composition
+const visSurvey::Scene* OD3DViewer::getSurvScene() const
 {
     return getNonConst(*this).getSurvScene();
 }
@@ -821,33 +822,35 @@ Coord3 OD3DViewer::getCameraPosition() const
 
 void OD3DViewer::setScene( visBase::Scene* newscene )
 {
-    RefMan<visSurvey::Scene> survscene = getSurvScene();
-    if ( survscene )
+    RefMan<visSurvey::Scene> oldsurv = getSurvScene();
+    if ( oldsurv )
     {
-	mDetachCB( survscene->mousecursorchange,
+	mDetachCB( oldsurv->mousecursorchange,
 		   OD3DViewer::mouseCursorChg );
     }
 
     offscreenrenderswitch_->removeChildren(0,
 			    offscreenrenderswitch_->getNumChildren());
 
-    survscene = dCast(visSurvey::Scene*,newscene);
-    scene_ = survscene;
-    if ( !survscene )
+    scene_ = newscene;
+    if ( !newscene )
 	return;
 
-    offscreenrenderswitch_->addChild( visBase::OSGNodeBundle::node(*survscene) );
-    mAttachCB( survscene->mousecursorchange, OD3DViewer::mouseCursorChg );
-    setAnnotColor( survscene->getAnnotColor() );
+    offscreenrenderswitch_->addChild( visBase::OSGNodeBundle::node(*newscene) );
+    RefMan<visSurvey::Scene> survscene = visSurvey::Scene::find( *newscene );
+    if ( survscene )
+	mAttachCB( survscene->mousecursorchange, OD3DViewer::mouseCursorChg );
+    setAnnotColor( survscene ? survscene->getAnnotColor()
+			     : OD::Color::White() );
     if ( camera_ )
-	survscene->setCamera( camera_.ptr() );
+	newscene->setCamera( camera_.ptr() );
 
     OD::Color bgcol = OD::Color::Anthracite();
     Settings::common().get(
 	BufferString(sKeydTectScene(),ui3DViewer::sKeyBGColor()), bgcol );
     setBackgroundColor( bgcol );
     if ( swapcallback_ )
-	swapcallback_->scene_ = survscene.ptr();
+	swapcallback_->scene_ = newscene;
 }
 
 
