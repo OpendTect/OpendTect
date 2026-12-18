@@ -50,13 +50,15 @@ public:
     const Stats::ParallelCalc<float>&	getStatCalc()	{ return rc_; }
     od_int64			nrInpVals() const	{ return nrinpvals_; }
     int				nrClasses() const	{ return nrclasses_; }
+    void			setNrClasses(int);
+				//<! Number of bins, default 100
     void			putN();
 
 protected:
 
     Stats::ParallelCalc<float>&	rc_;
     od_int64			nrinpvals_ = 0;
-    int				nrclasses_ = 0;
+    int				nrclasses_ = 100;
     bool			withheader_;
     uiTextItem*			header_ = nullptr;
     uiTextItem*			nitm_ = nullptr;
@@ -68,6 +70,7 @@ protected:
 
     void			updateAndDraw();
     void			updateHistogram();
+    void			fillHistogram();
     void			setDataDPS(const DataPointSet&,int dpsidx);
     void			drawData() override;
 
