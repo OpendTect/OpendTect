@@ -13,6 +13,7 @@ ________________________________________________________________________
 #include "uibutton.h"
 #include "uicombobox.h"
 #include "uidial.h"
+#include "uifunctiondisplayserver.h"
 #include "uigeninput.h"
 #include "uilabel.h"
 #include "uiseparator.h"
@@ -184,10 +185,10 @@ void uiDirLightDlg::pdDlgDoneCB( CallBacker* )
     if ( pd_ )
 	return;
 
-    pd_ = new uiPolarDiagram( pddlg_ );
+    pd_ = GetFunctionDisplayServer().createPolarDiagram( pddlg_ );
     pd_->setValues( sCast(float,azimuthfld_->dial()->getValue()),
 		    dipfld_->getFValue() );
-    mAttachCB( pd_->valueChanged, uiDirLightDlg::polarDiagramCB );
+    mAttachCB( pd_->valueChangedNotifier(), uiDirLightDlg::polarDiagramCB );
 }
 
 
@@ -517,7 +518,7 @@ void uiDirLightDlg::showWidgets( bool showAll )
     dipfld_->setSensitive( showAll );
     dirintensityfld_->setSensitive( showAll );
     if ( pd_ )
-	pd_->setSensitive( showAll );
+	pd_->uiobj()->setSensitive( showAll );
     cameradirintensityfld_->setSensitive ( showAll );
     cameraambintensityfld_->setSensitive ( showAll );
 }
@@ -655,7 +656,7 @@ void uiDirLightDlg::fieldChangedCB( CallBacker* )
 	setDirLight();
 
     // do the work only if this is not called by setValue of polarDiagramCB
-    else if ( !pd_->hasFocus() )
+    else if ( !pd_->uiobj()->hasFocus() )
     {
 	pd_->setValues( sCast(float,azimuthfld_->dial()->getValue()),
 		dipfld_->getFValue() );
