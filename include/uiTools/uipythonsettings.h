@@ -92,6 +92,7 @@ private:
     void		doTerminalCmdCB(CallBacker*);
     void		doToolBarCmdCB(CallBacker*);
     void		doPythonSettingsCB(CallBacker*);
+    void		startJupyter(const char*,const BufferStringSet*);
 
     BufferStringSet	commands_;
     ObjectSet<const BufferStringSet>	progargs_;
