@@ -10,12 +10,10 @@ ________________________________________________________________________
 #include "winutils.h"
 
 #include "bufstring.h"
-#include "debug.h"
 #include "envvars.h"
 #include "filepath.h"
 #include "genc.h"
 #include "perthreadrepos.h"
-#include "string2.h"
 
 #include <QSettings>
 
@@ -26,16 +24,20 @@ ________________________________________________________________________
 #include "ptrman.h"
 #include "separstr.h"
 
+# include <iostream>
 # include <streambuf>
 # include <string>
 # include <unordered_map>
-# include "threadlock.h"
 # include <windows.h>
-# include <process.h>
 # include <aclapi.h>
 # include <lm.h>
 # include <winnetwk.h>
 # include <lmcons.h>
+# include <process.h>
+# include <regstr.h>
+# include <shlobj_core.h>
+# include "Knownfolders.h"
+# include <winreg.h>
 # define SECURITY_WIN32
 # include <security.h>
 # include <tchar.h>
@@ -45,11 +47,6 @@ ________________________________________________________________________
 #  pragma comment(lib, "secur32.lib")
 # endif
 
-// registry stuff
-# include <regstr.h>
-# include <winreg.h>
-
-# include <iostream>
 #endif
 
 
@@ -191,7 +188,7 @@ const char* GetSpecialFolderLocation( int nFolder )
 
 bool winCopy( const char* from, const char* to, bool isfile, bool ismove )
 {
-    if ( isfile && File::getFileSize(from) < mDef1MB )
+    if ( isfile && File::getFileSize(from) < (od_int64) mDef1MB )
     {
 	OS::MachineCommand mc( "copy", "/Y", from, to );
 	return mc.execute();
@@ -202,13 +199,24 @@ bool winCopy( const char* from, const char* to, bool isfile, bool ismove )
     if ( !isfile )
 	frm += "\\*";
 
-    const std::wstring wfrm = FilePath::getWLongPath( frm.buf() );
-    const std::wstring wto = FilePath::getWLongPath( to );
+    LPCTSTR tfrm = nullptr;
+    LPCTSTR tto = nullptr;
+#ifdef UNICODE
+    const std::wstring longfrm = FilePath::getWLongPath( frm.buf() );
+    const std::wstring longto = FilePath::getWLongPath( to );
+    tfrm = longfrm.c_str();
+    tto = longto.c_str();
+#else
+    const BufferString longfrm = FilePath::getLongPath( frm.buf() );
+    const BufferString longto = FilePath::getLongPath( to );
+    tfrm = longfrm.buf();
+    tto = longto.buf();
+#endif
 
     ZeroMemory( &fileop, sizeof(fileop) );
     fileop.hwnd = NULL; fileop.wFunc = ismove ? FO_MOVE : FO_COPY;
-    fileop.pFrom = wfrm.c_str();
-    fileop.pTo = wto.c_str();
+    fileop.pFrom = tfrm;
+    fileop.pTo = tto;
     fileop.fFlags = ( isfile ? FOF_FILESONLY : FOF_MULTIDESTFILES )
 			       | FOF_NOCONFIRMMKDIR | FOF_NOCONFIRMATION;
 			     //  | FOF_SILENT;
@@ -222,11 +230,18 @@ bool winRemoveDir( const char* dirnm )
 {
     SHFILEOPSTRUCT fileop;
     const BufferString frm( dirnm );
-    const std::wstring wfrm = FilePath::getWLongPath( frm.buf() );
+    LPCTSTR tfrm = nullptr;
+#ifdef UNICODE
+    const std::wstring longfrm = FilePath::getWLongPath( frm.buf() );
+    tfrm = longfrm.c_str();
+#else
+    const BufferString longfrm = FilePath::getLongPath( frm.buf() );
+    tfrm = longfrm.buf();
+#endif
     ZeroMemory( &fileop, sizeof(fileop) );
     fileop.hwnd = NULL;
     fileop.wFunc = FO_DELETE;
-    fileop.pFrom = wfrm.c_str();
+    fileop.pFrom = tfrm;
     fileop.fFlags = FOF_MULTIDESTFILES | FOF_NOCONFIRMATION | FOF_SILENT;
     int res = SHFileOperation( &fileop );
     return !res;
@@ -237,16 +252,77 @@ namespace WinUtils {
 
 bool isFileInUse( const char* fnm )
 {
-    HANDLE handle = CreateFileA( fnm,
-                                 GENERIC_READ | GENERIC_WRITE,
-                                 0,
-                                 0,
-                                 OPEN_EXISTING,
-                                 0,
-                                 0 );
-    const bool ret = handle == INVALID_HANDLE_VALUE;
+    if ( StringView(fnm).isEmpty() )
+	return false;
+
+    const DWORD flags = File::isDirectory(fnm) ? FILE_FLAG_BACKUP_SEMANTICS
+					       : FILE_ATTRIBUTE_NORMAL;
+    LPCTSTR tfnm = nullptr;
+#ifdef UNICODE
+    const std::wstring longfnm = FilePath::getWLongPath( fnm );
+    tfnm = longfnm.c_str();
+#else
+    const BufferString longfnm = FilePath::getLongPath( fnm );
+    tfnm = longfnm.buf();
+#endif
+    HANDLE handle = CreateFile( tfnm, GENERIC_READ, 0, nullptr, OPEN_EXISTING,
+				flags, nullptr );
+    if ( handle == INVALID_HANDLE_VALUE )
+    {
+	const DWORD err = GetLastError();
+	CloseHandle( handle );
+	return err == ERROR_SHARING_VIOLATION || err == ERROR_LOCK_VIOLATION;
+    }
+
     CloseHandle( handle );
-    return ret;
+    return false;
+}
+
+
+bool getFileSystemInfo( const char* path, BufferString& volname,
+			BufferString& fstype )
+{
+    // Prefer this over QStorageInfo for UNC, where Qt reports an invalid volume
+    // Samba/SMB advertise fstype "NTFS" for Windows compatibility; treat remote
+    // volumes as SMB instead of trusting that string.
+    volname.setEmpty();
+    fstype.setEmpty();
+    if ( StringView(path).isEmpty() )
+	return false;
+
+    LPCTSTR tpath = nullptr;
+#ifdef UNICODE
+    const std::wstring longpath = FilePath::getWLongPath( path );
+    tpath = longpath.c_str();
+#else
+    const BufferString longpath = FilePath::getLongPath( path );
+    tpath = longpath.str();
+#endif
+
+    TCHAR rootpath[MAX_PATH];
+    if ( !GetVolumePathName(tpath,rootpath,MAX_PATH) )
+	return false;
+
+    const UINT drivetype = GetDriveType( rootpath );
+    TCHAR volnm[MAX_PATH+1];
+    TCHAR fsname[MAX_PATH+1];
+    DWORD serial = 0, maxlen = 0, flags = 0;
+    const bool ok = GetVolumeInformation( rootpath, volnm, MAX_PATH, &serial,
+					  &maxlen, &flags, fsname, MAX_PATH );
+    if ( ok )
+	copyWString( volnm, volname );
+    else if ( drivetype != DRIVE_REMOTE )
+	return false;
+
+    if ( drivetype == DRIVE_REMOTE )
+	fstype.set( "SMB" );
+    else
+	copyWString( fsname, fstype );
+
+    if ( volname.isEmpty() )
+	copyWString( rootpath, volname );
+
+    return !fstype.isEmpty();
 }
 
 
@@ -319,10 +395,17 @@ SecurityID getFileSID( const char* fnm )
 	? FILE_ATTRIBUTE_NORMAL
 	: (File::isDirectory(fnm) ? FILE_FLAG_BACKUP_SEMANTICS
 	    : FILE_ATTRIBUTE_NORMAL);
-    const std::wstring wfnm = FilePath::getWLongPath( fnm );
+    LPCTSTR tfnm = nullptr;
+#ifdef UNICODE
+    const std::wstring longfnm = FilePath::getWLongPath( fnm );
+    tfnm = longfnm.c_str();
+#else
+    const BufferString longfnm = FilePath::getLongPath( fnm );
+    tfnm = longfnm.buf();
+#endif
 
     HANDLE hFile = CreateFile(
-	wfnm.c_str(),
+	tfnm,
 	GENERIC_READ,
 	FILE_SHARE_READ,
 	NULL,
@@ -376,6 +459,7 @@ bool belongsToStdUser( const char* fnm )
 	 !getAdminSID().isOK() ||
 	 !getTrustedInstallerSID().isOK() )
 	return true;
+
     return retSid != getAdminSID() &&
 	   retSid != getTrustedInstallerSID();
 }
@@ -386,6 +470,7 @@ bool belongsToAdmin( const char* fnm )
     const SecurityID retSid = getFileSID( fnm );
     if ( !retSid.isOK() || !getAdminSID().isOK() )
 	return false;
+
     return retSid == getAdminSID();
 }
 
@@ -393,9 +478,9 @@ bool belongsToAdmin( const char* fnm )
 bool belongsToTrusterInstaller( const char* fnm )
 {
     const SecurityID retSid = getFileSID( fnm );
-    if ( !retSid.isOK() ||
-	 !getTrustedInstallerSID().isOK() )
+    if ( !retSid.isOK() || !getTrustedInstallerSID().isOK() )
 	return false;
+
     return retSid == getTrustedInstallerSID();
 }
 
@@ -660,7 +745,7 @@ bool GetUserName( const char* fnm, BufferString& owner, BufferString* group,
 bool resolveSessionUserNm( const char* usernm, BufferString& name )
 {
     name.setEmpty();
-    if ( !usernm || !*usernm )
+    if ( StringView(usernm).isEmpty() )
 	return false;
 
     if ( cachedDisplayName(usernm,name) )
@@ -668,17 +753,18 @@ bool resolveSessionUserNm( const char* usernm, BufferString& name )
 
     BYTE sidbuf[SECURITY_MAX_SID_SIZE];
     DWORD sidsz = SECURITY_MAX_SID_SIZE;
+    LPCTSTR user = nullptr;
+#ifdef UNICODE
+    const std::wstring wuser = StringView(usernm).toStdWString();
+    user = wuser.c_str();
+#else
+    user = usernm;
+#endif
     TCHAR domain[512];
     DWORD domainsz = 512;
     SID_NAME_USE use;
-#ifdef UNICODE
-    const std::wstring wuser = StringView(usernm).toStdWString();
-    const BOOL found = LookupAccountName( nullptr, wuser.c_str(), sidbuf,
-					  &sidsz, domain, &domainsz, &use );
-#else
-    const BOOL found = LookupAccountName( nullptr, usernm, sidbuf, &sidsz,
-					  domain, &domainsz, &use );
-#endif
+    const BOOL found = LookupAccountName( nullptr, user, sidbuf,
+			&sidsz, domain, &domainsz, &use );
     if ( !found || use != SidTypeUser )
 	return false;
 
@@ -703,7 +789,6 @@ bool serviceIsRunning( const char* nm )
 int getServiceStatus( const char* nm )
 {
     SC_HANDLE theService, scm;
-    SERVICE_STATUS m_SERVICE_STATUS;
     SERVICE_STATUS_PROCESS ssStatus;
     DWORD dwBytesNeeded;
 
@@ -711,10 +796,17 @@ int getServiceStatus( const char* nm )
     if (!scm )
 	return 0;
 
-    const std::wstring wnm = FilePath::getWLongPath( nm );
-    theService = OpenService( scm, wnm.c_str(), SERVICE_QUERY_STATUS );
-    if (!theService) {
-        CloseServiceHandle(scm);
+    LPCTSTR tnm = nullptr;
+#ifdef UNICODE
+    const std::wstring wnm = StringView(nm).toStdWString();
+    tnm = wnm.c_str();
+#else
+    tnm = nm;
+#endif
+    theService = OpenService( scm, tnm, SERVICE_QUERY_STATUS );
+    if ( !theService )
+    {
+	CloseServiceHandle(scm);
         return 0;
     }
 
@@ -749,8 +841,12 @@ void FileTimeToTimet( const FILETIME& ft, std::timespec& t )
 
 void copyWString( LPCTSTR wstrptr, BufferString& str )
 {
-    const std::wstring wstr( wstrptr );
+#ifdef UNICODE
+    const std::wstring wstr( wstrptr ? wstrptr : L"" );
     str.setEmpty().add( wstr );
+#else
+    str.set( wstrptr );
+#endif
 }
 
 
@@ -976,13 +1072,16 @@ bool NTUserBelongsToAdminGrp()
     }
 
     if ( !getAdminSID().isOK() )
-	{ res = -1; return false; }
+    {
+	res = -1;
+	return false;
+    }
 
     // now, loop through groups in token and compare
     res = 0;
-    for ( int idx=0; idx<groupList.GroupCount; idx++)
+    for ( od_uint32 idx=0; idx<groupList.GroupCount; idx++)
     {
-	if (EqualSid(getAdminSID().sid_, groupList.Groups[idx].Sid))
+	if ( EqualSid(getAdminSID().sid_,groupList.Groups[idx].Sid) )
 	{
 	    res = 1;
 	    break;
@@ -1018,9 +1117,9 @@ static bool isWindows11()
 	else
 	{
 	    res = buildnrstr.contains( "Unknown" ) ? 0
-		: (buildnrstr.startsWith("22") ? 1 : 0);
-	    /* Will break down as soon as build numbers will reach 23000
-	       Very likely already in 23H1 */
+		: ((buildnrstr.startsWith("22") ||
+		    buildnrstr.startsWith("26") ||
+		    buildnrstr.startsWith("28")) ? 1 : 0);
 	}
     }
 
@@ -1182,8 +1281,8 @@ bool canHaveAppLocker()
     if ( !editionnm.matches("Enterprise") )
         return false;
 
-    const FilePath applockercachefp(GetSpecialFolderLocation(
-                        CSIDL_SYSTEM), "AppLocker" );
+    const FilePath applockercachefp( GetKnownFolderLocation(FOLDERID_System),
+				     "AppLocker" );
 
     const DirList dl( applockercachefp.fullPath(),
                       File::DirListType::FilesInDir );
@@ -1205,23 +1304,33 @@ bool hasAppLocker()
 
 bool execShellCmd( const char* comm, const char* parm, const char* runin )
 {
+    LPCTSTR tcomm = nullptr;
+    LPCTSTR tparm = nullptr;
+    LPCTSTR trunin = nullptr;
+#ifdef UNICODE
     const std::wstring wcomm = FilePath::getWLongPath( comm );
     const std::wstring wparm = FilePath::getWLongPath( parm );
     const std::wstring wrunin = FilePath::getWLongPath( runin );
+    tcomm = wcomm.c_str();
+    tparm = wparm.c_str();
+    trunin = wrunin.c_str();
+#else
+    tcomm = comm;
+    tparm = parm;
+    trunin = runin;
+#endif
 
-    const HINSTANCE res = ShellExecute( NULL, L"runas",
-				 wcomm.c_str(),
-				 wparm.c_str(),    // params
-				 wrunin.c_str(),   // directory
-				 SW_SHOW );
+    const HINSTANCE res = ShellExecute( NULL, __TEXT("runas"),
+				 tcomm, tparm, trunin, SW_SHOW );
     return static_cast<int>(reinterpret_cast<uintptr_t>(res)) >
-			    HINSTANCE_ERROR;;
+			    HINSTANCE_ERROR;
 }
 
 
 bool execProc( const char* comm, bool inconsole, bool inbg, const char* runin )
 {
-    if ( !comm || !*comm ) return false;
+    if ( StringView(comm).isEmpty() )
+	return false;
 
     STARTUPINFO si;
     PROCESS_INFORMATION pi;
@@ -1237,19 +1346,32 @@ bool execProc( const char* comm, bool inconsole, bool inbg, const char* runin )
 	si.wShowWindow = SW_HIDE;
     }
 
-    const std::wstring wcomm = FilePath::getWLongPath( comm );
-    const std::wstring wrunin = FilePath::getWLongPath( runin );
-   //Start the child process.
-    int res = CreateProcess( NULL,	// No module name (use command line).
-	const_cast<LPTSTR>( wcomm.c_str() ),
+    LPTSTR tcomm = nullptr;
+    LPCTSTR trunin = nullptr;
+#ifdef UNICODE
+    std::wstring longcomm = FilePath::getWLongPath( comm );
+    std::wstring longrunin;
+    tcomm = longcomm.data();
+    if ( !StringView(runin).isEmpty() )
+    {
+	longrunin = FilePath::getWLongPath( runin );
+	trunin = longrunin.c_str();
+    }
+#else
+    BufferString longcomm( comm );
+    tcomm = longcomm.getCStr();
+    if ( !StringView(runin).isEmpty() )
+	trunin = runin;
+#endif
+    // Start the child process. CreateProcess may modify the command line.
+    const int res = CreateProcess( NULL, // No module name (use command line).
+	tcomm,
         NULL,				// Process handle not inheritable.
         NULL,				// Thread handle not inheritable.
         FALSE,				// Set handle inheritance to FALSE.
         0,				// Creation flags.
         NULL,				// Use parent's environment block.
-	const_cast<LPTSTR>( wrunin.c_str() ),
-					// Use parent's starting directory if
-					// runin is NULL.
+	trunin,				// Parent's starting directory if NULL.
         &si, &pi );
 
     if ( res )
@@ -1265,10 +1387,14 @@ bool execProc( const char* comm, bool inconsole, bool inbg, const char* runin )
 	LPTSTR ptr = NULL;
 	FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER |
 		       FORMAT_MESSAGE_FROM_SYSTEM, 0, GetLastError(), 0,
-		       (LPTSTR)&ptr, 1024, NULL);
+		       (LPTSTR)&ptr, 1024, NULL );
 
-	fprintf(stderr, "\nError: %ws\n", ptr);
-	LocalFree(ptr);
+	BufferString errmsg;
+	if ( ptr )
+	    WinUtils::copyWString( ptr, errmsg );
+
+	fprintf( stderr, "\nError: %s\n", errmsg.buf() );
+	LocalFree( ptr );
     }
 
     return res;
@@ -1278,7 +1404,8 @@ bool execProc( const char* comm, bool inconsole, bool inbg, const char* runin )
 bool executeWinProg( const char* comm, const char* parm, const char* runin )
 {
 mStartAllowDeprecatedSection
-     if ( !comm || !*comm ) return false;
+     if ( StringView(comm).isEmpty() )
+	return false;
 
      const StringView winversionstr( getWinVersion() );
      const int winversion = winversionstr.isNumber( true )
@@ -1303,7 +1430,7 @@ bool getDefaultApplication( const char* filetype,
     const bool res = readRegKeyVal( hkeyfp.fullPath(), "Default", cmd );
     if ( !res )
     {
-	errmsg =  "Cannot query registry for default application";
+	errmsg =  "Cannot query registry for default application"
 		  " with file type ";
 	errmsg.add( filetype );
     }
@@ -1337,7 +1464,18 @@ bool readKey( const HKEY hkey, const char* path, const char* key,
     DWORD Value_size = (DWORD)sz;
     const DWORD dwFlags = dwFlagsRet ? *dwFlagsRet : RRF_RT_ANY;
     DWORD dwType;
-    const LSTATUS retcode = RegGetValueA( hkey, path, key, dwFlags,
+    LPCTSTR tpath = nullptr;
+    LPCTSTR tkey = nullptr;
+#ifdef UNICODE
+    const std::wstring wpath = StringView(path).toStdWString();
+    const std::wstring wkey = StringView(key).toStdWString();
+    tpath = wpath.c_str();
+    tkey = wkey.c_str();
+#else
+    tpath = path;
+    tkey = key;
+#endif
+    const LSTATUS retcode = RegGetValue( hkey, tpath, tkey, dwFlags,
 	    &dwType, Value_data, &Value_size );
     if ( retcode != ERROR_SUCCESS )
     {
@@ -1352,7 +1490,11 @@ bool readKey( const HKEY hkey, const char* path, const char* key,
 	ret.set( lowvali );
     }
     else
+#ifdef UNICODE
+	WinUtils::copyWString( (LPCTSTR)Value_data, ret );
+#else
 	ret.set( (const char*)Value_data );
+#endif
 
     if ( dwTypeRet )
 	*dwTypeRet = dwType;

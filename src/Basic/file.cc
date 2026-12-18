@@ -591,15 +591,33 @@ const char* getCanonicalPath( const char* dir )
 	return ret.buf();
     }
 
-    // QDir::canonicalPath() returns empty string if the path is \\server
-    QString canpath = QDir( dir ).canonicalPath();
-    if ( canpath.isEmpty() )
-	canpath = QFileInfo( dir ).absoluteFilePath();
+    /* Do not call QDir::canonicalPath() / QFileInfo on UNC: Qt is unreliable
+       there (empty for \\server), and probing an unreachable host can stall
+       for a long time. Compress structurally via FilePath instead. */
+    if ( FilePath::hasUncPrefix(dir) )
+    {
+	ret = FilePath( dir ).fullPath();
+	return ret.buf();
+    }
 
-    if ( canpath.isEmpty() )
-	canpath = dir;
+    // QDir::canonicalPath() returns empty if the path does not exist.
+    // absoluteFilePath() does not resolve ".."; re-parse through FilePath.
+    const QString canpath = QDir( dir ).canonicalPath();
+    if ( !canpath.isEmpty() )
+    {
+	ret = canpath;
+	if ( __iswin__ )
+	    ret.replace( '/', '\\' );
 
-    ret = canpath;
+	return ret.buf();
+    }
+
+    const BufferString abspath( QFileInfo(dir).absoluteFilePath() );
+    if ( abspath.isEmpty() )
+	ret = dir;
+    else
+	ret = FilePath( abspath ).fullPath();
+
     return ret.buf();
 }
 
@@ -607,20 +625,77 @@ const char* getCanonicalPath( const char* dir )
 const char* getAbsolutePath( const char* dir, const char* relfnm )
 {
     mDeclStaticString( ret );
+    // Avoid QDir on UNC (can stall probing an unreachable host); FilePath
+    // compresses ".." and normalizes //server to \\server.
+    if ( FilePath::hasUncPrefix(dir) || FilePath::hasUncPrefix(relfnm) )
+    {
+	ret = FilePath( dir, relfnm ).fullPath();
+	return ret.buf();
+    }
+
     const QDir qdir( dir );
-    ret = qdir.absoluteFilePath( relfnm );
+    const BufferString abspath( qdir.absoluteFilePath(relfnm) );
+    ret = FilePath( abspath ).fullPath();
     return ret.buf();
 }
 
 
 const char* getRelativePath( const char* reltodir, const char* fnm )
 {
-    BufferString reltopath = getCanonicalPath( reltodir );
-    BufferString path = getCanonicalPath( fnm );
     mDeclStaticString( ret );
-    const QDir qdir( reltopath.buf() );
-    ret = qdir.relativeFilePath( path.buf() );
-    return ret.isEmpty() ? fnm : ret.buf();
+
+    if ( !FilePath::hasUncPrefix(fnm) && !FilePath::hasUncPrefix(reltodir) )
+    {
+	BufferString reltopath = getCanonicalPath( reltodir );
+	BufferString path = getCanonicalPath( fnm );
+	const QDir qdir( reltopath.buf() );
+	ret = qdir.relativeFilePath( path.buf() );
+	return ret.isEmpty() ? fnm : ret.buf();
+    }
+
+    /* Qt's path canonicalization is unreliable for UNC server paths,
+       so compute the relative path structurally from the parsed levels. */
+    // A relative path only exists when both are absolute and rooted on the
+    // same server (prefix) and domain; otherwise keep the absolute path.
+    FilePath file( fnm );
+    const FilePath base( reltodir );
+    if ( !file.isAbsolute() || !base.isAbsolute() ||
+	 StringView(file.prefix()) != StringView(base.prefix()) ||
+	 StringView(file.domain()) != StringView(base.domain()) )
+    {
+	ret = file.fullPath();
+	return ret.buf();
+    }
+
+    const int nrlvls = file.nrLevels();
+    const int basenrlvls = base.nrLevels();
+    int common = 0;
+    while ( common < nrlvls && common < basenrlvls &&
+	    file.dir(common) == base.dir(common) )
+	common++;
+
+    BufferString rel;
+    for ( int idx=common; idx<basenrlvls; idx++ )
+    {
+	if ( !rel.isEmpty() )
+	    rel.add( "/" );
+
+	rel.add( ".." );
+    }
+
+    for ( int idx=common; idx<nrlvls; idx++ )
+    {
+	if ( !rel.isEmpty() )
+	    rel.add( "/" );
+
+	rel.add( file.dir(idx).buf() );
+    }
+
+    if ( rel.isEmpty() )
+	rel.set( "." );
+
+    ret = rel;
+    return ret.buf();
 }
 
 
@@ -1085,7 +1160,7 @@ od_int64 getKbSize( const char* fnm )
 }
 
 
-BufferString getFileSizeString( od_int64 fileszbytes, File::SizeUnit fsu )
+BufferString getFileSizeString( od_int64 fileszbytes, File::SizeUnit /*fsu*/ )
 {
     if ( mIsUdf(fileszbytes) )
 	return "Unknown";
@@ -1672,11 +1747,11 @@ Permissions& Permissions::setSystem( bool yn )
 
 Permissions Permissions::getFrom( int st_mode, int uid )
 {
-# ifdef __debug__
+#ifdef __debug__
     const bool mUnusedVar isfile = S_ISREG( st_mode );
     const bool mUnusedVar isdir = S_ISDIR( st_mode );
     const bool mUnusedVar islink = S_ISLNK( st_mode );
-# endif
+#endif
 #ifdef __unix__
     const int procuid = getuid();
 #else

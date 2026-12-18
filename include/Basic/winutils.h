@@ -46,6 +46,11 @@ mGlobal(Basic) bool		winRemoveDir(const char* dirnm);
 namespace WinUtils {
 
 mGlobal(Basic) bool		isFileInUse(const char* fnm);
+mGlobal(Basic) bool		getFileSystemInfo(const char* path,
+						  BufferString& volname,
+						  BufferString& fstype);
+				/*!< Volume name + FS type; UNC/mapped shares
+				     report "SMB" (server may advertise NTFS) */
 mGlobal(Basic) bool		belongsToStdUser(const char* fnm);
 mGlobal(Basic) bool		belongsToAdmin(const char* fnm);
 mGlobal(Basic) bool		belongsToTrusterInstaller(const char* fnm);
