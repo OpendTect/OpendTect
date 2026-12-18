@@ -38,7 +38,7 @@ public:
 				/*! Set directly after creation, othersize
 				    it won't have effect */
 
-    virtual int			size() const;
+    int				size() const;
     virtual void		addObject(DataObject*);
     void			addObject(const VisID&);
 				/*!< Calls addObject( DataObject* ) */
@@ -58,7 +58,7 @@ public:
 
     virtual void		removeObject(int idx);
     virtual void		removeAll();
-    virtual DataObject*		getObject(int idx);
+    DataObject*			getObject(int idx);
     const DataObject*		getObject(int idx) const;
 
     void			setDisplayTransformation(const mVisTrans*)
