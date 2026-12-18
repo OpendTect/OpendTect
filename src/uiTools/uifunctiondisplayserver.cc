@@ -9,6 +9,7 @@ ________________________________________________________________________
 
 #include "uifunctiondisplayserver.h"
 
+#include "uidirectionalplot.h"
 #include "uifunctiondisplay.h"
 #include "uipolardiagram.h"
 #include "uiwindowfuncseldlg.h"
@@ -40,6 +41,13 @@ uiFunctionDisplayServer::~uiFunctionDisplayServer()
 uiPolarDiagramBase* uiFunctionDisplayServer::createPolarDiagram( uiParent* p )
 {
     return new uiPolarDiagram( p );
+}
+
+
+uiDirectionalPlotBase* uiFunctionDisplayServer::createDirectionalPlot(
+			uiParent* p, const uiDirectionalPlotBase::Setup& su )
+{
+    return new uiDirectionalPlot( p, su );
 }
 
 

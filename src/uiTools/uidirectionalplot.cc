@@ -79,6 +79,12 @@ uiDirectionalPlot::~uiDirectionalPlot()
 }
 
 
+const NotifierAccess& uiDirectionalPlot::mouseMovedNotifier()
+{
+    return getMouseEventHandler().movement;
+}
+
+
 void uiDirectionalPlot::reSized( CallBacker* )
 {
     draw();
