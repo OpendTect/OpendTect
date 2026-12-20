@@ -91,10 +91,7 @@ SimilaritybyAW::SimilaritybyAW( Desc& desc )
     verstep_ = verstep0_ + verstep1_;
     vergate_.start_ = - verstep_;
     vergate_.stop_  =	verstep_;
-    float maxso = mMAX(inlstep_*inlDist(), crlstep_*crlDist());
-    const float maxsecdip = maxSecureDip() * 1000;
-    desstep_ = int(maxso*maxsecdip);
-    desgate_ = Interval<int> (-verstep_-desstep_, verstep_+desstep_);
+    desgate_ = vergate_;
 
     for( int inl=-horgate_.inl(); inl<=horgate_.inl(); inl++ )
     {
@@ -316,7 +313,20 @@ float SimilaritybyAW::calSimilarity( float *data1, float*data2,
 
 
 const Interval <int>* SimilaritybyAW::desZSampMargin(int inp, int ) const
-{ return inp==1 || !dosteer_ ? &vergate_ : &desgate_; }
+{
+    if ( inp==1 || !dosteer_ )
+	return &vergate_;
+
+    float maxso = crlstep_ * getApplicableCrlDist( false );
+    if ( !is2D() )
+	maxso = mMAX( inlstep_*inlDist(), maxso );
+
+    SimilaritybyAW& self = const_cast<SimilaritybyAW&>( *this );
+    self.desstep_ = int( maxso * maxSecureDip() * 1000 );
+    self.desgate_ = Interval<int>( -verstep_-self.desstep_,
+				   verstep_+self.desstep_ );
+    return &desgate_;
+}
 
 
 }

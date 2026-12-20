@@ -139,13 +139,7 @@ Semblance::Semblance( Desc& desc )
 
     }
     getTrcPos();
-
-    const float maxdist = dosteer_ ?
-	mMAX( stepout_.inl()*inlDist(), stepout_.crl()*crlDist() ) : 0;
-
-    const float maxsecdip = maxSecureDip();
-    desgate_ = Interval<float>( gate_.start_-maxdist*maxsecdip,
-				gate_.stop_+maxdist*maxsecdip );
+    desgate_ = gate_;
 }
 
 
@@ -352,6 +346,18 @@ const BinID* Semblance::desStepout( int inp, int out ) const
 
 void Semblance::prepPriorToBoundsCalc()
 {
+    float maxdist = 0.f;
+    if ( dosteer_ )
+    {
+	maxdist = stepout_.crl() * getApplicableCrlDist( false );
+	if ( !is2D() )
+	    maxdist = mMAX( stepout_.inl()*inlDist(), maxdist );
+    }
+
+    const float maxsecdip = maxSecureDip();
+    desgate_ = Interval<float>( gate_.start_-maxdist*maxsecdip,
+				gate_.stop_+maxdist*maxsecdip );
+
      const int truestep = mNINT32( refstep_*zFactor() );
      if ( truestep == 0 )
 	 return Provider::prepPriorToBoundsCalc();
