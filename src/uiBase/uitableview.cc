@@ -20,18 +20,24 @@ ________________________________________________________________________
 
 #include "q_uiimpl.h"
 
+#ifdef __win__
+# include "winutils.h"
+#endif
+
 #include <QApplication>
 #include <QByteArray>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QColor>
 #include <QDate>
+#include <QDateTime>
 #include <QEvent>
 #include <QFontMetrics>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QLocale>
 #include <QMargins>
 #include <QPainter>
 #include <QPalette>
@@ -529,11 +535,23 @@ DateTimeItemDelegate()
 
 
 QString displayText( const QVariant& value,
-		     const QLocale& locale ) const override
+		     const QLocale& ) const override
 {
-    QDateTime qdt = value.toDateTime().toLocalTime();
-    return locale.toString( qdt,
-			    locale.dateTimeFormat(QLocale::ShortFormat) );
+    const QDateTime qdt = value.toDateTime();
+    if ( !qdt.isValid() )
+	return QString();
+
+#ifdef __win__
+    BufferString txt;
+    if ( WinUtils::FormatDateTime(qdt.toMSecsSinceEpoch(),txt) )
+	return QString::fromUtf8( txt.buf() );
+#endif
+
+    const QLocale loc = QLocale::system();
+    const QDateTime localdt = qdt.toLocalTime();
+    return loc.toString( localdt.date(), QLocale::ShortFormat )
+	 + QLatin1Char(' ')
+	 + loc.toString( localdt.time(), QLocale::ShortFormat );
 }
 
 }; // class DateTimeItemDelegate

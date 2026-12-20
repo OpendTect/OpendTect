@@ -108,6 +108,9 @@ public:
 					 bool resolve=true) const;
 				/*!< Owner of the dataset. "Created.By" when
 				     present, otherwise the main file owner. */
+    od_int64			timeLastModified(bool full=true) const;
+				//!< Milliseconds from epoch. Full mode reads
+				//!< the file; otherwise Created.At from pars()
     bool			belongsToCurrentUser() const;
     virtual void		implFileNames(BufferStringSet&) const;
 

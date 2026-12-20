@@ -301,5 +301,6 @@ private:
 
     friend class	uiIOObjSelDlg;
     friend class	uiIOObjSelGrpManipSubj;
+    friend class	uiIOObjSelFill;
 
 };

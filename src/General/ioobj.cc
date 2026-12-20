@@ -27,6 +27,7 @@ ________________________________________________________________________
 #include "ptrman.h"
 #include "separstr.h"
 #include "survinfo.h"
+#include "timefun.h"
 #include "transl.h"
 #include "uistrings.h"
 
@@ -533,6 +534,24 @@ BufferString IOObj::userName( BufferString* groupnm, bool resolve ) const
     }
 
     return ret;
+}
+
+
+od_int64 IOObj::timeLastModified( bool full ) const
+{
+    if ( full )
+    {
+	const od_int64 filems =
+		File::getTimeInMilliSeconds( mainFileName().buf() );
+	if ( filems>=0 && !mIsUdf(filems) )
+	    return filems;
+    }
+
+    BufferString createdat;
+    if ( !pars().get(sKey::CrAt(),createdat) || createdat.isEmpty() )
+	return mUdf(od_int64);
+
+    return Time::getMilliSeconds( createdat.buf() );
 }
 
 
