@@ -12,10 +12,12 @@ ________________________________________________________________________
 #include "uiioobjselwritetransl.h"
 
 #include "ascstream.h"
+#include "atomic.h"
+#include "callback.h"
 #include "od_istream.h"
 #include "od_ostream.h"
 #include "ctxtioobj.h"
-#include "file.h"
+#include "ioobj.h"
 #include "filepath.h"
 #include "keystrs.h"
 #include "filesystemwatcher.h"
@@ -28,6 +30,8 @@ ________________________________________________________________________
 #include "settings.h"
 #include "separstr.h"
 #include "survinfo.h"
+#include "thread.h"
+#include "timefun.h"
 
 #include "uiioobjseldlg.h"
 #include "uicombobox.h"
@@ -75,6 +79,8 @@ struct IOObjSelTable
 static HiddenParam<EntryData,EntryDataExtra*> hp_entryextra_( nullptr );
 static HiddenParam<EntryDataSet,TypeSet<MultiID>*> hp_badids_( nullptr );
 static HiddenParam<uiIOObjSelGrp,IOObjSelTable*> hp_iotable_( nullptr );
+class uiIOObjSelFill;
+static HiddenParam<uiIOObjSelGrp,uiIOObjSelFill*> hp_fill_( nullptr );
 
 
 static IOObjSelTable* ioTable( const uiIOObjSelGrp* grp )
@@ -88,6 +94,50 @@ static uiStringTableViewGrp* tableGrp( const uiIOObjSelGrp* grp )
     IOObjSelTable* tbl = ioTable( grp );
     return tbl ? tbl->view_ : nullptr;
 }
+
+
+static BufferString modAtString( od_int64 timems )
+{
+    if ( timems<0 || mIsUdf(timems) )
+	return BufferString::empty();
+
+    return Time::getDateTimeString( timems, nullptr );
+}
+
+
+class uiIOObjSelFill : public CallBacker
+{
+public:
+			uiIOObjSelFill(uiIOObjSelGrp&);
+			~uiIOObjSelFill();
+
+    void		start();
+    void		stop();
+
+private:
+
+    int			columnIndex(EntryDataSet::Column) const;
+    int			interpreterColumn() const;
+    int			dateModifiedColumn() const;
+    bool		interpreterNamesUniform() const;
+    bool		interpreterResolveNeeded() const;
+    bool		backgroundFillNeeded() const;
+    void		hideInterpreterIfUniform();
+    void		fillCB(CallBacker*);
+    void		applyFilledDatesCB(CallBacker*);
+    void		applyResolvedUserNamesCB(CallBacker*);
+    void		applyBackgroundFill(bool dates,bool names);
+
+    uiIOObjSelGrp&		grp_;
+    Threads::Thread*		thread_			= nullptr;
+    TypeSet<MultiID>		ids_;
+    BufferStringSet		resolved_;
+    BufferStringSet		modats_;
+    Threads::Atomic<int>	generation_;
+    int				workergen_		= 0;
+    bool			filldates_		= false;
+    bool			resolveusers_		= false;
+};
 
 static HiddenParam<uiIOObjSelGrp,int> uiioobjselgrphidpolhpmgr_(0);
 
@@ -146,14 +196,8 @@ const char* EntryData::getUserNm() const
 void EntryData::setFromIOObj( const IOObj& ioobj )
 {
     EntryDataExtra* extra = hp_entryextra_.getParam( this );
-    const char* modtm = File::timeLastModified( ioobj.fullUserExpr(), "" );
-    const StringView modstr( modtm );
-    if ( !modstr.isEmpty() && modstr != "-" )
-	extra->modat_ = modtm;
-    else
-	ioobj.pars().get( sKey::CrAt(), extra->modat_ );
-
-    extra->usernm_ = ioobj.userName();
+    extra->modat_ = modAtString( ioobj.timeLastModified(false) );
+    extra->usernm_ = ioobj.userName( nullptr, false );
 }
 
 
@@ -675,6 +719,7 @@ void uiIOObjSelGrp::init( const uiString& seltxt )
     uiioobjselgrphidpolhpmgr_.setParam( this,
 					(int) OD::HiddenPolicy::HideHidden );
     hp_iotable_.setParam( this, new IOObjSelTable );
+    hp_fill_.setParam( this, new uiIOObjSelFill(*this) );
     ctio_.ctxt_.fillTrGroup();
     if ( !ctio_.ctxt_.forread_ )
 	setup_.choicemode( OD::ChooseOnlyOne );
@@ -919,6 +964,15 @@ void uiIOObjSelGrp::mkManipulators()
 uiIOObjSelGrp::~uiIOObjSelGrp()
 {
     detachAllNotifiers();
+    if ( hp_fill_.hasParam(this) )
+    {
+	uiIOObjSelFill* fill = hp_fill_.getParam( this );
+	if ( fill )
+	    fill->stop();
+
+	hp_fill_.removeAndDeleteParam( this );
+    }
+
     deepErase( inserters_ );
     if ( manipgrpsubj_ )
 	delete manipgrpsubj_->manipgrp_;
@@ -1377,6 +1431,12 @@ void uiIOObjSelGrp::addEntry( const MultiID& mid )
     dataset_.add( mid, isdef );
     addEntryToListBox( mid );
     itemAdded.trigger( mid );
+    if ( finalized() && hp_fill_.hasParam(this) )
+    {
+	uiIOObjSelFill* fill = hp_fill_.getParam( this );
+	if ( fill )
+	    fill->start();
+    }
 }
 
 
@@ -1410,6 +1470,13 @@ void uiIOObjSelGrp::updateEntry( const MultiID& mid, const BufferString& objnm,
 
 void uiIOObjSelGrp::fullUpdate( int curidx )
 {
+    if ( hp_fill_.hasParam(this) )
+    {
+	uiIOObjSelFill* fill = hp_fill_.getParam( this );
+	if ( fill )
+	    fill->stop();
+    }
+
     const IODir iodir( ctio_.ctxt_.getSelKey() );
     IODirEntryList del( iodir, ctio_.ctxt_ );
     BufferString nmflt( "*" );
@@ -1511,6 +1578,12 @@ void uiIOObjSelGrp::fullUpdate( int curidx )
     setCurrent( curidx );
     listUpdated.trigger();
     selChg( nullptr );
+    if ( finalized() && hp_fill_.hasParam(this) )
+    {
+	uiIOObjSelFill* fill = hp_fill_.getParam( this );
+	if ( fill )
+	    fill->start();
+    }
 }
 
 
@@ -1647,6 +1720,12 @@ void uiIOObjSelGrp::setInitial( CallBacker* )
 	mAttachCB( IOM().entryAdded, uiIOObjSelGrp::objInserted );
     }
 
+    if ( hp_fill_.hasParam(this) )
+    {
+	uiIOObjSelFill* fill = hp_fill_.getParam( this );
+	if ( fill )
+	    fill->start();
+    }
 }
 
 
@@ -2010,4 +2089,260 @@ const TypeSet<MultiID>& uiIOObjSelGrp::getIOObjIds() const
 const TypeSet<MultiID>& uiIOObjSelGrp::getNeedsLocateIds() const
 {
     return needslocateids_;
+}
+
+
+uiIOObjSelFill::uiIOObjSelFill( uiIOObjSelGrp& grp )
+    : grp_(grp)
+{}
+
+
+uiIOObjSelFill::~uiIOObjSelFill()
+{
+    stop();
+}
+
+
+int uiIOObjSelFill::columnIndex( EntryDataSet::Column colid ) const
+{
+    TableModel* model = nullptr;
+    if ( uiStringTableViewGrp* tbl = tableGrp(&grp_) )
+	model = tbl->model();
+
+    if ( !model )
+	return -1;
+
+    const BufferString want(
+		toString(EntryDataSet::ColumnDef().toUiString(colid)) );
+    for ( int col=0; col<model->nrCols(); col++ )
+    {
+	if ( want == model->headerText(col,OD::Horizontal).getString() )
+	    return col;
+    }
+
+    return -1;
+}
+
+
+int uiIOObjSelFill::interpreterColumn() const
+{
+    return columnIndex( EntryDataSet::Column::Interpreter );
+}
+
+
+int uiIOObjSelFill::dateModifiedColumn() const
+{
+    return columnIndex( EntryDataSet::Column::DateModified );
+}
+
+
+bool uiIOObjSelFill::interpreterNamesUniform() const
+{
+    if ( grp_.dataset_.isEmpty() )
+	return true;
+
+    const StringView first( grp_.dataset_.get(0)->getUserNm() );
+    for ( int idx=1; idx<grp_.dataset_.size(); idx++ )
+    {
+	if ( first != grp_.dataset_.get(idx)->getUserNm() )
+	    return false;
+    }
+
+    return true;
+}
+
+
+bool uiIOObjSelFill::interpreterResolveNeeded() const
+{
+    if ( !grp_.finalized() || !tableGrp(&grp_) || interpreterColumn()<0 )
+	return false;
+
+    return !interpreterNamesUniform();
+}
+
+
+bool uiIOObjSelFill::backgroundFillNeeded() const
+{
+    if ( !grp_.finalized() || !tableGrp(&grp_) )
+	return false;
+
+    return dateModifiedColumn()>=0 || interpreterResolveNeeded();
+}
+
+
+void uiIOObjSelFill::hideInterpreterIfUniform()
+{
+    uiStringTableViewGrp* tbl = tableGrp( &grp_ );
+    if ( !tbl )
+	return;
+
+    const int col = interpreterColumn();
+    if ( col<0 )
+	return;
+
+    if ( interpreterNamesUniform() )
+	tbl->view().setColumnHidden( col, true );
+}
+
+
+void uiIOObjSelFill::stop()
+{
+    generation_++;
+    if ( thread_ )
+    {
+	thread_->waitForFinish();
+	deleteAndNullPtr( thread_ );
+    }
+
+    CallBack::removeFromThreadCalls( this );
+    ids_.setEmpty();
+    resolved_.setEmpty();
+    modats_.setEmpty();
+    filldates_ = false;
+    resolveusers_ = false;
+}
+
+
+void uiIOObjSelFill::start()
+{
+    stop();
+    if ( !backgroundFillNeeded() )
+    {
+	hideInterpreterIfUniform();
+	return;
+    }
+
+    filldates_ = dateModifiedColumn() >= 0;
+    resolveusers_ = interpreterResolveNeeded();
+    if ( resolveusers_ )
+    {
+	uiStringTableViewGrp* tbl = tableGrp( &grp_ );
+	const int col = interpreterColumn();
+	if ( tbl && col>=0 && tbl->view().isColumnHidden(col) )
+	    tbl->view().setColumnHidden( col, false );
+    }
+
+    ids_ = grp_.dataset_.getIOObjIds();
+    workergen_ = generation_.load();
+    thread_ = new Threads::Thread(
+		mCB(this,uiIOObjSelFill,fillCB),
+		"Fill object selection details" );
+}
+
+
+void uiIOObjSelFill::fillCB( CallBacker* )
+{
+    const int gen = workergen_;
+    const TypeSet<MultiID> ids( ids_ );
+    const bool filldates = filldates_;
+    const bool resolveusers = resolveusers_;
+
+    if ( filldates )
+    {
+	BufferStringSet modats;
+	for ( int idx=0; idx<ids.size(); idx++ )
+	{
+	    if ( gen != generation_.load() )
+		return;
+
+	    PtrMan<IOObj> ioobj = IOM().get( ids[idx] );
+	    modats.add( ioobj
+		? modAtString(ioobj->timeLastModified(true)).buf() : "" );
+	}
+
+	if ( gen != generation_.load() )
+	    return;
+
+	modats_ = modats;
+	CallBack::addToMainThread(
+		    mCB(this,uiIOObjSelFill,applyFilledDatesCB) );
+    }
+
+    if ( !resolveusers )
+	return;
+
+    BufferStringSet resolved;
+    for ( int idx=0; idx<ids.size(); idx++ )
+    {
+	if ( gen != generation_.load() )
+	    return;
+
+	PtrMan<IOObj> ioobj = IOM().get( ids[idx] );
+	resolved.add( ioobj ? ioobj->userName().buf() : "" );
+    }
+
+    if ( gen != generation_.load() )
+	return;
+
+    resolved_ = resolved;
+    CallBack::addToMainThread(
+		mCB(this,uiIOObjSelFill,applyResolvedUserNamesCB) );
+}
+
+
+void uiIOObjSelFill::applyFilledDatesCB( CallBacker* )
+{
+    applyBackgroundFill( true, false );
+}
+
+
+void uiIOObjSelFill::applyResolvedUserNamesCB( CallBacker* )
+{
+    applyBackgroundFill( false, true );
+}
+
+
+void uiIOObjSelFill::applyBackgroundFill( bool dates, bool names )
+{
+    if ( workergen_ != generation_.load() )
+	return;
+
+    if ( dates && modats_.size()!=ids_.size() )
+	return;
+
+    if ( names && resolved_.size()!=ids_.size() )
+	return;
+
+    TypeSet<MultiID> chosenmids;
+    grp_.getChosen( chosenmids );
+    const MultiID curid = grp_.currentID();
+
+    bool changed = false;
+    for ( int idx=0; idx<ids_.size(); idx++ )
+    {
+	EntryData* ed = grp_.dataset_.getDataFor( ids_[idx] );
+	if ( !ed )
+	    continue;
+
+	EntryDataExtra* extra = hp_entryextra_.getParam( ed );
+	if ( dates )
+	{
+	    const char* modat = modats_.get(idx).buf();
+	    if ( StringView(ed->getModAt()) != modat )
+	    {
+		extra->modat_ = modat;
+		changed = true;
+	    }
+	}
+
+	if ( names )
+	{
+	    const char* resolved = resolved_.get(idx).buf();
+	    if ( StringView(ed->getUserNm()) != resolved )
+	    {
+		extra->usernm_ = resolved;
+		changed = true;
+	    }
+	}
+    }
+
+    if ( changed )
+    {
+	grp_.syncTable();
+	grp_.setChosen( chosenmids );
+	grp_.setCurrent( curid );
+    }
+
+    if ( names || !resolveusers_ )
+	hideInterpreterIfUniform();
 }
