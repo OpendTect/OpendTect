@@ -261,11 +261,6 @@ VolStats::VolStats( Desc& ds )
 
     if ( dosteer_ )
     {
-	float maxso = mMAX(stepout_.inl()*inlDist(), stepout_.crl()*crlDist());
-	const float maxsecdip = maxSecureDip();
-	desgate_.start_ = gate_.start_ - maxso*maxsecdip;
-	desgate_.stop_ = gate_.stop_ + maxso*maxsecdip;
-
 	for ( int idx=0; idx<positions_.size(); idx++ )
 	    steerindexes_ += getSteeringIndex( positions_[idx] );
     }
@@ -353,6 +348,16 @@ bool VolStats::getInputData( const BinID& relpos, int zintv )
 
 void VolStats::prepPriorToBoundsCalc()
 {
+    if ( dosteer_ )
+    {
+	float maxso = stepout_.crl() * getApplicableCrlDist( false );
+	if ( !is2D() )
+	    maxso = mMAX( stepout_.inl()*inlDist(), maxso );
+	const float maxsecdip = maxSecureDip();
+	desgate_.start_ = gate_.start_ - maxso*maxsecdip;
+	desgate_.stop_ = gate_.stop_ + maxso*maxsecdip;
+    }
+
     if ( shape_ == mShapeOpticalStack &&
 	(linepath_.isEmpty() || linetruepos_.isEmpty()) )
     {

@@ -1216,7 +1216,7 @@ bool uiOD2DLineSetAttribItem::displayStoredData( const char* attribnm,
 
 
 void uiOD2DLineSetAttribItem::setAttrib( const Attrib::SelSpec& myas,
-					 uiTaskRunner& )
+					 uiTaskRunner& taskrunner )
 {
     uiVisPartServer* visserv = applMgr()->visServer();
     mDynamicCastGet(visSurvey::Seis2DDisplay*,s2d,
@@ -1233,7 +1233,7 @@ void uiOD2DLineSetAttribItem::setAttrib( const Attrib::SelSpec& myas,
 
     s2d->setSelSpecs( attribNr(), TypeSet<Attrib::SelSpec>(1,myas) );
     ((visSurvey::SurveyObject*) s2d)->
-	setVolumeDataPack( attribNr(), regsdp.getNonConstPtr(), nullptr );
+	setVolumeDataPack( attribNr(), regsdp.getNonConstPtr(), &taskrunner );
     s2d->showPanel( true );
 
     updateColumnText(0);

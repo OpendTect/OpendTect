@@ -91,10 +91,7 @@ SimilaritybyAW::SimilaritybyAW( Desc& desc )
     verstep_ = verstep0_ + verstep1_;
     vergate_.start_ = - verstep_;
     vergate_.stop_  =	verstep_;
-    float maxso = mMAX(inlstep_*inlDist(), crlstep_*crlDist());
-    const float maxsecdip = maxSecureDip() * 1000;
-    desstep_ = int(maxso*maxsecdip);
-    desgate_ = Interval<int> (-verstep_-desstep_, verstep_+desstep_);
+    desgate_ = vergate_;
 
     for( int inl=-horgate_.inl(); inl<=horgate_.inl(); inl++ )
     {
@@ -113,6 +110,31 @@ SimilaritybyAW::SimilaritybyAW( Desc& desc )
 
 void SimilaritybyAW::initSteering()
 { stdPrepSteering( horgate_ ); }
+
+
+void SimilaritybyAW::updateDesGate()
+{
+    if ( !dosteer_ )
+    {
+	desstep_ = 0;
+	desgate_ = vergate_;
+	return;
+    }
+
+    float maxso = crlstep_ * getApplicableCrlDist( false );
+    if ( !is2D() )
+	maxso = mMAX( inlstep_*inlDist(), maxso );
+
+    desstep_ = int( maxso * maxSecureDip() * 1000 );
+    desgate_ = Interval<int>( -verstep_-desstep_, verstep_+desstep_ );
+}
+
+
+void SimilaritybyAW::prepPriorToBoundsCalc()
+{
+    updateDesGate();
+    Provider::prepPriorToBoundsCalc();
+}
 
 
 bool SimilaritybyAW::getInputOutput( int input, TypeSet<int>& res ) const
@@ -165,6 +187,8 @@ const BinID* SimilaritybyAW::desStepout( int inp, int out ) const
 bool SimilaritybyAW::computeData( const DataHolder& output,
         const BinID& relpos, int z0, int nrsamples, int threadid ) const
 {
+    const_cast<SimilaritybyAW*>( this )->updateDesGate();
+
     for (int idx=0; idx<nrsamples; idx++ )
     {
 	const int inlnum = 2 * inlstep_ + 1;
@@ -316,7 +340,13 @@ float SimilaritybyAW::calSimilarity( float *data1, float*data2,
 
 
 const Interval <int>* SimilaritybyAW::desZSampMargin(int inp, int ) const
-{ return inp==1 || !dosteer_ ? &vergate_ : &desgate_; }
+{
+    if ( inp==1 || !dosteer_ )
+	return &vergate_;
+
+    const_cast<SimilaritybyAW*>( this )->updateDesGate();
+    return &desgate_;
+}
 
 
 }

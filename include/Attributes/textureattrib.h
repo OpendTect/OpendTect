@@ -41,6 +41,7 @@ public:
     static const char*	globalmaxStr()		{ return "globalmax"; }
 
     void		initSteering() override { stdPrepSteering(stepout_); }
+    void		prepPriorToBoundsCalc() override;
     void		prepareForComputeData() override;
 
 protected:
@@ -58,6 +59,7 @@ protected:
     const BinID*	desStepout(int,int) const override;
     const BinID*	reqStepout(int,int) const override;
     const Interval<int>* desZSampMargin(int,int) const override;
+    void		setZSampMargins();
     int			scaleVal(float) const;
     void		setFactorShift(float,float);
 

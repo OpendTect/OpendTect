@@ -21,6 +21,7 @@ public:
 
     static void		initClass();
     void		initSteering() override;
+    void		prepPriorToBoundsCalc() override;
     
     static const char*	attribName()	{ return "SimilaritybyAW"; }
     static const char*	refTimeGateStr(){ return "refTimeGate"; }
@@ -46,6 +47,7 @@ protected:
 
     const BinID*	desStepout(int,int) const override;
     const Interval<int>* desZSampMargin(int,int) const override;
+    void		updateDesGate();
 
     int			attribute_;
     Interval<float>	reftimegate_;

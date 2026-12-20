@@ -166,7 +166,38 @@ const BinID* Texture::reqStepout( int inp, int out ) const
 { return 0; }
 
 const Interval<int>* Texture::desZSampMargin( int inp, int outp ) const
-{ return inp==0 ? &dessampgate_ : 0; }
+{
+    if ( inp != 0 )
+	return 0;
+
+    const_cast<Texture*>( this )->setZSampMargins();
+    return &dessampgate_;
+}
+
+
+void Texture::setZSampMargins()
+{
+    if ( posandsteeridx_.pos_.isEmpty() || mIsZero(refstep_,mDefEps) )
+	return;
+
+    sampgate_.start_ = mNINT32( gate_.start_/refstep_ );
+    sampgate_.stop_ = mNINT32( gate_.stop_/refstep_ );
+
+    float maxso = stepout_.crl() * getApplicableCrlDist( false );
+    if ( !is2D() )
+	maxso = mMAX( stepout_.inl()*inlDist(), maxso );
+
+    const float safeextrasamp = sCast(float, maxso * mMAXDIP / refstep_);
+    dessampgate_ = Interval<int>( mNINT32(sampgate_.start_-safeextrasamp),
+				  mNINT32(sampgate_.stop_+safeextrasamp) );
+}
+
+
+void Texture::prepPriorToBoundsCalc()
+{
+    setZSampMargins();
+    Provider::prepPriorToBoundsCalc();
+}
 
 
 int Texture::scaleVal( float val ) const
@@ -254,12 +285,7 @@ void Texture::prepareForComputeData()
     scalingfactor_ = ((float) (glcmsize_-1)) /
 			((float)( globalmax_- globalmin_ ));
     scalingshift_ = -globalmin_*scalingfactor_;
-    sampgate_.start_ = mNINT32(gate_.start_/refstep_);
-    sampgate_.stop_ = mNINT32(gate_.stop_/refstep_);
-    const float biggestdist = mMAX (SI().inlDistance(), SI().crlDistance() );
-    const float safeextrasamp = sCast(float, biggestdist * mMAXDIP / refstep_);
-    dessampgate_ = Interval<int>( mNINT32(sampgate_.start_-safeextrasamp),
-				  mNINT32(sampgate_.stop_+safeextrasamp) );
+    setZSampMargins();
 }
 
 

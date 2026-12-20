@@ -190,15 +190,7 @@ Similarity::Similarity( Desc& desc )
 
     }
     getTrcPos();
-
-    float maxdist = dosteer_ || dobrowsedip_ ?
-		mMAX( stepout_.inl()*inlDist(), stepout_.crl()*crlDist() ) : 0;
-    if ( dobrowsedip_ )		//approx: dip from trc to trc, not central ref
-	maxdist *= 2;
-
-    const float secdip = dosteer_ ? maxSecureDip() : maxdip_;
-    desgate_ = Interval<float>( gate_.start_-maxdist*secdip,
-				gate_.stop_+maxdist*secdip );
+    desgate_ = gate_;
 }
 
 
@@ -542,6 +534,20 @@ const BinID* Similarity::desStepout( int inp, int out ) const
 
 void Similarity::prepPriorToBoundsCalc()
 {
+    desgate_ = gate_;
+    if ( dosteer_ || dobrowsedip_ )
+    {
+	float maxdist = stepout_.crl() * getApplicableCrlDist( false );
+	if ( !is2D() )
+	    maxdist = mMAX( stepout_.inl()*inlDist(), maxdist );
+	if ( dobrowsedip_ )	//approx: dip from trc to trc, not central ref
+	    maxdist *= 2;
+
+	const float secdip = dosteer_ ? maxSecureDip() : maxdip_;
+	desgate_ = Interval<float>( gate_.start_-maxdist*secdip,
+				    gate_.stop_+maxdist*secdip );
+    }
+
      const int truestep = mNINT32( refstep_*zFactor() );
      if ( truestep == 0 )
 	 return Provider::prepPriorToBoundsCalc();

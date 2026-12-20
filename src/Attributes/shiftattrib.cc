@@ -81,12 +81,7 @@ void Shift::init()
     interval_.stop_ = time_>0 ? time_/zFactor() : 0;
 
     if ( dosteer_ )
-    {
-	float maxso = mMAX(stepout_.inl()*inlDist(),stepout_.crl()*crlDist());
-	const float maxsecdip = maxSecureDip();
-	desinterval_ = Interval<float>( -maxso*maxsecdip, maxso*maxsecdip );
 	steeridx_ = getSteeringIndex( pos_ );
-    }
 }
 
 
@@ -164,6 +159,16 @@ const BinID* Shift::reqStepout( int inp, int out ) const
 
 void Shift::prepPriorToBoundsCalc()
 {
+    if ( dosteer_ )
+    {
+	float maxso = stepout_.crl() * getApplicableCrlDist( false );
+	if ( !is2D() )
+	    maxso = mMAX( stepout_.inl()*inlDist(), maxso );
+
+	const float maxsecdip = maxSecureDip();
+	desinterval_ = Interval<float>( -maxso*maxsecdip, maxso*maxsecdip );
+    }
+
     const int truestep = mNINT32( refstep_*zFactor() );
     if ( truestep == 0 )
 	return Provider::prepPriorToBoundsCalc();

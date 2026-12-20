@@ -108,12 +108,7 @@ Position::Position( Desc& desc )
 
     outdata_ = new Array2DImpl<const DataHolder*>( stepout_.inl()*2+1,
 						   stepout_.crl()*2+1 );
-
-    const float maxso = mMAX( stepout_.inl()*inlDist(),
-	    			stepout_.crl()*crlDist() );
-    const float maxsecdip = maxSecureDip();
-    desgate_ = Interval<float>( gate_.start_-maxso*maxsecdip,
-				gate_.stop_+maxso*maxsecdip );
+    desgate_ = gate_;
 }
 
 
@@ -239,6 +234,14 @@ bool Position::computeData( const DataHolder& output, const BinID& relpos,
 
 void Position::prepPriorToBoundsCalc()
 {
+    float maxso = stepout_.crl() * getApplicableCrlDist( false );
+    if ( !is2D() )
+	maxso = mMAX( stepout_.inl()*inlDist(), maxso );
+
+    const float maxsecdip = maxSecureDip();
+    desgate_ = Interval<float>( gate_.start_-maxso*maxsecdip,
+				gate_.stop_+maxso*maxsecdip );
+
     const int truestep = mNINT32( refstep_*zFactor() );
     if( truestep == 0 )
 	return Provider::prepPriorToBoundsCalc();
