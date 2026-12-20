@@ -10,7 +10,6 @@ ________________________________________________________________________
 #include "viswell.h"
 
 #include "viscoord.h"
-#include "visdrawstyle.h"
 #include "vismarkerset.h"
 #include "vismaterial.h"
 #include "vispolyline.h"
@@ -24,7 +23,6 @@ ________________________________________________________________________
 #include "survinfo.h"
 #include "ranges.h"
 #include "trckeyzsampling.h"
-#include "uistrings.h"
 #include "zaxistransform.h"
 
 #include <osg/Switch>
@@ -127,23 +125,36 @@ Well::~Well()
 
 osgGeo::WellLog*& Well::getLogDisplay( Side side )
 {
-    return (side==Left) ? leftlogdisplay_ :
-	   (side==Right) ? rightlogdisplay_ : centerlogdisplay_;
+    switch ( side )
+    {
+	case Left:
+	    return leftlogdisplay_;
+	case Right:
+	    return rightlogdisplay_;
+	case Center:
+	    return centerlogdisplay_;
+    }
+
+    return centerlogdisplay_;
 }
 
 
 const osgGeo::WellLog* Well::getLogDisplay( Side side ) const
 {
-    return (side==Left) ? leftlogdisplay_ :
-    (side==Right) ? rightlogdisplay_ : centerlogdisplay_;
+    return const_cast<Well*>( this )->getLogDisplay( side );
 }
 
 
 void Well::setLogTubeDisplay( Side side, bool yn )
 {
-    if ( displaytube_[(int)side] == yn ) return;
+    const int sideidx = (int)side;
+    if ( sideidx < 0 || sideidx >= 3 )
+	return;
 
-    displaytube_[(int)side] = yn;
+    if ( displaytube_[sideidx] == yn )
+	return;
+
+    displaytube_[sideidx] = yn;
 
     osgGeo::WellLog*& log = getLogDisplay( side );
 
@@ -154,18 +165,12 @@ void Well::setLogTubeDisplay( Side side, bool yn )
     }
 
     if ( yn )
-    {
-	osgGeo::WellLog*& logdisplay = getLogDisplay( side );
-	logdisplay = new osgGeo::TubeWellLog;
-    }
+	log = new osgGeo::TubeWellLog;
     else
-    {
-	osgGeo::WellLog*& logdisplay = getLogDisplay( side );
-	logdisplay = new osgGeo::PlaneWellLog;
-    }
+	log = new osgGeo::PlaneWellLog;
 
-    if ( getLogDisplay(side) )
-	addChild( getLogDisplay(side) );
+    refOsgPtr( log );
+    addChild( log );
 }
 
 
@@ -204,7 +209,7 @@ void Well::setTrack( const TypeSet<Coord3>& pts )
 {
     TrcKeyZSampling cs( false );
     for ( int idx=0; idx<pts.size(); idx++ )
-        cs.include( SI().transform(pts[idx]), (float) pts[idx].z_ );
+	cs.include( SI().transform(pts[idx]), (float)pts[idx].z_ );
 
     if ( zaxistransform_ && zaxistransform_->needsVolumeOfInterest() )
     {
@@ -212,6 +217,7 @@ void Well::setTrack( const TypeSet<Coord3>& pts )
 	    voiidx_ = zaxistransform_->addVolumeOfInterest( cs, true );
 	else
 	    zaxistransform_->setVolumeOfInterest( voiidx_, cs, true );
+
 	zaxistransform_->loadDataIfMissing( voiidx_ );
     }
 
@@ -298,9 +304,10 @@ void Well::setWellName( const TrackParams& tp )
 
     const int nrpos = track_->getCoordinates()->size();
     if ( nrpos>1 && mIsUdf(crdtop.z_) )
-        crdtop.z_ = track_->getCoordinates()->getPos( 0 ).z_;
+	crdtop.z_ = track_->getCoordinates()->getPos( 0 ).z_;
+
     if ( nrpos>1 && mIsUdf(crdbot.z_) )
-        crdbot.z_ = track_->getCoordinates()->getPos( nrpos-1 ).z_;
+	crdbot.z_ = track_->getCoordinates()->getPos( nrpos-1 ).z_;
 
     welltoptxt_->text(0)->setJustification( Text::Bottom );
     updateText( welltoptxt_->text(0), tp.isdispabove_ ? tp.name_.str() : 0,
@@ -351,8 +358,7 @@ void Well::setMarkerSetParams( const MarkerParams& mp )
     {
     case 0:
 	markerstyle = MarkerStyle3D::Cylinder;
-	markerset_->setMarkerHeightRatio(
-		( float )mp.cylinderheight_/mp.size_ );
+	markerset_->setMarkerHeightRatio( (float)mp.cylinderheight_/mp.size_ );
 	break;
     case 1:
 	markerstyle = MarkerStyle3D::Cube;
@@ -402,13 +408,17 @@ void Well::addMarker( const MarkerParams& mp )
 void Well::updateMakerSize(float sizefactor)
 {
     markerset_->setScreenSize( markersize_ +
-					(markersize_/sizefactor)*markersize_ );
+			       (markersize_/sizefactor)*markersize_ );
 }
 
 
 void Well::updateMakerNamePosition(Side side,float sizefactor)
 {
-    const float ratio = displaytube_[side] ? 2 : 1;
+    const int sideidx = (int)side;
+    if ( sideidx < 0 || sideidx >= 3 )
+	return;
+
+    const float ratio = displaytube_[sideidx] ? 2 : 1;
     for ( int idx=0; idx<markernames_->nrTexts(); idx++ )
     {
 	const Coord3 pos = markernames_->text(idx)->getPosition();
@@ -480,9 +490,9 @@ bool Well::markerNameShown() const
 
 #define FULLFILLVALUE 100
 
-void Well::setLogData(const TypeSet<Coord3Value>& crdvals,
-		    const TypeSet<Coord3Value>& crdvalsF,
-		    const LogParams& lp, bool isfilled )
+void Well::setLogData( const TypeSet<Coord3Value>& crdvals,
+		       const TypeSet<Coord3Value>& crdvalsF,
+		       const LogParams& lp, bool isfilled )
 {
     float rgStartF(.0);
     float rgStopF(.0);
@@ -505,15 +515,20 @@ void Well::setLogData(const TypeSet<Coord3Value>& crdvals,
 
     const bool rev = lp.range_.start_ > lp.range_.stop_;
     const bool isfullfilled = lp.isleftfilled_ && lp.isrightfilled_ &&
-			      lp.style_ != Seismic ;
-    const bool fillrev = !isfullfilled &&
-	(  ( lp.side_ == Left  && lp.isleftfilled_  && !rev )
-	|| ( lp.side_ == Left  && lp.isrightfilled_ &&  rev )
-	|| ( lp.side_ == Right && lp.isrightfilled_ && !rev )
-	|| ( lp.side_ == Right && lp.isleftfilled_  &&	rev )
-	|| ( lp.side_ == Center && lp.isrightfilled_ && !rev )
-	|| ( lp.side_ == Center && lp.isleftfilled_  &&  rev )
-	);
+			      lp.style_ != Seismic;
+    bool sidefilled = false;
+    switch ( lp.side_ )
+    {
+	case Left:
+	    sidefilled = rev ? lp.isrightfilled_ : lp.isleftfilled_;
+	    break;
+	case Right:
+	case Center:
+	    sidefilled = rev ? lp.isleftfilled_ : lp.isrightfilled_;
+	    break;
+    }
+
+    const bool fillrev = !isfullfilled && sidefilled;
 
     auto logdisplay = getLogDisplay( lp.side_ );
     if ( !logdisplay )
@@ -530,7 +545,7 @@ void Well::setLogData(const TypeSet<Coord3Value>& crdvals,
 		    getValue( crdvals, idx, lp.islogarithmic_, scaler );
 
 	const Coord3& pos = getPos( crdvals, idx );
-        if ( mIsUdf(pos.z_) || mIsUdf(val) )
+	if ( mIsUdf(pos.z_) || mIsUdf(val) )
 	    continue;
 
 	osg::Vec3Array* logPath = logdisplay->getPath();
@@ -540,7 +555,7 @@ void Well::setLogData(const TypeSet<Coord3Value>& crdvals,
 	    continue;
 
 	logPath->push_back(
-                    osg::Vec3d((float) pos.x_,(float) pos.y_,(float) pos.z_) );
+		    osg::Vec3d((float) pos.x_,(float) pos.y_,(float) pos.z_) );
 	shapeLog->push_back(val);
 	if ( val > maxval )
 	    maxval = val;
@@ -560,7 +575,7 @@ void Well::setLogData(const TypeSet<Coord3Value>& crdvals,
 // At the moment 1e30 is capped to the maxval in osgGeo/PlaneWellLog.cpp
 
 	    fillLog->push_back( val );
-            fillLogDepths->push_back(pos.z_);
+	    fillLogDepths->push_back(pos.z_);
 	}
     }
 
@@ -577,13 +592,17 @@ void Well::setLogData(const TypeSet<Coord3Value>& crdvals,
 
     showLog( showlogs_, lp.side_ );
 
-    displaylog_[(int)lp.side_] = true;
-    lognames_.get( (int)lp.side_ ) = lp.name_;
+    const int sideidx = (int)lp.side_;
+    if ( sideidx < 0 || sideidx >= 3 )
+	return;
+
+    displaylog_[sideidx] = true;
+    lognames_.get( sideidx ) = lp.name_;
 }
 
 
 void Well::getLinScaleRange( const LinScaler& scaler,Interval<float>& selrg,
-    float& rgstart, float& rgstop, bool islogarithmic )
+			     float& rgstart, float& rgstop, bool islogarithmic )
 {
     selrg.sort();
     rgstop = scaler.scale( selrg.stop_ );
@@ -629,6 +648,7 @@ Coord3 Well::getPos( const TypeSet<Coord3Value>& crdvals, int idx ) const
     Coord3 pos( crd );
     if ( transformation_ )
 	transformation_->transform( crd, pos );
+
     return pos;
 }
 
@@ -639,11 +659,13 @@ float Well::getValue( const TypeSet<Coord3Value>& crdvals, int idx,
     mGetCoordVal(cv,crdvals,idx);
 
     float val = (float) scaler.scale( cv.second );
-    if ( mIsUdf(val) ) return mUdf(float);
+    if ( mIsUdf(val) )
+	return mUdf(float);
 
-    if ( val < 0 ) val = 0;
-    if ( val > 100 ) val = 100;
-    if ( sclog ) mSclogval(val);
+    val = getLimited( val, 0.f, 100.f );
+
+    if ( sclog )
+	mSclogval(val);
 
     return val;
 }
@@ -651,9 +673,13 @@ float Well::getValue( const TypeSet<Coord3Value>& crdvals, int idx,
 
 void Well::clearLog( Side side )
 {
+    const int sideidx = (int)side;
+    if ( sideidx < 0 || sideidx >= 3 )
+	return;
+
     osgGeo::WellLog*& logdisplay = getLogDisplay( side );
     logdisplay->clearLog();
-    displaylog_[(int)side] = false;
+    displaylog_[sideidx] = false;
 }
 
 
@@ -691,8 +717,7 @@ float Well::getRepeatStep( Side side ) const
 void Well::setOverlapp( float ovlap, Side side )
 {
     ovlap = 100 - ovlap;
-    if ( ovlap < 0.0 || mIsUdf(ovlap)  ) ovlap = 0.0;
-    if ( ovlap > 100.0 ) ovlap = 100.0;
+    ovlap = mIsUdf(ovlap) ? 0.f : getLimited( ovlap, 0.f, 100.f );
 
     osgGeo::WellLog*& logdisplay = getLogDisplay( side );
     logdisplay->setRepeatGap( ovlap );
@@ -708,9 +733,9 @@ void Well::setLogFill( bool fill, Side side )
 
 void Well::setLogStyle( int style, Side side )
 {
-    setLogTubeDisplay( side, style == 2 ? true : false );
+    setLogTubeDisplay( side, style == Logtube );
     osgGeo::WellLog*& logdisplay = getLogDisplay( side );
-    logdisplay->setSeisLogStyle( style == 1 ? true : false );
+    logdisplay->setSeisLogStyle( style == Seismic );
 }
 
 
@@ -724,7 +749,14 @@ void Well::getLogStyle( Side side, int& style ) const
 	return;
     }
 
-    if ( displaytube_[(int)side] )
+    const int sideidx = (int)side;
+    if ( sideidx < 0 || sideidx >= 3 )
+    {
+	style = (int)Welllog;
+	return;
+    }
+
+    if ( displaytube_[sideidx] )
 	style = (int)Logtube;
     else
 	style = (int)Welllog;
@@ -733,10 +765,8 @@ void Well::getLogStyle( Side side, int& style ) const
 
 void Well::setLogColor( const OD::Color& col, Side side )
 {
-#define col2f(rgb) float(col.rgb())/255
-
     osgGeo::WellLog*& logdisplay = getLogDisplay( side );
-    osg::Vec4 osgCol = Conv::to<osg::Vec4>(col);
+    const osg::Vec4 osgCol = Conv::to<osg::Vec4>(col);
     logdisplay->setLineColor( osgCol );
 }
 
@@ -754,25 +784,25 @@ const OD::Color& Well::logColor( Side side ) const
 }
 
 
-#define scolors2f(rgb) float(lp.seiscolor_.rgb())/255
-#define colors2f(rgb) float(col.rgb())/255
-void Well::setLogFillColorTab( const LogParams& lp, Side side  )
+void Well::setLogFillColorTab( const LogParams& lp, Side side )
 {
     int seqidx = ColTab::SM().indexOf( lp.seqname_ );
-    if ( seqidx<0 || mIsUdf(seqidx) ) seqidx = 0;
+    if ( seqidx<0 || mIsUdf(seqidx) )
+	seqidx = 0;
+
     const ColTab::Sequence* seq = ColTab::SM().get( seqidx );
+    const bool issinglecol = lp.style_==Seismic || lp.issinglcol_;
 
     osg::ref_ptr<osg::Vec4Array> clrTable = new osg::Vec4Array;
     for ( int idx=0; idx<256; idx++ )
     {
-	const bool issinglecol = ( lp.style_ == Seismic ||
-			(lp.style_ != Seismic && lp.issinglcol_ ) );
-	float colstep = lp.iscoltabflipped_ ? 1-(float)idx/255 : (float)idx/255;
-	OD::Color col = seq->color( colstep );
-	float r = issinglecol ? scolors2f(r) : colors2f(r);
-	float g = issinglecol ? scolors2f(g) : colors2f(g);
-	float b = issinglecol ? scolors2f(b) : colors2f(b);
-	clrTable->push_back(osg::Vec4(r,g,b,1.0));
+	const float colstep = lp.iscoltabflipped_ ? 1.f-(float)idx/255
+						  : (float)idx/255;
+	const OD::Color col = issinglecol ? lp.seiscolor_
+					  : seq->color( colstep );
+	clrTable->push_back( osg::Vec4(float(col.r())/255.f,
+				       float(col.g())/255.f,
+				       float(col.b())/255.f,1.f) );
     }
 
     osgGeo::WellLog*& logdisplay = getLogDisplay( side );
@@ -782,10 +812,20 @@ void Well::setLogFillColorTab( const LogParams& lp, Side side  )
 
 void Well::setLogLineDisplayed( bool isdisp, Side side )
 {
-    osgGeo::PlaneWellLog::DisplaySide dispside =
-	(side==Left) ? osgGeo::PlaneWellLog::Left :
-	(side==Right) ? osgGeo::PlaneWellLog::Right :
-			osgGeo::PlaneWellLog::Center;
+    osgGeo::PlaneWellLog::DisplaySide dispside;
+    switch ( side )
+    {
+	case Left:
+	    dispside = osgGeo::PlaneWellLog::Left;
+	    break;
+	case Right:
+	    dispside = osgGeo::PlaneWellLog::Right;
+	    break;
+	case Center:
+	default:
+	    dispside = osgGeo::PlaneWellLog::Center;
+	    break;
+    }
 
     osgGeo::WellLog*& logdisplay = getLogDisplay( side );
     logdisplay->setDisplaySide( dispside );
@@ -856,34 +896,40 @@ void Well::showLog( bool yn, Side side )
 
 bool Well::logsShown() const
 {
-   return ( childIndex( leftlogdisplay_ )!= -1
-       || childIndex( rightlogdisplay_ ) != -1
-       || childIndex( centerlogdisplay_ ) != -1 ) ?
-       true : false ;
+    const bool logsshown = childIndex( leftlogdisplay_ ) != -1 ||
+			   childIndex( rightlogdisplay_ ) != -1 ||
+			   childIndex( centerlogdisplay_ ) != -1 ;
+    return logsshown ;
 }
 
 
 bool Well::hasLog( Side side ) const
 {
-    return displaylog_[(int)side];
+    const int sideidx = (int)side;
+    if ( sideidx < 0 || sideidx >= 3 )
+	return false;
+
+    return displaylog_[sideidx];
 }
 
 
 BufferString Well::getLogName( Side side ) const
 {
-    if ( displaylog_[(int)side] )
-	return lognames_.get( (int)side );
+    const int sideidx = (int)side;
+    if ( sideidx < 0 || sideidx >= 3 || !displaylog_[sideidx] )
+	return BufferString::empty();
 
-    return BufferString::empty();
+    return lognames_.get( sideidx );
 }
 
 void Well::showLogName( bool yn )
-{
-}
+{}
 
 
 bool Well::logNameShown() const
-{ return false; }
+{
+    return false;
+}
 
 
 void Well::setDisplayTransformation( const mVisTrans* nt )
@@ -921,10 +967,19 @@ void Well::fillPar( IOPar& par ) const
 }
 
 
+static bool readShowFlag( const IOPar& par, const char* key )
+{
+    bool doshow = true;
+    par.getYN( key, doshow );
+    return doshow;
+}
+
+
 bool Well::usePar( const IOPar& par )
 {
-    int res = VisualObjectImpl::usePar( par );
-    if ( res!=1 ) return res;
+    const int res = VisualObjectImpl::usePar( par );
+    if ( res != 1 )
+	return res;
 
     BufferString linestyle;
     if ( par.get(linestylestr(),linestyle) )
@@ -934,18 +989,19 @@ bool Well::usePar( const IOPar& par )
 	setLineStyle( lst );
     }
 
-#define mParGetYN(str,func) \
-    doshow = true; \
-    par.getYN(str,doshow); \
-    func( doshow );
+    showWellTopName( readShowFlag(par,showwelltopnmstr()) );
+    showWellBotName( readShowFlag(par,showwellbotnmstr()) );
 
-    bool doshow;
-    mParGetYN(showwelltopnmstr(),showWellTopName);
-    mParGetYN(showwellbotnmstr(),showWellBotName);
-    mParGetYN(showmarkerstr(),showMarkers);	showmarkers_ = doshow;
-    mParGetYN(showmarknmstr(),showMarkerName);  showlogs_ = doshow;
-    mParGetYN(showlogsstr(),showLogs);
-    mParGetYN(showlognmstr(),showLogName);
+    const bool showmarkers = readShowFlag( par, showmarkerstr() );
+    showMarkers( showmarkers );
+    showmarkers_ = showmarkers;
+
+    const bool showmarkernames = readShowFlag( par, showmarknmstr() );
+    showMarkerName( showmarkernames );
+    showlogs_ = showmarkernames;
+
+    showLogs( readShowFlag(par,showlogsstr()) );
+    showLogName( readShowFlag(par,showlognmstr()) );
 
     par.get( markerszstr(), markersize_ );
     setMarkerScreenSize( markersize_ );
@@ -955,13 +1011,17 @@ bool Well::usePar( const IOPar& par )
 
 
 bool Well::getLogOsgData( LogStyle style, Side side, TypeSet<Coord3>& coords,
-	TypeSet<OD::Color>& colors, TypeSet<TypeSet<int> >& pss,
-	TypeSet<Coord3>& normals, bool path ) const
+			TypeSet<OD::Color>& colors, TypeSet<TypeSet<int> >& pss,
+			TypeSet<Coord3>& normals, bool path ) const
 {
-    if ( style==Logtube && !displaytube_[(int)side] )
+    const int sideidx = (int)side;
+    if ( sideidx < 0 || sideidx >= 3 )
 	return false;
 
-    if ( style==Welllog && displaytube_[(int)side] )
+    if ( style==Logtube && !displaytube_[sideidx] )
+	return false;
+
+    if ( style==Welllog && displaytube_[sideidx] )
 	return false;
 
     const osgGeo::WellLog* logdisplay = getLogDisplay( side );
@@ -969,12 +1029,12 @@ bool Well::getLogOsgData( LogStyle style, Side side, TypeSet<Coord3>& coords,
     if ( !logdisplay )
 	return false;
 
-    osg::ref_ptr<osg::Geometry>  geom = nullptr;
+    osg::ref_ptr<osg::Geometry> geom = nullptr;
 
     if ( style == Welllog || style== Seismic)
     {
-	geom = path ?
-	    logdisplay->getLogPathGeometry() : logdisplay->getLogGeometry();
+	geom = path ? logdisplay->getLogPathGeometry()
+		    : logdisplay->getLogGeometry();
     }
     else
     {
@@ -993,6 +1053,7 @@ bool Well::getLogOsgData( LogStyle style, Side side, TypeSet<Coord3>& coords,
     colors.erase();
     for ( int idx=0; idx<pss.size(); idx++ )
 	pss[idx].erase();
+
     pss.erase();
 
     for ( int idx=0; idx<geom->getNumPrimitiveSets(); idx++ )
