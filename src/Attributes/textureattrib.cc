@@ -166,7 +166,27 @@ const BinID* Texture::reqStepout( int inp, int out ) const
 { return 0; }
 
 const Interval<int>* Texture::desZSampMargin( int inp, int outp ) const
-{ return inp==0 ? &dessampgate_ : 0; }
+{
+    if ( inp != 0 )
+	return 0;
+
+    if ( posandsteeridx_.pos_.isEmpty() || mIsZero(refstep_,mDefEps) )
+	return &dessampgate_;
+
+    Texture& self = const_cast<Texture&>( *this );
+    self.sampgate_.start_ = mNINT32( gate_.start_/refstep_ );
+    self.sampgate_.stop_ = mNINT32( gate_.stop_/refstep_ );
+
+    float maxso = stepout_.crl() * getApplicableCrlDist( false );
+    if ( !is2D() )
+	maxso = mMAX( stepout_.inl()*inlDist(), maxso );
+
+    const float safeextrasamp = mCast(float, maxso * mMAXDIP / refstep_);
+    self.dessampgate_ = Interval<int>(
+		mNINT32(sampgate_.start_-safeextrasamp),
+		mNINT32(sampgate_.stop_+safeextrasamp) );
+    return &dessampgate_;
+}
 
 
 int Texture::scaleVal( float val ) const
@@ -256,8 +276,12 @@ void Texture::prepareForComputeData()
     scalingshift_ = -globalmin_*scalingfactor_;
     sampgate_.start_ = mNINT32(gate_.start_/refstep_);
     sampgate_.stop_ = mNINT32(gate_.stop_/refstep_);
-    const float biggestdist = mMAX (SI().inlDistance(), SI().crlDistance() );
-    const float safeextrasamp = mCast(float, biggestdist * mMAXDIP / refstep_);
+
+    float maxso = stepout_.crl() * getApplicableCrlDist( false );
+    if ( !is2D() )
+	maxso = mMAX( stepout_.inl()*inlDist(), maxso );
+
+    const float safeextrasamp = mCast(float, maxso * mMAXDIP / refstep_);
     dessampgate_ = Interval<int>( mNINT32(sampgate_.start_-safeextrasamp),
 				  mNINT32(sampgate_.stop_+safeextrasamp) );
 }

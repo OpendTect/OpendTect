@@ -846,7 +846,10 @@ ConstRefMan<RegularSeisDataPack> uiAttribPartServer::createOutput(
 					    const RegularSeisDataPack* cache )
 {
     if ( tkzs.is2D() )
-	return create2DOutputRM( tkzs, cache );
+    {
+	uiTaskRunner taskrunner( parent() );
+	return create2DOutputRM( tkzs, cache, &taskrunner );
+    }
 
     return createOutputRM( tkzs, cache );
 }
