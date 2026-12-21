@@ -14,8 +14,10 @@ ________________________________________________________________________
 #include <osgViewer/Viewer>
 #include <osgGA/TrackballManipulator>
 #include <QApplication>
+#include <QEvent>
 #include <QInputEvent>
 #include <QMouseEvent>
+#include <QResizeEvent>
 #include <QWheelEvent>
 
 
@@ -118,6 +120,46 @@ ODOpenGLWidget::~ODOpenGLWidget()
 }
 
 
+int ODOpenGLWidget::physicalWidth() const
+{
+    return mNINT32( width()*devicePixelRatio() );
+}
+
+
+int ODOpenGLWidget::physicalHeight() const
+{
+    return mNINT32( height()*devicePixelRatio() );
+}
+
+
+bool ODOpenGLWidget::event( QEvent* ev )
+{
+    const QEvent::Type qtyp = ev->type();
+    const bool dprchange = qtyp==QEvent::DevicePixelRatioChange ||
+			   qtyp==QEvent::ScreenChangeInternal;
+    if ( dprchange && (!isVisible() || !parentWidget()) )
+    {
+	scalex_ = scaley_ = devicePixelRatio();
+	return QWidget::event( ev );
+    }
+
+    const bool res = QOpenGLWidget::event( ev );
+    if ( dprchange )
+    {
+	scalex_ = scaley_ = devicePixelRatio();
+	if ( isValid() && !size().isEmpty() )
+	{
+	    QResizeEvent resizeev( size(), size() );
+	    QCoreApplication::sendEvent( this, &resizeev );
+	}
+	else
+	    update();
+    }
+
+    return res;
+}
+
+
 void ODOpenGLWidget::initializeGL()
 {
     osg::DisplaySettings* ds = osg::DisplaySettings::instance().get();
@@ -130,23 +172,8 @@ void ODOpenGLWidget::paintGL()
 {
     OpenThreads::ScopedReadLock locker( mutex_ );
 
-    if ( viewer_ )
-    {
-	std::vector<osg::Camera*> cameras;
-	viewer_->getCameras( cameras );
-	for ( auto* cam : cameras )
-	    cam->getGraphicsContext()->setDefaultFboId(
-						defaultFramebufferObject() );
-	viewer_->frame();
-    }
-}
-
-
-void ODOpenGLWidget::resizeGL( int w, int h )
-{
-    getEventQueue()->windowResize( x()*scalex_, y()*scaley_,
-				   w*scalex_, h*scaley_ );
-    graphicswindow_->resized( x()*scalex_, y()*scaley_, w*scalex_, h*scaley_ );
+    const int physw = physicalWidth();
+    const int physh = physicalHeight();
 
     if ( viewer_ )
     {
@@ -156,7 +183,33 @@ void ODOpenGLWidget::resizeGL( int w, int h )
 	{
 	    cam->getGraphicsContext()->setDefaultFboId(
 						defaultFramebufferObject() );
-	    cam->setViewport( 0, 0, w*scalex_, h*scaley_ );
+	    cam->setViewport( 0, 0, physw, physh );
+	}
+
+	viewer_->frame();
+    }
+}
+
+
+void ODOpenGLWidget::resizeGL( int w, int h )
+{
+    scalex_ = scaley_ = devicePixelRatio();
+    const int physw = mNINT32( w*scalex_ );
+    const int physh = mNINT32( h*scaley_ );
+    getEventQueue()->windowResize( mNINT32(x()*scalex_), mNINT32(y()*scaley_),
+				   physw, physh );
+    graphicswindow_->resized( mNINT32(x()*scalex_), mNINT32(y()*scaley_),
+			      physw, physh );
+
+    if ( viewer_ )
+    {
+	std::vector<osg::Camera*> cameras;
+	viewer_->getCameras( cameras );
+	for ( auto* cam : cameras )
+	{
+	    cam->getGraphicsContext()->setDefaultFboId(
+						defaultFramebufferObject() );
+	    cam->setViewport( 0, 0, physw, physh );
 	}
     }
 

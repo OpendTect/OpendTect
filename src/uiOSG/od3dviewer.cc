@@ -364,7 +364,8 @@ void OD3DViewer::setupView()
     if ( scene )
 	scene->setCamera( camera_.ptr() );
 
-    viewport_->setViewport( 0, 0, glwidget_->width(), glwidget_->height() );
+    viewport_->setViewport( 0, 0, glwidget_->physicalWidth(),
+			    glwidget_->physicalHeight() );
 
     mDynamicCastGet(osg::Camera*, osgcamera, camera_->osgNode(true) );
     osgcamera->setGraphicsContext( getGraphicsContext() );
@@ -530,8 +531,10 @@ void OD3DViewer::reSizeEvent( CallBacker* )
     if ( !widget || !camera_ || !osgcamera )
 	return;
 
-    const int newwidth = widget->width();
-    const int newheight = widget->height();
+    const int newwidth = glwidget_ ? glwidget_->physicalWidth()
+				   : widget->width();
+    const int newheight = glwidget_ ? glwidget_->physicalHeight()
+				    : widget->height();
 
     if ( hudview_ )
 	hudview_->getCamera()->setProjectionMatrix(

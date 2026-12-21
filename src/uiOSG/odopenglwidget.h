@@ -19,6 +19,7 @@ ________________________________________________________________________
 
 namespace osgViewer { class ViewerBase; }
 namespace osgGA { class EventQueue; }
+class QEvent;
 class QInputEvent;
 
 
@@ -32,12 +33,15 @@ public:
     osgViewer::GraphicsWindowEmbedded*
 			getGraphicsWindow()	{ return graphicswindow_; }
     void		setViewer(osgViewer::ViewerBase*);
+    int			physicalWidth() const;
+    int			physicalHeight() const;
 
 protected:
 
     void		initializeGL() override;
     void		paintGL() override;
     void		resizeGL(int w,int h) override;
+    bool		event(QEvent*) override;
 
     void		setKeyboardModifiers(QInputEvent*);
 

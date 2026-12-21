@@ -96,6 +96,7 @@ protected:
 
     void		keyPressEvent(QKeyEvent*) override;
     void		resizeEvent(QResizeEvent*) override;
+    void		displayChangeCB(CallBacker*);
 
     void		doShow(bool minimized=false);
     void		doDisplay(bool yn);
@@ -137,6 +138,7 @@ private:
     void		getPosForScreenMiddle(int& x,int& y);
     void		getPosForParentMiddle(int& x,int& y);
     Timer		poptimer_;
+    Timer		displaytimer_;
     bool		poppedup_		= false;
     uiSize		prefsz_			= uiSize(-1,-1);
     uiPoint		prefpos_		= uiPoint::udf();

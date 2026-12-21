@@ -295,6 +295,7 @@ protected:
 
     void			resetStatusBar(const VisID& =VisID::udf());
     void			showIfMinimized(CallBacker*);
+    void			displayChangedCB(CallBacker*);
 
 public:
     static bool			canAddSceneAtStartup();

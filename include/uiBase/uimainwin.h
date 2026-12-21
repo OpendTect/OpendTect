@@ -154,6 +154,7 @@ public:
     Notifier<uiMainWin> windowHidden;
     Notifier<uiMainWin>	windowClosed;
 			//!< triggered when window exits
+    Notifier<uiMainWin> displayChanged;
 
 			//! get uiMainWin for mwimpl if it is a uiMainWinBody
     static uiMainWin*	gtUiWinIfIsBdy(mQtclass(QWidget*) mwimpl);
