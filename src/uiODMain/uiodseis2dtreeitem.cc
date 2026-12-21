@@ -459,6 +459,20 @@ bool uiODLine2DParentTreeItem::selectLoadAttribute(
     {
 	selcomps.erase();
 	const char* newattrnm = dlg.getStoredAttrName();
+	if ( attrtype==0 && dlg.getComponent()<0 )
+	{
+	    const SeisIOObjInfo dsinfo( newattrnm, Seis::Line );
+	    BufferStringSet complist;
+	    const Pos::GeomID geomid = geomids.isEmpty()
+				     ? Pos::GeomID::udf() : geomids[0];
+	    dsinfo.getComponentNames( complist, geomid );
+	    if ( complist.size()>1 )
+	    {
+		for ( int cidx=0; cidx<complist.size(); cidx++ )
+		    selcomps += cidx;
+	    }
+	}
+
 	for ( int idx=0; idx<set.size(); idx++ )
 	{
 	    mDynamicCastGet(uiOD2DLineSetAttribItem*,item,set[idx])
@@ -1117,14 +1131,14 @@ bool uiOD2DLineSetAttribItem::displayStoredData( const char* attribnm,
     Attrib::DescID attribid = attrserv->getStoredID( key, true );
 
     BufferStringSet complist;
-    SeisIOObjInfo::getCompNames( key, complist );
+    objinfo.getComponentNames( complist, geomid );
     if ( complist.size()>1 && component<0 )
     {
 	if ( ( !selcomps.size() &&
 	       !attrserv->handleMultiComp( key, true, false, complist,
 					   attribid, selcomps ) )
-	     || ( selcomps.size() && !attrserv->prepMultCompSpecs(
-		     selcomps, key, true, false ) ) )
+	  || ( selcomps.size() && !attrserv->prepMultCompSpecs(
+		  selcomps, key, true, false ) ) )
 	    return false;
 
 	if ( selcomps.size()>1 )
