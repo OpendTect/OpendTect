@@ -9,6 +9,7 @@ ________________________________________________________________________
 
 #include "uiwindowfuncseldlg.h"
 #include "uiaxishandler.h"
+#include "uifuncdispbase.h"
 #include "uigeninput.h"
 #include "uigraphicsview.h"
 #include "uigraphicsscene.h"
@@ -43,4 +44,32 @@ uiFuncDrawerBase::~uiFuncDrawerBase()
 void uiFuncDrawerBase::clearFunction( int idx )
 {
     delete functions_.removeSingle(idx);
+}
+
+
+uiFuncDrawerBase::DrawFunction* uiFuncDrawerBase::getFunction( int idx )
+{
+    return functions_.validIdx(idx) ? functions_[idx] : nullptr;
+}
+
+
+bool uiFuncDrawerBase::hasFill( const DrawFunction& func ) const
+{
+    return func.highlight_ || fillall_;
+}
+
+
+OD::Color uiFuncDrawerBase::fillColor( const DrawFunction& func ) const
+{
+    if ( func.highlight_ )
+	return uiFuncDispBase::zeroFillColor( func.color_ );
+
+    int nrfilled = 0;
+    for ( const int idx : selitemsidx_ )
+    {
+	if ( functions_.validIdx(idx) && !functions_[idx]->highlight_ )
+	    nrfilled++;
+    }
+
+    return uiFuncDispBase::zeroFillColor( func.color_, nrfilled );
 }

@@ -51,6 +51,7 @@ protected:
     uiGraphicsItemGroup* polyitemgrp_			= nullptr;
 
     void		createLine(DrawFunction*);
+    void		addZeroFill(const DrawFunction&);
     void		setFrame();
 };
 
@@ -76,7 +77,10 @@ public:
     void		setAsCurrent(const char*);
     void		setSelected(int);
     void		setFunctionRange(Interval<float>);
-    void		setAxisRange(Interval<float>);
+    void		setAxisRange(const StepInterval<float>&);
+    void		setHighlighted(int,bool);
+    void		setFillAll(bool);
+    void		redraw();
 
     void		funcSelChg(CallBacker*);
     void		funcCheckChg(CallBacker*);

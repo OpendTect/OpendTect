@@ -1747,7 +1747,11 @@ void uiListBox::setCheckedItems( const BufferStringSet& itms )
 {
     QSignalBlocker signalblocker( lb_->body() );
     for ( int idx=0; idx<size(); idx++ )
-	setItemChecked( idx, itms.isPresent(textOfItem(idx)) );
+    {
+	const bool yn = itms.isPresent( textOfItem(idx) );
+	setItemChecked( idx, yn );
+	lb_->body().items_[idx]->ischecked_ = yn;
+    }
 
     signalblocker.unblock();
     selectionChanged.trigger();
@@ -1759,7 +1763,11 @@ void uiListBox::setCheckedItems( const TypeSet<int>& itms )
 {
     QSignalBlocker signalblocker( lb_->body() );
     for ( int idx=0; idx<size(); idx++ )
-	setItemChecked( idx, itms.isPresent(idx) );
+    {
+	const bool yn = itms.isPresent( idx );
+	setItemChecked( idx, yn );
+	lb_->body().items_[idx]->ischecked_ = yn;
+    }
 
     signalblocker.unblock();
     selectionChanged.trigger();
