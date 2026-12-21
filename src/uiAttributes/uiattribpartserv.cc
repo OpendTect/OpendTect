@@ -408,15 +408,73 @@ bool uiAttribPartServer::selectAttrib( SelSpec& selspec,
 	TypeSet<Pos::GeomID> geomids; geomids += geomid;
 	uiAttr2DSelDlg dlg( parent(), adsman->descSet(), geomids,
 			    attrdata.nlamodel_ );
+	if ( !seltxt.isEmpty() )
+	    dlg.setCaption( seltxt );
+
 	if ( !dlg.go() )
 	    return false;
 
 	if ( dlg.getSelType()==0 || dlg.getSelType()==1 )
 	{
 	    SeisIOObjInfo info( dlg.getStoredAttrName(), Seis::Line );
+	    const MultiID dbky =
+			info.ioObj() ? info.ioObj()->key() : MultiID::udf();
+	    if ( dlg.getSelType()==0 && dlg.getComponent()==-1 &&
+		 info.nrComponents(geomid)>1 )
+	    {
+		TypeSet<int> selectedcomps;
+		const int nrtotalcomps = info.nrComponents( geomid );
+		if ( Seis::PLDM().isPresent(dbky,geomid) )
+		{
+		    ConstRefMan<DataPack> dp =
+				Seis::PLDM().getDP( dbky, geomid );
+		    ConstRefMan<RegularSeisDataPack> rsdp =
+				dCast( const RegularSeisDataPack*, dp.ptr() );
+		    if ( !rsdp || rsdp->nrComponents()==0
+			       || rsdp->nrComponents()==nrtotalcomps )
+			fillWithAllComponents( selectedcomps, nrtotalcomps );
+		    else
+		    {
+			BufferStringSet compnms;
+			for ( int idx=0; idx<rsdp->nrComponents(); idx++ )
+			{
+			    const BufferString dpcompnm =
+					    rsdp->getComponentName( idx );
+			    const SeparString ss( dpcompnm.buf(), '|' );
+			    BufferString truecompnm;
+			    if ( ss.size() == 2 )
+				truecompnm = ss[1];
+
+			    compnms.add( truecompnm.isEmpty() ? dpcompnm
+							      : truecompnm );
+			}
+
+			if ( compnms.isEmpty() )
+			{
+			    pErrMsg( "Components should have name." );
+			    fillWithAllComponents( selectedcomps,
+						   nrtotalcomps );
+			}
+			else
+			{
+			    BufferStringSet allcompnms;
+			    info.getComponentNames( allcompnms, geomid );
+			    for ( const auto* nm : compnms )
+				selectedcomps.add( allcompnms.indexOf(*nm) );
+			}
+		    }
+		}
+		else
+		    fillWithAllComponents( selectedcomps, nrtotalcomps );
+
+		selspec.set( nullptr, Attrib::SelSpec::cOtherAttrib(),
+			     false, nullptr );
+		selspec.set2DFlag( true );
+		return prepMultCompSpecs( selectedcomps, dbky, true, false );
+	    }
+
 	    attrdata.attribid_ = adsman->descSet()->getStoredID(
-			info.ioObj() ? info.ioObj()->key() : MultiID::udf(),
-			dlg.getComponent(), true );
+					dbky, dlg.getComponent(), true );
 	}
 	else
 	{
@@ -517,13 +575,14 @@ bool uiAttribPartServer::selectAttrib( SelSpec& selspec,
     //selspec.setZDomainKey( dlg.zDomainKey() );
     //selspec.setZDomainUnit( ?? );
 
+    selspec.set2DFlag( is2d );
     setTargetSelSpec( selspec );
     return true;
 }
 
 
 bool uiAttribPartServer::selectRGBAttribs( TypeSet<SelSpec>& rgbaspecs,
-					   const ZDomain::Info* zinf,
+					   const ZDomain::Info* /*zinf*/,
 					   const Pos::GeomID& geomid )
 {
     const Survey::Geometry* geom = Survey::GM().getGeometry( geomid );
@@ -687,6 +746,7 @@ void uiAttribPartServer::saveSet( bool is2d )
 	} \
 	else \
 	    dlgobj->updateAttributes(*dset,getNLAModel(is2d),nlaid ); \
+	\
 	dlgobj->show(); \
     }
 
@@ -695,9 +755,7 @@ void uiAttribPartServer::updateMultiIdFromNLA( uiAttrVolOut* dlgobj,
 		const MultiID& nlaid, bool is2d, const Attrib::DescSet* dset )
 {
     if ( dlgobj )
-	{
-	    dlgobj->updateAttributes(*dset,getNLAModel(is2d),nlaid );
-	}
+	dlgobj->updateAttributes( *dset, getNLAModel(is2d), nlaid );
 }
 
 
@@ -710,7 +768,11 @@ void uiAttribPartServer::needSaveNLAps( CallBacker* )
 void uiAttribPartServer::updateNLAInput( const MultiID& nlaid, bool is2d )
 {
     const DescSet* dset = DSHolder().getDescSet( is2d, false );
-    if ( !dset ) { pErrMsg("No attr set"); return; }
+    if ( !dset )
+    {
+	pErrMsg("No attr set");
+	return;
+    }
 
     if ( is2d )
 	updateMultiIdFromNLA(dataattrdlg_, nlaid, is2d, dset);
@@ -723,7 +785,11 @@ void uiAttribPartServer::outputVol( const MultiID& nlaid, bool is2d,
 				    bool multiattrib )
 {
     const DescSet* dset = DSHolder().getDescSet( is2d, false );
-    if ( !dset ) { pErrMsg("No attr set"); return; }
+    if ( !dset )
+    {
+	pErrMsg("No attr set");
+	return;
+    }
 
     if ( is2d )
 	mAttrProcDlg(dataattrdlg_)
@@ -744,7 +810,7 @@ void uiAttribPartServer::setTargetSelSpec( const SelSpec& selspec )
 }
 
 
-Attrib::DescID uiAttribPartServer::targetID( bool for2d, int nr ) const
+Attrib::DescID uiAttribPartServer::targetID( bool /*for2d*/, int nr ) const
 {
     return targetspecs_.size() <= nr ? DescID::undef()
 				     : targetspecs_[nr].id();
@@ -818,26 +884,33 @@ static bool getCompNrsForStoredTarget(
 				const TypeSet<Attrib::SelSpec>& targetspecs,
 				TypeSet<int>& compnrs )
 {
+    compnrs.erase();
     if ( targetspecs.isEmpty() )
 	return false;
 
     const bool is2d = targetspecs[0].is2D();
-    const DescSet* attrds = DSHolder().getDescSet( is2d, true );
-    if ( !attrds || attrds->isEmpty() )
-    {
-	attrds = DSHolder().getDescSet( is2d, false );
-	if ( !attrds || attrds->isEmpty() )
-	    return false;
-    }
-
     for ( const auto& spec : targetspecs )
     {
-	ConstRefMan<Desc> targetdesc = attrds->getDesc( spec.id() );
-	if ( targetdesc )
-	    compnrs.add( targetdesc->selectedOutput() );
+	ConstRefMan<Desc> targetdesc;
+	const DescSet* prefds = DSHolder().getDescSet( is2d, spec.isStored() );
+	if ( prefds )
+	    targetdesc = prefds->getDesc( spec.id() );
+
+	if ( !targetdesc )
+	{
+	    const DescSet* otherds =
+			DSHolder().getDescSet( is2d, !spec.isStored() );
+	    if ( otherds )
+		targetdesc = otherds->getDesc( spec.id() );
+	}
+
+	if ( !targetdesc )
+	    return false;
+
+	compnrs.add( targetdesc->selectedOutput() );
     }
 
-    return true;
+    return !compnrs.isEmpty();
 }
 
 
@@ -857,7 +930,7 @@ ConstRefMan<RegularSeisDataPack> uiAttribPartServer::createOutput(
 
 ConstRefMan<RegularSeisDataPack> uiAttribPartServer::create2DOutputRM(
 				const TrcKeyZSampling& tkzs,
-				const RegularSeisDataPack* cache,
+				const RegularSeisDataPack* /*cache*/,
 				TaskRunner* taskr )
 {
     const Pos::GeomID geomid = tkzs.hsamp_.getGeomID();
@@ -892,11 +965,14 @@ ConstRefMan<RegularSeisDataPack> uiAttribPartServer::create2DOutputRM(
 		{
 		    if ( issteering )
 			selcomps.add( 1 );
+		    else if ( complist.size() <= 1 )
+			selcomps.add( 0 );
 		    else
 		    {
 			Attrib::DescID attribid = getStoredID( mid, true );
-			handleMultiComp( mid, true, issteering,
-					 complist, attribid, selcomps );
+			if ( !handleMultiComp( mid, true, issteering,
+					       complist, attribid, selcomps ) )
+			    return nullptr;
 		    }
 		}
 
@@ -1284,11 +1360,12 @@ DPSOutputCreator( ObjectSet<DataPointSet>& dpss, int firstcol,
 od_int64 nrIterations() const override		{ return nriter_; }
 od_int64 totalNr() const override		{ return totalnr_; }
 
-bool doWork( od_int64 start, od_int64 stop, int threadidx ) override
+bool doWork( od_int64 start, od_int64 stop, int /*threadidx*/ ) override
 {
     bool res = true;
     for ( od_int64 idx=start; idx<=stop; idx++, addToNrDone(1) )
 	res = res && aps_.createOutput( *dpss_[idx], firstcol_, false );
+
     return res;
 }
 
@@ -1555,7 +1632,7 @@ class RegularSeisDataPackCreatorFor2D : public ParallelTask
 {
 public:
 RegularSeisDataPackCreatorFor2D( const Data2DHolder& input,
-				 const Pos::GeomID& geomid,
+				 const Pos::GeomID& /*geomid*/,
 				 const ZDomain::Info& zdomain,
 				 const BufferStringSet* compnames )
     : input_(input)
@@ -1577,7 +1654,7 @@ private:
 
 od_int64 nrIterations() const override	{ return input_.trcinfoset_.size(); }
 
-bool doPrepare( int nrthreads ) override
+bool doPrepare( int /*nrthreads*/ ) override
 {
     if ( input_.trcinfoset_.isEmpty() || !sampling_.is2D() )
 	return false;
@@ -1595,9 +1672,11 @@ bool doPrepare( int nrthreads ) override
     return true;
 }
 
-bool doWork( od_int64 start, od_int64 stop, int threadid ) override
+bool doWork( od_int64 start, od_int64 stop, int /*threadid*/ ) override
 {
-    if ( !outputdp_ ) return false;
+    if ( !outputdp_ )
+	return false;
+
     const StepInterval<float>& zrg = sampling_.zsamp_;
     const int nrzsamp = zrg.nrSteps()+1;
     const TypeSet<int> valididxs = input_.dataset_[0]->validSeriesIdx();
@@ -1646,7 +1725,7 @@ bool doFinish( bool success ) override
     if ( !compnames_.isEmpty() )
 	outputdp_->setName( compnames_[0]->buf() );
 
-    return true;
+    return success;
 }
 
     const Data2DHolder&			input_;
@@ -2225,6 +2304,18 @@ bool uiAttribPartServer::handleMultiComp( const MultiID& multiid, bool is2d,
 	complist.erase();
 	complist.add( Desc::sKeyInlDipComp() );
 	complist.add( Desc::sKeyCrlDipComp() );
+    }
+
+    selectedcomps.erase();
+    if ( complist.size() <= 1 )
+    {
+	selectedcomps += 0;
+	DescSet* ads = eDSHolder().getDescSet( is2d, true );
+	if ( !ads )
+	    return false;
+
+	attribid = ads->getStoredID( multiid, 0, true );
+	return attribid.isValid();
     }
 
     uiMultCompDlg compdlg( parent(), complist );

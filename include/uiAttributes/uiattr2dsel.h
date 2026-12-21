@@ -75,6 +75,7 @@ protected:
     void		initFields(const Attrib::DescSet&);
     void		selDone(CallBacker*);
     void		filtChg(CallBacker*);
+    void		datasetSel(CallBacker*);
     bool		acceptOK(CallBacker*) override;
     int			selType() const;
 
