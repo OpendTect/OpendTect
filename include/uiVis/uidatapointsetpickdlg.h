@@ -65,7 +65,7 @@ protected:
     void		locChgCB(CallBacker*);
     void		syncDPSFromTableCB(CallBacker*);
     void		winCloseCB(CallBacker*);
-    void		objSelCB(CallBacker*);
+    virtual void	objSelCB(CallBacker*);
     bool		acceptOK(CallBacker*) override;
 
     uiVisPartServer*	vispartserv_;
