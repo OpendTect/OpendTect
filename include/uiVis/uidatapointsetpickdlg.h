@@ -134,7 +134,7 @@ protected:
     void		saveasCB(CallBacker*);
     void		pickCB(CallBacker*);
     void		locChgCB(CallBacker*);
-    void		objSelCB(CallBacker*);
+    virtual void	objSelCB(CallBacker*);
 
     uiToolButton*	pickbut_			= nullptr;
     uiGenInput*		valselfld_			= nullptr;
