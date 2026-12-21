@@ -19,13 +19,20 @@ ________________________________________________________________________
 
 #include "uibutton.h"
 #include "uibuttongroup.h"
+#include "uicombobox.h"
 #include "uigeninput.h"
 #include "uilistbox.h"
 #include "uilistboxfilter.h"
 #include "uimsg.h"
+#include "uistrings.h"
+
+#include "hiddenparam.h"
 
 using namespace Attrib;
 
+
+static HiddenParam<uiAttr2DSelDlg,uiLabeledComboBox*>
+				attrib2dseldlghpmgr_( nullptr );
 
 uiAttr2DSelDlg::uiAttr2DSelDlg( uiParent* p, const DescSet* ds,
 				const TypeSet<Pos::GeomID>& geomids,
@@ -46,6 +53,7 @@ uiAttr2DSelDlg::uiAttr2DSelDlg( uiParent* p, const DescSet* ds,
     {
 	if ( storoutfld_ && storoutfld_->isPresent(curnm) )
 	    storoutfld_->setCurrentItem( curnm );
+
 	if ( steeroutfld_ && steeroutfld_->isPresent(curnm) )
 	    steeroutfld_->setCurrentItem( curnm );
 
@@ -59,7 +67,8 @@ uiAttr2DSelDlg::uiAttr2DSelDlg( uiParent* p, const DescSet* ds,
     selgrp_->selectButton( seltype_ );
     if ( ds )
 	initFields( *ds );
-    preFinalize().notify( mCB( this,uiAttr2DSelDlg,doFinalize) );
+
+    mAttachCB( preFinalize(), uiAttr2DSelDlg::doFinalize );
 }
 
 
@@ -78,13 +87,13 @@ uiAttr2DSelDlg::uiAttr2DSelDlg( uiParent* p, const DescSet* ds,
     createSelectionButtons( info );
     createSelectionFields( info );
 
-    if ( curnm && *curnm )
+    if ( !StringView(curnm).isEmpty() )
     {
 	if ( storoutfld_ && storoutfld_->isPresent(curnm) )
 	    storoutfld_->setCurrentItem( curnm );
+
 	if ( steeroutfld_ && steeroutfld_->isPresent(curnm) )
 	    steeroutfld_->setCurrentItem( curnm );
-
 	else if ( attroutfld_ && attroutfld_->isPresent(curnm) )
 	{
 	    seltype_ = 1;
@@ -95,12 +104,15 @@ uiAttr2DSelDlg::uiAttr2DSelDlg( uiParent* p, const DescSet* ds,
     selgrp_->selectButton( seltype_ );
     if ( ds )
 	initFields( *ds );
-    preFinalize().notify( mCB( this,uiAttr2DSelDlg,doFinalize) );
+
+    mAttachCB( preFinalize(), uiAttr2DSelDlg::doFinalize );
 }
 
 
 uiAttr2DSelDlg::~uiAttr2DSelDlg()
 {
+    detachAllNotifiers();
+    attrib2dseldlghpmgr_.removeParam( this );
     delete attrfilter_;
     delete attrinf_;
 }
@@ -186,7 +198,7 @@ void uiAttr2DSelDlg::createSelectionButtons( const ZDomain::Info& info )
     getDataNames( geomids_, o2d, nms );
 
     storfld_ = new uiRadioButton( selgrp_, uiStrings::sStored() );
-    storfld_->activated.notify( mCB(this,uiAttr2DSelDlg,selDone) );
+    mAttachCB( storfld_->activated, uiAttr2DSelDlg::selDone );
     storfld_->setSensitive( nms.size() );
 
     o2d.steerpol_ = 1;
@@ -196,19 +208,20 @@ void uiAttr2DSelDlg::createSelectionButtons( const ZDomain::Info& info )
     if ( havesteer )
     {
 	steerfld_ = new uiRadioButton( selgrp_, uiStrings::sSteering() );
-	steerfld_->activated.notify( mCB(this,uiAttr2DSelDlg,selDone) );
+	mAttachCB( steerfld_->activated, uiAttr2DSelDlg::selDone );
     }
 
     const bool haveattribs = attrinf_->attrnms_.size();
     attrfld_ = new uiRadioButton( selgrp_, uiStrings::sAttribute(mPlural) );
     attrfld_->setSensitive( haveattribs );
-    attrfld_->activated.notify( mCB(this,uiAttr2DSelDlg,selDone) );
+    mAttachCB( attrfld_->activated, uiAttr2DSelDlg::selDone );
 
-    if ( !nla_ ) return;
+    if ( !nla_ )
+	return;
 
     nlafld_ = new uiRadioButton( selgrp_, toUiString(nla_->nlaType(false)) );
     nlafld_->setSensitive( attrinf_->nlaoutnms_.size() );
-    nlafld_->activated.notify( mCB(this,uiAttr2DSelDlg,selDone) );
+    mAttachCB( nlafld_->activated, uiAttr2DSelDlg::selDone );
 }
 
 
@@ -223,12 +236,18 @@ void uiAttr2DSelDlg::createSelectionFields( const ZDomain::Info& info )
     storoutfld_->addItems( nms );
     storoutfld_->setHSzPol( uiObject::Wide );
     storoutfld_->setCurrentItem( 0 );
-    storoutfld_->doubleClicked.notify( mCB(this,uiAttr2DSelDlg,accept) );
+    mAttachCB( storoutfld_->selectionChanged, uiAttr2DSelDlg::datasetSel );
+    mAttachCB( storoutfld_->doubleClicked, uiAttr2DSelDlg::accept );
     storoutfld_->attach( rightOf, selgrp_ );
 
     storsteerfilter_ = new uiGenInput( this, uiStrings::sFilter(), "*" );
     storsteerfilter_->attach( centeredAbove, storoutfld_ );
-    storsteerfilter_->valueChanged.notify( mCB(this,uiAttr2DSelDlg,filtChg) );
+    mAttachCB( storsteerfilter_->valueChanged, uiAttr2DSelDlg::filtChg );
+
+    auto* compfld = new uiLabeledComboBox( this, tr("Component"), "Compfld" );
+    compfld->box()->setStretch( 2, 0 );
+    compfld->attach( alignedBelow, storoutfld_ );
+    attrib2dseldlghpmgr_.setParam( this, compfld );
 
     o2d.steerpol_ = 1;
     nms.erase();
@@ -241,7 +260,7 @@ void uiAttr2DSelDlg::createSelectionFields( const ZDomain::Info& info )
 	steeroutfld_->addItems( nms );
 	steeroutfld_->setHSzPol( uiObject::Wide );
 	steeroutfld_->setCurrentItem( 0 );
-	steeroutfld_->doubleClicked.notify( mCB(this,uiAttr2DSelDlg,accept) );
+	mAttachCB( steeroutfld_->doubleClicked, uiAttr2DSelDlg::accept );
 	steeroutfld_->attach( rightOf, selgrp_ );
     }
 
@@ -252,7 +271,7 @@ void uiAttr2DSelDlg::createSelectionFields( const ZDomain::Info& info )
 	attroutfld_->addItems( attrinf_->attrnms_ );
 	attroutfld_->setHSzPol( uiObject::Wide );
 	attroutfld_->setCurrentItem( 0 );
-	attroutfld_->doubleClicked.notify( mCB(this,uiAttr2DSelDlg,accept) );
+	mAttachCB( attroutfld_->doubleClicked, uiAttr2DSelDlg::accept );
 	attroutfld_->attach( ensureRightOf, selgrp_ );
 
 	attrfilter_ = new uiListBoxFilter( *attroutfld_ );
@@ -265,7 +284,7 @@ void uiAttr2DSelDlg::createSelectionFields( const ZDomain::Info& info )
 	nlaoutfld_->addItems( attrinf_->nlaoutnms_ );
 	nlaoutfld_->setHSzPol( uiObject::Wide );
 	nlaoutfld_->setCurrentItem( 0 );
-	nlaoutfld_->doubleClicked.notify( mCB(this,uiAttr2DSelDlg,accept) );
+	mAttachCB( nlaoutfld_->doubleClicked, uiAttr2DSelDlg::accept );
 	nlaoutfld_->attach( rightOf, selgrp_ );
     }
 }
@@ -275,10 +294,13 @@ int uiAttr2DSelDlg::selType() const
 {
     if ( storfld_->isChecked() )
 	return 0;
+
     if ( steerfld_ && steerfld_->isChecked() )
 	return 1;
+
     if ( attrfld_->isChecked() )
 	return 2;
+
     return 3;
 }
 
@@ -286,11 +308,46 @@ int uiAttr2DSelDlg::selType() const
 void uiAttr2DSelDlg::selDone( CallBacker* )
 {
     const int seltyp = selType();
-    if ( storoutfld_ ) storoutfld_->display( seltyp == 0 );
-    if ( steeroutfld_ ) steeroutfld_->display( seltyp == 1 );
-    if ( attroutfld_ ) attroutfld_->display( seltyp == 2 );
-    if ( nlaoutfld_ ) nlaoutfld_->display( seltyp == 3 );
+    if ( storoutfld_ )
+	storoutfld_->display( seltyp == 0 );
+
+    if ( steeroutfld_ )
+	steeroutfld_->display( seltyp == 1 );
+
+    if ( attroutfld_ )
+	attroutfld_->display( seltyp == 2 );
+
+    if ( nlaoutfld_ )
+	nlaoutfld_->display( seltyp == 3 );
+
     storsteerfilter_->display( seltyp==0 || seltyp==1 );
+    datasetSel( nullptr );
+}
+
+
+void uiAttr2DSelDlg::datasetSel( CallBacker* )
+{
+    uiLabeledComboBox* compfld = attrib2dseldlghpmgr_.getParam( this );
+    if ( !compfld )
+	return;
+
+    BufferStringSet compnms;
+    if ( selType()==0 && storoutfld_ && storoutfld_->currentItem()>=0 )
+    {
+	const SeisIOObjInfo info( storoutfld_->getText(), Seis::Line );
+	if ( info.ioObj() )
+	{
+	    const Pos::GeomID geomid = geomids_.isEmpty()
+				     ? Pos::GeomID::udf() : geomids_[0];
+	    info.getComponentNames( compnms, geomid );
+	}
+    }
+
+    compfld->box()->setEmpty();
+    compfld->box()->addItem( uiStrings::sAll() );
+    compfld->box()->addItems( compnms );
+    compfld->display( selType()==0 && compnms.size()>=2 );
+    compfld->box()->setCurrentItem( 0 );
 }
 
 
@@ -310,6 +367,7 @@ void uiAttr2DSelDlg::filtChg( CallBacker* )
 
     outfld->addItems( nms );
     outfld->setCurrentItem( 0 );
+    datasetSel( nullptr );
 }
 
 
@@ -318,10 +376,14 @@ bool uiAttr2DSelDlg::acceptOK( CallBacker* )
     int selidx = -1;
     const int newseltype = selType();
     uiListBox* attrfld = nullptr;
-    if ( newseltype==1 )	attrfld = steeroutfld_;
-    else if ( newseltype==2 )	attrfld = attroutfld_;
-    else if ( newseltype==3 )	attrfld = nlaoutfld_;
-    else			attrfld = storoutfld_;
+    if ( newseltype==1 )
+	attrfld = steeroutfld_;
+    else if ( newseltype==2 )
+	attrfld = attroutfld_;
+    else if ( newseltype==3 )
+	attrfld = nlaoutfld_;
+    else
+	attrfld = storoutfld_;
 
     if ( seltype_ == newseltype )
     {
@@ -345,7 +407,17 @@ bool uiAttr2DSelDlg::acceptOK( CallBacker* )
 	return false;
 
     if ( seltype_ == 0 )
+    {
 	storednm_ = storoutfld_->getText();
+	uiLabeledComboBox* compfld = attrib2dseldlghpmgr_.getParam( this );
+	if ( compfld && compfld->mainObject()->visible() )
+	{
+	    const int compidx = compfld->box()->currentItem();
+	    compnr_ = compidx<=0 ? -1 : compidx-1;
+	}
+	else
+	    compnr_ = 0;
+    }
     else if ( seltype_ == 1 )
     {
 	storednm_ = steeroutfld_->getText();
