@@ -685,11 +685,17 @@ bool uiIOObjSel::doCommitInput( bool& alreadyerr )
 	return true;
     }
 
+    const Translator* usertransl = !workctio_.ctxt_.forread_ && wrtrselfld_
+			&& !wrtrselfld_->isEmpty()
+			? wrtrselfld_->selectedTranslator() : nullptr;
     processInput();
     if ( existingTyped() )
     {
 	if ( workctio_.ioobj_ )
 	{
+	    if ( usertransl )
+		wrtrselfld_->setTranslator( usertransl );
+
 	    if ( !workctio_.ctxt_.forread_ && wrtrselfld_
 		&& !wrtrselfld_->isEmpty()
 		&& !wrtrselfld_->hasSelectedTranslator(*workctio_.ioobj_) )
