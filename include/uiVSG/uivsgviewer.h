@@ -82,8 +82,7 @@ public:
     const visBase::Scene* getScene() const override;
     SceneID		sceneID() const override;
     void		setScene(visBase::Scene*) override;
-			//!<Only before the viewer is first shown; without a
-			//!<scene the viewer creates a VSG visSurvey::Scene
+			//!<Only before the viewer is first shown
     ODVsg::TextureChannels* textureChannels();
 			/*!<No test plane; always null. */
 
@@ -153,7 +152,6 @@ private:
     PtrMan<SceneBoundsWatch>		boundswatch_;
     vsg::ref_ptr<vsg::Group>		root_;
     RefMan<visBase::Scene>		scene_;
-    RefMan<visSurvey::Scene>		ownedsurvscene_;
     OD::Color				annotcolor_	= OD::Color::White();
     OD::Color				bgcolor_	= OD::Color::Anthracite();
     bool				gradient_	= false;

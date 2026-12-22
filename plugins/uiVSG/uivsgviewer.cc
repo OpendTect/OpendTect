@@ -775,7 +775,6 @@ void uiVSGViewer::setScene( visBase::Scene* scene )
 	return;
     }
 
-    ownedsurvscene_ = nullptr;
     scene_ = scene;
 }
 
@@ -1358,13 +1357,6 @@ void uiVSGViewer::setupVSG()
     const uint32_t h = mMAX( 1u, vsgwindow_->extent2D().height );
 
     root_ = vsg::Group::create();
-    if ( !scene_ )
-    {
-	ownedsurvscene_ =
-			visSurvey::Scene::create( visBase::sKeyVSGBackend() );
-	scene_ = ownedsurvscene_ ? &ownedsurvscene_->baseScene() : nullptr;
-    }
-
     vsgwindow_->clearColor() = ODVsg::toVec4( bgcolor_, 1.f );
     if ( vsg::ref_ptr<vsg::Node> scenenode = vsgNodeOf(scene_.ptr()) )
 	root_->addChild( scenenode );
