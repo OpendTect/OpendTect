@@ -58,10 +58,20 @@ static BufferString bufstr( const char* horname, const char* hdrlnm,
      Coord crd, int trcnr, double spnr, const char* zvalstr )
 {
     BufferString ret, crd_xstr, crd_ystr, trcnr_str, spnr_str;
+    const BufferString udfstr( sKey::FloatUdf().str() );
     crd_xstr.set( crd.x_, 12, 'f', 2 );
     crd_ystr.set( crd.y_, 12, 'f', 2 );
-    trcnr_str.set( trcnr, 10, 'd', 0);
-    spnr_str.set( spnr, 10, 'f', 2 );
+
+    if ( mIsUdf(trcnr) )
+	trcnr_str.addSpace( 10-udfstr.size() ).add( udfstr );
+    else
+	trcnr_str.set( trcnr, 10, 'd', 0 );
+
+    if ( mIsUdf(spnr) )
+	spnr_str.addSpace( 10-udfstr.size() ).add( udfstr );
+    else
+	spnr_str.set( spnr, 10, 'f', 2 );
+
     ret.addSpace().add( horname ).add( hdrlnm ).add( crd_xstr ).add( crd_ystr )
        .add( trcnr_str ).add( spnr_str ).addSpace( 3 ).add( zvalstr );
     return ret;
@@ -334,6 +344,9 @@ bool uiExport2DHorizon::doExport()
 			coordsys->convertFrom( crd, *sicoordsys );
                     crd.setXY( crd2d.x_, crd2d.y_ );
 		}
+
+		if ( crd.isUdf() )
+		    continue;
 
 		BufferString line;
 		if ( wrhornms && wrlinenms )
