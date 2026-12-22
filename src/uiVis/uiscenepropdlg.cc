@@ -276,8 +276,9 @@ void uiScenePropertyDlg::updateScene( visSurvey::Scene* scene )
     scene->getSceneColTab()->setLegendColor( annotcolfld_->color() );
     if ( separationdlg_ )
     {
-	scene->baseScene().getPolygonOffset()->setFactor( separationdlg_->getFValue(0) );
-	scene->baseScene().getPolygonOffset()->setUnits( separationdlg_->getFValue(1) );
+	visBase::PolygonOffset* offset = scene->baseScene().getPolygonOffset();
+	offset->setFactor( separationdlg_->getFValue(0) );
+	offset->setUnits( separationdlg_->getFValue(1) );
     }
 }
 
@@ -321,11 +322,13 @@ void uiScenePropertyDlg::setOffsetCB( CallBacker* )
     RefMan<visSurvey::Scene> scene = getScene();
     if ( !separationdlg_ && scene )
     {
+	const visBase::PolygonOffset* offset =
+				scene->baseScene().getPolygonOffset();
 	auto* entries = new ObjectSet<uiGenInputDlgEntry>;
 	entries->add( new uiGenInputDlgEntry( uiStrings::sFactor(),
-		new FloatInpSpec( scene->baseScene().getPolygonOffset()->getFactor() )) );
+		new FloatInpSpec(offset->getFactor()) ) );
 	entries->add( new uiGenInputDlgEntry( uiStrings::sUnit(mPlural),
-		new FloatInpSpec( scene->baseScene().getPolygonOffset()->getUnits() )) );
+		new FloatInpSpec(offset->getUnits()) ) );
 
 	separationdlg_ =
 	    new uiGenInputDlg( this, tr("Line/Surface separation"), entries );

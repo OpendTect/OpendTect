@@ -719,7 +719,8 @@ uiVSGViewer::~uiVSGViewer()
     RefMan<visSurvey::Scene> survscene =
 			scene_ ? visSurvey::Scene::find(*scene_) : nullptr;
     if ( statuscb_ && survscene )
-	survscene->mouseposchange.remove( mCB(statuscb_,VSGMouseStatus,update) );
+	survscene->mouseposchange.remove(
+				mCB(statuscb_,VSGMouseStatus,update) );
 
     /*if (uiODMain* mainwin = ODMainWin())
     {

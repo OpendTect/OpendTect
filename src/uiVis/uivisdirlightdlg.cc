@@ -293,11 +293,12 @@ void uiDirLightDlg::updateInitInfo()
 
 	InitInfoType it;
 	it.sceneid_ = scene->getID();
-	it.directlighton_ = scene->baseScene().getDirectionalLight()->isOn();
-	it.dirintensity_ = scene->baseScene().getDirectionalLight()->getDiffuse();
-	it.dx_ = scene->baseScene().getDirectionalLight()->direction( 0 );
-	it.dy_ = scene->baseScene().getDirectionalLight()->direction( 1 );
-	it.dz_ = scene->baseScene().getDirectionalLight()->direction( 2 );
+	const visBase::Light& dl = *scene->baseScene().getDirectionalLight();
+	it.directlighton_ = dl.isOn();
+	it.dirintensity_ = dl.getDiffuse();
+	it.dx_ = dl.direction( 0 );
+	it.dy_ = dl.direction( 1 );
+	it.dz_ = dl.direction( 2 );
 	initinfo_.add( it );
     }
 
@@ -579,12 +580,12 @@ bool uiDirLightDlg::acceptOK( CallBacker* )
 	if ( !scene )
 	    continue;
 
-	initinfo_[ idx ].directlighton_ = scene->baseScene().getDirectionalLight()->isOn();
-	initinfo_[ idx ].dirintensity_=
-				    scene->baseScene().getDirectionalLight()->getDiffuse();
-	initinfo_[ idx ].dx_ = scene->baseScene().getDirectionalLight()->direction( 0 );
-	initinfo_[ idx ].dy_ = scene->baseScene().getDirectionalLight()->direction( 1 );
-	initinfo_[ idx ].dz_ = scene->baseScene().getDirectionalLight()->direction( 2 );
+	const visBase::Light& dl = *scene->baseScene().getDirectionalLight();
+	initinfo_[ idx ].directlighton_ = dl.isOn();
+	initinfo_[ idx ].dirintensity_ = dl.getDiffuse();
+	initinfo_[ idx ].dx_ = dl.direction( 0 );
+	initinfo_[ idx ].dy_ = dl.direction( 1 );
+	initinfo_[ idx ].dz_ = dl.direction( 2 );
     }
 
     return true;

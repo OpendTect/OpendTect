@@ -65,7 +65,8 @@ static const char* sKeyZScale()		{ return "Z Scale"; }
 
 static ObjectSet<Scene>& knownScenes()
 {
-    mDefineStaticLocalObject( ObjectSet<Scene>*, scenes, = new ObjectSet<Scene> );
+    mDefineStaticLocalObject( ObjectSet<Scene>*, scenes,
+			      = new ObjectSet<Scene> );
     return *scenes;
 }
 
@@ -219,8 +220,10 @@ Scene::~Scene()
 	{
 	    mDynamicCastGet(visBase::VisualObject*,vo,getObject(idx));
 	    mDynamicCastGet(SurveyObject*,so,getObject(idx));
-	    if ( vo ) vo->setSceneEventCatcher( nullptr );
-	    if ( so ) so->setScene( nullptr );
+	    if ( vo )
+		vo->setSceneEventCatcher( nullptr );
+	    if ( so )
+		so->setScene( nullptr );
 	}
     }
 

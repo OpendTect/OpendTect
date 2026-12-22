@@ -393,7 +393,7 @@ bool uiViewer3DMgr::add3DViewer( const uiMenuHandler* menu,
 
     if ( viewer->getScene() )
 	viewer->getScene()->baseScene().change.notifyIfNotNotified(
-		mCB( this, uiViewer3DMgr, sceneChangeCB ) );
+		mCB(this,uiViewer3DMgr,sceneChangeCB) );
 
     viewers3d_ += viewer.ptr();
     posdialogs_ += nullptr;
@@ -631,7 +631,8 @@ void uiViewer3DMgr::sessionRestoreCB( CallBacker* )
 
 	if ( psv->getScene() )
 	    psv->getScene()->baseScene().change.notifyIfNotNotified(
-		    mCB( this, uiViewer3DMgr, sceneChangeCB ) );
+		    mCB(this,uiViewer3DMgr,sceneChangeCB) );
+
 	viewers3d_ += psv;
 	posdialogs_ += nullptr;
 	settingdlgs_ += nullptr;
