@@ -10,7 +10,7 @@ ________________________________________________________________________
 #include "uimaterialdlg.h"
 
 #include "uicolor.h"
-//#include "uifltdispoptgrp.h"	// Horizon
+#include "uifltdispoptgrp.h"
 #include "uigeninput.h"
 #include "uimarkerstyle.h"
 #include "uisellinest.h"
@@ -19,7 +19,7 @@ ________________________________________________________________________
 #include "uivisplanedatadisplaydragprop.h"
 #include "uivispolygonsurfbezierdlg.h"
 
-//#include "visfaultdisplay.h"	// Horizon
+#include "visfaultdisplay.h"
 #include "vismaterial.h"
 #include "visobject.h"
 #include "visplanedatadisplay.h"
@@ -71,14 +71,12 @@ uiPropertiesDlg::uiPropertiesDlg( uiParent* p, visSurvey::SurveyObject* so )
     if ( pbd )
 	addGroup( new uiVisPolygonSurfBezierDlg(tabstack_->tabGroup(),pbd) );
 
-#if 0 // Horizon
     if ( GetEnvVarYN("USE_FAULT_RETRIANGULATION") )
     {
 	mDynamicCastGet(visSurvey::FaultDisplay*,fd,survobj_)
 	if ( fd )
 	    addGroup( new uiFaultDisplayOptGrp(tabstack_->tabGroup(),fd) );
     }
-#endif // Horizon
 
     setCancelText( uiString::emptyString() );
 

@@ -328,13 +328,15 @@ void StickSetDisplay::setCurScene( Scene* scene )
 
 ConstRefMan<Scene> StickSetDisplay::getCurScene() const
 {
-    return ownerscene_.get();
+    ConstRefMan<visBase::Scene> basescene = ownerscene_.get();	// Composition
+    return dCast( const Scene*, basescene.ptr() );	// Composition
 }
 
 
 RefMan<Scene> StickSetDisplay::getCurScene()
 {
-    return ownerscene_.get();
+    RefMan<visBase::Scene> basescene = ownerscene_.get();	// Composition
+    return dCast( Scene*, basescene.ptr() );	// Composition
 }
 
 
