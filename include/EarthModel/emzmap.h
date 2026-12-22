@@ -24,7 +24,7 @@ namespace EM
 mExpClass(EarthModel) ZMapImporter : public Executor
 { mODTextTranslationClass(ZMapImporter)
 public:
-			ZMapImporter(const char* fnm);
+			ZMapImporter(const char* fnm, bool useforsip=false);
 			~ZMapImporter();
 
     uiString		uiMessage() const override	{ return msg_; }
@@ -93,6 +93,9 @@ private:
     // Coords in survey's CRS
     Coord		mincrd_		= Coord::udf();
     Coord		maxcrd_		= Coord::udf();
+
+    // for SIP
+    bool		useforsip_	=false;
 };
 
 } // namespace EM

@@ -19,10 +19,11 @@ ________________________________________________________________________
 namespace EM
 {
 
-ZMapImporter::ZMapImporter( const char* fnm )
+ZMapImporter::ZMapImporter( const char* fnm, bool useforsip )
     : Executor("Reading ZMap data")
     , fnm_(fnm)
     , posdetector_(*new PosInfo::Detector(false))
+    , useforsip_(useforsip)
 {
     msg_ = tr("Importing ZMap data");
     initHeader();
@@ -119,7 +120,7 @@ void ZMapImporter::applyCRS()
 
     ConstRefMan<Coords::CoordSystem> fromcrs = coordsystem_;
     ConstRefMan<Coords::CoordSystem> tocrs = SI().getCoordSystem();
-    if ( fromcrs && tocrs )
+    if ( fromcrs && tocrs && !useforsip_ )
     {
 	mincrd_ = Coords::CoordSystem::convert( mincrd_, *fromcrs, *tocrs );
 	maxcrd_ = Coords::CoordSystem::convert( maxcrd_, *fromcrs, *tocrs );
@@ -154,7 +155,7 @@ int ZMapImporter::nextStep()
     BufferString buf;
     istrm_->getWord( buf );
     float zval = toFloat( buf );
-    if ( mIsUdf(zval) || mIsEqual(zval,undefval_,mDefEps) )
+    if ( !useforsip_ && (mIsUdf(zval) || mIsEqual(zval,undefval_,mDefEps)) )
 	return ++nrdone_ >= totalnr_ ? Finished() : MoreToDo();
 
     if ( uom_ )
@@ -170,7 +171,9 @@ int ZMapImporter::nextStep()
     Coord curcrd;
     curcrd.x_ = mincrd_.x_ + dx_*col;
     curcrd.y_ = mincrd_.y_ + dy_*row;
-    const BinID curbid = SI().transform( curcrd );
+    const BinID curbid = useforsip_ ?
+			 BinID( col+1, row+1 ) :
+			 SI().transform( curcrd );
     posdetector_.add( curcrd, curbid );
 
     return ++nrdone_ >= totalnr_ ? Finished() : MoreToDo();
@@ -199,6 +202,13 @@ Coord ZMapImporter::step() const
 TrcKeySampling ZMapImporter::sampling() const
 {
     TrcKeySampling tks( false );
+
+    if ( useforsip_ ) // Can be imporoved
+    {
+	tks.start_ = tks.stop_ = tks.step_ = BinID::udf();
+	return tks;
+    }
+
     tks.include( TrcKey(SI().transform(mincrd_)) );
     tks.include( TrcKey(SI().transform(maxcrd_)) );
     tks.include( TrcKey(SI().transform(Coord(mincrd_.x_,maxcrd_.y_))) );
