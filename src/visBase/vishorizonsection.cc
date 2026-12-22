@@ -41,53 +41,77 @@ HorizonSection::~HorizonSection()
 
 
 void HorizonSection::setDisplayTransformation( const mVisTrans* nt )
-{ applyDisplayTransformation( nt ); }
+{
+    applyDisplayTransformation( nt );
+}
 
 
 void HorizonSection::setResolution( char res, TaskRunner* tr )
-{ applyResolution( res, tr ); }
+{
+    applyResolution( res, tr );
+}
 
 
 void HorizonSection::setWireframeColor( OD::Color col )
-{ applyWireframeColor( col ); }
+{
+    applyWireframeColor( col );
+}
 
 
 void HorizonSection::setLineWidth( int width )
-{ applyLineWidth( width ); }
+{
+    applyLineWidth( width );
+}
 
 
 void HorizonSection::enableGeometryTypeDisplay( GeometryType type, bool yn )
-{ applyGeometryTypeDisplay( type, yn ); }
+{
+    applyGeometryTypeDisplay( type, yn );
+}
 
 
 void HorizonSection::forceRedraw( bool yn )
-{ applyForceRedraw( yn ); }
+{
+    applyForceRedraw( yn );
+}
 
 
 void HorizonSection::updatePrimitiveSets()
-{ applyPrimitiveSets(); }
+{
+    applyPrimitiveSets();
+}
 
 
 void HorizonSection::setTextureHandler( HorizonTextureHandler& handler )
-{ applyTextureHandler( handler ); }
+{
+    applyTextureHandler( handler );
+}
 
 
 int HorizonSection::getNrTiles() const
-{ return nrTilesImpl(); }
+{
+    return nrTilesImpl();
+}
 
 
 const unsigned char* HorizonSection::getTextureData( int tileidx,
 						      int& width, int& height ) const
-{ return textureDataImpl( tileidx, width, height ); }
+{
+    return textureDataImpl( tileidx, width, height );
+}
 
 
 bool HorizonSection::getTileTextureCoordinates( int tileidx,
 						TypeSet<Coord>& coords ) const
-{ return tileTextureCoordinatesImpl( tileidx, coords ); }
+{
+    return tileTextureCoordinatesImpl( tileidx, coords );
+}
 
 
 int HorizonSection::getTexturePixelSizeInBits() const
-{ return texturePixelSizeInBitsImpl(); }
+{
+    return texturePixelSizeInBitsImpl();
+}
 
 
 bool HorizonSection::executePendingUpdates()
@@ -127,7 +151,8 @@ void HorizonSection::configSizeParameters()
 void HorizonSection::setSurface( Geometry::BinIDSurface* surf, bool connect,
 				 TaskRunner* tr )
 {
-    if ( !surf ) return;
+    if ( !surf )
+	return;
 
     if ( connect )
     {
@@ -181,8 +206,8 @@ StepInterval<int> HorizonSection::displayedRowRange() const
 
    if ( geometry_ )
        return geometry_->rowRange();
-   else
-       return StepInterval<int>(0, 0, 0);
+
+   return StepInterval<int>(0, 0, 0);
 }
 
 
@@ -193,37 +218,43 @@ StepInterval<int> HorizonSection::displayedColRange() const
 
    if ( geometry_ )
        return geometry_->colRange();
-   else
-       return StepInterval<int>(0, 0, 0);
+
+   return StepInterval<int>(0, 0, 0);
 }
 
 
 void HorizonSection::surfaceChangeCB( CallBacker* cb )
 {
     mCBCapsuleUnpack( const TypeSet<GeomPosID>*, gpids, cb );
+    if ( !gpids )
+	return;
 
-    if ( gpids )
-    {
-	updatelock_.lock();
-	surfaceChange( gpids, 0 );
-	updatelock_.unLock();
-    }
-
+    updatelock_.lock();
+    surfaceChange( gpids, 0 );
+    updatelock_.unLock();
 }
 
 char HorizonSection::currentResolution() const
-{ return desiredresolution_; }
+{
+    return desiredresolution_;
+}
 
 
 char  HorizonSection::nrResolutions() const
-{ return nrhorsectnrres_; }
+{
+    return nrhorsectnrres_;
+}
 
 
 const mVisTrans* HorizonSection::getDisplayTransformation() const
-{ return transformation_.ptr(); }
+{
+    return transformation_.ptr();
+}
 
 void HorizonSection::turnOsgOn( bool yn )
-{  turnOn( yn ); }
+{
+    turnOn( yn );
+}
 
 
 void HorizonSection::surfaceChange( const TypeSet<GeomPosID>* gpids,
@@ -247,7 +278,9 @@ void HorizonSection::surfaceChange( const TypeSet<GeomPosID>* gpids,
 
 void HorizonSection::setZAxisTransform( ZAxisTransform* zt, TaskRunner* )
 {
-    if (!hordatahandler_) return;
+    if ( !hordatahandler_ )
+	return;
+
     hordatahandler_->setZAxisTransform( zt );
 
     zaxistransform_ = zt;
@@ -273,74 +306,108 @@ ZAxisTransform* HorizonSection::getZAxisTransform()
 
 
 void HorizonSection::updateZAxisVOI()
-{ hordatahandler_->updateZAxisVOI(); }
+{
+    hordatahandler_->updateZAxisVOI();
+}
 
 
 void HorizonSection::getDataPositions( DataPointSet& res, double zshift,
     int sid, TaskRunner* tr ) const
-{ hordatahandler_->generatePositionData( res, zshift, sid ); }
+{
+    hordatahandler_->generatePositionData( res, zshift, sid );
+}
 
 
 void HorizonSection::setColTabSequence(int channel, const ColTab::Sequence& se)
-{ hortexturehandler_->setColTabSequence( channel , se ); }
+{
+    hortexturehandler_->setColTabSequence( channel , se );
+}
 
 
 const ColTab::Sequence* HorizonSection::getColTabSequence( int channel ) const
-{ return hortexturehandler_->getColTabSequence( channel ); }
+{
+    return hortexturehandler_->getColTabSequence( channel );
+}
 
 
 void HorizonSection::setColTabMapperSetup( int channel,
     const ColTab::MapperSetup& mapper, TaskRunner* tr )
-{ hortexturehandler_->setColTabMapperSetup( channel, mapper, tr ); }
+{
+    hortexturehandler_->setColTabMapperSetup( channel, mapper, tr );
+}
 
 
 const ColTab::MapperSetup* HorizonSection::getColTabMapperSetup( int ch ) const
-{ return hortexturehandler_->getColTabMapperSetup( ch ); }
+{
+    return hortexturehandler_->getColTabMapperSetup( ch );
+}
 
 
 const TypeSet<float>* HorizonSection::getHistogram( int ch ) const
-{ return hortexturehandler_->getHistogram( ch ); }
+{
+    return hortexturehandler_->getHistogram( ch );
+}
 
 
 void HorizonSection::setTransparency( int ch, unsigned char yn )
-{ hortexturehandler_->setTransparency( ch, yn ); }
+{
+    hortexturehandler_->setTransparency( ch, yn );
+}
 
 
 unsigned char HorizonSection::getTransparency( int ch ) const
-{ return hortexturehandler_->getTransparency( ch ); }
+{
+    return hortexturehandler_->getTransparency( ch );
+}
 
 
 void HorizonSection::inValidateCache( int channel )
-{ hortexturehandler_->inValidateCache( channel ); }
+{
+    hortexturehandler_->inValidateCache( channel );
+}
 
 
 const BinIDValueSet* HorizonSection::getCache( int channel ) const
-{ return hortexturehandler_->getCache( channel ); }
+{
+    return hortexturehandler_->getCache( channel );
+}
 
 
 void HorizonSection::setTextureData( int channel, const DataPointSet* dpset,
     int sid, TaskRunner* tr )
-{  hortexturehandler_->setTextureData( channel, sid,  dpset ); }
+{
+    hortexturehandler_->setTextureData( channel, sid,  dpset );
+}
 
 
 const TextureChannels* HorizonSection::getChannels() const
-{ return hortexturehandler_->getChannels(); }
+{
+    return hortexturehandler_->getChannels();
+}
 
 
 TextureChannels* HorizonSection::getChannels()
-{ return hortexturehandler_->getChannels(); }
+{
+    return hortexturehandler_->getChannels();
+}
 
 
 void HorizonSection::setChannels2RGBA( TextureChannel2RGBA* t )
-{ hortexturehandler_->setChannels2RGBA( t ); }
+{
+    hortexturehandler_->setChannels2RGBA( t );
+}
 
 
 TextureChannel2RGBA* HorizonSection::getChannels2RGBA()
-{ return hortexturehandler_->getChannels2RGBA(); }
+{
+    return hortexturehandler_->getChannels2RGBA();
+}
 
 
 const TextureChannel2RGBA* HorizonSection::getChannels2RGBA() const
-{ return hortexturehandler_->getChannels2RGBA(); }
+{
+    return hortexturehandler_->getChannels2RGBA();
+}
 
 
 void HorizonSection::useChannel( bool yn )
@@ -350,38 +417,56 @@ void HorizonSection::useChannel( bool yn )
 
 
 int HorizonSection::nrChannels() const
-{ return hortexturehandler_->nrChannels(); }
+{
+    return hortexturehandler_->nrChannels();
+}
 
 
 void HorizonSection::addChannel()
-{ hortexturehandler_->addChannel(); }
+{
+    hortexturehandler_->addChannel();
+}
 
 
 void HorizonSection::removeChannel( int channelidx )
-{ hortexturehandler_->removeChannel( channelidx ); }
+{
+    hortexturehandler_->removeChannel( channelidx );
+}
 
 
 void HorizonSection::swapChannels( int channel0, int channel1 )
-{ hortexturehandler_->swapChannels( channel0, channel1 ); }
+{
+    hortexturehandler_->swapChannels( channel0, channel1 );
+}
 
 
 int HorizonSection::nrVersions( int channel ) const
-{ return hortexturehandler_->nrVersions( channel ); }
+{
+    return hortexturehandler_->nrVersions( channel );
+}
 
 
 void HorizonSection::setNrVersions( int channel, int nrvers )
-{ hortexturehandler_->setNrVersions( channel, nrvers); }
+{
+    hortexturehandler_->setNrVersions( channel, nrvers);
+}
 
 
 int HorizonSection::activeVersion( int channel ) const
-{ return hortexturehandler_->activeVersion( channel ); }
+{
+    return hortexturehandler_->activeVersion( channel );
+}
 
 
 void HorizonSection::selectActiveVersion( int channel, int version )
-{ hortexturehandler_->selectActiveVersion( channel, version ); }
+{
+    hortexturehandler_->selectActiveVersion( channel, version );
+}
 
 HorizonTextureHandler& HorizonSection::getTextureHandler()
-{ return *hortexturehandler_; }
+{
+    return *hortexturehandler_;
+}
 
 
 void HorizonSection::setUsingNeighborsInIsolatedLine( bool usingneigbors )

@@ -115,7 +115,10 @@ HorizonSectionUpdater( HorTilesCreatorAndUpdator& upd,
 {}
 
 bool execute() override
-{ updater_.updateTiles( &gpids_, 0 ); return true; }
+{
+    updater_.updateTiles( &gpids_, 0 );
+    return true;
+}
 
     TypeSet<GeomPosID> gpids_;
     HorTilesCreatorAndUpdator& updater_;
@@ -323,15 +326,15 @@ void OSGHorizonSection::removeAllTiles()
     HorizonSectionTile** tileptrs = tiles_.getData();
     for ( int idx=0; idx<tiles_.info().getTotalSz(); idx++ )
     {
-	if ( tileptrs[idx] )
-	{
-	    writeLock();
-	    OSGNodeBundleGroup::removeChildNode( *this,
-					tileptrs[idx]->osgswitchnode_ );
-	    delete tileptrs[idx];
-	    tileptrs[idx] = nullptr;
-	    writeUnLock();
-	}
+	if ( !tileptrs[idx] )
+	    continue;
+
+	writeLock();
+	OSGNodeBundleGroup::removeChildNode( *this,
+					    tileptrs[idx]->osgswitchnode_ );
+	delete tileptrs[idx];
+	tileptrs[idx] = nullptr;
+	writeUnLock();
     }
 }
 

@@ -23,15 +23,21 @@ HorizonTileTesselatorImpl::~HorizonTileTesselatorImpl()
 
 
 void HorizonTileTesselatorImpl::setTask( HorizonTileResolutionTesselator& task )
-{ task_ = &task; }
+{
+    task_ = &task;
+}
 
 
 bool HorizonTileTesselatorImpl::continueWork()
-{ return task_->continueWork(); }
+{
+    return task_->continueWork();
+}
 
 
 void HorizonTileTesselatorImpl::addTileDone()
-{ task_->addTileDone(); }
+{
+    task_->addTileDone();
+}
 
 
 HorizonTileResolutionTesselator::HorizonTileResolutionTesselator(

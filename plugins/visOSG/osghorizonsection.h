@@ -44,8 +44,8 @@ protected:
     void			applyResolution(char,TaskRunner*) override;
     void			applyWireframeColor(OD::Color) override;
     void			applyLineWidth(int) override;
-    void			applyGeometryTypeDisplay(GeometryType,
-							 bool) override;
+    void			applyGeometryTypeDisplay(GeometryType type,
+							 bool yn) override;
     void			applyForceRedraw(bool) override;
     void			applyPrimitiveSets() override;
     void			applyTextureHandler(HorizonTextureHandler&) override;

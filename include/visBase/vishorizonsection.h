@@ -152,8 +152,8 @@ protected:
     virtual void		applyResolution(char,TaskRunner*)	= 0;
     virtual void		applyWireframeColor(OD::Color)		= 0;
     virtual void		applyLineWidth(int)			= 0;
-    virtual void		applyGeometryTypeDisplay(GeometryType,
-							 bool)			= 0;
+    virtual void		applyGeometryTypeDisplay(GeometryType type,
+							 bool yn)	= 0;
     virtual void		applyForceRedraw(bool)			= 0;
     virtual void		applyPrimitiveSets()			= 0;
     virtual void		applyTextureHandler(HorizonTextureHandler&) = 0;

@@ -361,7 +361,10 @@ void HorizonTextureHandler::updateTexture( int channel, int sectionid,
     {
 	float* vals = new float[nrcells];
 	if ( !vals )
-	    { deepEraseArr( versiondata ); return; }
+	    {
+		deepEraseArr( versiondata );
+		return;
+	    }
 
 	OD::memValueSet( vals, mUdf(float), nrcells );
 	versiondata += vals;
