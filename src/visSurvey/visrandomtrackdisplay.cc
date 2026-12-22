@@ -1121,7 +1121,7 @@ void RandomTrackDisplay::showManipulator( bool yn )
 	polyline_->turnOn( yn );
 	markerset_->turnOn( yn );
 	if ( scene_ )
-	    scene_->blockMouseSelection( yn );
+	    scene_->baseScene().blockMouseSelection( yn );
     }
 }
 
@@ -1971,7 +1971,7 @@ void RandomTrackDisplay::setPolyLineMode( bool yn )
     ispicking_ = yn;
 
     if ( scene_ )
-	scene_->blockMouseSelection( yn );
+	scene_->baseScene().blockMouseSelection( yn );
 }
 
 

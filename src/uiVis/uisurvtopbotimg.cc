@@ -183,10 +183,9 @@ uiSurvTopBotImageDlg::~uiSurvTopBotImageDlg()
 }
 
 
-RefMan<visSurvey::Scene> uiSurvTopBotImageDlg::getScene() const	// Composition
+RefMan<visSurvey::Scene> uiSurvTopBotImageDlg::getScene() const
 {
-    RefMan<visBase::Scene> basescene = scene_.get();
-    return dCast( visSurvey::Scene*, basescene.ptr() );
+    return scene_.get();
 }
 
 

@@ -7,6 +7,7 @@ ________________________________________________________________________
 
 -*/
 
+#include "objectset.h"
 #include "stringview.h"
 #include "visdataman.h"
 #include "vissurvscene.h"
@@ -37,9 +38,6 @@ ________________________________________________________________________
 #include "visvolumedisplay.h"
 
 
-mCreateBackendFactoryEntry( visSurvey::Scene )
-
-
 namespace visSurvey {
 
 const char* Scene::sKeyShowAnnot()	{ return "Show text"; }
@@ -65,36 +63,147 @@ static const char* sKeyBottomImage()	{ return "BottomImage"; }
 static const char* sKeyZScale()		{ return "Z Scale"; }
 
 
+static ObjectSet<Scene>& knownScenes()
+{
+    mDefineStaticLocalObject( ObjectSet<Scene>*, scenes,
+			      = new ObjectSet<Scene> );
+    return *scenes;
+}
+
+
+RefMan<Scene> Scene::create( const char* backendkey )
+{
+    if ( StringView(backendkey).isEmpty() )
+	return nullptr;
+
+    RefMan<Scene> scene = new Scene( backendkey );
+    if ( !scene->basescene_ )
+	return nullptr;
+
+    return scene;
+}
+
+
+Scene* Scene::find( const visBase::Scene& base )
+{
+    for ( auto* scene : knownScenes() )
+    {
+	if ( scene->basescene_.ptr() == &base )
+	    return scene;
+    }
+
+    return nullptr;
+}
+
+
+visBase::Scene& Scene::baseScene()
+{
+    return *basescene_;
+}
+
+
+const visBase::Scene& Scene::baseScene() const
+{
+    return *basescene_;
+}
+
+
+VisID Scene::id() const
+{
+    return basescene_ ? basescene_->id() : VisID::udf();
+}
+
+
+void Scene::setID( const VisID& visid )
+{
+    if ( basescene_ )
+	basescene_->setID( visid );
+}
+
+
+const StringBase& Scene::name() const
+{
+    return basescene_ ? basescene_->name() : NamedObject::name();
+}
+
+
+BufferString Scene::getName() const
+{
+    return basescene_ ? basescene_->getName() : BufferString();
+}
+
+
+void Scene::setName( const char* nm )
+{
+    if ( basescene_ )
+	basescene_->setName( nm );
+
+    nameChanged.trigger();
+}
+
+
+uiString Scene::uiName() const
+{
+    return basescene_ ? basescene_->uiName() : uiString::empty();
+}
+
+
+void Scene::setUiName( const uiString& nm )
+{
+    if ( basescene_ )
+	basescene_->setUiName( nm );
+}
+
+
+const char* Scene::backendKey() const
+{
+    return basescene_ ? basescene_->backendKey() : nullptr;
+}
+
+
+bool Scene::serialize( const char* filename, bool binary )
+{
+    return basescene_ ? basescene_->serialize( filename, binary ) : false;
+}
+
+
+const char* Scene::serializeExtension() const
+{
+    return basescene_ ? basescene_->serializeExtension() : nullptr;
+}
+
+
 Scene::Scene( const char* backendkey )
-    : visBase::Scene(backendkey)
+    : basescene_( visBase::Scene::create(backendkey) )
     , mouseposchange(this)
     , mousecursorchange(this)
     , keypressed(this)
     , mouseclicked(this)
     , sceneboundingboxupdated(this)
     , workareachanged(this)
+    , nameChanged(this)
     , infopar_(*new IOPar)
     , zdomaininfo_(&SI().zDomainInfo())
     , zscale_( SI().zScale(false) )
 {
     ref();
-    if ( visBase::isVSGBackend(backendkey) )
+    knownScenes() += this;
+    if ( !basescene_ || visBase::isVSGBackend(backendkey) )
     {
 	unRefNoDelete();
 	return;
     }
 
-    if ( events_ )
-    {
-	mAttachVisCB( events_->eventhappened, Scene::mouseCB );
-	mAttachVisCB( events_->eventhappened, Scene::mouseCursorCB );
-	mAttachVisCB( events_->eventhappened, Scene::keyPressCB );
-	mAttachVisCB( events_->nothandled, Scene::mouseCursorCB );
-    }
+    basescene_->setRightHandSystem( SI().isRightHandSystem() );
 
-    mAttachVisCB( visBase::DM().selMan().selnotifier, Scene::selChangeCB );
+    visBase::EventCatcher& events = basescene_->eventCatcher();
+    mAttachCB( events.eventhappened, Scene::mouseCB );
+    mAttachCB( events.eventhappened, Scene::mouseCursorCB );
+    mAttachCB( events.eventhappened, Scene::keyPressCB );
+    mAttachCB( events.nothandled, Scene::mouseCursorCB );
+    mAttachCB( visBase::DM().selMan().selnotifier, Scene::selChangeCB );
 
-    setCameraAmbientLight( 1 );
+    basescene_->setCameraAmbientLight( 1 );
     setup();
     unRefNoDelete();
 }
@@ -102,14 +211,20 @@ Scene::Scene( const char* backendkey )
 
 Scene::~Scene()
 {
+    knownScenes() -= this;
     detachAllNotifiers();
     datatransform_ = nullptr;
-    for ( int idx=0; idx<size(); idx++ )
+    if ( tempzstretchtrans_ )
     {
-	mDynamicCastGet(visBase::VisualObject*,vo,getObject(idx));
-	mDynamicCastGet(SurveyObject*,so,getObject(idx));
-	if ( vo ) vo->setSceneEventCatcher( nullptr );
-	if ( so ) so->setScene( nullptr );
+	for ( int idx=0; idx<size(); idx++ )
+	{
+	    mDynamicCastGet(visBase::VisualObject*,vo,getObject(idx));
+	    mDynamicCastGet(SurveyObject*,so,getObject(idx));
+	    if ( vo )
+		vo->setSceneEventCatcher( nullptr );
+	    if ( so )
+		so->setScene( nullptr );
+	}
     }
 
     delete coordselector_;
@@ -119,7 +234,7 @@ Scene::~Scene()
 
 void Scene::setEventHandled()
 {
-    events_->setHandled();
+    basescene_->eventCatcher().setHandled();
 }
 
 
@@ -169,7 +284,7 @@ void Scene::updateAnnotationText()
 void Scene::setup()
 {
     annot_ = visBase::Annotation::create( backendKey() );
-    annot_->setScene( this );
+    annot_->setScene( basescene_.ptr() );
 
     const Settings& setts = Settings::common();
     BufferString font;
@@ -225,7 +340,7 @@ void Scene::updateTransforms( const TrcKeyZSampling& tkzs )
     if ( !tempzstretchtrans_ )
     {
 	tempzstretchtrans_ = mVisTrans::create( backendKey() );
-	visBase::DataObjectGroup::addObject( tempzstretchtrans_.ptr() );
+	basescene_->addObject( tempzstretchtrans_.ptr() );
     }
 
     RefMan<mVisTrans> newinlcrlrotation = mVisTrans::create( backendKey() );
@@ -285,7 +400,7 @@ void Scene::updateTransforms( const TrcKeyZSampling& tkzs )
     ObjectSet<visBase::Transformation> utm2display;
     utm2display += utm2disptransform_.ptr();
     utm2display += tempzstretchtrans_.ptr();
-    events_->setUtm2Display( utm2display );
+    basescene_->eventCatcher().setUtm2Display( utm2display );
 }
 
 
@@ -498,7 +613,7 @@ void Scene::addObject( visBase::DataObject* obj )
     {
 	ConstRefMan<Survey::Geometry3D> s3dgeom = SI().get3DGeometry( true );
 	so->set3DSurvGeom( s3dgeom.ptr() );
-	mAttachVisCB( so->getMovementNotifier(), Scene::objectMoved );
+	mAttachCB( so->getMovementNotifier(), Scene::objectMoved );
 
 	so->setScene( this );
 	STM().setCurrentScene( this );
@@ -507,7 +622,7 @@ void Scene::addObject( visBase::DataObject* obj )
     }
 
     if ( vo )
-	vo->setSceneEventCatcher( events_.ptr() );
+	vo->setSceneEventCatcher( &basescene_->eventCatcher() );
 
     if ( so && so->isInlCrl() )
 	addInlCrlZObject( obj );
@@ -531,11 +646,11 @@ void Scene::addObject( visBase::DataObject* obj )
 void Scene::removeObject( int idx )
 {
     mousecursor_ = nullptr;
-    DataObject* obj = getObject( idx );
+    visBase::DataObject* obj = getObject( idx );
     mDynamicCastGet(SurveyObject*,so,obj)
     if ( so )
     {
-	mDetachVisCB( so->getMovementNotifier(), Scene::objectMoved );
+	mDetachCB( so->getMovementNotifier(), Scene::objectMoved );
 	hoveredposmodemanipobjids_ -= obj->id();
     }
 
@@ -901,7 +1016,7 @@ void Scene::keyPressCB( CallBacker* cb )
 	    togglePosModeManipObjSel();
 
 	spacebarwaspressed_ = eventinfo.pressed;
-	events_->setHandled();
+	basescene_->eventCatcher().setHandled();
 	return;
     }
 
@@ -962,7 +1077,7 @@ void Scene::mouseCB( CallBacker* cb )
 
 	for ( int idx=0; idx<sz; idx++ )
 	{
-	    const DataObject* pickedobj =
+	    const visBase::DataObject* pickedobj =
 			visBase::DM().getObject(eventinfo.pickedobjids[idx]);
 	    mDynamicCastGet(const SurveyObject*,so,pickedobj);
 	    if ( so )
@@ -1010,7 +1125,7 @@ void Scene::mouseCursorCB( CallBacker* cb )
 
     for ( int idx=0; idx<eventinfo.pickedobjids.size(); idx++ )
     {
-	DataObject* pickedobj =
+	visBase::DataObject* pickedobj =
 			visBase::DM().getObject(eventinfo.pickedobjids[idx]);
 	mDynamicCastGet( SurveyObject*, so, pickedobj );
 	if ( so )
@@ -1301,11 +1416,10 @@ void Scene::fillPar( IOPar& par ) const
 
 void Scene::removeAll()
 {
-    visBase::DataObjectGroup::removeAll();
-    const int idx =
-	visBase::DataObjectGroup::getFirstIdx( tempzstretchtrans_.ptr() );
+    basescene_->removeAll();
+    const int idx = basescene_->getFirstIdx( tempzstretchtrans_.ptr() );
     if ( idx!=-1 )
-	visBase::DataObjectGroup::removeObject( idx );
+	basescene_->removeObject( idx );
 
     tempzstretchtrans_ = nullptr;
     inlcrlrotation_ = nullptr;
@@ -1422,14 +1536,16 @@ bool Scene::usePar( const IOPar& par )
     if ( topimgpar )
     {
 	createTopBotImage( true );
-	topimg_->usePar( *topimgpar );
+	if ( topimg_ )
+	    topimg_->usePar( *topimgpar );
     }
 
     PtrMan<IOPar> botimgpar = par.subselect( sKeyBottomImage() );
     if ( botimgpar )
     {
 	createTopBotImage( false );
-	botimg_->usePar( *botimgpar );
+	if ( botimg_ )
+	    botimg_->usePar( *botimgpar );
     }
 
     par.getYN( sKeyShowColTab(), ctshownusepar_ );
@@ -1478,7 +1594,7 @@ int Scene::getImageFromPar( const IOPar& par, const char* key,
     VisID imgid;
     if ( par.get(key,imgid) )
     {
-	RefMan<DataObject> dataobj = visBase::DM().getObject( imgid );
+	RefMan<visBase::DataObject> dataobj = visBase::DM().getObject( imgid );
 	if ( !dataobj )
 	    return 0;
 
@@ -1504,6 +1620,10 @@ void Scene::createTopBotImage( bool istop )
 
     RefMan<visBase::TopBotImage> img =
 			visBase::TopBotImage::create( backendKey() );
+    // VSG returns before setup(), so there is no Z-stretch to hang this on.
+    if ( !img || !tempzstretchtrans_ )
+	return;
+
     img->setUiName( toUiString(istop ? "TopImage" : "BottomImage") );
     addUTMObject( img.ptr() );
     img->turnOn( false );

@@ -883,33 +883,36 @@ Coord3 ui3DViewerBody::getCameraPosition() const
 
 void ui3DViewerBody::setScene( visBase::Scene* newscene )
 {
-    RefMan<visSurvey::Scene> survscene = scene_.get();
-    if ( survscene )
+    RefMan<visBase::Scene> oldscene = scene_.get();
+    RefMan<visSurvey::Scene> oldsurv =
+		oldscene ? visSurvey::Scene::find(*oldscene) : nullptr;
+    if ( oldsurv )
     {
-	mDetachCB( survscene->mousecursorchange,
+	mDetachCB( oldsurv->mousecursorchange,
 		   ui3DViewerBody::mouseCursorChg );
     }
 
     offscreenrenderswitch_->removeChildren(0,
 			    offscreenrenderswitch_->getNumChildren());
 
-    survscene = dCast(visSurvey::Scene*,newscene);
-    scene_ = survscene;
+    RefMan<visSurvey::Scene> survscene =
+		newscene ? visSurvey::Scene::find( *newscene ) : nullptr;
+    scene_ = survscene ? newscene : nullptr;
     if ( !survscene )
 	return;
 
-    offscreenrenderswitch_->addChild( visBase::OSGNodeBundle::node(*survscene) );
+    offscreenrenderswitch_->addChild( visBase::OSGNodeBundle::node(*newscene) );
     mAttachCB( survscene->mousecursorchange, ui3DViewerBody::mouseCursorChg );
     setAnnotColor( survscene->getAnnotColor() );
     if ( camera_ )
-	survscene->setCamera( camera_.ptr() );
+	newscene->setCamera( camera_.ptr() );
 
     OD::Color bgcol = OD::Color::Anthracite();
     Settings::common().get(
 	BufferString(sKeydTectScene(),ui3DViewer::sKeyBGColor()), bgcol );
     setBackgroundColor( bgcol );
     if ( swapcallback_ )
-	swapcallback_->scene_ = survscene.ptr();
+	swapcallback_->scene_ = newscene;
 }
 
 
@@ -934,7 +937,9 @@ void ui3DViewerBody::updateActModeCursor()
     if ( isViewMode() )
 	return;
 
-    ConstRefMan<visSurvey::Scene> survscene = scene_.get();
+    RefMan<visBase::Scene> basescene = scene_.get();
+    ConstRefMan<visSurvey::Scene> survscene =
+		basescene ? visSurvey::Scene::find(*basescene) : nullptr;
     if ( survscene )
     {
 	MouseCursor newcursor;
@@ -1544,7 +1549,9 @@ void ui3DViewerBody::setMapView( bool yn )
     viewPlaneYZ();
     setBackgroundColor( OD::Color::White() );
     setAnnotColor( OD::Color::Black() );
-    RefMan<visSurvey::Scene> survscene = scene_.get();
+    RefMan<visBase::Scene> basescene = scene_.get();
+    RefMan<visSurvey::Scene> survscene =
+		basescene ? visSurvey::Scene::find(*basescene) : nullptr;
     if ( survscene )
 	survscene->setAnnotColor( OD::Color::Black() );
 

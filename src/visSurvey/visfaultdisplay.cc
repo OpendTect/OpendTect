@@ -43,7 +43,7 @@ namespace visSurvey
 {
 
 #define mDefaultMarkerSize 3
-#define mSceneIdx (scene_ ? scene_->fixedIdx() : -1)
+#define mSceneIdx (scene_ ? scene_->baseScene().fixedIdx() : -1)
 
 const char* FaultDisplay::sKeyEarthModelID()	{ return "EM ID"; }
 const char* FaultDisplay::sKeyTriProjection()	{ return "TriangulateProj"; }
@@ -1166,7 +1166,7 @@ void FaultDisplay::updateManipulator()
     if ( activestickmarker_ )
 	activestickmarker_->turnOn( show && !stickselectmode_ );
     if ( scene_ )
-	scene_->blockMouseSelection( show );
+	scene_->baseScene().blockMouseSelection( show );
 }
 
 

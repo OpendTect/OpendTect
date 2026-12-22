@@ -646,7 +646,10 @@ void uiVSGViewer::windowShownCB( CallBacker* )
 void uiVSGViewer::workAreaChangedCB( CallBacker* )
 {
     Coord3 minpos, maxpos;
-    if ( !scene_ || !scene_->getWorkAreaDisplayBox(minpos,maxpos) )
+    RefMan<visBase::Scene> scene = scene_.get();
+    RefMan<visSurvey::Scene> survscene =
+			scene ? visSurvey::Scene::find(*scene) : nullptr;
+    if ( !survscene || !survscene->getWorkAreaDisplayBox(minpos,maxpos) )
 	return;
 
     const vsg::dbox box( vsg::dvec3(minpos.x_,minpos.y_,minpos.z_),
@@ -714,8 +717,12 @@ uiVSGViewer::~uiVSGViewer()
     if ( windowhandler_ )
 	windowhandler_->setScene( nullptr );
 
-    if ( statuscb_ && scene_ )
-	scene_->mouseposchange.remove( mCB(statuscb_,VSGMouseStatus,update) );
+    RefMan<visBase::Scene> scene = scene_.get();
+    RefMan<visSurvey::Scene> survscene =
+			scene ? visSurvey::Scene::find(*scene) : nullptr;
+    if ( statuscb_ && survscene )
+	survscene->mouseposchange.remove(
+				mCB(statuscb_,VSGMouseStatus,update) );
 
     /*if (uiODMain* mainwin = ODMainWin())
     {
@@ -744,13 +751,13 @@ uiVSGViewer::~uiVSGViewer()
 }
 
 
-visSurvey::Scene* uiVSGViewer::getScene()
+visBase::Scene* uiVSGViewer::getScene()
 {
-    return scene_.ptr();
+    return scene_.get().ptr();
 }
 
 
-const visSurvey::Scene* uiVSGViewer::getScene() const
+const visBase::Scene* uiVSGViewer::getScene() const
 {
     return const_cast<uiVSGViewer*>(this)->getScene();
 }
@@ -758,7 +765,8 @@ const visSurvey::Scene* uiVSGViewer::getScene() const
 
 SceneID uiVSGViewer::sceneID() const
 {
-    return scene_ ? SceneID(scene_->id().asInt()) : SceneID::udf();
+    ConstRefMan<visBase::Scene> scene = scene_.get();
+    return scene ? SceneID(scene->id().asInt()) : SceneID::udf();
 }
 
 
@@ -770,7 +778,7 @@ void uiVSGViewer::setScene( visBase::Scene* scene )
 	return;
     }
 
-    scene_ = dCast(visSurvey::Scene*,scene);
+    scene_ = scene;
 }
 
 
@@ -1269,8 +1277,9 @@ OD::Color uiVSGViewer::getAnnotationColor() const
 void uiVSGViewer::setBackgroundColor( const OD::Color& col )
 {
     bgcolor_ = col;
-    if ( scene_ )
-	scene_->setBackgroundColor( col );
+    RefMan<visBase::Scene> scene = scene_.get();
+    if ( scene )
+	scene->setBackgroundColor( col );
 
     applyBackground();
     applyAnnotationColor();
@@ -1352,13 +1361,9 @@ void uiVSGViewer::setupVSG()
     const uint32_t h = mMAX( 1u, vsgwindow_->extent2D().height );
 
     root_ = vsg::Group::create();
-    if ( !scene_ )
-    {
-	scene_ = visSurvey::Scene::create( visBase::sKeyVSGBackend() );
-    }
-
     vsgwindow_->clearColor() = ODVsg::toVec4( bgcolor_, 1.f );
-    if ( vsg::ref_ptr<vsg::Node> scenenode = vsgNodeOf(scene_.ptr()) )
+    RefMan<visBase::Scene> scene = scene_.get();
+    if ( vsg::ref_ptr<vsg::Node> scenenode = vsgNodeOf(scene.ptr()) )
 	root_->addChild( scenenode );
 
     const double fovy = 30.0;
@@ -1387,7 +1392,7 @@ void uiVSGViewer::setupVSG()
     if ( windowhandler_ )
     {
 	windowhandler_->setTrackball( trackball.get() );
-	windowhandler_->setScene( scene_.ptr() );
+	windowhandler_->setScene( scene.ptr() );
 	windowhandler_->setViewMode( windowhandler_->isViewMode() );
     }
 
@@ -1396,10 +1401,12 @@ void uiVSGViewer::setupVSG()
     if ( windowhandler_ )
 	viewer_->addEventHandler( windowhandler_ );
     viewer_->addEventHandler( trackball );
-    if ( statuscb_ && scene_ )
+    RefMan<visSurvey::Scene> survscene =
+			scene ? visSurvey::Scene::find(*scene) : nullptr;
+    if ( statuscb_ && survscene )
     {
-	statuscb_->scene_ = scene_.ptr();
-	scene_->mouseposchange.notify(
+	statuscb_->scene_ = survscene.ptr();
+	survscene->mouseposchange.notify(
 			    mCB(statuscb_,VSGMouseStatus,update) );
     }
 
@@ -1455,8 +1462,16 @@ void uiVSGViewer::setupVSG()
     nearfar_->setScene( root_ );
     nearfar_->setOffscreen( offscreenperspective_ );
     boundswatch_ = new SceneBoundsWatch( nearfar_ );
-    boundswatch_->watch( *scene_ );
-    mAttachCB( scene_->workareachanged, uiVSGViewer::workAreaChangedCB );
+    if ( scene )
+    {
+	RefMan<visSurvey::Scene> survscene = visSurvey::Scene::find( *scene );
+	if ( survscene )
+	{
+	    boundswatch_->watch( *survscene );
+	    mAttachCB( survscene->workareachanged,
+		       uiVSGViewer::workAreaChangedCB );
+	}
+    }
     viewer_->addUpdateOperation( nearfar_,
 				 vsg::UpdateOperations::ALL_FRAMES );
 

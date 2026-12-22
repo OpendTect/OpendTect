@@ -27,8 +27,8 @@ public:
 
 protected:
 
-    RefMan<visSurvey::Scene>	getScene() const;	// Composition
-    WeakPtr<visBase::Scene>	scene_;	// Composition
+    RefMan<visSurvey::Scene>	getScene() const;
+    WeakPtr<visSurvey::Scene>	scene_;
 
     uiSurvTopBotImageGrp*	topfld_;
     uiSurvTopBotImageGrp*	botfld_;

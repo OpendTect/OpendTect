@@ -336,7 +336,7 @@ int uiVisDataPointSetDisplayMgr::getNrViewers() const
 
 const char* uiVisDataPointSetDisplayMgr::getViewerName( int parentidx ) const
 {
-    ConstRefMan<visBase::DataObject> scene =
+    ConstRefMan<visSurvey::Scene> scene =
 				visserv_.getScene( allsceneids_[parentidx] );
     return scene ? scene->name().str() : nullptr;
 }
@@ -402,7 +402,7 @@ uiVisDataPointSetDisplayMgr::addDisplay( const TypeSet<ParentID>& parents,
 	if ( !allsceneids_.validIdx(idx) )
 	    continue;
 
-	RefMan<visBase::DataObject> scene =
+	RefMan<visSurvey::Scene> scene =
 				visserv_.getScene( allsceneids_[idx] );
 	if ( !scene )
 	    continue;

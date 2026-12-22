@@ -36,7 +36,6 @@ ________________________________________________________________________
 #include "osgnormals.h"
 #include "osgpolygonoffset.h"
 #include "osgpolygonselection.h"
-#include "osgsurvscene.h"	// Composition
 #include "osgtext.h"
 #include "osgtexturechannel2rgba.h"
 #include "osgtexturechannels.h"
@@ -164,7 +163,6 @@ mDefODInitPlugin(visOSG)
     visBase::OSGPolygonOffset::initClass();
     visBase::OSGPolygonSelection::initClass();
     visBase::OSGScene::initClass();
-    visSurvey::OSGScene::initClass();	// Composition
     visBase::OSGSceneColTab::initClass();
     visBase::OSGShapePart::initClass();
     visBase::OSGText2::initClass();

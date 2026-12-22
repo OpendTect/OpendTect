@@ -114,26 +114,28 @@ bool ui3DViewer::isMapView() const
 
 void ui3DViewer::viewAll( bool animate )
 {
-    mDynamicCastGet(visSurvey::Scene*,survscene,getScene());
-    if ( !survscene )
+    visBase::Scene* basescene = getScene();
+    visSurvey::Scene* scene =
+		basescene ? visSurvey::Scene::find(*basescene) : nullptr;
+    if ( !scene )
     {
 	osgbody_->viewAll( animate );
     }
     else
     {
-	bool showtext = survscene->isAnnotTextShown();
-	bool showscale = survscene->isAnnotScaleShown();
+	bool showtext = scene->isAnnotTextShown();
+	bool showscale = scene->isAnnotScaleShown();
 	if ( !showtext && !showscale )
 	{
 	    osgbody_->viewAll(animate);
 	}
 	else
 	{
-	    survscene->showAnnotText( false );
-	    survscene->showAnnotScale( false );
+	    scene->showAnnotText( false );
+	    scene->showAnnotScale( false );
 	    osgbody_->viewAll(animate);
-	    survscene->showAnnotText( showtext );
-	    survscene->showAnnotScale( showscale );
+	    scene->showAnnotText( showtext );
+	    scene->showAnnotScale( showscale );
 	}
     }
 }
@@ -165,8 +167,10 @@ void ui3DViewer::setAnnotationColor( const OD::Color& col )
 
 OD::Color ui3DViewer::getAnnotationColor() const
 {
-    mDynamicCastGet(const visSurvey::Scene*,survscene,getScene());
-    return survscene ? survscene->getAnnotColor() : OD::Color::White();
+    const visBase::Scene* basescene = getScene();
+    const visSurvey::Scene* scene =
+		basescene ? visSurvey::Scene::find(*basescene) : nullptr;
+    return scene ? scene->getAnnotColor() : OD::Color::White();
 }
 
 

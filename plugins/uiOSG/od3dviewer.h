@@ -202,11 +202,11 @@ protected:
     ui3DViewer&				handle_;
     IOPar&				printpar_;
 
-    visSurvey::Scene*			getSurvScene();	// Composition
-    const visSurvey::Scene*		getSurvScene() const;	// Composition
+    visSurvey::Scene*			getSurvScene();
+    const visSurvey::Scene*		getSurvScene() const;
 
     ODOpenGLWidget*			glwidget_;
-    WeakPtr<visBase::Scene>		scene_;	// Composition
+    WeakPtr<visBase::Scene>		scene_;
     RefMan<visBase::Camera>		vishudcamera_;
     RefMan<visBase::Camera>		camera_;
     RefMan<visBase::ThumbWheel>		horthumbwheel_;

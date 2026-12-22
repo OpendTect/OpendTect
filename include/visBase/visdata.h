@@ -159,17 +159,6 @@ public:
 				//!<Call only once from initialization
     static bool			isVisualizationThread();
 
-    /* A DataObjectGroup method cannot be cast to CallBacker::* because
-       DataObject is a virtual base. This one can: CallBacker is a
-       non-virtual base of DataObject, and the relay recovers the real
-       object. Each method gets its own function, so detach still matches. */
-    template <class T, void (T::*M)(CallBacker*)>
-    static CallBackFunction	visCBFn()
-				{
-				    return static_cast<CallBackFunction>(
-					&DataObject::template dispatchVisCB<T,M> );
-				}
-
 protected:
 				explicit DataObject(const char* backendkey=nullptr);
 				~DataObject();
@@ -187,13 +176,6 @@ protected:
 
 private:
 
-    template <class T, void (T::*M)(CallBacker*)>
-    void			dispatchVisCB( CallBacker* sender )
-				{
-				    if ( T* self = dCast(T*,this) )
-					(self->*M)( sender );
-				}
-
     friend class		NodeBundle;
     void			setNodeBundle(NodeBundle*);
     void			doAddNodeState(NodeState*);
@@ -206,24 +188,7 @@ private:
     static const void*		visualizationthread_;
 };
 
-template <class T> struct VisCBClass		{ using Type = T; };
-template <class T> struct VisCBClass<T&>	{ using Type = T; };
-
 } // namespace visBase
-
-/* Same arguments as mAttachCB / mDetachCB / mCB. Use these when the method
-   belongs to a class that reaches DataObject through a virtual base, such as
-   visSurvey::Scene (virtual visBase::Scene). Elsewhere use the normal macros. */
-#define mVisCB( method ) \
-    CallBack( static_cast<CallBacker*>(this), \
-	::visBase::DataObject::visCBFn< \
-	    ::visBase::VisCBClass<decltype(*this)>::Type,&method>() )
-
-#define mAttachVisCB( notifier, method ) \
-    attachCB( (notifier), mVisCB(method), false )
-
-#define mDetachVisCB( notifier, method ) \
-    detachCB( (notifier), mVisCB(method) )
 
 /* Concrete DataObject: mCreateDataObj(clss) in the class declaration,
    mCreateFactoryEntry(clss) in the .cc; create() makes it with new.

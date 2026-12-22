@@ -30,10 +30,10 @@ ________________________________________________________________________
 bool uiScenePropertyDlg::savestatus_ = true;
 
 
-RefMan<visSurvey::Scene> uiScenePropertyDlg::getScene()	// Composition
+RefMan<visSurvey::Scene> uiScenePropertyDlg::getScene()
 {
     RefMan<visBase::Scene> basescene = scene_.get();
-    return dCast( visSurvey::Scene*, basescene.ptr() );
+    return basescene ? visSurvey::Scene::find( *basescene ) : nullptr;
 }
 
 
@@ -54,8 +54,9 @@ uiScenePropertyDlg::uiScenePropertyDlg( uiParent* p,
 	hadanimation_ = viewer->isAnimationEnabled();
 	wheeldisplaymode_ = viewer->getWheelDisplayMode();
 
-	auto* visscene = const_cast<visBase::Scene*>( viewer->getScene() );
-	RefMan<visSurvey::Scene> scene = dCast(visSurvey::Scene*,visscene);
+	auto* basescene = const_cast<visBase::Scene*>( viewer->getScene() );
+	RefMan<visSurvey::Scene> scene =
+		basescene ? visSurvey::Scene::find( *basescene ) : nullptr;
 	if ( scene )
 	{
 	    hadsurveybox_ = scene->isAnnotShown();
@@ -67,9 +68,9 @@ uiScenePropertyDlg::uiScenePropertyDlg( uiParent* p,
 	    annotcolor_ = scene->getAnnotColor();
 	    oldmarkersize_ = scene->getMarkerSize();
 	    oldmarkercolor_ = scene->getMarkerColor();
-	    oldfactor_ = scene->getPolygonOffset()->getFactor();
-	    oldunits_ = scene->getPolygonOffset()->getUnits();
-	    scene_ = scene.ptr();
+	    oldfactor_ = scene->baseScene().getPolygonOffset()->getFactor();
+	    oldunits_ = scene->baseScene().getPolygonOffset()->getUnits();
+	    scene_ = basescene;
 	}
     }
 
@@ -275,8 +276,9 @@ void uiScenePropertyDlg::updateScene( visSurvey::Scene* scene )
     scene->getSceneColTab()->setLegendColor( annotcolfld_->color() );
     if ( separationdlg_ )
     {
-	scene->getPolygonOffset()->setFactor( separationdlg_->getFValue(0) );
-	scene->getPolygonOffset()->setUnits( separationdlg_->getFValue(1) );
+	visBase::PolygonOffset* offset = scene->baseScene().getPolygonOffset();
+	offset->setFactor( separationdlg_->getFValue(0) );
+	offset->setUnits( separationdlg_->getFValue(1) );
     }
 }
 
@@ -297,8 +299,8 @@ bool uiScenePropertyDlg::rejectOK( CallBacker* )
 	scene->setMarkerColor( oldmarkercolor_ );
 	scene->setAnnotColor( annotcolor_ );
 	scene->getSceneColTab()->setLegendColor( annotcolor_ );
-	scene->getPolygonOffset()->setUnits( oldunits_ );
-	scene->getPolygonOffset()->setFactor( oldfactor_ );
+	scene->baseScene().getPolygonOffset()->setUnits( oldunits_ );
+	scene->baseScene().getPolygonOffset()->setFactor( oldfactor_ );
     }
 
     auto* vwr = const_cast<ui3DViewerBase*>( viewers_[curvwridx_] );
@@ -320,11 +322,13 @@ void uiScenePropertyDlg::setOffsetCB( CallBacker* )
     RefMan<visSurvey::Scene> scene = getScene();
     if ( !separationdlg_ && scene )
     {
+	const visBase::PolygonOffset* offset =
+				scene->baseScene().getPolygonOffset();
 	auto* entries = new ObjectSet<uiGenInputDlgEntry>;
 	entries->add( new uiGenInputDlgEntry( uiStrings::sFactor(),
-		new FloatInpSpec( scene->getPolygonOffset()->getFactor() )) );
+		new FloatInpSpec(offset->getFactor()) ) );
 	entries->add( new uiGenInputDlgEntry( uiStrings::sUnit(mPlural),
-		new FloatInpSpec( scene->getPolygonOffset()->getUnits() )) );
+		new FloatInpSpec(offset->getUnits()) ) );
 
 	separationdlg_ =
 	    new uiGenInputDlg( this, tr("Line/Surface separation"), entries );
@@ -381,8 +385,9 @@ bool uiScenePropertyDlg::acceptOK( CallBacker* )
 	if ( !vwr )
 	    break;
 
-	auto* visscene = const_cast<visBase::Scene*>( vwr->getScene() );
-	RefMan<visSurvey::Scene> scene = dCast(visSurvey::Scene*,visscene);
+	auto* basescene = const_cast<visBase::Scene*>( vwr->getScene() );
+	RefMan<visSurvey::Scene> scene =
+		basescene ? visSurvey::Scene::find( *basescene ) : nullptr;
 	updateScene( scene.ptr() );
 
 	vwr->setBackgroundColor( bgcolfld_->color() );
