@@ -895,17 +895,15 @@ void ui3DViewerBody::setScene( visBase::Scene* newscene )
     offscreenrenderswitch_->removeChildren(0,
 			    offscreenrenderswitch_->getNumChildren());
 
-    scene_ = newscene;
-    if ( !newscene )
+    RefMan<visSurvey::Scene> survscene =
+		newscene ? visSurvey::Scene::find( *newscene ) : nullptr;
+    scene_ = survscene ? newscene : nullptr;
+    if ( !survscene )
 	return;
 
     offscreenrenderswitch_->addChild( visBase::OSGNodeBundle::node(*newscene) );
-    RefMan<visSurvey::Scene> survscene = visSurvey::Scene::find( *newscene );
-    if ( survscene )
-	mAttachCB( survscene->mousecursorchange,
-		   ui3DViewerBody::mouseCursorChg );
-    setAnnotColor( survscene ? survscene->getAnnotColor()
-			     : OD::Color::White() );
+    mAttachCB( survscene->mousecursorchange, ui3DViewerBody::mouseCursorChg );
+    setAnnotColor( survscene->getAnnotColor() );
     if ( camera_ )
 	newscene->setCamera( camera_.ptr() );
 
