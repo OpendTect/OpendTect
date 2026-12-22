@@ -151,7 +151,7 @@ private:
     vsg::ref_ptr<vsgGeo::NearFar>	nearfar_;
     PtrMan<SceneBoundsWatch>		boundswatch_;
     vsg::ref_ptr<vsg::Group>		root_;
-    RefMan<visBase::Scene>		scene_;
+    WeakPtr<visBase::Scene>		scene_;
     OD::Color				annotcolor_	= OD::Color::White();
     OD::Color				bgcolor_	= OD::Color::Anthracite();
     bool				gradient_	= false;
