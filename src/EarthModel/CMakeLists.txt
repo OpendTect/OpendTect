@@ -53,7 +53,6 @@ set( OD_MODULE_SOURCES
 	emsurfauxdataio.cc
 	emsurft2dtransformer.cc
 	emundo.cc
-	emzmap.cc
 	faulttrace.cc
 	horizongridder.cc
 	horizonmerger.cc
