@@ -30,6 +30,11 @@ public:
 
     static inline GeomID udf()		{ return GeomID(); }
 
+    static constexpr od_int32 cFirstExtra3DGeomID = -3;
+			/*!< Additional 3D geometries use IDs <= this value,
+			     counting downward: -3, -4, -5, ...
+			     (-1 is the default 3D geometry, -2 is synthetic) */
+
     bool		is2D() const;
     bool		is3D() const;
     bool		isSynth() const;
