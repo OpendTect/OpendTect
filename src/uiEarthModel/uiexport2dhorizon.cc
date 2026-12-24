@@ -86,7 +86,6 @@ uiExport2DHorizon::uiExport2DHorizon( uiParent* p, bool isbulk )
 
     uiObject* attachobj = nullptr;
     const char* surftype = EMHorizon2DTranslatorGroup::sGroupName();
-    auto* horselgrp = new uiGroup( this, "Horizon Selection Group" );
     if ( isbulk_ )
     {
 	horzdomypefld_ = new uiGenInput( this, tr("Depth Domain"),
@@ -94,15 +93,20 @@ uiExport2DHorizon::uiExport2DHorizon( uiParent* p, bool isbulk )
 	mAttachCB( horzdomypefld_->valueChanged,
 		   uiExport2DHorizon::zDomainTypeChg );
 
-	horselgrp->attach( alignedBelow, horzdomypefld_ );
+	auto* grp = new uiGroup( this, "multisurface_group" );
 	const ZDomain::Info& depthinfo = SI().depthsInFeet() ?
 				ZDomain::DepthFeet() : ZDomain::DepthMeter();
-	multisurfdepthread_ = new uiMultiSurfaceRead( horselgrp, surftype,
-						      &depthinfo );
+	multisurfdepthread_ =
+		new uiMultiSurfaceRead( grp, surftype, &depthinfo );
 	multisurfdepthread_->display( false );
-	multisurftimeread_ = new uiMultiSurfaceRead( horselgrp, surftype,
-						     &ZDomain::TWT() );
+
+	multisurftimeread_ =
+		new uiMultiSurfaceRead( grp, surftype, &ZDomain::TWT() );
 	multisurftimeread_->display( true );
+
+	grp->attach( alignedBelow, horzdomypefld_ );
+	grp->setHAlignObj( multisurftimeread_ );
+	attachobj = grp->attachObj();
     }
     else
     {
@@ -111,13 +115,13 @@ uiExport2DHorizon::uiExport2DHorizon( uiParent* p, bool isbulk )
 	surfread_ = new uiSurfaceRead( this, su, nullptr );
 	mAttachCB( surfread_->inpChange, uiExport2DHorizon::horChg );
 
-	horselgrp->attach( alignedBelow, surfread_ );
 	const uiListBox::Setup listbxsu( OD::ChooseZeroOrMore,
 	    uiStrings::phrSelect(uiStrings::sLine(mPlural).toLower()) );
-	linenmfld_ = new uiListBox( horselgrp, listbxsu, "linenames" );
+	linenmfld_ = new uiListBox( this, listbxsu, "linenames" );
+	linenmfld_->attach( alignedBelow, surfread_ );
+	attachobj = linenmfld_->attachObj();
     }
 
-    attachobj = horselgrp->attachObj();
     if ( SI().hasProjection() )
     {
 	coordsysselfld_ = new Coords::uiCoordSystemSel( this );
