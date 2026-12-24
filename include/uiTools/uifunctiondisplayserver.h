@@ -12,9 +12,9 @@ ________________________________________________________________________
 #include "uifuncdispbase.h"
 #include "uifuncdrawerbase.h"
 #include "uidirectionalplotbase.h"
-#include "uipolardiagrambase.h"
 
 class uiParent;
+class uiPolarDiagramBase;
 
 mExpClass(uiTools) uiFunctionDisplayServer
 { mODTextTranslationClass(uiFunctionDisplayServer);

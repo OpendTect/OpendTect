@@ -10,12 +10,38 @@ ________________________________________________________________________
 
 #include "uitoolsmod.h"
 #include "uigraphicsview.h"
-#include "uipolardiagrambase.h"
 
 class uiCircleItem;
 class uiLineItem;
 class uiMarkerItem;
 class uiTextItem;
+
+/*!\brief Base class for polar diagrams setting an azimuth and a dip */
+
+mExpClass(uiTools) uiPolarDiagramBase
+{
+public:
+    virtual			~uiPolarDiagramBase();
+
+    void			setValues(float azimuth,float dip);
+				//<! Angles in user degrees
+    void			getValues(float* azimuth,float* dip) const;
+    virtual uiObject*		uiobj() = 0;
+
+    Notifier<CallBacker>	valueChanged;
+
+protected:
+				uiPolarDiagramBase(CallBacker*);
+
+    virtual void		showValues() = 0;
+				//<! Show azimuth_ and dip_ on screen
+
+    float			azimuth_	= 0.f;
+				//<! User degrees
+    float			dip_		= 90.f;
+				//<! Degrees
+};
+
 
 /*!
 \brief Displays a polar diagram which can be used to set the azimuth and the dip
@@ -31,16 +57,11 @@ public:
 				uiPolarDiagram(uiParent*);
 				~uiPolarDiagram();
 
-    // angles in user degrees
-    void			setValues(float azimuth,float dip) override;
-    void			getValues(float*,float*) const override;
     uiObject*			uiobj() override	{ return this; }
-    const NotifierAccess&	valueChangedNotifier() override
-				{ return valueChanged; }
-
-    Notifier<uiPolarDiagram>	valueChanged;
 
 protected:
+
+    void			showValues() override	{ updatePointer(); }
 
     void			draw();
     void			drawCircles();
@@ -52,8 +73,6 @@ protected:
 
     uiPoint			center_;
     int				radius_;
-    float			azimuth_;  // user degrees
-    float			dip_;  // degrees
 
     ObjectSet<uiCircleItem>	circleitms_;
     ObjectSet<uiLineItem>	segmentitms_;
