@@ -149,9 +149,23 @@ bool uiMultOutSel::handleMultiCompChain( Attrib::DescID& attribid,
 
     BufferStringSet complist;
     uiMultOutSel::fillInAvailOutNames( *inpdesc, complist );
-    uiMultCompDlg compdlg( parent, complist );
-    if ( !compdlg.go() )
-	return false;
+
+    TypeSet<int> selectedcomps;
+    if ( complist.size() <= 1 )
+    {
+	if ( complist.isEmpty() )
+	    complist.add( BufferString::empty() );
+
+	selectedcomps += 0;
+    }
+    else
+    {
+	uiMultCompDlg compdlg( parent, complist );
+	if ( !compdlg.go() )
+	    return false;
+
+	compdlg.getCompNrs( selectedcomps );
+    }
 
     MultiID mid;
     BufferString userrefstr ( inpdesc->userRef() );
@@ -170,8 +184,6 @@ bool uiMultOutSel::handleMultiCompChain( Attrib::DescID& attribid,
 	mid = attrinf.ioobjids_.get( inpidx );
     }
 
-    TypeSet<int> selectedcomps;
-    compdlg.getCompNrs( selectedcomps );
     const int selcompssz = selectedcomps.size();
     if ( selcompssz )
 	targetspecs.erase();

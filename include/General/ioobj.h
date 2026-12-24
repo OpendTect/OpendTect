@@ -140,6 +140,9 @@ public:
     virtual BufferString	mainFileName() const { return fullUserExpr(); }
     virtual BufferString	userName(BufferString* groupnm=nullptr,
 					 bool resolve=true) const;
+    virtual od_int64		timeLastModified(bool full=true) const;
+				//!< Milliseconds from epoch. Full mode reads
+				//!< the file; otherwise Created.At from pars()
     virtual bool		belongsToCurrentUser() const;
     virtual void		implFileNames(BufferStringSet&) const;
 

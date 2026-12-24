@@ -9,6 +9,7 @@ ________________________________________________________________________
 
 #include "svnaccess.h"
 
+#include "bufstringset.h"
 #include "dirlist.h"
 #include "file.h"
 #include "filepath.h"
@@ -35,7 +36,8 @@ static BufferString getTmpFnm( const char* op, const char* fnm )
 
 
 SVNAccess::SVNAccess( const char* dir )
-    : havesvn_(File::exists( FilePath(dir,".svn").fullPath()) )
+    : messageAvailable(this)
+    , havesvn_(File::exists( FilePath(dir,".svn").fullPath()) )
     , dir_(dir)
 {
 }
@@ -43,6 +45,43 @@ SVNAccess::SVNAccess( const char* dir )
 
 SVNAccess::~SVNAccess()
 {
+    detachAllNotifiers();
+}
+
+
+static void getLastLine( const BufferString& txt, BufferString& line )
+{
+    BufferStringSet lines;
+    lines.unCat( txt.buf(), "\n" );
+    for ( int idx=lines.size()-1; idx>=0; idx-- )
+    {
+	BufferString ln( lines.get(idx) );
+	ln.trimBlanks();
+	if ( !ln.isEmpty() )
+	{
+	    line = ln;
+	    return;
+	}
+    }
+}
+
+
+bool SVNAccess::exec( OS::MachineCommand& mc )
+{
+    BufferString outstr, errstr;
+    const bool res = mc.execute( outstr, &errstr, dir_ );
+
+    BufferString line;
+    getLastLine( res ? outstr : errstr, line );
+    if ( line.isEmpty() && !res )
+	getLastLine( outstr, line );
+
+    lastmsg_ = "svn";
+    if ( !mc.args().isEmpty() )
+	lastmsg_.add( " " ).add( mc.args().get(0) );
+    lastmsg_.add( res ? ": " : " failed: " ).add( line );
+    messageAvailable.trigger();
+    return res;
 }
 
 
@@ -58,12 +97,14 @@ bool SVNAccess::isInSVN( const char* fnm ) const
     if ( !fnm || !*fnm || !isOK() )
 	return false;
 
-    FilePath fp( fnm );
-    BufferString dirnm( fp.pathOnly() );
+    const FilePath fnmfp( fnm );
+    const BufferString reqfnm( fnmfp.isAbsolute() ? BufferString(fnm)
+				: FilePath(dir_,fnm).fullPath() );
 
-    OS::MachineCommand machcomm( "svn", "status", fp.fileName() );
+    // 'svn info' fails (non-zero exit) for unversioned or missing paths,
+    // whereas 'svn status' succeeds in those cases.
+    OS::MachineCommand machcomm( "svn", "info", reqfnm );
     return executeCommand( machcomm, dir_ );
-    // result starts with ?, return false;
 }
 
 
@@ -74,7 +115,7 @@ bool SVNAccess::update( const char* fnm )
 
     const BufferString reqfnm( FilePath(dir_,fnm).fullPath() );
     OS::MachineCommand machcomm( "svn", "update", reqfnm );
-    return executeCommand( machcomm, dir_ );
+    return exec( machcomm );
 }
 
 
@@ -98,7 +139,7 @@ bool SVNAccess::lock( const BufferStringSet& fnms )
 	machcomm.addArg( reqfnm );
     }
 
-    return executeCommand( machcomm, dir_ );
+    return exec( machcomm );
 }
 
 
@@ -117,6 +158,7 @@ bool SVNAccess::add( const BufferStringSet& fnms )
 	return false;
 
     OS::MachineCommand machcomm( "svn", "add" );
+    machcomm.addArg( "--parents" );
     for ( int idx=0; idx<fnms.size(); idx++ )
     {
 	const char* fnm = fnms.get(idx).buf();
@@ -124,7 +166,7 @@ bool SVNAccess::add( const BufferStringSet& fnms )
 	machcomm.addArg( reqfnm );
     }
 
-    return executeCommand( machcomm, dir_ );
+    return exec( machcomm );
 }
 
 
@@ -157,7 +199,7 @@ bool SVNAccess::remove( const BufferStringSet& fnms )
     if ( !isok )
 	return true;
 
-    return executeCommand( machcomm, dir_ );
+    return exec( machcomm );
 }
 
 
@@ -199,7 +241,7 @@ bool SVNAccess::commit( const BufferStringSet& fnms, const char* msg )
 	}
     }
 
-    const bool res = executeCommand( machcomm, dir_ );
+    const bool res = exec( machcomm );
     if ( havetmpfile )
 	File::remove( tmpfnm );
     return res;
@@ -213,7 +255,7 @@ bool SVNAccess::rename( const char* subdir, const char* from, const char* to )
     OS::MachineCommand machcomm( "svn", "rename" );
     machcomm.addArg( fromfp.fullPath() )
 	    .addArg( tofp.fullPath() );
-    return executeCommand( machcomm, dir_ );
+    return exec( machcomm );
 }
 
 
@@ -225,7 +267,7 @@ bool SVNAccess::changeFolder( const char* fnm, const char* fromsubdir,
     OS::MachineCommand machcomm( "svn", "move" );
     machcomm.addArg( fromfp.fullPath() )
 	    .addArg( tofp.fullPath() );
-    return executeCommand( machcomm, dir_ );
+    return exec( machcomm );
 }
 
 

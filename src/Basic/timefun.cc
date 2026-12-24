@@ -148,6 +148,27 @@ od_int64 getMilliSeconds()
 }
 
 
+od_int64 getMilliSeconds( const char* datetimestr, const char* fmt )
+{
+    if ( StringView(datetimestr).isEmpty() )
+	return mUdf(od_int64);
+
+    QDateTime qdt;
+    if ( StringView(fmt).isEmpty() )
+	qdt = QDateTime::fromString( datetimestr, Qt::ISODate );
+    else
+	qdt = QDateTime::fromString( datetimestr, fmt );
+
+    if ( !qdt.isValid() )
+	qdt = QDateTime::fromString( datetimestr );
+
+    if ( !qdt.isValid() )
+	return mUdf(od_int64);
+
+    return qdt.toMSecsSinceEpoch();
+}
+
+
 od_int64 passedSince( od_int64 timestamp )
 {
     const od_int64 elapsed = timestamp > 0 ? getMilliSeconds() - timestamp : -1;
