@@ -30,6 +30,9 @@ public:
 		Alignment( Pos h, Pos v );
 		~Alignment();
 
+    bool	operator==(const Alignment&) const;
+    bool	operator!=(const Alignment&) const;
+
     HPos	hPos() const		{ return hor_; }
     VPos	vPos() const		{ return ver_; }
     Pos		pos(bool hor) const;

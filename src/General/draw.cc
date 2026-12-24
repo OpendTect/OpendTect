@@ -87,6 +87,18 @@ Alignment::~Alignment()
 {}
 
 
+bool Alignment::operator==( const Alignment& oth ) const
+{
+    return hor_ == oth.hor_ && ver_ == oth.ver_;
+}
+
+
+bool Alignment::operator!=( const Alignment& oth ) const
+{
+    return !(*this == oth);
+}
+
+
 Alignment::HPos Alignment::opposite( HPos p )
 { return p == Left ? Right : (p == Right ? Left : HCenter); }
 
