@@ -13,6 +13,7 @@ ________________________________________________________________________
 #include "uifuncdrawerbase.h"
 
 class uiParent;
+class uiPolarDiagramBase;
 
 mExpClass(uiTools) uiFunctionDisplayServer
 { mODTextTranslationClass(uiFunctionDisplayServer);
@@ -26,6 +27,7 @@ public:
 					const uiFuncDrawerBase::Setup&) = 0;
     virtual uiMultiFuncDispBase* createMultiFunctionDisplay(uiParent*,
 					const uiMultiFuncDispBase::Setup&) = 0;
+    virtual uiPolarDiagramBase*	createPolarDiagram(uiParent*);
 
     virtual bool	isBasic() const { return false; }
 };

@@ -10,6 +10,7 @@ ________________________________________________________________________
 #include "uifunctiondisplayserver.h"
 
 #include "uifunctiondisplay.h"
+#include "uipolardiagram.h"
 #include "uiwindowfuncseldlg.h"
 #include "uimsg.h"
 
@@ -34,6 +35,12 @@ uiFunctionDisplayServer::uiFunctionDisplayServer()
 
 uiFunctionDisplayServer::~uiFunctionDisplayServer()
 {}
+
+
+uiPolarDiagramBase* uiFunctionDisplayServer::createPolarDiagram( uiParent* p )
+{
+    return new uiPolarDiagram( p );
+}
 
 
 uiODFunctionDisplayServer::uiODFunctionDisplayServer()

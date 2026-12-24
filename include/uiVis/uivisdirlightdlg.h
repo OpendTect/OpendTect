@@ -11,12 +11,12 @@ ________________________________________________________________________
 #include "uivismod.h"
 
 #include "uidialog.h"
-#include "uipolardiagram.h"
 #include "vissurvscene.h"
 
 class uiDialExtra;
 class uiGenInput;
 class uiLabeledComboBox;
+class uiPolarDiagramBase;
 class uiPushButton;
 class uiSlider;
 class uiVisPartServer;
@@ -74,7 +74,7 @@ protected:
     uiSlider*			cameradirintensityfld_;
     uiSlider*			cameraambintensityfld_;
     uiPushButton*		showpdfld_;
-    uiPolarDiagram*		pd_ = nullptr;
+    uiPolarDiagramBase*		pd_ = nullptr;
     uiDialog*			pddlg_;
     uiGenInput*			switchfld_;
 
