@@ -254,6 +254,8 @@ void SEGY::LoadDef::reInit( bool is2d, bool alsohdef )
     psoffssrc_ = FileReadOpts::InFile;
     psoffsdef_ = SamplingData<float>( 0.f, 1.f );
     usezsamplinginfile_ = true;
+    usevarzstart_ = false;
+    zstartrg_ = Interval<float>( mUdf(float), mUdf(float) );
     coordsys_ = SI().getCoordSystem();
     if ( alsohdef )
     {
@@ -281,12 +283,28 @@ SEGY::LoadDef& SEGY::LoadDef::operator =( const SEGY::LoadDef& oth )
 	psoffssrc_ = oth.psoffssrc_;
 	psoffsdef_ = oth.psoffsdef_;
 	usezsamplinginfile_ = oth.usezsamplinginfile_;
+	usevarzstart_ = oth.usevarzstart_;
+	zstartrg_ = oth.zstartrg_;
 	zuserfac_ = oth.zuserfac_;
 	hdrdef_ = new TrcHeaderDef( *oth.hdrdef_ );
 	coordsys_ = oth.coordsys_;
 	forsurveysetup_ = oth.forsurveysetup_;
     }
     return *this;
+}
+
+
+StepInterval<float> SEGY::LoadDef::getZRange() const
+{
+    StepInterval<float> ret = BasicFileInfo::getZRange();
+    if ( usevarzstart_ && !mIsUdf(zstartrg_.start_) &&
+	 !mIsUdf(zstartrg_.stop_) && !mIsUdf(sampling_.step_) )
+    {
+	ret.start_ = zstartrg_.start_;
+	ret.stop_ = zstartrg_.stop_ + sampling_.step_ * (ns_-1);
+    }
+
+    return ret;
 }
 
 
@@ -409,6 +427,18 @@ void SEGY::LoadDef::getFileReadOpts( SEGY::FileReadOpts& readopts ) const
 	    readopts.sampleintv_ = sampling_.step_ / zfac;
     }
 
+    readopts.varstart_ = false;
+    readopts.varstartrg_ = Interval<float>( mUdf(float), mUdf(float) );
+    if ( usevarzstart_ && !mIsUdf(zstartrg_.start_)
+		       && !mIsUdf(zstartrg_.stop_) )
+    {
+	const float zfac = sCast( float, zuserfac_ );
+	readopts.varstart_ = true;
+	readopts.timeshift_ = mUdf(float);
+	readopts.varstartrg_ = Interval<float>( zstartrg_.start_ / zfac,
+						zstartrg_.stop_ / zfac );
+    }
+
     readopts.icdef_ = icvsxytype_;
     readopts.psdef_ = psoffssrc_;
     readopts.havetrcnrs_ = havetrcnrs_;
@@ -436,6 +466,13 @@ void SEGY::LoadDef::usePar( const IOPar& iop )
 
     FileReadOpts readopts( Seis::Vol ); getFileReadOpts( readopts );
     readopts.usePar( iop );
+    usevarzstart_ = readopts.varstart_;
+    if ( usevarzstart_ )
+    {
+	const float zfac = sCast( float, zuserfac_ );
+	zstartrg_ = Interval<float>( readopts.varstartrg_.start_ * zfac,
+				     readopts.varstartrg_.stop_ * zfac );
+    }
     *hdrdef_ = readopts.thdef_;
     coordscale_ = readopts.coordscale_;
     if ( haszoverrule )
@@ -474,6 +511,13 @@ void SEGY::ScanRangeInfo::reInit()
     refnrs_ = Interval<float>( mUdf(float), 0.f );
     offs_ = Interval<float>( mUdf(float), 0.f );
     azims_ = Interval<float>( mUdf(float), 0.f );
+    zstarts_ = Interval<float>( mUdf(float), 0.f );
+}
+
+
+bool SEGY::ScanRangeInfo::hasVariableZStart() const
+{
+    return !mIsUdf(zstarts_.start_) && zstarts_.width() > 1e-4f;
 }
 
 
@@ -512,6 +556,8 @@ void SEGY::ScanRangeInfo::merge( const SEGY::ScanRangeInfo& si )
     refnrs_.include( si.refnrs_, false );
     offs_.include( si.offs_, false );
     azims_.include( si.azims_, false );
+    if ( !mIsUdf(si.zstarts_.start_) )
+	zstarts_.include( si.zstarts_, false );
 }
 
 
@@ -961,6 +1007,16 @@ void SEGY::ScanInfo::addTrace( TrcHeader& thdr, const float* vals,
 	rgs_.refnrs_.start_ = rgs_.refnrs_.stop_ = ti.refnr_;
     else
 	rgs_.refnrs_.include( ti.refnr_, false );
+
+    const float zstart = ti.sampling_.start_
+		       * sCast( float, SI().zDomain().userFactor() );
+    if ( !mIsUdf(zstart) )
+    {
+	if ( mIsUdf(rgs_.zstarts_.start_) )
+	    rgs_.zstarts_.start_ = rgs_.zstarts_.stop_ = zstart;
+	else
+	    rgs_.zstarts_.include( zstart, false );
+    }
 }
 
 

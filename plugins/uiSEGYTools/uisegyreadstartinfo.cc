@@ -330,6 +330,11 @@ void uiSEGYReadStartInfo::mkBasicInfoFlds()
     zsampsrcfld_ = new uiComboBox( nullptr, "Z sampling source" );
     zsampsrcfld_->addItem( fromhdrstr );
     zsampsrcfld_->addItem( usrdefstr );
+    zsampsrcfld_->addItem( tr("Per trace (variable start)") );
+    zsampsrcfld_->setToolTip( tr("Per trace: the start time of each trace "
+		"is read from its header (bytes 109-110) and the traces are "
+		"aligned on a common Z range covering all start times. "
+		"Use a full scan to find the exact range of start times.") );
     zsampsrcfld_->selectionChanged.notify( parchgcb );
     tbl_->setCellObject( RowCol(mZRangeRow,mUseTxtCol), zsampsrcfld_ );
 
@@ -729,7 +734,8 @@ void uiSEGYReadStartInfo::parChg( CallBacker* cb )
     }
     else if ( cb == zsampsrcfld_ )
     {
-	const bool fromheader = zsampsrcfld_->currentItem() == 0;
+	const int zsrc = zsampsrcfld_->currentItem();
+	const bool fromheader = zsrc != 1;
 	if ( fromheader )
 	{
 	    zstartfld_->setValue( loaddefcache_.sampling_.start_ );
@@ -909,6 +915,7 @@ void uiSEGYReadStartInfo::setScanInfo( const SEGY::ScanInfoSet& sis,
 
     manNonBasicRows();
     setByteFldContents( sis.keyData() );
+    loaddef_.zstartrg_ = sis.ranges().zstarts_;
     useLoadDef();
     setScanInfoTexts( sis );
     updateCellTexts();
@@ -954,6 +961,18 @@ void uiSEGYReadStartInfo::setScanInfoTexts( const SEGY::ScanInfoSet& sis )
 	txt.arg( bi.sampling_.start_ ).arg( endz )
 		.arg( bi.sampling_.step_ );
     }
+
+    const SEGY::ScanRangeInfo& zrgs = sis.ranges();
+    if ( zrgs.hasVariableZStart() )
+    {
+	// Trace start times vary: report the range found by the scan
+	const float zstep = bi.sampling_.step_;
+	const float endz = zrgs.zstarts_.stop_ + (bi.ns_-1) * zstep;
+	txt.set( "%1 - %2 - %3 (%4)" );
+	txt.arg( zrgs.zstarts_.start_ ).arg( endz ).arg( zstep )
+	   .arg( tr("variable start") );
+    }
+
     setCellTxt( mQSResCol, mZRangeRow, txt );
 
     const SEGY::ScanRangeInfo& rgs = sis.ranges();
@@ -1028,8 +1047,10 @@ void uiSEGYReadStartInfo::useLoadDef()
     nrsampsrcfld_->setCurrentItem( loaddef_.usenrsampsinfile_ ? 0 : 1 );
     showNrSamplesSetting( !loaddef_.usenrsampsinfile_ );
 
-    zsampsrcfld_->setCurrentItem( loaddef_.usezsamplinginfile_ ? 0 : 1 );
-    showZSamplingSetting( !loaddef_.usezsamplinginfile_ );
+    zsampsrcfld_->setCurrentItem( loaddef_.usevarzstart_ ? 2
+			: (loaddef_.usezsamplinginfile_ ? 0 : 1) );
+    showZSamplingSetting( !loaddef_.usezsamplinginfile_
+			&& !loaddef_.usevarzstart_ );
 
     NotifyStopper ns( nsfld_->valueChanging );
     nsfld_->setValue( loaddef_.ns_ );
@@ -1110,7 +1131,9 @@ void uiSEGYReadStartInfo::fillLoadDef()
     loaddef_.useformatinfile_ = fmtidx == 0;
     loaddef_.format_ = fmtidx==0 ? 0 : short(*fmtfld_->text() - '0');
     loaddef_.usenrsampsinfile_ = nrsampsrcfld_->currentItem() == 0;
-    loaddef_.usezsamplinginfile_ = zsampsrcfld_->currentItem() == 0;
+    const int zsrc = zsampsrcfld_->currentItem();
+    loaddef_.usezsamplinginfile_ = zsrc != 1;
+    loaddef_.usevarzstart_ = zsrc == 2;
 
     const int newns = nsfld_->getIntValue();
     if ( newns > SEGY::cMaxReasonableNrSamples() )

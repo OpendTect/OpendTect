@@ -399,6 +399,17 @@ void uiSEGYReadStarter::execNewScan( LoadDefChgType ct,
 
     scaninfos_->finish();
 
+    // The range of trace start times does not depend on the other settings:
+    // keep the result of a full scan when quick re-scanning the same file
+    if ( full )
+    {
+	fullzstarts_ = scaninfos_->ranges().zstarts_;
+	fullzstartsfnm_ = userfilename_;
+    }
+    else if ( fullzstartsfnm_ == userfilename_ &&
+	      !mIsUdf(fullzstarts_.start_) )
+	scaninfos_->setZStarts( fullzstarts_ );
+
     displayScanResults();
     lastscanwasfull_ = scantype != SEGY::QuickScan;
 
@@ -555,7 +566,16 @@ void uiSEGYReadStarter::zDomChg( CallBacker* )
 
     const auto& zdominfo = selectedZDomain();
     const SEGY::BasicFileInfo& fi = scaninfos_->basicInfo();
-    infofld_->updateZRange( fi.sampling_, fi.ns_, zdominfo );
+    SamplingData<float> sd = fi.sampling_;
+    int ns = fi.ns_;
+    const SEGY::ScanRangeInfo& rgs = scaninfos_->ranges();
+    if ( rgs.hasVariableZStart() && !mIsUdf(sd.step_) && sd.step_ > 0.f )
+    {
+	sd.start_ = rgs.zstarts_.start_;
+	ns += mNINT32( rgs.zstarts_.width() / sd.step_ );
+    }
+
+    infofld_->updateZRange( sd, ns, zdominfo );
     updateSurvMap();
 }
 
@@ -1260,6 +1280,29 @@ bool uiSEGYReadStarter::acceptOK( CallBacker* )
     outputid_.setUdf();
     if ( !commit(false) )
 	return false;
+
+    const bool zstartsfromfull = lastscanwasfull_ ||
+		( fullzstartsfnm_ == userfilename_ && !fullzstartsfnm_.isEmpty()
+		  && !mIsUdf(fullzstarts_.start_) );
+    if ( loaddef_.usevarzstart_ && !zstartsfromfull )
+    {
+	const uiString msg( tr("The Z range source is 'Per trace', but the "
+	    "range of trace start times has not been established by a full "
+	    "scan.\nA quick scan only reads some of the traces. Traces with "
+	    "start times outside the quick scan range will be clipped and "
+	    "data will be lost.\n\nWe strongly recommend running a full scan.") );
+	const int res = uiMSG().askGoOnAfter( msg, uiStrings::sCancel(),
+			tr("Run full scan"), tr("Continue anyway") );
+	if ( res < 0 ) // Cancel
+	    return false;
+
+	if ( res == 1 ) // Run full scan
+	{
+	    execNewScan( KeepAll, true );
+	    if ( !scaninfos_ || scaninfos_->isEmpty() || !commit(false) )
+		return false;
+	}
+    }
 
     if ( forsurvsetup_ )
     {

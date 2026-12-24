@@ -85,6 +85,15 @@ protected:
     int			forcedrev_ = -1;
 
     bool		useinpsd_ = false;
+
+    // Variable start time (bytes 109-110): traces are aligned on a common grid
+    bool		usevarstart_ = false;
+    int			filens_ = -1;	//!< nr samples per trace in the file
+    float		curtrcstart_ = mUdf(float); //!< start of current trace
+    int			fileNrSamples() const
+			{ return filens_ > 0 ? filens_ : innrsamples_; }
+    bool		readVarStartData(TraceData&);
+
     unsigned char	headerbuf_[mSEGYTraceHeaderBytes];
 
     unsigned char*	writebuffer_				= nullptr;

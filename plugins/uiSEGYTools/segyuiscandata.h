@@ -110,10 +110,17 @@ public:
     FileReadOpts::PSDefType psoffssrc_;
     SamplingData<float>	psoffsdef_;
     bool		usezsamplinginfile_;
+    bool		usevarzstart_		= false;
+			//!< Trace start times vary and must be aligned
+    Interval<float>	zstartrg_;
+			//!< Range of trace start times (user Z unit)
     bool		forsurveysetup_;
     int			zuserfac_		= 1;
 
     TrcHeaderDef*	hdrdef_ = nullptr;
+
+    StepInterval<float> getZRange() const;
+			//!< includes the range of start times when variable
 
     LoadDef		getPrepared(od_istream&) const;
     bool		getData(od_istream&,char*,float* vals=0) const;
@@ -158,7 +165,9 @@ public:
     Interval<float>	refnrs_;
     Interval<float>	offs_;
     Interval<float>	azims_;
+    Interval<float>	zstarts_;	//!< range of trace start times (user Z)
 
+    bool		hasVariableZStart() const;
     void		reInit();
     void		use(const PosInfo::Detector&);
     void		merge(const ScanRangeInfo&);
@@ -274,6 +283,8 @@ public:
     const PosInfo::Detector& piDetector() const	{ return detector_; }
     const HdrEntryKeyData& keyData() const	{ return keydata_; }
     const ScanRangeInfo& ranges() const		{ return rgs_; }
+    void		setZStarts( const Interval<float>& rg )
+			{ rgs_.zstarts_ = rg; }
 
     int			size() const		{ return sis_.size(); }
     const ScanInfo&	scanInfo( int i ) const	{ return *sis_[i]; }

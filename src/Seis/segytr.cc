@@ -136,7 +136,7 @@ int SEGYSeisTrcTranslator::dataBytes() const
 
 int SEGYSeisTrcTranslator::traceSizeOnDisk() const
 {
-    return cTraceHeaderBytes + mBPS(inpcd_) * innrsamples_;
+    return cTraceHeaderBytes + mBPS(inpcd_) * fileNrSamples();
 }
 
 
@@ -490,7 +490,7 @@ void SEGYSeisTrcTranslator::updateCDFromBuf()
 	    insd_.step_ = SI().zRange(false).step_;
     }
 
-    if ( !mIsUdf(fileopts_.timeshift_) )
+    if ( !mIsUdf(fileopts_.timeshift_) && !fileopts_.varstart_ )
 	insd_.start_ = fileopts_.timeshift_;
 
     if ( !mIsUdf(fileopts_.sampleintv_) )
@@ -506,6 +506,31 @@ void SEGYSeisTrcTranslator::updateCDFromBuf()
 	    if ( innrsamples_ <= 0 || innrsamples_ > cMaxNrSamples )
 		innrsamples_ = SI().zRange(false).nrSteps() + 1;
 	}
+    }
+
+    filens_ = innrsamples_;
+    usevarstart_ = false;
+    if ( fileopts_.varstart_ && !mIsUdf(fileopts_.varstartrg_.start_) &&
+	 !mIsUdf(fileopts_.varstartrg_.stop_) && insd_.step_ > 0.f )
+    {
+	// Align all traces on one grid spanning all possible start times
+	const float zfac = othdomain_ ? (SI().zIsTime() ? 1000.f : 0.001f)
+				      : 1.f;
+	float minstart = fileopts_.varstartrg_.start_ * zfac;
+	float maxstart = fileopts_.varstartrg_.stop_ * zfac;
+	if ( minstart > maxstart )
+	    std::swap( minstart, maxstart );
+
+	const float firststart = info.sampling_.start_;
+	if ( firststart < minstart )
+	    minstart = firststart;
+	if ( firststart > maxstart )
+	    maxstart = firststart;
+
+	insd_.start_ = minstart;
+	innrsamples_ = filens_ + mNINT32( (maxstart-minstart) / insd_.step_ );
+	curtrcstart_ = firststart;
+	usevarstart_ = true;
     }
 
     addComp( getDataChar(filepars_.fmt_)  );
@@ -551,7 +576,7 @@ void SEGYSeisTrcTranslator::interpretBuf( SeisTrcInfo& ti )
 	curtrcscalebase_ = trcscalebase_;
     }
 
-    if ( !mIsUdf(fileopts_.timeshift_) )
+    if ( !mIsUdf(fileopts_.timeshift_) && !fileopts_.varstart_ )
 	ti.sampling_.start_ = fileopts_.timeshift_;
     if ( !mIsUdf(fileopts_.sampleintv_) )
 	ti.sampling_.step_ = fileopts_.sampleintv_;
@@ -784,7 +809,7 @@ bool SEGYSeisTrcTranslator::commitSelections_()
 
     inpcd_ = inpcds_[0];
     outcd_ = outcds_[0];
-    if ( mIsEqual(outsd_.start_,insd_.start_,mDefEps) &&
+    if ( !usevarstart_ && mIsEqual(outsd_.start_,insd_.start_,mDefEps) &&
 	 mIsEqual(outsd_.step_,insd_.step_,mDefEps) )
 	useinpsd_ = true;
 
@@ -850,7 +875,7 @@ bool SEGYSeisTrcTranslator::initWrite_( const SeisTrc& trc )
 bool SEGYSeisTrcTranslator::goToTrace( int nr )
 {
     od_stream::Pos so = nr;
-    so *= (cTraceHeaderBytes + dataBytes() * innrsamples_);
+    so *= (cTraceHeaderBytes + dataBytes() * fileNrSamples());
     so += cEndTapeHeader;
     const bool res = seekTo( so );
     headerdonenew_ = false;
@@ -911,6 +936,9 @@ bool SEGYSeisTrcTranslator::tryInterpretBuf( SeisTrcInfo& ti )
 {
     errmsg_.setEmpty();
     interpretBuf( ti );
+    if ( usevarstart_ )
+	curtrcstart_ = ti.sampling_.start_;
+
     return errmsg_.isEmpty();
 }
 
@@ -930,7 +958,7 @@ bool SEGYSeisTrcTranslator::skipThisTrace( SeisTrcInfo& ti, int& nrbadtrcs )
     if ( !inpcd_ )
 	return false;
 
-    ignoreBytes( innrsamples_*mBPS(inpcd_) );
+    ignoreBytes( fileNrSamples()*mBPS(inpcd_) );
     if ( !readTraceHeadBuffer() )
 	return false;
     if ( !tryInterpretBuf(ti) )
@@ -1090,10 +1118,10 @@ bool SEGYSeisTrcTranslator::skip( int ntrcs )
     if ( !headerdonenew_ )
 	res = ignoreBytes( mSEGYTraceHeaderBytes );
 
-    res = ignoreBytes( innrsamples_ * mBPS(inpcd_) ) && res;
+    res = ignoreBytes( fileNrSamples() * mBPS(inpcd_) ) && res;
     if ( ntrcs > 1 )
 	res = ignoreBytes( ((od_int64)ntrcs-1)
-		* (mSEGYTraceHeaderBytes + innrsamples_ * mBPS(inpcd_)) )
+		* (mSEGYTraceHeaderBytes + fileNrSamples() * mBPS(inpcd_)) )
 	      && res;
 
     headerdonenew_ = false;
@@ -1170,6 +1198,9 @@ bool SEGYSeisTrcTranslator::readData( TraceData* extbuf )
 	return false;
 
     TraceData& tdata = extbuf ? *extbuf : *storbuf_;
+    if ( usevarstart_ )
+	return readVarStartData( tdata );
+
     od_istream& strm = sConn().iStream();
     if ( samprg_.start_ > 0 )
 	ignoreBytes( samprg_.start_ * mBPS(inpcd_) );
@@ -1192,6 +1223,58 @@ bool SEGYSeisTrcTranslator::readData( TraceData* extbuf )
 
     headerdonenew_ = false;
 
+    return datareaddone_;
+}
+
+
+bool SEGYSeisTrcTranslator::readVarStartData( TraceData& tdata )
+{
+    // The samples in the file start at curtrcstart_, which differs per trace.
+    // Place them at the right position in the common grid, pad with zeros.
+    od_istream& strm = sConn().iStream();
+    const int bps = mBPS(inpcd_);
+    const int filens = fileNrSamples();
+    const float step = insd_.step_;
+    const int shift = mIsUdf(curtrcstart_) || step <= 0.f ? 0
+		    : mNINT32( (curtrcstart_ - insd_.start_) / step );
+    const int winstart = samprg_.start_;
+    const int winstop = samprg_.stop_;
+    const int lo = mMAX( winstart, shift );
+    const int hi = mMIN( winstop, shift + filens - 1 );
+
+    if ( shift < 0 || shift + filens > innrsamples_ )
+	addWarn( cSEGYWarnDataReadIncomplete,
+		 "Trace start time outside the scanned range of start times.\n"
+		 "Such traces are clipped.\nPlease do a full scan first." );
+
+    char* dest = (char*)tdata.getComponent()->data();
+    OD::memZero( dest, ((od_int64)(winstop-winstart+1)) * bps );
+    if ( lo > hi )
+	strm.ignore( ((od_int64)filens) * bps );
+    else
+    {
+	if ( lo > shift )
+	    strm.ignore( ((od_int64)(lo-shift)) * bps );
+
+	const int rdsz = (hi-lo+1) * bps;
+	if ( !strm.getBin(dest + ((od_int64)(lo-winstart))*bps,rdsz) )
+	{
+	    if ( strm.lastNrBytesRead() != rdsz )
+		addWarn( cSEGYWarnDataReadIncomplete, strm.lastNrBytesRead()
+			? "Last trace is incomplete" : "No data in last trace" );
+
+	    return noErrMsg();
+	}
+
+	const int nrend = shift + filens - 1 - hi;
+	if ( nrend > 0 )
+	    strm.ignore( ((od_int64)nrend) * bps );
+    }
+
+    if ( !strm.isBad() )
+	datareaddone_ = true;
+
+    headerdonenew_ = false;
     return datareaddone_;
 }
 

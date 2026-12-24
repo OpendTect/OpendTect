@@ -112,6 +112,8 @@ protected:
     SurveyInfo*		survinfo_		= nullptr;
     bool		survinfook_		= false;
     bool		lastscanwasfull_	= false;
+    Interval<float>	fullzstarts_;	//!< Z start range found by a full scan
+    BufferString	fullzstartsfnm_; //!< File that range belongs to
     bool		nrsampmsgshown_		= false;
     uiSEGYRead*		classicrdr_		= nullptr;
     MultiID		outputid_;
