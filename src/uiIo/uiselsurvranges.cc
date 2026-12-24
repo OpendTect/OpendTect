@@ -23,11 +23,36 @@ static const int cUnLim = 1000000;
 static const float cMaxUnsnappedZStep = 0.999f;
 
 
+namespace
+{
+    // Guard against single or nested non user calls
+    // that triggers value change events.
+    struct PauseDivCalcGuard
+    {
+	explicit PauseDivCalcGuard( bool& flag )
+	    : flag_( flag )
+	    , prev_( flag )
+	{
+	    flag_ = true;
+	}
+
+	~PauseDivCalcGuard()
+	{
+	    flag_ = prev_;
+	}
+
+	bool& flag_;
+	bool prev_;
+    };
+}
+
+
 // uiSelZRange
 
 uiSelZRange::uiSelZRange( uiParent* p, bool wstep, const ZDomain::Info& zinfo )
     : uiGroup(p,"Z range selection")
     , zinfo_(&zinfo)
+    , prevrg_(StepInterval<float>::udf())
     , rangeChanged(this)
 {
     makeInpFields( wstep );
@@ -36,7 +61,7 @@ uiSelZRange::uiSelZRange( uiParent* p, bool wstep, const ZDomain::Info& zinfo )
 
 uiSelZRange::uiSelZRange( uiParent* p, bool wstep, const char* domky,
 			  const char* zunitstr )
-    : uiSelZRange(p,wstep,ZDomain::Info::getFrom( domky,zunitstr ))
+    : uiSelZRange(p,wstep,ZDomain::Info::getFrom(domky,zunitstr))
 {}
 
 
@@ -101,6 +126,8 @@ void uiSelZRange::setIsRelative( bool yn )
 {
     if ( yn == isrel_ )
 	return;
+
+    PauseDivCalcGuard guard( pausedivcalc_ );
 
     isrel_ = yn;
     if ( isrel_ )
@@ -187,6 +214,9 @@ void uiSelZRange::makeInpFields( bool wstep )
     const CallBack cb( mCB(this,uiSelZRange,valChg) );
     startfld_->valueChanging.notify( cb );
     stopfld_->valueChanging.notify( cb );
+    if ( stepfld_ )
+	stepfld_->box()->valueChanging.notify( cb );
+
     setHAlignObj( startfld_ );
 }
 
@@ -249,6 +279,8 @@ static void adaptRangeToLimits( const StepInterval<T>& rg,
 
 void uiSelZRange::setRange( const ZSampling& inpzrg )
 {
+    PauseDivCalcGuard guard( pausedivcalc_ );
+
     ZSampling zrg( inpzrg );
     zrg.scale( sCast(float,zDomain().userFactor()) );
 
@@ -272,20 +304,34 @@ void uiSelZRange::setRange( const ZSampling& inpzrg )
 	if ( stepfld_ )
             stepfld_->box()->setValue( newzrg.step_ );
     }
+
+    if ( stepfld_ )
+    {
+	prevrg_.start_ = startfld_->getFValue();
+	prevrg_.stop_ = stopfld_->getFValue();
+	prevrg_.step_ = stepfld_->box()->getFValue();
+    }
 }
 
 
 void uiSelZRange::setRangeLimits( const ZSampling& zlimits )
 {
+    PauseDivCalcGuard guard( pausedivcalc_ );
+
     ZSampling zrg( zlimits );
     zrg.scale( sCast(float,zDomain().userFactor()) );
     startfld_->setInterval( zrg );
     stopfld_->setInterval( zrg );
+
+    bool cansnap = canSnap();
+    startfld_->doSnap( cansnap );
+    stopfld_->doSnap( cansnap );
+
     if ( stepfld_ )
     {
         stepfld_->box()->setMinValue( zrg.step_ );
         stepfld_->box()->setMaxValue( mMAX(zrg.step_, zrg.stop_-zrg.start_) );
-        stepfld_->box()->setStep( zrg.step_ );
+	stepfld_->box()->setStep( zrg.step_, cansnap );
     }
 }
 
@@ -299,6 +345,75 @@ void uiSelZRange::valChg( CallBacker* cb )
 	    startfld_->setValue( stopfld_->getFValue() );
 	else
 	    stopfld_->setValue( startfld_->getFValue() );
+    }
+
+    if ( !isrel_ && stepfld_ && !pausedivcalc_ )
+    {
+	const float start = startfld_->getFValue();
+	const float stop = stopfld_->getFValue();
+	const float step = stepfld_->box()->getFValue();
+	const float residual = fmod( stop - start, step );
+	if ( mIsUdf(intentdelta_) )
+		intentdelta_ = prevrg_.isUdf() ?
+			       stop - start :
+			       prevrg_.stop_ - prevrg_.start_;
+
+	if ( cb == stepfld_->box() )
+	{
+	    float targetstop = start + intentdelta_;
+	    if ( targetstop > stopfld_->maxFValue() )
+		targetstop = stopfld_->maxFValue();
+
+	    if ( targetstop < start )
+		targetstop = start;
+
+	    const float myresidual = fmod( targetstop - start, step );
+	    const float down = targetstop - myresidual;
+
+	    float best = down;
+	    const float up = down + step;
+	    if ( up <= stopfld_->maxFValue() )
+	    {
+		const float distdown = targetstop - down;
+		const float distup = up - targetstop;
+		if ( distup <= distdown ) // tie -> prefer up
+		    best = up;
+	    }
+
+	    isuserintentcall_ = false; // Secondary call, not user intent
+	    stopfld_->setValue( best );
+	    isuserintentcall_ = true; // Refresh state for next call
+	}
+	else if ( cb == stopfld_ && residual != 0 )
+	{
+	    isuserintentcall_ = true; // User intent call, not secondary call
+	    bool forward = stop > prevrg_.stop_;
+	    if ( forward )
+		stopfld_->setValue( stop - residual + step <=
+				    stopfld_->maxFValue() ?
+					stop - residual + step :
+					prevrg_.stop_ );
+	    else
+		stopfld_->setValue( stop - residual >= start ?
+					stop - residual :
+					start );
+	}
+	else if ( cb == startfld_ )
+	{
+	    isuserintentcall_ = true; // User intent call, not secondary call
+	    float newstop = stop + start - prevrg_.start_;
+	    if ( newstop <= stopfld_->maxFValue() )
+		stopfld_->setValue( newstop );
+	    else
+		stopfld_->setValue( stopfld_->maxFValue() -
+				      fmod(stopfld_->maxFValue()-start, step) );
+	}
+
+	prevrg_.start_ = startfld_->getFValue();
+	prevrg_.stop_ = stopfld_->getFValue();
+	prevrg_.step_ = stepfld_->box()->getFValue();
+	if ( isuserintentcall_ && cb != stepfld_->box() )
+	    intentdelta_ = prevrg_.stop_ - prevrg_.start_;
     }
 
     rangeChanged.trigger();
@@ -315,6 +430,7 @@ uiSelNrRange::uiSelNrRange( uiParent* p, uiSelNrRange::Type typ, bool wstep )
     , checked(this)
     , rangeChanged(this)
     , defstep_(1)
+    , prevrg_(StepInterval<int>::udf())
 {
     StepInterval<int> rg( 1, mUdf(int), 1 );
     StepInterval<int> wrg( rg );
@@ -342,6 +458,7 @@ uiSelNrRange::uiSelNrRange( uiParent* p, bool wstep, const uiString& lbltxt,
     , defstep_(limitrg ? limitrg->step_ : 1)
     , checked(this)
     , rangeChanged(this)
+    , prevrg_(StepInterval<int>::udf())
 {
     StepInterval<int> rg( 1, mUdf(int), 1 );
     if ( limitrg )
@@ -430,6 +547,8 @@ int uiSelNrRange::getStopVal() const
 
 void uiSelNrRange::setStopVal( int nr )
 {
+    PauseDivCalcGuard guard( pausedivcalc_ );
+
     if ( icstopfld_ )
 	icstopfld_->setValue( nr );
     else
@@ -444,13 +563,6 @@ void uiSelNrRange::setStopVal( int nr )
 
 void uiSelNrRange::valChg( CallBacker* cb )
 {
-    if ( stepfld_ && cb == stepfld_->box() )
-    {
-	startfld_->setStep( stepfld_->box()->getIntValue(), true );
-	if ( icstopfld_ )
-	    icstopfld_->setStep( stepfld_->box()->getIntValue(), true );
-    }
-
     if ( startfld_->getIntValue() > getStopVal() )
     {
 	const bool chgstop = cb == startfld_;
@@ -458,6 +570,74 @@ void uiSelNrRange::valChg( CallBacker* cb )
 	    setStopVal( startfld_->getIntValue() );
 	else
 	    startfld_->setValue( getStopVal() );
+    }
+
+    if ( stepfld_ && icstopfld_ && !pausedivcalc_ )
+    {
+	const int start = startfld_->getIntValue();
+	const int stop = icstopfld_->getIntValue();
+	const int step = stepfld_->box()->getIntValue();
+	const int residual = ( stop - start ) % step;
+	if ( mIsUdf(intentdelta_) )
+		intentdelta_ = prevrg_.isUdf() ?
+			       stop - start :
+			       prevrg_.stop_ - prevrg_.start_;
+
+	if ( cb == stepfld_->box() )
+	{
+	    int targetstop = start + intentdelta_;
+	    if ( targetstop > icstopfld_->maxValue() )
+		targetstop = icstopfld_->maxValue();
+
+	    if ( targetstop < start )
+		targetstop = start;
+
+	    const int myresidual = ( targetstop - start ) % step;
+	    const int down = targetstop - myresidual;
+
+	    int best = down;
+	    const int up = down + step;
+	    if ( up <= icstopfld_->maxValue() )
+	    {
+		const int distdown = targetstop - down;
+		const int distup = up - targetstop;
+		if ( distup <= distdown ) // tie -> prefer up
+		    best = up;
+	    }
+
+	    isuserintentcall_ = false; // Secondary call, not user intent
+	    icstopfld_->setValue( best );
+	    isuserintentcall_ = true; // Refresh the state for next call
+	}
+	else if ( cb == icstopfld_ && residual != 0 )
+	{
+	    isuserintentcall_ = true; // User intent call, not secondary call
+	    bool forward = stop > prevrg_.stop_;
+	    if ( forward )
+		icstopfld_->setValue( stop - residual + step <=
+				      icstopfld_->maxValue() ?
+				      stop - residual + step :
+				      prevrg_.stop_ );
+	    else
+		icstopfld_->setValue( stop - residual >= start ?
+				      stop - residual : start );
+	}
+	else if ( cb == startfld_ )
+	{
+	    isuserintentcall_ = true; // User intent call, not secondary call
+	    int newstop = stop + start - prevrg_.start_;
+	    if ( newstop <= icstopfld_->maxValue() )
+		icstopfld_->setValue( newstop );
+	    else
+		icstopfld_->setValue( icstopfld_->maxValue() -
+				      (icstopfld_->maxValue()-start) % step );
+	}
+
+	prevrg_.start_ = startfld_->getIntValue();
+	prevrg_.stop_ = icstopfld_->getIntValue();
+	prevrg_.step_ = stepfld_->box()->getIntValue();
+	if ( isuserintentcall_ && cb != stepfld_->box() )
+	    intentdelta_ = prevrg_.stop_ - prevrg_.start_;
     }
 
     rangeChanged.trigger();
@@ -495,6 +675,8 @@ StepInterval<int> uiSelNrRange::getRange() const
 
 void uiSelNrRange::setRange( const StepInterval<int>& rg )
 {
+    PauseDivCalcGuard guard( pausedivcalc_ );
+
     StepInterval<int> limitrg = startfld_->getInterval();
     StepInterval<int> newrg;
     adaptRangeToLimits<int>( rg, limitrg, newrg );
@@ -510,11 +692,20 @@ void uiSelNrRange::setRange( const StepInterval<int>& rg )
     startfld_->setStep( newrg.step_, true );
     if ( icstopfld_ )
 	icstopfld_->setStep( newrg.step_, true );
+
+    if ( stepfld_ && icstopfld_ )
+    {
+	prevrg_.start_ = startfld_->getIntValue();
+	prevrg_.stop_ = icstopfld_->getIntValue();
+	prevrg_.step_ = stepfld_->box()->getIntValue();
+    }
 }
 
 
 void uiSelNrRange::setLimitRange( const StepInterval<int>& limitrg )
 {
+    PauseDivCalcGuard guard( pausedivcalc_ );
+
     startfld_->setInterval( limitrg );
     startfld_->setStep( limitrg.step_, true );
     if ( icstopfld_ )
