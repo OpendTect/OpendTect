@@ -79,6 +79,8 @@ private:
     void		crSeisFields();
     void		cr2DCoordSrcFields(uiGroup*&,bool);
 
+    uiString		importerr_;
+
     bool		doVSP();
     bool		do3D(const IOObj&,const IOObj&,bool docopy);
     bool		do2D(const IOObj&,const IOObj&,bool docopy,const char*);

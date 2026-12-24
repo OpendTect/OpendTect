@@ -89,7 +89,7 @@ protected:
     uiHistogramDisplay* ampldisp_		= nullptr;
     uiSurveyMap*	survmap_		= nullptr;
     uiButton*		examinebut_;
-    uiButton*		fullscanbut_;
+    uiButton*		extentscanbut_;
     uiButton*		editbut_;
     uiButton*		hdrentrysettsbut_;
     uiRadioButton*	useicbut_		= nullptr;
@@ -121,15 +121,18 @@ protected:
     bool		imptypeFixed() const	{ return !typfld_; }
     bool		getExistingFileName(BufferString& fnm,bool werr=true);
     bool		getFileSpec();
-    void		execNewScan(LoadDefChgType,bool full=false);
+    void		execNewScan(LoadDefChgType,
+				    SEGY::ScanType=SEGY::QuickScan);
     void		scanInput();
-    bool		scanFile(const char*,LoadDefChgType,TaskRunner*);
+    bool		scanFile(const char*,LoadDefChgType,TaskRunner*,
+				 SEGY::ScanType=SEGY::QuickScan);
     bool		completeFileInfo(od_istream&,SEGY::BasicFileInfo&,bool);
     void		completeLoadDef();
     void		handleNewInputSpec(LoadDefChgType ct=KeepAll,
-					   bool full=false);
+				    SEGY::ScanType=SEGY::QuickScan);
     void		runClassic(bool);
-    void		forceRescan(LoadDefChgType ct=KeepAll,bool full=false);
+    void		forceRescan(LoadDefChgType ct=KeepAll,
+				    SEGY::ScanType=SEGY::QuickScan);
     bool		needICvsXY() const;
     int			examineNrTraces() const;
     float		ratioClip() const;
@@ -152,7 +155,7 @@ protected:
     void		typChg(CallBacker*);
     void		inpChg(CallBacker*);
     void		editFile(CallBacker*);
-    void		fullScanReq(CallBacker*);
+    void		extentScanReq(CallBacker*);
     void		editHdrEntrySettings(CallBacker*);
     void		runClassicImp(CallBacker*)	{ runClassic( true ); }
     void		runClassicLink(CallBacker*)	{ runClassic( false ); }

@@ -375,6 +375,9 @@ bool uiSEGYImpDlg::impFile( const IOObj& inioobj, const IOObj& outioobj,
     }
 
     PtrMan<SeisImporter> imp = new SeisImporter( rdr, *wrr, setup_.geom_ );
+    imp->setCrossLineSortedHint(
+	tr("Did you swap the in-line and cross-line byte locations?\n"
+	   "If not, then use the 'SEGYDirect (scan&link)' import option.") );
     bool rv = false;
     if ( linenm && *linenm )
     {

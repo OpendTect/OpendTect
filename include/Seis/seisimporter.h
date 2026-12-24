@@ -65,6 +65,10 @@ public:
     Reader&		reader()		{ return *rdr_; }
     SeisTrcWriter&	writer()		{ return wrr_; }
 
+    void		setCrossLineSortedHint( const uiString& hint )
+			{ crlsortedhint_ = hint; }
+			//!< Importer-specific advice for crossline sorted input
+
     int			nextStep() override;
 
 protected:
@@ -88,6 +92,7 @@ protected:
     int				nrread_ = 0;
     int				nrwritten_ = 0;
     int				nrskipped_ = 0;
+    uiString			crlsortedhint_;
 
     bool			goImpl(od_ostream*,bool,bool,int) override;
 

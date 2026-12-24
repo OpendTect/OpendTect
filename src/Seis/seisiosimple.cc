@@ -262,6 +262,10 @@ void SeisIOSimple::startImpRead()
     trc_.info().sampling_ = data_.sd_;
     importer_ = new SeisImporter( new SeisIOSimpleImportReader(*this),
 				  *wrr_, data_.geom_ );
+    importer_->setCrossLineSortedHint(
+	tr("Did you swap the in-line and cross-line numbers in the file?"
+	   "If not, consider re-sorting the data "
+	   "first with a text tool.") );
 }
 
 

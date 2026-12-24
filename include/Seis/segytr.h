@@ -93,6 +93,26 @@ protected:
     int			nrtrcsinbuffer_				= 0;
     int			maxnrtrcsinbuffer_			= 10000;
 
+    // Read buffer: same max size as the write buffer (in nr traces).
+    // Starts small and grows (doubles) on sequential access, so random
+    // access (goToTrace) does not pay for large read-aheads.
+    unsigned char*	readbuffer_			= nullptr;
+    od_int64		readbuffersize_			= 0; //!< allocated
+    od_int64		readbufnrbytes_			= 0; //!< valid bytes
+    od_int64		readbufpos_			= 0; //!< offset in buf
+    od_int64		readbufstart_			= 0; //!< filepos buf[0]
+    od_int64		readchunk_			= 0; //!< next fill
+    od_int64		lastnrbytesread_		= 0;
+    bool		usereadbuf_			= false;
+
+    bool		readBytes(void*,od_int64 nrbytes);
+    bool		ignoreBytes(od_int64 nrbytes);
+    bool		seekTo(od_int64 filepos);
+    bool		fillReadBuffer();
+    void		startReadBuffer(od_int64 filepos);
+    void		resetReadChunk();
+    od_int64		maxReadBufBytes() const;
+
     // Following variables are inited by commitSelections
     ComponentData*	inpcd_ = nullptr;
     TargetComponentData* outcd_ = nullptr;

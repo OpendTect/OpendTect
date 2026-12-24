@@ -183,14 +183,15 @@ void uiSEGYReadStarter::createTools()
 				      mCB(this,uiSEGYReadStarter,writeParsCB) );
     savebut->attach( rightOf, openbut );
 
-    fullscanbut_ = new uiToolButton( toolgrp, "fullscan",
-				     tr("Scan the entire input"),
-				     mCB(this,uiSEGYReadStarter,fullScanReq) );
-    fullscanbut_->attach( alignedBelow, openbut );
+    extentscanbut_ = new uiToolButton( toolgrp, "prescan",
+		    tr("Scan the inline/crossline extent (does not read all "
+		       "traces)"),
+		    mCB(this,uiSEGYReadStarter,extentScanReq) );
+    extentscanbut_->attach( alignedBelow, openbut );
     hdrentrysettsbut_ = new uiToolButton( toolgrp, "settings",
 			    tr("Settings for byte location scanning"),
 			    mCB(this,uiSEGYReadStarter,editHdrEntrySettings) );
-    hdrentrysettsbut_->attach( rightOf, fullscanbut_ );
+    hdrentrysettsbut_->attach( rightOf, extentscanbut_ );
 
     auto* examinegrp = new uiGroup( toolgrp, "Examine group" );
     examinebut_ = new uiToolButton( examinegrp, "examine",
@@ -205,7 +206,7 @@ void uiSEGYReadStarter::createTools()
     Settings::common().get( sKeySettNrTrcExamine, nrex );
     examinenrtrcsfld_->setInterval( 10, 1000000, 10 );
     examinenrtrcsfld_->setValue( nrex );
-    examinegrp->attach( alignedBelow, fullscanbut_ );
+    examinegrp->attach( alignedBelow, extentscanbut_ );
     examinegrp->setFrame( true );
 
     if ( imptypeFixed() && fixedimptype_.isVSP() )
@@ -350,10 +351,12 @@ bool uiSEGYReadStarter::reviewAndEditLineNames()
 }
 
 
-void uiSEGYReadStarter::execNewScan( LoadDefChgType ct, bool full )
+void uiSEGYReadStarter::execNewScan( LoadDefChgType ct,
+				     SEGY::ScanType scantype )
 {
     deleteAndNullPtr( scaninfos_ );
-    clipsampler_.reset();
+    if ( scantype == SEGY::QuickScan )
+	clipsampler_.reset(); // Longer scans keep the quick scan histogram
     clearDisplay();
     if ( !getFileSpec() )
 	return;
@@ -366,29 +369,30 @@ void uiSEGYReadStarter::execNewScan( LoadDefChgType ct, bool full )
     scaninfos_->setName( userfilename_ );
 
     PtrMan<TaskRunner> trunner;
-    if ( full )
+    if ( scantype != SEGY::QuickScan )
 	trunner = new uiTaskRunner( this );
 
     MouseCursorChanger chgr( MouseCursor::Wait );
     const BufferString fnm0 = filespec_.fileName( 0 );
-    if ( !scanFile(fnm0,ct,trunner.ptr()) )
+    if ( !scanFile(fnm0,ct,trunner.ptr(),scantype) )
 	return;
 
-    if ( !full && detectrev0flds_ )
+    if ( scantype == SEGY::QuickScan && detectrev0flds_ )
     {
 	detectrev0flds_ = false;
 	scaninfos_->scanInfo(0).keyData().setBest( *loaddef_.hdrdef_ );
 	scaninfos_->setEmpty();
-	if ( !scanFile(fnm0,ct,trunner.ptr()) )
+	if ( !scanFile(fnm0,ct,trunner.ptr(),scantype) )
 	    return;
     }
 
-    if ( full || forsurvsetup_ )
+    if ( scantype != SEGY::QuickScan || forsurvsetup_ )
     {
 	const int nrfiles = filespec_.nrFiles();
 	for ( int idx=1; idx<nrfiles; idx++ )
 	{
-	    if ( !scanFile(filespec_.fileName(idx),KeepAll,trunner.ptr()) )
+	    if ( !scanFile(filespec_.fileName(idx),KeepAll,trunner.ptr(),
+			   scantype) )
 		break;
 	}
     }
@@ -396,7 +400,7 @@ void uiSEGYReadStarter::execNewScan( LoadDefChgType ct, bool full )
     scaninfos_->finish();
 
     displayScanResults();
-    lastscanwasfull_ = full;
+    lastscanwasfull_ = scantype != SEGY::QuickScan;
 
     if ( ct == uiSEGYReadStarter::KeepNone )
     {
@@ -443,7 +447,7 @@ void uiSEGYReadStarter::setToolStates()
     const bool haveany = nrfiles > 0;
     const bool ismulti = nrfiles > 1;
     examinebut_->setSensitive( haveany );
-    fullscanbut_->setSensitive( haveany );
+    extentscanbut_->setSensitive( haveany );
     examinebut_->setToolTip( ismulti ? tr("Examine first input file")
 				     : tr("Examine input file") );
     const SEGY::ImpType imptyp = impType();
@@ -581,7 +585,7 @@ void uiSEGYReadStarter::coordSysChangedCB( CallBacker* )
 	 userfilename_.isEmpty() )
 	return;
 
-    execNewScan( KeepNone, false );
+    execNewScan( KeepNone, SEGY::QuickScan );
     setToolStates();
 }
 
@@ -596,9 +600,9 @@ void uiSEGYReadStarter::inpChg( CallBacker* )
 }
 
 
-void uiSEGYReadStarter::fullScanReq( CallBacker* )
+void uiSEGYReadStarter::extentScanReq( CallBacker* )
 {
-    forceRescan( KeepAll, true );
+    forceRescan( KeepAll, SEGY::ExtentScan );
 }
 
 
@@ -651,14 +655,16 @@ void uiSEGYReadStarter::editFile( CallBacker* )
 }
 
 
-void uiSEGYReadStarter::forceRescan( LoadDefChgType ct, bool fullscan )
+void uiSEGYReadStarter::forceRescan( LoadDefChgType ct,
+				     SEGY::ScanType scantype )
 {
     userfilename_.setEmpty();
-    handleNewInputSpec( ct, fullscan );
+    handleNewInputSpec( ct, scantype );
 }
 
 
-void uiSEGYReadStarter::handleNewInputSpec( LoadDefChgType ct, bool fullscan )
+void uiSEGYReadStarter::handleNewInputSpec( LoadDefChgType ct,
+					    SEGY::ScanType scantype )
 {
     const BufferString newusrfnm( inpfld_->fileName() );
     if ( newusrfnm.isEmpty() )
@@ -667,10 +673,10 @@ void uiSEGYReadStarter::handleNewInputSpec( LoadDefChgType ct, bool fullscan )
 	return;
     }
 
-    if ( fullscan || newusrfnm != userfilename_ )
+    if ( scantype != SEGY::QuickScan || newusrfnm != userfilename_ )
     {
 	userfilename_ = newusrfnm;
-	execNewScan( ct, fullscan );
+	execNewScan( ct, scantype );
 	if ( !nrsampmsgshown_ && loaddef_.usenrsampsinfile_ &&
 		loaddef_.ns_ != loaddef_.thdrns_ && loaddef_.thdrns_ > 0 )
 	{
@@ -730,7 +736,7 @@ void uiSEGYReadStarter::usePar( const IOPar& iop )
 
     applyZDomainToLoadDef();
     loaddef_.usePar( iop );
-    forceRescan( KeepAll, false );
+    forceRescan( KeepAll, SEGY::QuickScan );
     infofld_->useLoadDef();
     updateICvsXYButtons();
 }
@@ -1124,7 +1130,8 @@ bool uiSEGYReadStarter::getExistingFileName( BufferString& fnm, bool emiterr )
 
 
 bool uiSEGYReadStarter::scanFile( const char* fnm, LoadDefChgType ct,
-				  TaskRunner* trunner )
+				  TaskRunner* trunner,
+				  SEGY::ScanType scantype )
 {
     od_istream strm( fnm );
     if ( !strm.isOK() )
@@ -1169,7 +1176,7 @@ bool uiSEGYReadStarter::scanFile( const char* fnm, LoadDefChgType ct,
 	}
     }
 
-    si.getFromSEGYBody( strm, loaddef_, clipsampler_, trunner );
+    si.getFromSEGYBody( strm, loaddef_, clipsampler_, trunner, scantype );
     return true;
 }
 
@@ -1261,17 +1268,17 @@ bool uiSEGYReadStarter::acceptOK( CallBacker* )
 
 	if ( !lastscanwasfull_ )
 	{
-	    const uiString msg( tr("We recommend doing a full file scan to "
+	    const uiString msg( tr("We recommend doing an extent scan to "
 		"establish the true ranges and steps of the input file."
 		"\nIf you are sure the quick scan has got everything right, "
-		"you may want to skip the full scan.") );
+		"you may want to skip the extent scan.") );
 	    const int res = uiMSG().askGoOnAfter( msg, uiStrings::sCancel(),
-				tr("Run full scan"), tr("Skip full scan") );
+				tr("Run extent scan"), tr("Skip extent scan") );
 	    if ( res < 0 ) // Cancel
 		return false;
 
-	    if ( res == 1 ) // Run full scan
-		execNewScan( KeepAll, true );
+	    if ( res == 1 ) // Run extent scan
+		execNewScan( KeepAll, SEGY::ExtentScan );
 	}
 
 	ConstRefMan<Coords::CoordSystem> crssystem = getCoordSystem();
