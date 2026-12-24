@@ -11,8 +11,6 @@ ________________________________________________________________________
 #include "uitoolsmod.h"
 #include "uigraphicsview.h"
 #include "uidirectionalplotbase.h"
-#include "statdirdata.h"
-#include "draw.h"
 
 class uiTextItem;
 class uiLineItem;

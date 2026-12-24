@@ -81,32 +81,32 @@ void uiDirectionalPlotBase::gatherInfo()
     for ( int isect=0; isect<data_.size(); isect++ )
     {
 	const int nrparts = data_.nrParts(isect);
-	if ( nrparts > 0 )
+	if ( nrparts < 1 )
+	    continue;
+
+	if ( isempty_ )
 	{
-	    if ( isempty_ )
-	    {
-		isempty_ = false;
-		const Stats::SectorPartData& spd = data_.getPartData(isect,0);
-		posrg_.start_ = posrg_.stop_ = spd.pos_;
-		maxcount_ = spd.count_;
-	    }
-
-	    const Stats::SectorData& sd = *data_[isect];
-	    int curcount = 0;
-	    for ( int ipart=0; ipart<sd.size(); ipart++ )
-	    {
-		const Stats::SectorPartData& spd = sd[ipart];
-		if ( !spd.count_ )
-		    continue;
-
-		vals += spd.val_;
-		posrg_.include( spd.pos_ );
-		curcount += spd.count_;
-	    }
-
-	    if ( curcount > maxcount_ )
-		maxcount_ = curcount;
+	    isempty_ = false;
+	    const Stats::SectorPartData& spd = data_.getPartData(isect,0);
+	    posrg_.start_ = posrg_.stop_ = spd.pos_;
+	    maxcount_ = spd.count_;
 	}
+
+	const Stats::SectorData& sd = *data_[isect];
+	int curcount = 0;
+	for ( int ipart=0; ipart<sd.size(); ipart++ )
+	{
+	    const Stats::SectorPartData& spd = sd[ipart];
+	    if ( !spd.count_ )
+		continue;
+
+	    vals += spd.val_;
+	    posrg_.include( spd.pos_ );
+	    curcount += spd.count_;
+	}
+
+	if ( curcount > maxcount_ )
+	    maxcount_ = curcount;
     }
 
     DataClipSampler dcs( vals.size() );
