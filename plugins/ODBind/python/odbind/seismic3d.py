@@ -397,7 +397,7 @@ class Seismic3D(_SurveyObject):
         self.close()
 
     def close(self):
-        if self._writepool:
+        if hasattr(self,"_writepool") and self._writepool:
             self._writepool.shutdown(wait=True, cancel_futures=False)
             self._writepool = None
         self._close(self._handle)
