@@ -24,7 +24,6 @@ public:
     virtual			~uiPolarDiagramBase();
 
     void			setValues(float azimuth,float dip);
-				//<! Angles in user degrees
     void			getValues(float* azimuth,float* dip) const;
     virtual uiObject*		uiobj() = 0;
 
@@ -34,12 +33,9 @@ protected:
 				uiPolarDiagramBase(CallBacker*);
 
     virtual void		showValues() = 0;
-				//<! Show azimuth_ and dip_ on screen
 
     float			azimuth_	= 0.f;
-				//<! User degrees
     float			dip_		= 90.f;
-				//<! Degrees
 };
 
 
