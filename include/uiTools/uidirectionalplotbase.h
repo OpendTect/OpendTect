@@ -11,10 +11,10 @@ ________________________________________________________________________
 #include "uitoolsmod.h"
 
 #include "draw.h"
+#include "notify.h"
 #include "statdirdata.h"
 #include "uigeom.h"
 
-class NotifierAccess;
 class uiObject;
 
 /*!\brief Base class for directional plots: Rose diagrams and more.
@@ -70,20 +70,51 @@ public:
     virtual			~uiDirectionalPlotBase();
 
     virtual uiObject*		uiobj() = 0;
-    virtual void		setData(const Stats::DirectionalData&) = 0;
-    virtual Setup&		setup() = 0;
-    virtual const Stats::DirectionalData& data() const = 0;
-    virtual void		setNrEquicircles(int) = 0;
     virtual void		showColTabItem(bool) = 0;
     virtual void		showScaleItem(bool) = 0;
-    virtual void		setHighlighted(const TypeSet<int>&) = 0;
-    virtual int			curSector() const = 0;
-    virtual void		getMousePosInfo(int& count,float& angle,
-						float& pos) = 0;
-				//<! Info at the last mouse position
-    virtual const NotifierAccess& sectorPickedNotifier() = 0;
     virtual const NotifierAccess& mouseMovedNotifier() = 0;
 
+    void			setData(const Stats::DirectionalData&);
+    void			setNrEquicircles(int);
+    void			setHighlighted(const TypeSet<int>&);
+    void			getMousePosInfo(int& count,float& angle,
+						float& pos);
+				//<! Info at the last mouse position
+
+    Setup&			setup()		{ return setup_; }
+    const Stats::DirectionalData& data() const	{ return data_; }
+    Stats::DirectionalData::Setup& dataSetup()	{ return data_.setup_; }
+    int				nrSectors() const { return data_.size(); }
+    float			angle( int s ) const { return data_.angle(s); }
+    int				curSector() const { return cursector_; }
+    int				selSector() const { return selsector_; }
+    void			setSelectedSector( int s )
+				{ selsector_ = s; }
+
+    Notifier<CallBacker>	sectorPicked;
+
 protected:
-				uiDirectionalPlotBase();
+				uiDirectionalPlotBase(CallBacker*,
+						      const Setup&);
+
+    virtual void		dataChanged() = 0;
+    virtual void		highlightChanged() = 0;
+    virtual void		nrEquicirclesChanged()		{}
+    virtual bool		getMousePolarPos(float& relr,
+						 float& azimuth) = 0;
+				//<! relr: 0 at the center, 1 on the outer
+				//<! circle. azimuth in user degrees
+
+    void			gatherInfo();
+
+    Setup			setup_;
+    Stats::DirectionalData	data_;
+    TypeSet<int>		highlightidxs_;
+    bool			isempty_	= true;
+    Interval<float>		posrg_;
+    Interval<float>		valrg_;
+    int				maxcount_	= 0;
+    int				nrequicircles_	= 3;
+    int				cursector_	= -1;
+    int				selsector_	= -1;
 };

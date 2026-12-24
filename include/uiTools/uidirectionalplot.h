@@ -36,54 +36,28 @@ public:
 				~uiDirectionalPlot();
 
     uiObject*			uiobj() override	{ return this; }
-    void			setData(const Stats::DirectionalData&) override;
+    using uiDirectionalPlotBase::setData;
     void			setData(const float*,int);	//!< Rose dgrm
-    Stats::DirectionalData::Setup& dataSetup()	{ return data_.setup_; }
-
-    Setup&			setup() override	{ return setup_; }
-    const Stats::DirectionalData& data() const override	{ return data_; }
-
-    int				nrSectors() const { return data().size(); }
     int				size() const	{ return nrSectors(); }
-    float			angle( int s ) const { return data_.angle(s); }
-
-    Notifier<uiDirectionalPlot>	sectorPicked;
-    int				curSector() const override
-				{ return cursector_; }
-    int				selSector() const { return selsector_; }
-    void			setSelectedSector( int i )
-						{ selsector_ = i; }
 
     void			setColTab(const char* nm);
     void			showColTabItem(bool) override;
     void			showScaleItem(bool) override;
 
-    void			setNrEquicircles(int) override;
-    void			getMousePosInfo(int& count,float& angle,
-						float& pos) override;
-
-    void			setHighlighted(const TypeSet<int>&) override;
+    using uiDirectionalPlotBase::setHighlighted;
     void			setHighlighted(int);
 
-    const NotifierAccess&	sectorPickedNotifier() override
-				{ return sectorPicked; }
     const NotifierAccess&	mouseMovedNotifier() override;
 
 protected:
 
-    Setup			setup_;
-    Stats::DirectionalData	data_;
-    TypeSet<int>		highlightidxs_;
+    void			dataChanged() override	{ draw(); }
+    void			highlightChanged() override { drawData(); }
+    bool			getMousePolarPos(float& relr,
+						 float& azimuth) override;
 
-    bool			isempty_			= true;
-    Interval<float>		posrg_;
-    Interval<float>		valrg_;
-    int				maxcount_			= 0;
-    int				nrequicircles_			= 3;
     uiPoint			center_;
-    int				radius_;
-    int				cursector_			= -1;
-    int				selsector_			= -1;
+    int				radius_				= 0;
     const ColTab::Sequence*	colseq_				= nullptr;
 
     uiGraphicsItemGroup&	sectorlines_;
@@ -107,7 +81,6 @@ protected:
     void			mouseRelease(CallBacker*);
     void			reSized(CallBacker*);
 
-    void			gatherInfo();
     void			draw();
     void			drawGrid();
     void			drawData();
