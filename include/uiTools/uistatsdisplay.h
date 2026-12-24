@@ -16,6 +16,7 @@ ________________________________________________________________________
 class uiGenInput;
 class uiHistogramDisplay;
 class uiLabel;
+class uiLabeledSpinBox;
 template <class T> class Array2D;
 namespace Stats { template <class T> class ParallelCalc; }
 
@@ -50,6 +51,8 @@ public:
     void			setDataName(const char*);
 
     uiHistogramDisplay*		funcDisp()	{ return histgramdisp_; }
+    void			setHistogramDisplay(uiHistogramDisplay*);
+				//<! Histogram the bins field controls
     void			setMarkValue(float,bool forx);
 
     void			putN();
@@ -57,14 +60,17 @@ public:
 private:
 
     uiHistogramDisplay*		histgramdisp_	= nullptr;
+    uiHistogramDisplay*		bindisp_	= nullptr;
     uiLabel*			namefld_	= nullptr;
     uiGenInput*			countfld_	= nullptr;
     uiGenInput*			minmaxfld_	= nullptr;
     uiGenInput*			avgstdfld_	= nullptr;
     uiGenInput*			medrmsfld_	= nullptr;
+    uiLabeledSpinBox*		nrbinsfld_	= nullptr;
 
     const Setup			setup_;
 
     void			setData(const Stats::ParallelCalc<float>&);
     void			finalizeCB(CallBacker*);
+    void			nrBinsChgCB(CallBacker*);
 };

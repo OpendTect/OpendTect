@@ -72,6 +72,7 @@ uiMultiMapperRangeEditWin::uiMultiMapperRangeEditWin( uiParent* p, int nr )
 	    sds.withplot(false).withname(false);
 	    auto* sd = new uiStatsDisplay( rangeeditor, sds );
 	    sd->attach( alignedBelow, &rangeeditor->getDisplay() );
+	    sd->setHistogramDisplay( &rangeeditor->getDisplay() );
 	    mapperdata->statsdisplay_ = sd;
 	}
 
