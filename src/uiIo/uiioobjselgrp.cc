@@ -790,7 +790,10 @@ uiStringTableViewGrp* uiIOObjSelGrp::getTableGroup()
 void uiIOObjSelGrp::mkTopFlds( const uiString& )
 {
     topgrp_ = new uiGroup( this, "Top group" );
-    listfld_ = nullptr;
+
+    uiListBox::Setup su( setup_.choicemode_ );
+    listfld_ = new uiListBox( topgrp_, su, "Objects list" );
+    listfld_->display( false, true );
     filtfld_ = nullptr;
     lbchoiceio_ = nullptr;
 
@@ -1043,30 +1046,30 @@ bool uiIOObjSelGrp::isChosen( int idx ) const
 void uiIOObjSelGrp::setChosen( int idx, bool yn )
 {
     if ( uiStringTableViewGrp* tbl = tableGrp(this) )
-    {
 	tbl->setChosen( idx, yn );
-	return;
-    }
-
-    if ( yn && !isMultiChoice() )
+    else if ( yn && !isMultiChoice() )
 	setCurrent( idx );
+
+    syncListFromTable();
 }
 
 
 void uiIOObjSelGrp::chooseAll( bool yn )
 {
     uiStringTableViewGrp* tbl = tableGrp( this );
-    if ( !tbl || !tbl->hasCheckBoxes() )
-	return;
-
-    TypeSet<int> rows;
-    if ( yn )
+    if ( tbl && tbl->hasCheckBoxes() )
     {
-	for ( int idx=0; idx<dataset_.size(); idx++ )
-	    rows += idx;
+	TypeSet<int> rows;
+	if ( yn )
+	{
+	    for ( int idx=0; idx<dataset_.size(); idx++ )
+		rows += idx;
+	}
+
+	tbl->setCheckedRows( rows );
     }
 
-    tbl->setCheckedRows( rows );
+    syncListFromTable();
 }
 
 
@@ -1137,6 +1140,7 @@ void uiIOObjSelGrp::setCurrent( int curidx )
     if ( uiStringTableViewGrp* tbl = tableGrp(this) )
 	tbl->setSelectedRow( curidx );
 
+    syncListFromTable();
     selectionChanged.trigger();
 }
 
@@ -1148,6 +1152,8 @@ void uiIOObjSelGrp::setIsBad( int idx )
 
     dataset_.setIsBad( dataset_.get(idx)->getMID(), true );
     syncTable();
+    if ( listfld_ && listfld_->validIdx(idx) )
+	listfld_->setIcon( idx, "abort" );
 }
 
 
@@ -1158,6 +1164,8 @@ void uiIOObjSelGrp::setIsOK( int idx )
 
     dataset_.setIsBad( dataset_.get(idx)->getMID(), false );
     syncTable();
+    if ( listfld_ && listfld_->validIdx(idx) )
+	listfld_->setDefaultColor( idx );
 }
 
 
@@ -1213,6 +1221,8 @@ void uiIOObjSelGrp::setItemNames( const BufferStringSet& nms )
 {
     dataset_.setNames( nms );
     syncTable();
+    fillList();
+    syncListFromTable();
     if ( !nms.isEmpty() )
 	setCurrent( 0 );
 }
@@ -1462,6 +1472,27 @@ void uiIOObjSelGrp::updateEntry( const MultiID& mid, const BufferString& objnm,
     ed->setDisplayName( dispnm.buf() );
     ed->setIconName( icnnm.buf() );
     ed->setObjName( objnm.buf() );
+    syncTable();
+    if ( listfld_ )
+    {
+	const int idx = dataset_.indexOfMID( mid );
+	if ( listfld_->validIdx(idx) )
+	{
+	    NotifyStopper ns1( listfld_->selectionChanged );
+	    NotifyStopper ns2( listfld_->itemChosen );
+	    listfld_->setItemText( idx, dispnm.buf() );
+	    if ( requireIcon() )
+	    {
+		BufferString iconnm( icnnm.buf() );
+		if ( iconnm.isEmpty() )
+		    iconnm = NoIconNm;
+
+		listfld_->setIcon( idx, iconnm );
+	    }
+	}
+    }
+
+    syncListFromTable();
     setCurrent( 0 );
     chngs.add( objnm );
     itemChanged.trigger( chngs );
@@ -1589,17 +1620,110 @@ void uiIOObjSelGrp::fullUpdate( int curidx )
 
 void uiIOObjSelGrp::addEntryToListBox( const MultiID& mid )
 {
-    if ( !dataset_.getDataFor(mid) )
+    const EntryData* ed = dataset_.getDataFor( mid );
+    if ( !ed )
 	return;
 
     syncTable();
+    if ( listfld_ )
+    {
+	NotifyStopper ns1( listfld_->selectionChanged );
+	NotifyStopper ns2( listfld_->itemChosen );
+	const BufferString& dispnm = ed->getDispNm();
+	listfld_->addItem( dispnm );
+	if ( requireIcon() )
+	{
+	    BufferString icnm( ed->getIcnNm() );
+	    if ( icnm.isEmpty() )
+		icnm = NoIconNm;
+
+	    const int idx = listfld_->size() - 1;
+	    listfld_->setIcon( idx, icnm );
+	    listfld_->setDefaultColor( idx );
+	}
+    }
+
+    syncListFromTable();
+}
+
+
+void uiIOObjSelGrp::fillList()
+{
+    if ( !listfld_ )
+	return;
+
+    NotifyStopper ns1( listfld_->selectionChanged );
+    NotifyStopper ns2( listfld_->itemChosen );
+
+    listfld_->setEmpty();
+    listfld_->addItems( dataset_.getDispNms() );
+    if ( requireIcon() )
+    {
+	const BufferStringSet& iconnm = dataset_.getIconNms();
+	for ( int idx=0; idx<iconnm.size(); idx++ )
+	{
+	    BufferString icnm( iconnm.get(idx) );
+	    if ( icnm.isEmpty() )
+		icnm = NoIconNm;
+
+	    listfld_->setIcon( idx, icnm );
+	    listfld_->setDefaultColor( idx );
+	}
+    }
+
+    const TypeSet<int>& defaultidxs = dataset_.getDefaultIdxs();
+    for ( const auto& idx : defaultidxs )
+	listfld_->setBold( idx, true );
 }
 
 
 void uiIOObjSelGrp::fillListBox()
 {
     syncTable();
+    fillList();
+    syncListFromTable();
     selectionChanged.trigger();
+}
+
+
+void uiIOObjSelGrp::syncListFromTable()
+{
+    if ( !listfld_ )
+	return;
+
+    NotifyStopper ns1( listfld_->selectionChanged );
+    NotifyStopper ns2( listfld_->itemChosen );
+
+    if ( listfld_->isMultiChoice() )
+    {
+	listfld_->chooseAll( false );
+	for ( int idx=0; idx<dataset_.size(); idx++ )
+	{
+	    if ( isChosen(idx) )
+		listfld_->setChosen( idx, true );
+	}
+    }
+
+    listfld_->setCurrentItem( currentItem() );
+}
+
+
+void uiIOObjSelGrp::applyListToTable()
+{
+    uiStringTableViewGrp* tbl = tableGrp( this );
+    if ( !listfld_ || !tbl )
+	return;
+
+    NotifyStopper ns( tbl->selectionChanged );
+    const int curidx = listfld_->currentItem();
+    if ( isMultiChoice() && tbl->hasCheckBoxes() )
+    {
+	TypeSet<int> chosen;
+	listfld_->getChosen( chosen );
+	tbl->setCheckedRows( chosen );
+    }
+
+    tbl->setSelectedRow( curidx );
 }
 
 
@@ -1714,6 +1838,13 @@ void uiIOObjSelGrp::setInitial( CallBacker* )
 
     if ( uiStringTableViewGrp* tbl = tableGrp(this) )
 	mAttachCB( tbl->selectionChanged, uiIOObjSelGrp::selChg );
+    if ( listfld_ )
+    {
+	mAttachCB( listfld_->selectionChanged, uiIOObjSelGrp::selChg );
+	mAttachCB( listfld_->itemChosen, uiIOObjSelGrp::choiceChg );
+	mAttachCB( listfld_->deleteButtonPressed, uiIOObjSelGrp::delPress );
+    }
+
     if ( ctio_.ctxt_.forread_ )
     {
 	selChg( nullptr );
@@ -1729,8 +1860,11 @@ void uiIOObjSelGrp::setInitial( CallBacker* )
 }
 
 
-void uiIOObjSelGrp::selChg( CallBacker* )
+void uiIOObjSelGrp::selChg( CallBacker* cb )
 {
+    if ( listfld_ && cb && cb->trueCaller() == listfld_ )
+	applyListToTable();
+
     PtrMan<IOObj> ioobj = updStatusBarInfo( true );
     if ( mkdefbut_ )
     {
@@ -1753,13 +1887,18 @@ void uiIOObjSelGrp::selChg( CallBacker* )
     if ( wrtrselfld_ && ioobj )
 	wrtrselfld_->use( *ioobj );
 
+    syncListFromTable();
     selectionChanged.trigger();
 }
 
 
-void uiIOObjSelGrp::choiceChg( CallBacker* )
+void uiIOObjSelGrp::choiceChg( CallBacker* cb )
 {
+    if ( listfld_ && cb && cb->trueCaller() == listfld_ )
+	applyListToTable();
+
     delete updStatusBarInfo( false );
+    syncListFromTable();
     itemChosen.trigger();
 }
 
@@ -2060,11 +2199,14 @@ void uiIOObjSelGrp::setCheckedOrSelected( const TypeSet<int>& rows )
 	tbl->setCheckedRows( rows );
 	if ( !rows.isEmpty() )
 	    setCurrent( rows[0] );
+	else
+	    syncListFromTable();
 
 	return;
     }
 
     tbl->setSelectedRow( rows.isEmpty() ? -1 : rows[0] );
+    syncListFromTable();
 }
 
 

@@ -263,6 +263,9 @@ protected:
 
     void		fillListBox();
     void		addEntryToListBox(const MultiID&);
+    void		fillList();
+    void		syncListFromTable();
+    void		applyListToTable();
     void		syncTable();
     void		setCheckedOrSelected(const TypeSet<int>&);
     int			tableCurrentItem() const;
