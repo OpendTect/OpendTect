@@ -162,6 +162,9 @@ protected:
 mGlobal(CRS) const char*	initCRSDatabase();
 mGlobal(CRS) const CRSInfoList& getCRSInfoList(bool orthogonal = true);
 mGlobal(CRS) BufferString	getProjVersion();
+mGlobal(CRS) BufferString	getCRSExplorerURL(bool orthogonal = true);
+				/*!< PROJ CRS Explorer, showing the same CRS
+				     list as getCRSInfoList(orthogonal) */
 mGlobal(CRS) BufferString	getEPSGDBStr();
 
 } // namespace Coords

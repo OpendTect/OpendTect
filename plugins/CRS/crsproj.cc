@@ -610,7 +610,8 @@ ProjCRSInfoList( bool orthogonal )
 						   &sz_ );
     proj_get_crs_list_parameters_destroy( params );
     proj_context_destroy( ctx );
-    mAttachCB( Threads::WorkManager::twm().isShuttingDown, ProjCRSInfoList::shutdownCB );
+    mAttachCB( Threads::WorkManager::twm().isShuttingDown,
+	       ProjCRSInfoList::shutdownCB );
 }
 
 ~ProjCRSInfoList()
@@ -729,8 +730,10 @@ const char* Coords::initCRSDatabase()
 	    proj_context_set_database_path( PJ_DEFAULT_CTX, fp.fullPath(),
 					    nullptr, nullptr );
 	    auto& twm = Threads::WorkManager::twm();
-	    crstwmqueueid_ = twm.addQueue( Threads::WorkManager::SingleThread, "CRS" );
-	    twm.addWork( Threads::Work(&createCRSLists), nullptr, crstwmqueueid_ );
+	    crstwmqueueid_ =
+		twm.addQueue( Threads::WorkManager::SingleThread, "CRS" );
+	    twm.addWork( Threads::Work(&createCRSLists), nullptr,
+			 crstwmqueueid_ );
 	}
 	else
 	    createCRSLists();
@@ -766,6 +769,23 @@ BufferString Coords::getProjVersion()
 	   .add(PROJ_VERSION_MINOR).add(".")
 	   .add(PROJ_VERSION_PATCH);
     return version;
+}
+
+
+BufferString Coords::getCRSExplorerURL( bool orthogonal )
+{
+    const CRSInfoList& crslist = getCRSInfoList( orthogonal );
+    BufferStringSet authnames;
+    for ( int idx=0; idx<crslist.size(); idx++ )
+	authnames.addIfNew( crslist.authName(idx) );
+
+    BufferString url( "https://crs-explorer.proj.org/?activeTypes=" );
+    url.add( orthogonal ? "PROJECTED_CRS"
+			: "GEOGRAPHIC_2D_CRS,GEOGRAPHIC_3D_CRS" )
+       .add( "&authorities=" ).add( authnames.cat(",") )
+       .add( "&allowDeprecated=false&ignoreWorld=false" )
+       .add( "&v=" ).add( getProjVersion() );
+    return url;
 }
 
 
