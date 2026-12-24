@@ -36,7 +36,6 @@ public:
 				~uiDirectionalPlot();
 
     uiObject*			uiobj() override	{ return this; }
-    using uiDirectionalPlotBase::setData;
     void			setData(const float*,int);	//!< Rose dgrm
     int				size() const	{ return nrSectors(); }
 
@@ -44,7 +43,6 @@ public:
     void			showColTabItem(bool) override;
     void			showScaleItem(bool) override;
 
-    using uiDirectionalPlotBase::setHighlighted;
     void			setHighlighted(int);
 
     const NotifierAccess&	mouseMovedNotifier() override;
