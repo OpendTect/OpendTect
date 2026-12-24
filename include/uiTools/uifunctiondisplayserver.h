@@ -28,7 +28,6 @@ public:
     virtual uiMultiFuncDispBase* createMultiFunctionDisplay(uiParent*,
 					const uiMultiFuncDispBase::Setup&) = 0;
     virtual uiPolarDiagramBase*	createPolarDiagram(uiParent*);
-				//<! Default: the uiGraphicsView based one
 
     virtual bool	isBasic() const { return false; }
 };
