@@ -31,7 +31,6 @@ public:
     virtual uiPolarDiagramBase*	createPolarDiagram(uiParent*);
     virtual uiDirectionalPlotBase* createDirectionalPlot(
 		uiParent*,const uiDirectionalPlotBase::Setup&);
-				//<! Default: the uiGraphicsView based one
 
     virtual bool	isBasic() const { return false; }
 };

@@ -79,7 +79,6 @@ public:
     void			setHighlighted(const TypeSet<int>&);
     void			getMousePosInfo(int& count,float& angle,
 						float& pos);
-				//<! Info at the last mouse position
 
     Setup&			setup()		{ return setup_; }
     const Stats::DirectionalData& data() const	{ return data_; }
@@ -102,8 +101,6 @@ protected:
     virtual void		nrEquicirclesChanged()		{}
     virtual bool		getMousePolarPos(float& relr,
 						 float& azimuth) = 0;
-				//<! relr: 0 at the center, 1 on the outer
-				//<! circle. azimuth in user degrees
 
     void			gatherInfo();
 

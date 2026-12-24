@@ -96,12 +96,12 @@ void uiDirectionalPlotBase::gatherInfo()
 	    for ( int ipart=0; ipart<sd.size(); ipart++ )
 	    {
 		const Stats::SectorPartData& spd = sd[ipart];
-		if ( spd.count_ )
-		{
-		    vals += spd.val_;
-		    posrg_.include( spd.pos_ );
-		    curcount += spd.count_;
-		}
+		if ( !spd.count_ )
+		    continue;
+
+		vals += spd.val_;
+		posrg_.include( spd.pos_ );
+		curcount += spd.count_;
 	    }
 
 	    if ( curcount > maxcount_ )
