@@ -11,9 +11,9 @@ ________________________________________________________________________
 #include "uitoolsmod.h"
 #include "uifuncdispbase.h"
 #include "uifuncdrawerbase.h"
-#include "uipolardiagrambase.h"
 
 class uiParent;
+class uiPolarDiagramBase;
 
 mExpClass(uiTools) uiFunctionDisplayServer
 { mODTextTranslationClass(uiFunctionDisplayServer);

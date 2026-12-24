@@ -11,12 +11,12 @@ ________________________________________________________________________
 #include "uivismod.h"
 
 #include "uidialog.h"
-#include "uipolardiagrambase.h"
 #include "vissurvscene.h"
 
 class uiDialExtra;
 class uiGenInput;
 class uiLabeledComboBox;
+class uiPolarDiagramBase;
 class uiPushButton;
 class uiSlider;
 class uiVisPartServer;

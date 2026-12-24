@@ -16,6 +16,7 @@ ________________________________________________________________________
 #include "uifunctiondisplayserver.h"
 #include "uigeninput.h"
 #include "uilabel.h"
+#include "uipolardiagram.h"
 #include "uiseparator.h"
 #include "uislider.h"
 #include "vislight.h"
@@ -188,7 +189,7 @@ void uiDirLightDlg::pdDlgDoneCB( CallBacker* )
     pd_ = GetFunctionDisplayServer().createPolarDiagram( pddlg_ );
     pd_->setValues( sCast(float,azimuthfld_->dial()->getValue()),
 		    dipfld_->getFValue() );
-    mAttachCB( pd_->valueChangedNotifier(), uiDirLightDlg::polarDiagramCB );
+    mAttachCB( pd_->valueChanged, uiDirLightDlg::polarDiagramCB );
 }
 
 
