@@ -747,7 +747,7 @@ void uiODViewer2DMgr::mouseClickCB( CallBacker* cb )
 	const BinID bid = SI().transform( coord );
 	uiWorldPoint initialcentre( uiWorldPoint::udf() );
 	TrcKeyZSampling newtkzs = SI().sampling(true);
-	newtkzs.hsamp_.survid_ = tkzs.hsamp_.survid_;
+	newtkzs.hsamp_.geomsystem_ = tkzs.hsamp_.geomsystem_;
 	ConstRefMan<ZAxisTransform> zat = curvwr2d->getZAxisTransform();
 	if ( zat )
 	    newtkzs.zsamp_ = zat->getZInterval( false );

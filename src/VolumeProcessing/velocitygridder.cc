@@ -542,7 +542,7 @@ Task* VelocityGridder::createTask()
 	return nullptr;
 
     BinIDValueSet valset( 1, true );
-    const OD::GeomSystem gs = tkzs.hsamp_.survid_;
+    const OD::GeomSystem gs = tkzs.hsamp_.geomsystem_;
     const bool is2d = gs == OD::Geom2D;
     valset.setIs2D( is2d );
 
@@ -564,7 +564,7 @@ Task* VelocityGridder::createTask()
 		continue;
 
 	    hsamp.init( false );
-	    hsamp.survid_ = gs;
+	    hsamp.geomsystem_ = gs;
 	    hsamp.include( tk );
 	    tkss += hsamp;
 	}
@@ -585,7 +585,7 @@ Task* VelocityGridder::createTask()
     else
     {
 	hsamp.init( false );
-	hsamp.survid_ = gs;
+	hsamp.geomsystem_ = gs;
 	for ( int idx=0; idx<nrfunctions; idx++ )
 	    hsamp.include( tkss[idx] );
 

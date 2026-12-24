@@ -1021,7 +1021,7 @@ private:
 		    if ( out_.info() != infoout && !out_.setInfo(infoout) )
 			return false;
 
-		    if ( tkzsin_.hsamp_.survid_ != tkzsout_.hsamp_.survid_ )
+		    if ( tkzsin_.hsamp_.geomsystem_ != tkzsout_.hsamp_.geomsystem_ )
 			return false;
 
 		    if ( !tkzsin_.zsamp_.isCompatible(tkzsout_.zsamp_) )

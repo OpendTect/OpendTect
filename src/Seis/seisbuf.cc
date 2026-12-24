@@ -870,7 +870,7 @@ bool SeisTrcBufDataPack::getTrcKeyZSampling( TrcKeyZSampling& tkzs ) const
     const bool is3d = seisinfo.is3D();
 
     TrcKeySampling& tks = tkzs.hsamp_;
-    tks.survid_ = seisinfo.geomSystem();
+    tks.geomsystem_ = seisinfo.geomSystem();
 
     tks.start_.inl() = tks.stop_.inl() = seisinfo.inl();
     tks.start_.crl() = tks.stop_.crl() = seisinfo.crl();

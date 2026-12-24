@@ -378,7 +378,7 @@ void PSEventDisplay::updateDisplay( ParentAttachedObject* pao )
     eventman_->getLocations( locations );
 
     TrcKeySampling evntrg( false );
-    evntrg.survid_ = OD::Geom3D;
+    evntrg.geomsystem_ = OD::Geom3D;
     evntrg.setInlRange( locations.inlRange() );
     evntrg.setCrlRange( locations.crlRange() );
 

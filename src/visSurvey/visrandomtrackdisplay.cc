@@ -278,7 +278,7 @@ TrcKeyZSampling RandomTrackDisplay::getTrcKeyZSampling( bool displayspace,
     TrcKeySet nodes;
     getAllNodePos( nodes );
     if ( nodes.isEmpty() )
-	cs.hsamp_.survid_ = OD::Geom3D;
+	cs.hsamp_.geomsystem_ = OD::Geom3D;
 
     for ( const auto& node : nodes )
 	cs.hsamp_.include( node );

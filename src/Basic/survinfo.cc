@@ -309,7 +309,7 @@ Survey::Geometry3D::Geometry3D( const char* nm, const ZDomain::Def& zd )
     : name_( nm )
     , zdomain_( zd )
 {
-    sampling_.hsamp_.survid_ = OD::Geom3D;
+    sampling_.hsamp_.geomsystem_ = OD::Geom3D;
 }
 
 
@@ -579,7 +579,7 @@ SurveyInfo::SurveyInfo()
     xtr.b = 1000; xtr.c = 0;
     ytr.b = 0; ytr.c = 1000;
     b2c_.setTransforms( xtr, ytr );
-    tkzs_.hsamp_.survid_ = wcs_.hsamp_.survid_ = OD::Geom3D;
+    tkzs_.hsamp_.geomsystem_ = wcs_.hsamp_.geomsystem_ = OD::Geom3D;
 
     mTriggerInstanceCreatedNotifier();
 }
@@ -1182,7 +1182,7 @@ void SurveyInfo::setRange( const TrcKeyZSampling& cs, bool work )
     else
 	tkzs_ = cs;
 
-    tkzs_.hsamp_.survid_ = wcs_.hsamp_.survid_ = OD::Geom3D;
+    tkzs_.hsamp_.geomsystem_ = wcs_.hsamp_.geomsystem_ = OD::Geom3D;
     if ( wcs_.isDefined() )
 	wcs_.limitTo( tkzs_ );
     else

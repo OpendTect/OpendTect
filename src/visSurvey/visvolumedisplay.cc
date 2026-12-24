@@ -58,7 +58,7 @@ const char* VolumeDisplay::sKeySeedsAboveIsov()	{ return "Above IsoVal"; }
 static TrcKeyZSampling getInitTrcKeyZSampling( const TrcKeyZSampling& csin )
 {
     TrcKeyZSampling cs(false);
-    cs.hsamp_.survid_ = csin.hsamp_.survid_;
+    cs.hsamp_.geomsystem_ = csin.hsamp_.geomsystem_;
     cs.hsamp_.start_.inl() =
 	(5*csin.hsamp_.start_.inl()+3*csin.hsamp_.stop_.inl())/8;
     cs.hsamp_.start_.crl() =
@@ -1087,7 +1087,7 @@ void VolumeDisplay::setSelSpecs( int attrib, const TypeSet<Attrib::SelSpec>& as)
     attribs_[attrib]->cache_ = nullptr;
 
     TrcKeyZSampling emptytkzs( false );
-    emptytkzs.hsamp_.survid_ = s3dgeom_->geomSystem();
+    emptytkzs.hsamp_.geomsystem_ = s3dgeom_->geomSystem();
     scalarfield_->setScalarField( attrib, nullptr, true, emptytkzs, 0 );
 
     updateAttribEnabling();
@@ -1145,7 +1145,7 @@ bool VolumeDisplay::setVolumeDataPack( int attrib, VolumeDataPack* voldp,
 	arrayismine = false;
     }
 
-    tkzs.hsamp_.survid_ = s3dgeom_->geomSystem();
+    tkzs.hsamp_.geomsystem_ = s3dgeom_->geomSystem();
     scalarfield_->setScalarField( attrib, usedarray, !arrayismine,
 				  tkzs, nullptr );
 

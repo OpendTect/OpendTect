@@ -118,14 +118,14 @@ bool getTrackSampling( const Well::D2TModel* d2tmodel )
 	return false;
 
     TrcKeySampling& tks = bbox_.hsamp_;
-    const OD::GeomSystem gs = tks.survid_;
+    const OD::GeomSystem gs = tks.geomsystem_;
     tks.init( false );
     TypeSet<BinID> trackpos;
     wts.getBIDs( trackpos );
     for ( int idx=0; idx<trackpos.size(); idx++ )
 	tks.include( trackpos[idx] );
 
-    tks.survid_ = gs;
+    tks.geomsystem_ = gs;
 
     return tks.isDefined();
 }

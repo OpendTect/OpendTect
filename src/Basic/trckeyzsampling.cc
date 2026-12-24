@@ -231,7 +231,7 @@ bool TrcKeyZSampling::init( const Pos::GeomID& geomid )
     if ( !geom )
 	return false;
 
-    hsamp_.survid_ = geom->geomSystem();
+    hsamp_.geomsystem_ = geom->geomSystem();
     (*this) = geom->sampling();
     return true;
 }

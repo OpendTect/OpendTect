@@ -1548,7 +1548,7 @@ bool Seis::SequentialReader::getTrcsPosForRead( int& desirednrpos,
 	if ( !trcsiterator3d_->next(bid) )
 	    break;
 
-	tks += TrcKey( tkzs_.hsamp_.survid_, (const Pos::IdxPair&)bid );
+	tks += TrcKey( tkzs_.hsamp_.geomsystem_, (const Pos::IdxPair&)bid );
     }
 
     desirednrpos = tks.size();
