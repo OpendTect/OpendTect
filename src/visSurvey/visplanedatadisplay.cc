@@ -64,12 +64,11 @@ mDefineEnumUtils(PlaneDataDisplay,SliceType,"Orientation")
 //PlaneDataDisplay
 PlaneDataDisplay::PlaneDataDisplay()
     : MultiTextureSurveyObject()
-    , curicstep_(s3dgeom_->inlStep(),s3dgeom_->crlStep())
     , csfromsession_(false)
-    , undo_(*new Undo())
     , moving_(this)
     , movefinished_(this)
     , datachanged_(this)
+    , undo_(*new Undo())
 {
     ref();
     datapacks_.setNullAllowed();
@@ -257,7 +256,7 @@ float PlaneDataDisplay::calcDist( const Coord3& pos ) const
     const mVisTrans* utm2display = scene_->getUTM2DisplayTransform();
     Coord3 xytpos;
     utm2display->transformBack( pos, xytpos );
-    const BinID binid = s3dgeom_->transform( Coord(xytpos.x_,xytpos.y_) );
+    const BinID binid = s3dgeom_->transform( xytpos );
 
     const TrcKeyZSampling cs = getTrcKeyZSampling(false,true);
 
@@ -724,8 +723,6 @@ void PlaneDataDisplay::setTrcKeyZSampling( const TrcKeyZSampling& wantedcs )
     if ( gridlines_ )
 	gridlines_->setPlaneTrcKeyZSampling( cs );
 
-    curicstep_ = cs.hsamp_.step_;
-
     updateTexShiftAndGrowth();
 
     //channels_->clearAll();
@@ -1041,7 +1038,7 @@ bool PlaneDataDisplay::getCacheValue( int attrib, int version,
 	return false;
 
     const TrcKeyZSampling& tkzs = regsdp->sampling();
-    const BinID bid = SI().transform( pos );
+    const BinID bid = s3dgeom_->transform( pos );
     const int inlidx = tkzs.hsamp_.inlRange().nearestIndex( bid.inl() );
     const int crlidx = tkzs.hsamp_.crlRange().nearestIndex( bid.crl() );
     const int zidx = tkzs.zsamp_.nearestIndex( pos.z_ );
@@ -1107,7 +1104,7 @@ PlaneDataDisplay* PlaneDataDisplay::createTransverseSection( const Coord3& pos,
     if ( !scene_ )
 	return nullptr;
 
-    TrcKey tk( SI().transform(pos) );
+    TrcKey tk( s3dgeom_->transform(pos) );
     float zpos = sCast( float, pos.z_ );
     const TrcKeyZSampling mytkzs( getTrcKeyZSampling() );
     tk = mytkzs.hsamp_.getNearest( tk );
@@ -1285,7 +1282,7 @@ void PlaneDataDisplay::updateTexShiftAndGrowth()
     const TrcKeyZSampling tkzs = getTrcKeyZSampling( false, true );
     const TrcKeyZSampling& oldtkzs = updatestageinfo_.oldcs_;
 
-    const TrcKeyZSampling& si = SI().sampling( true );
+    const TrcKeyZSampling si = s3dgeom_->sampling();
     const float resolutionfactor = sCast( float, resolution_+1 );
 
     const int inldif = tkzs.hsamp_.start_.inl() - si.hsamp_.start_.inl();
@@ -1340,7 +1337,7 @@ void PlaneDataDisplay::updateTexOriginAndScale( int attrib,
     if ( !tkzs.isDefined() || tkzs.isEmpty() )
 	return;
 
-    const TrcKeyZSampling& si = SI().sampling( true );
+    const TrcKeyZSampling si = s3dgeom_->sampling();
     const float resolutionfactor = sCast( float, resolution_+1 );
 
     const int inldif = tkzs.hsamp_.start_.inl() - si.hsamp_.start_.inl();

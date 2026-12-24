@@ -229,7 +229,6 @@ protected:
     ObjectSet<BinIDValueSet>		rposcache_;
 
     TrcKeyZSampling			csfromsession_;
-    BinID				curicstep_;
     Notifier<PlaneDataDisplay>		moving_;
     Notifier<PlaneDataDisplay>		movefinished_;
     Notifier<PlaneDataDisplay>		datachanged_;
