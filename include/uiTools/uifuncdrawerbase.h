@@ -59,6 +59,8 @@ public:
 	const FloatMathFunction*    mathfunc_;
 	TypeSet<uiPoint>	    pointlist_;
 	OD::Color		    color_;
+	bool			    highlight_		= false;
+				    //<! Always filled from 0, full strength
     };
 
 			uiFuncDrawerBase(const Setup&);
@@ -73,9 +75,14 @@ public:
     void		addFunction(DrawFunction* f) { functions_ += f; }
     void		clearFunctions(){ deepErase( functions_ ); }
     void		clearFunction(int);
+    DrawFunction*	getFunction(int idx);
     Interval<float>&	getFunctionRange() { return funcrg_; }
     void		setSelItems(TypeSet<int> s) { selitemsidx_ = s; }
     void		setFunctionRange(Interval<float>& rg) {funcrg_ = rg;}
+    void		setFillAll( bool yn )	{ fillall_ = yn; }
+    bool		hasFill(const DrawFunction&) const;
+    OD::Color		fillColor(const DrawFunction&) const;
+			//<! Fainter when more functions are filled
 
     virtual void	draw(CallBacker*) = 0;
     virtual uiObject*	uiobj() = 0;
@@ -88,4 +95,5 @@ protected:
     uiAxisHandlerBase*	yax_;
     ObjectSet<DrawFunction> functions_;
     TypeSet<int>	selitemsidx_;
+    bool		fillall_	= false;
 };

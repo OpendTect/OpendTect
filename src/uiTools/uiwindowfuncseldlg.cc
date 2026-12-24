@@ -115,7 +115,10 @@ void uiFunctionDrawer::setFrame()
 				  borderrect.width(), borderrect.height() );
     borderrectitem_->setPenStyle( OD::LineStyle() );
     borderrect.setTop( borderrect.top() + 3 );
-    transform_->resetUiRect( borderrect );
+    const StepInterval<float> xrg = xax->range();
+    const StepInterval<float> yrg = yax->range();
+    transform_->set( borderrect, uiWorldRect(xrg.start_,yrg.stop_,
+					     xrg.stop_,yrg.start_) );
 }
 
 
@@ -143,6 +146,9 @@ void uiFunctionDrawer::draw( CallBacker* )
 	if ( !func ) return;
 
 	createLine( func );
+	if ( hasFill(*func) )
+	    addZeroFill( *func );
+
 	uiPolyLineItem* polyitem = new uiPolyLineItem();
 	polyitem->setPolyLine( func->pointlist_ );
 	OD::LineStyle ls;
@@ -175,6 +181,25 @@ void uiFunctionDrawer::createLine( DrawFunction* func )
 }
 
 
+void uiFunctionDrawer::addZeroFill( const DrawFunction& func )
+{
+    const TypeSet<uiPoint>& pointlist = func.pointlist_;
+    if ( pointlist.isEmpty() )
+	return;
+
+    const float basey = yax_->range().limitValue( 0.f );
+    const int basepix = transform_->toUiY( basey );
+    TypeSet<uiPoint> polygon( pointlist );
+    polygon += uiPoint( pointlist.last().x_, basepix );
+    polygon += uiPoint( pointlist.first().x_, basepix );
+
+    auto* fillitem = new uiPolygonItem( polygon, true );
+    fillitem->setFillColor( fillColor(func), true );
+    fillitem->setPenStyle( OD::LineStyle(OD::LineStyle::None) );
+    polyitemgrp_->add( fillitem );
+}
+
+
 
 // uiFuncSelDraw
 uiFuncSelDraw::uiFuncSelDraw( uiParent* p, const uiFuncDrawerBase::Setup& su )
@@ -184,6 +209,7 @@ uiFuncSelDraw::uiFuncSelDraw( uiParent* p, const uiFuncDrawerBase::Setup& su )
     funclistfld_ = new uiListBox( this, "Function", OD:: ChooseZeroOrMore);
     funclistfld_->attach( topBorder, 0 );
     funclistfld_->setHSzPol( uiObject::MedVar );
+    funclistfld_->setStretch( 0, 2 );
     mAttachCB( funclistfld_->selectionChanged, uiFuncSelDraw::funcSelChg );
     mAttachCB( funclistfld_->itemChosen, uiFuncSelDraw::funcCheckChg );
 
@@ -299,7 +325,56 @@ void uiFuncSelDraw::getSelectedItems( TypeSet<int>& selitems ) const
 
 void uiFuncSelDraw::setSelectedItems( const TypeSet<int>& selitems )
 {
-    funclistfld_->setChosen( selitems );
+    NotifyStopper ns( funclistselChged );
+    for ( int idx=0; idx<funclistfld_->size(); idx++ )
+	funclistfld_->setChosen( idx, selitems.isPresent(idx) );
+}
+
+
+void uiFuncSelDraw::setFunctionRange( Interval<float> rg )
+{
+    view_->setFunctionRange( rg );
+}
+
+
+void uiFuncSelDraw::setAxisRanges( const StepInterval<float>& xrg,
+				   const StepInterval<float>& yrg )
+{
+    view_->xAxis()->setBounds( xrg );
+    view_->xAxis()->setRange( xrg );
+    view_->yAxis()->setBounds( yrg );
+    view_->yAxis()->setRange( yrg );
+}
+
+
+void uiFuncSelDraw::setHighlighted( int idx, bool yn )
+{
+    uiFuncDrawerBase::DrawFunction* func = view_->getFunction( idx );
+    if ( func )
+	func->highlight_ = yn;
+
+    funclistfld_->setBold( idx, yn );
+}
+
+
+void uiFuncSelDraw::setItemSensitive( int idx, bool yn )
+{
+    funclistfld_->setItemSelectable( idx, yn );
+}
+
+
+void uiFuncSelDraw::setFillAll( bool yn )
+{
+    view_->setFillAll( yn );
+}
+
+
+void uiFuncSelDraw::redraw()
+{
+    TypeSet<int> selitems;
+    getSelectedItems( selitems );
+    view_->setSelItems( selitems );
+    view_->draw( nullptr );
 }
 
 

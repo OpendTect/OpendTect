@@ -1040,7 +1040,7 @@ void uiListBox::setItemSelectable( int index, bool yn )
 	return;
 
     if ( yn )
-	flags &= Qt::ItemIsEnabled;
+	flags |= Qt::ItemIsEnabled;
     else
 	flags ^= Qt::ItemIsEnabled;
 

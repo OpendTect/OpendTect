@@ -304,12 +304,15 @@ void uiFunctionDisplay::getPointSet( TypeSet<uiPoint>& ptlist, bool y2 )
 
     const StepInterval<float>& yrg = yaxis->range();
     const int nrpts = y2 ? y2xvals_.size() : xvals_.size();
-    uiPoint closept( isVertical() ? yaxis->getPix(yrg.start_)
+    const bool fillzero = !y2 && setup_.fillzero_;
+    const float basey = fillzero ? yrg.limitValue( 0.f ) : yrg.start_;
+    uiPoint closept( isVertical() ? yaxis->getPix(basey)
 				  : xaxis->getPix(xaxis->range().start_),
 		     isVertical() ? xaxis->getPix(xaxis->range().start_)
-				  : yaxis->getPix(yrg.start_) );
+				  : yaxis->getPix(basey) );
     const bool fillbelow = y2 ? setup_.fillbelowy2_ : setup_.fillbelow_;
-    if ( fillbelow )
+    const bool dofill = fillbelow || fillzero;
+    if ( dofill )
 	ptlist += closept;
 
     const Interval<int> xaxispixintv( xaxis->getPix(xaxis->range().start_),
@@ -351,7 +354,7 @@ void uiFunctionDisplay::getPointSet( TypeSet<uiPoint>& ptlist, bool y2 )
 	}
     }
 
-    if ( setup_.closepolygon_ && fillbelow )
+    if ( setup_.closepolygon_ && dofill )
 	ptlist += uiPoint( isVertical() ? closept.x_ : pt.x_,
 			   isVertical() ? pt.y_ : closept.y_ );
 }
@@ -360,13 +363,14 @@ void uiFunctionDisplay::getPointSet( TypeSet<uiPoint>& ptlist, bool y2 )
 void uiFunctionDisplay::drawYCurve( const TypeSet<uiPoint>& ptlist )
 {
     bool polydrawn = false;
-    if ( setup_.fillbelow_ )
+    if ( setup_.fillbelow_ || setup_.fillzero_ )
     {
 	if ( !ypolygonitem_ )
-	    ypolygonitem_ = scene().addPolygon( ptlist, setup_.fillbelow_ );
+	    ypolygonitem_ = scene().addPolygon( ptlist, true );
 	else
 	    ypolygonitem_->setPolygon( ptlist );
-	ypolygonitem_->setFillColor( setup_.ylinestyle_.color_ );
+
+	ypolygonitem_->setFillColor( fillColor(), true );
 	ypolyitem_ = ypolygonitem_;
 	polydrawn = true;
     }
@@ -388,6 +392,12 @@ void uiFunctionDisplay::drawYCurve( const TypeSet<uiPoint>& ptlist )
     }
     else if ( ypolyitem_ )
 	ypolyitem_->setVisible( false );
+
+    if ( ypolygonitem_ && ypolygonitem_ != ypolyitem_ )
+	ypolygonitem_->setVisible( false );
+
+    if ( ypolylineitem_ && ypolylineitem_ != ypolyitem_ )
+	ypolylineitem_->setVisible( false );
 }
 
 
