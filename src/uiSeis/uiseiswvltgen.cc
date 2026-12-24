@@ -246,23 +246,17 @@ uiSeisWvltMerge::uiSeisWvltMerge( uiParent* p, const char* curwvltnm )
     fillbut_->setToggleButton( true );
 
     reloadWvlts();
-    constructDrawer( false );
-    constructDrawer( true );
+    constructDrawer();
     reloadFunctions();
 
     wvltfld_->setLabelText( tr("Save stacked wavelet") );
     wvltfld_->setSensitive( false );
     fillbut_->attach( rightOf, wvltfld_ );
 
-    for ( int idx=0; idx<wvltdrawer_.size(); idx++ )
-    {
-	wvltdrawer_[idx]->setAsCurrent( curwvltnm );
-	wvltdrawer_[idx]->display( !idx );
-	mAttachCB( wvltdrawer_[idx]->funclistselChged,
-		   uiSeisWvltMerge::funcSelChg );
-	normalizefld_->attach( alignedAbove, wvltdrawer_[idx] );
-	wvltfld_->attach( ensureBelow, wvltdrawer_[idx] );
-    }
+    wvltdrawer_->setAsCurrent( curwvltnm );
+    mAttachCB( wvltdrawer_->funclistselChged, uiSeisWvltMerge::funcSelChg );
+    normalizefld_->attach( alignedAbove, wvltdrawer_ );
+    wvltfld_->attach( ensureBelow, wvltdrawer_ );
 
     funcSelChg( nullptr );
 }
@@ -277,34 +271,32 @@ uiSeisWvltMerge::~uiSeisWvltMerge()
 }
 
 
-void uiSeisWvltMerge::funcSelChg( CallBacker* cb )
+void uiSeisWvltMerge::funcSelChg( CallBacker* )
 {
-    uiFuncSelDraw* wd = getCurrentDrawer();
-    if ( !wd || (cb && cb != wd) )
-	return;
+    NotifyStopper nsf( wvltdrawer_->funclistselChged );
+    TypeSet<int> selitems;
+    if ( wvltdrawer_->getNrSel() > 0 )
+	wvltdrawer_->getSelectedItems( selitems );
 
-    NotifyStopper nsf( wd->funclistselChged );
-    const int selsz = wd->getNrSel();
-    const int stackidx = wd->getListSize()-1;
-    const bool stacksel = wd->isSelected( stackidx );
-    if ( selsz==1 && stacksel )
-	return;
+    const int stackidx = wvltdrawer_->getListSize()-1;
+    const bool stacksel = selitems.isPresent( stackidx );
+    const int nrwvlts = stacksel ? selitems.size()-1 : selitems.size();
+    const bool canstack = nrwvlts > 1;
+    if ( stacksel && !canstack )
+    {
+	selitems -= stackidx;
+	wvltdrawer_->setSelectedItems( selitems );
+    }
 
-    const int nrwvlts = stacksel ? selsz-1 : selsz;
+    wvltdrawer_->setItemSensitive( stackidx, canstack );
+
     clearStackedWvlt( nullptr );
-    wvltfld_->setSensitive( nrwvlts > 1 );
-    if ( nrwvlts > 1 )
+    wvltfld_->setSensitive( canstack );
+    if ( canstack )
 	makeStackedWvlt();
 
-    fitTimeRange( *wd );
-    wd->redraw();
-    if ( nrwvlts <= 1 )
-	return;
-
-    TypeSet<int> selitems;
-    wd->getSelectedItems( selitems );
-    uiFuncSelDraw* od = wvltdrawer_[!normalizefld_->isChecked()];
-    od->setSelectedItems( selitems ); // select same items in other drawer
+    fitRanges();
+    wvltdrawer_->redraw();
 }
 
 
@@ -320,12 +312,8 @@ void uiSeisWvltMerge::clearStackedWvlt( uiFuncSelDraw* )
 
 void uiSeisWvltMerge::makeStackedWvlt()
 {
-    uiFuncSelDraw* wd = getCurrentDrawer();
-    if ( !wd )
-	return;
-
     TypeSet<int> selitems;
-    wd->getSelectedItems( selitems );
+    wvltdrawer_->getSelectedItems( selitems );
     int selsize = selitems.size();
     if ( selitems.last() == wvltset_.size()-1 )
 	selsize--;
@@ -343,10 +331,10 @@ void uiSeisWvltMerge::makeStackedWvlt()
 }
 
 
-void uiSeisWvltMerge::fitTimeRange( uiFuncSelDraw& wd )
+void uiSeisWvltMerge::fitRanges()
 {
     TypeSet<int> selitems;
-    wd.getSelectedItems( selitems );
+    wvltdrawer_->getSelectedItems( selitems );
     const int stackidx = wvltset_.size()-1;
     Interval<float> timerg = Interval<float>::udf();
     for ( const int idx : selitems )
@@ -367,26 +355,40 @@ void uiSeisWvltMerge::fitTimeRange( uiFuncSelDraw& wd )
     StepInterval<float> funcrg( timerg.start_, timerg.stop_,
 				wvltsampling_.step_ );
     funcrg = funcrg.niceInterval( 5 );
-    wd.setFunctionRange( funcrg );
+    wvltdrawer_->setFunctionRange( funcrg );
+
+    Interval<float> amplrg( 0.f, 0.f );
+    const StepInterval<float> trg( funcrg.start_, funcrg.stop_,
+				   wvltsampling_.step_/10.f );
+    for ( const int idx : selitems )
+    {
+	if ( !wvltfuncset_.validIdx(idx) )
+	    continue;
+
+	const WvltMathFunction& func = *wvltfuncset_[idx];
+	for ( int tidx=0; tidx<=trg.nrSteps(); tidx++ )
+	    amplrg.include( func.getValue(trg.atIndex(tidx)) );
+    }
+
+    const float margin = mMAX( amplrg.width(), 1e-6f ) * 0.05f;
+    StepInterval<float> yrg( amplrg.start_-margin, amplrg.stop_+margin,
+			     (amplrg.width()+2.f*margin)/8.f );
+    yrg = yrg.niceInterval( 10 );
     funcrg.scale( sCast(float,SI().zDomain().userFactor()) );
-    wd.setAxisRange( funcrg );
+    wvltdrawer_->setAxisRanges( funcrg, yrg );
 }
 
 
-void uiSeisWvltMerge::constructDrawer( bool isnormalized )
+void uiSeisWvltMerge::constructDrawer()
 {
     float minhght=0;
     float maxhght=0;
-    for ( int wvltidx=0; wvltidx<wvltset_.size(); wvltidx++ )
+    for ( const auto* wvlt : wvltset_ )
     {
-	Wavelet* wvlt = new Wavelet( *wvltset_[wvltidx] );
-	if ( isnormalized ) wvlt->normalize();
-
 	const float minval = wvlt->getExtrValue(false);
 	const float maxval = wvlt->getExtrValue(true);
 	if ( minval < minhght ) minhght = minval;
 	if ( maxval > maxhght ) maxhght = maxval;
-	delete wvlt;
     }
 
     StepInterval<float> xaxrg( wvltsampling_ );
@@ -402,12 +404,8 @@ void uiSeisWvltMerge::constructDrawer( bool isnormalized )
     su.xaxcaption_ = tr("Time %1").arg(SI().getUiZUnitString());
     su.yaxcaption_ = tr("Amplitude");
 
-    wvltdrawer_ += new uiFuncSelDraw( this, su );
+    wvltdrawer_ = new uiFuncSelDraw( this, su );
 }
-
-
-uiFuncSelDraw* uiSeisWvltMerge::getCurrentDrawer()
-{ return wvltdrawer_[normalizefld_->isChecked()]; }
 
 
 void uiSeisWvltMerge::reloadWvlts()
@@ -490,40 +488,29 @@ void uiSeisWvltMerge::reloadWvlts()
 
 void uiSeisWvltMerge::reloadFunctions()
 {
-    uiFuncSelDraw* wd = getCurrentDrawer();
     TypeSet<int> selitms;
-    wd->getSelectedItems( selitms );
-
-    for ( int widx=0; widx<wvltdrawer_.size(); widx++ )
-    {
-	for ( int idx=wvltdrawer_[widx]->getListSize()-1; idx>=0; idx-- )
-	    wvltdrawer_[widx]->removeItem( idx );
-    }
+    wvltdrawer_->getSelectedItems( selitms );
+    for ( int idx=wvltdrawer_->getListSize()-1; idx>=0; idx-- )
+	wvltdrawer_->removeItem( idx );
 
     deepErase( wvltfuncset_ );
-    for ( int widx=0; widx<wvltdrawer_.size(); widx++ )
+    for ( int idx=0; idx<wvltset_.size(); idx++ )
     {
-	for ( int idx=0; idx<wvltset_.size(); idx++ )
-	{
-	    wvltfuncset_ += new WvltMathFunction( wvltset_[idx] );
-	    wvltdrawer_[widx]->addFunction( namelist_[idx]->buf(),
-					    wvltfuncset_[idx] );
-	}
-
-	wvltdrawer_[widx]->setHighlighted( wvltset_.size()-1, true );
-	wvltdrawer_[widx]->setSelectedItems( selitms );
-	const int firstsel = selitms.isEmpty() ? 0 : selitms.first();
-	wvltdrawer_[widx]->setAsCurrent( namelist_.get(firstsel).buf() );
+	wvltfuncset_ += new WvltMathFunction( wvltset_[idx] );
+	wvltdrawer_->addFunction( namelist_[idx]->buf(), wvltfuncset_[idx] );
     }
+
+    wvltdrawer_->setHighlighted( wvltset_.size()-1, true );
+    wvltdrawer_->setSelectedItems( selitms );
+    const int firstsel = selitms.isEmpty() ? 0 : selitms.first();
+    wvltdrawer_->setAsCurrent( namelist_.get(firstsel).buf() );
 }
 
 
 void uiSeisWvltMerge::fillChged( CallBacker* )
 {
-    for ( auto* drawer : wvltdrawer_ )
-	drawer->setFillAll( fillbut_->isOn() );
-
-    getCurrentDrawer()->redraw();
+    wvltdrawer_->setFillAll( fillbut_->isOn() );
+    wvltdrawer_->redraw();
 }
 
 
@@ -537,22 +524,18 @@ void uiSeisWvltMerge::restoreSelection( const BufferStringSet& selnms )
 	    selitms += idx;
     }
 
-    for ( auto* drawer : wvltdrawer_ )
-    {
-	drawer->setSelectedItems( selitms );
-	if ( !selitms.isEmpty() )
-	    drawer->setAsCurrent( namelist_.get(selitms.first()).buf() );
-    }
+    wvltdrawer_->setSelectedItems( selitms );
+    if ( !selitms.isEmpty() )
+	wvltdrawer_->setAsCurrent( namelist_.get(selitms.first()).buf() );
 }
 
 
 void uiSeisWvltMerge::reloadAll( CallBacker* )
 {
-    NotifyStopper nsf0( wvltdrawer_[0]->funclistselChged );
-    NotifyStopper nsf1( wvltdrawer_[1]->funclistselChged );
+    NotifyStopper nsf( wvltdrawer_->funclistselChged );
 
     TypeSet<int> selitms;
-    getCurrentDrawer()->getSelectedItems( selitms );
+    wvltdrawer_->getSelectedItems( selitms );
     BufferStringSet selnms;
     for ( const int idx : selitms )
 	selnms.add( namelist_.get(idx) );
@@ -562,8 +545,6 @@ void uiSeisWvltMerge::reloadAll( CallBacker* )
     restoreSelection( selnms );
 
     funcSelChg( nullptr );
-    wvltdrawer_[0]->display( !normalizefld_->isChecked() );
-    wvltdrawer_[1]->display( normalizefld_->isChecked() );
 }
 
 
@@ -623,9 +604,8 @@ bool uiSeisWvltMerge::acceptOK( CallBacker* cb )
 	mErrRet( tr("There is no stacked wavelet to be saved") );
 
 // Get samplerate of selected items only and resample stackedwavelet accordingly
-    uiFuncSelDraw* wd = getCurrentDrawer();
     TypeSet<int> selitms;
-    wd->getSelectedItems( selitms );
+    wvltdrawer_->getSelectedItems( selitms );
     float sr = mUdf(float);
     for ( int idx=0; idx<selitms.size(); idx++ )
     {

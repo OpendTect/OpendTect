@@ -94,7 +94,7 @@ private:
     BufferStringSet	namelist_;
     Wavelet*		stackedwvlt_;
     ObjectSet<WvltMathFunction> wvltfuncset_;
-    ObjectSet<uiFuncSelDraw> wvltdrawer_;
+    uiFuncSelDraw*	wvltdrawer_ = nullptr;
     ObjectSet<Wavelet>  wvltset_;
 
     uiCheckBox*		normalizefld_;
@@ -102,13 +102,12 @@ private:
     uiLabeledComboBox*	centerchoicefld_;
     uiToolButton*	fillbut_;
 
-    void		constructDrawer(bool);
+    void		constructDrawer();
     void		clearStackedWvlt(uiFuncSelDraw*);
-    uiFuncSelDraw*	getCurrentDrawer();
     void		centerToMaxEnergyPos(Wavelet&);
     void		centerToMaxAmplPos(Wavelet&);
     void		makeStackedWvlt();
-    void		fitTimeRange(uiFuncSelDraw&);
+    void		fitRanges();
     void		reloadWvlts();
     void		reloadFunctions();
     void		restoreSelection(const BufferStringSet&);

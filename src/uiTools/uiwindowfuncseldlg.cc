@@ -209,6 +209,7 @@ uiFuncSelDraw::uiFuncSelDraw( uiParent* p, const uiFuncDrawerBase::Setup& su )
     funclistfld_ = new uiListBox( this, "Function", OD:: ChooseZeroOrMore);
     funclistfld_->attach( topBorder, 0 );
     funclistfld_->setHSzPol( uiObject::MedVar );
+    funclistfld_->setStretch( 0, 2 );
     mAttachCB( funclistfld_->selectionChanged, uiFuncSelDraw::funcSelChg );
     mAttachCB( funclistfld_->itemChosen, uiFuncSelDraw::funcCheckChg );
 
@@ -324,7 +325,9 @@ void uiFuncSelDraw::getSelectedItems( TypeSet<int>& selitems ) const
 
 void uiFuncSelDraw::setSelectedItems( const TypeSet<int>& selitems )
 {
-    funclistfld_->setChosen( selitems );
+    NotifyStopper ns( funclistselChged );
+    for ( int idx=0; idx<funclistfld_->size(); idx++ )
+	funclistfld_->setChosen( idx, selitems.isPresent(idx) );
 }
 
 
@@ -334,10 +337,13 @@ void uiFuncSelDraw::setFunctionRange( Interval<float> rg )
 }
 
 
-void uiFuncSelDraw::setAxisRange( const StepInterval<float>& rg )
+void uiFuncSelDraw::setAxisRanges( const StepInterval<float>& xrg,
+				   const StepInterval<float>& yrg )
 {
-    view_->xAxis()->setBounds( rg );
-    view_->xAxis()->setRange( rg );
+    view_->xAxis()->setBounds( xrg );
+    view_->xAxis()->setRange( xrg );
+    view_->yAxis()->setBounds( yrg );
+    view_->yAxis()->setRange( yrg );
 }
 
 
@@ -346,6 +352,14 @@ void uiFuncSelDraw::setHighlighted( int idx, bool yn )
     uiFuncDrawerBase::DrawFunction* func = view_->getFunction( idx );
     if ( func )
 	func->highlight_ = yn;
+
+    funclistfld_->setBold( idx, yn );
+}
+
+
+void uiFuncSelDraw::setItemSensitive( int idx, bool yn )
+{
+    funclistfld_->setItemSelectable( idx, yn );
 }
 
 
