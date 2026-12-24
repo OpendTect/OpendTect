@@ -17,6 +17,7 @@ ________________________________________________________________________
 #include "trckeyzsampling.h"
 
 #include "uicombobox.h"
+#include "uidesktopservices.h"
 #include "uifileinput.h"
 #include "uigeninput.h"
 #include "uilabel.h"
@@ -104,11 +105,13 @@ void uiProjectionBasedSystem::createGUI()
 				mCB(this,uiProjectionBasedSystem,searchCB) );
     searchbut->attach( rightOf, searchfld_ );
 
+    uiObject* attachobj = nullptr;
     if ( orthogonal_ )
     {
 	showmethodfld_ = new uiCheckBox( this, tr("Show Projection Method"),
 			    mCB(this,uiProjectionBasedSystem,showColumnsCB) );
 	showmethodfld_->attach( alignedBelow, projtable_ );
+	attachobj = showmethodfld_;
     }
 
     showareafld_ = new uiCheckBox( this, tr("Show Area of use"),
@@ -116,12 +119,22 @@ void uiProjectionBasedSystem::createGUI()
     if ( showmethodfld_ )
 	showareafld_->attach( rightTo, showmethodfld_ );
     else
+    {
 	showareafld_->attach( alignedBelow, projtable_ );
+	attachobj = showareafld_;
+    }
 
     gotocurrentbut_ = new uiPushButton( this, tr("Go to current"), "updown",
 			mCB(this,uiProjectionBasedSystem,goToCurrentCB), true );
     gotocurrentbut_->attach( rightAlignedBelow, projtable_ );
     gotocurrentbut_->setSensitive( false );
+
+    auto* explorerlbl = new uiLabel( this, tr("For a map based search, use") );
+    explorerlbl->attach( alignedBelow, attachobj );
+    explorerlbl->attach( ensureBelow, gotocurrentbut_ );
+    auto* explorerbut = new uiPushButton( this, tr("PROJ CRS Explorer "),
+	    "earth", mCB(this,uiProjectionBasedSystem,openExplorerCB), true );
+    explorerbut->attach( rightOf, explorerlbl );
 
     setHAlignObj( projtable_ );
     postFinalize().notify( mCB(this,uiProjectionBasedSystem,showColumnsCB) );
@@ -174,6 +187,12 @@ void uiProjectionBasedSystem::showColumnsCB( CallBacker* )
     }
 }
 
+
+
+void uiProjectionBasedSystem::openExplorerCB( CallBacker* )
+{
+    uiDesktopServices::openUrl( getCRSExplorerURL(orthogonal_) );
+}
 
 
 void uiProjectionBasedSystem::goToCurrentCB( CallBacker* )

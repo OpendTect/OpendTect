@@ -61,6 +61,7 @@ protected:
     void		searchCB(CallBacker*);
     void		showColumnsCB(CallBacker*);
     void		goToCurrentCB(CallBacker*);
+    void		openExplorerCB(CallBacker*);
 };
 
 
