@@ -63,12 +63,17 @@ uiSeisWvltMan::uiSeisWvltMan( uiParent* p )
 				mCB(this,uiSeisWvltMan,rotatePhaseCB) );
     taperbut_ = manipgrp->addButton( "wavelet_taper", tr("Taper"),
 				     mCB(this,uiSeisWvltMan,taperCB) );
+    manipgrp->setExclusive( false );
+    fillbut_ = manipgrp->addButton( "wavelet_fill", tr("Fill color"),
+				    mCB(this,uiSeisWvltMan,fillChgCB) );
+    fillbut_->setToggleButton( true );
+    fillbut_->setOn( true );
     addButtons();
     auto* wvltdispgrp = new uiGroup( listgrp_,"Wavelet Display" );
     wvltdispgrp->attach( rightOf, selgrp_ );
 
     uiFuncDispBase::Setup fdsu;
-    fdsu.noy2axis(true).noy2gridline(true);
+    fdsu.noy2axis(true).noy2gridline(true).fillzero(true);
 
     waveletdisplay_ = GetFunctionDisplayServer().createFunctionDisplay(
 							    wvltdispgrp, fdsu );
@@ -218,6 +223,7 @@ void uiSeisWvltMan::ownSelChg()
     rotatephbut_->setSensitive( curioobj_ );
     taperbut_->setSensitive( curioobj_ );
     disppropbut_->setSensitive( curioobj_ );
+    fillbut_->setSensitive( curioobj_ );
 
     mSetButToolTip(revpolbut_,tr("Reverse %1 polarity").arg(curwvlt),
 						       tr("Reverse polarity"));
@@ -289,10 +295,21 @@ void uiSeisWvltMan::dispPropertiesCB( CallBacker* )
     wvltpropdlg_ = new uiWaveletDispPropDlg( this, *wvlt );
     wvltpropdlg_->setCaption( tr("Wavelet '%1' Properties")
 						    .arg(curioobj_->uiName()) );
+    wvltpropdlg_->setFill( fillbut_->isOn() );
     if ( wvltpropdlg_ ->go() )
     { delete wvltpropdlg_; wvltpropdlg_ = 0; }
 
     delete wvlt;
+}
+
+
+void uiSeisWvltMan::fillChgCB( CallBacker* )
+{
+    const bool dofill = fillbut_->isOn();
+    waveletdisplay_->setup().fillzero( dofill );
+    waveletdisplay_->draw();
+    if ( wvltpropdlg_ )
+	wvltpropdlg_->setFill( dofill );
 }
 
 

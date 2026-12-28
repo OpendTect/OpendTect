@@ -54,6 +54,7 @@ public:
 				    , curvzvaly2_(0)
 				    , fillbelow_(false)
 				    , fillbelowy2_(false)
+				    , fillzero_(false)
 				    , drawscattery1_(false)
 				    , drawscattery2_(false)
 				    , markerstyley1_(MarkerStyle2D::Square,3,
@@ -99,6 +100,7 @@ public:
 	mDefSetupMemb(bool,editable)		//!< Add/remove/change Y1 pts
 	mDefSetupMemb(bool,fillbelow)		//!< Y1 will get fill
 	mDefSetupMemb(bool,fillbelowy2)		//!< Y2 will get fill
+	mDefSetupMemb(bool,fillzero)
 	mDefSetupMemb(bool,drawliney)		//!< Y1 will be polylines
 	mDefSetupMemb(bool,drawliney2)		//!< Y2 will be polylines
 	mDefSetupMemb(bool,drawscattery1)		//!< draw Markers
@@ -135,6 +137,9 @@ public:
     virtual			~uiFuncDispBase();
 
     Setup&			setup()		{ return setup_; }
+    OD::Color			fillColor() const;
+    static OD::Color		zeroFillColor(const OD::Color& linecol,
+					      int nrfilled=1);
 
     virtual void		setVals(const float* xvals,
 					const float* yvals,int sz);

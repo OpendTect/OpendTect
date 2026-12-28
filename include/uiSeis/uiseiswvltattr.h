@@ -98,6 +98,7 @@ public:
 				~uiWaveletDispProp();
 
     void                        setAttrCurves(const Wavelet&);
+    void			setFill(bool);
     Interval<float>             getFreqRange() const { return freqrange_; }
     Interval<float>             getTimeRange() const { return timerange_; }
 
@@ -122,6 +123,9 @@ mExpClass(uiSeis) uiWaveletDispPropDlg : public uiDialog
 public:
 				uiWaveletDispPropDlg(uiParent*,const Wavelet&);
 				~uiWaveletDispPropDlg();
+
+    void			setFill(bool);
+
 protected:
 
     uiWaveletDispProp*		properties_;

@@ -10,6 +10,10 @@ ________________________________________________________________________
 #include "uifuncdispbase.h"
 #include "od_iostream.h"
 #include "uiaxishandlerbase.h"
+#include "math2.h"
+
+static constexpr unsigned char cZeroFillTransparency = 140;
+
 
 uiFuncDispBase::uiFuncDispBase( const Setup& su )
     : setup_(su)
@@ -22,6 +26,29 @@ uiFuncDispBase::uiFuncDispBase( const Setup& su )
 
 uiFuncDispBase::~uiFuncDispBase()
 {
+}
+
+
+OD::Color uiFuncDispBase::fillColor() const
+{
+    const OD::Color col = setup_.ylinestyle_.color_;
+    return setup_.fillzero_ ? zeroFillColor( col ) : col;
+}
+
+
+OD::Color uiFuncDispBase::zeroFillColor( const OD::Color& linecol,
+					 int nrfilled )
+{
+    OD::Color col = linecol;
+    col.setTransparency( cZeroFillTransparency );
+    if ( nrfilled < 2 )
+	return col;
+
+    const float clearness = cZeroFillTransparency / 255.f;
+    const float eachopacity = 1.f - Math::PowerOf( clearness, 1.f/nrfilled );
+    const int transp = mNINT32( 255.f * (1.f-eachopacity) );
+    col.setTransparency( sCast(unsigned char,transp) );
+    return col;
 }
 
 

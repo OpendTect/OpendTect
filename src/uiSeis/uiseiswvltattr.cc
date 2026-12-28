@@ -284,6 +284,12 @@ uiWaveletDispPropDlg::~uiWaveletDispPropDlg()
 {}
 
 
+void uiWaveletDispPropDlg::setFill( bool yn )
+{
+    properties_->setFill( yn );
+}
+
+
 constexpr int cCanvasWidth = 400;
 constexpr int cCanvasHeight = 300;
 //Wavelet display properties
@@ -317,7 +323,7 @@ void uiWaveletDispProp::addAttrDisp( int attridx )
 {
     uiFuncDispBase::Setup fdsu;
     attrarrays_ += new Array1DImpl<float>( wvltsz_ );
-    fdsu.noy2axis( true ).noy2gridline( true );
+    fdsu.noy2axis( true ).noy2gridline( true ).fillzero( true );
     fdsu.canvaswidth( cCanvasWidth ).canvasheight( cCanvasHeight );
 
     const uiString xname = attridx==0
@@ -332,10 +338,7 @@ void uiWaveletDispProp::addAttrDisp( int attridx )
 			 : tr("Phase (degrees)");
 
     if ( attridx == 1 )
-    {
-	fdsu.fillbelow( true );
 	attrarrays_[attridx]->setSize( mPadSz );
-    }
 
     attrdisps_ += GetFunctionDisplayServer().createFunctionDisplay( this,
 								    fdsu );
@@ -346,6 +349,17 @@ void uiWaveletDispProp::addAttrDisp( int attridx )
     attrdisps_[attridx]->xAxis()->setCaption( xname );
     attrdisps_[attridx]->yAxis(false)->setCaption( yname );
 }
+
+
+void uiWaveletDispProp::setFill( bool yn )
+{
+    for ( auto* disp : attrdisps_ )
+    {
+	disp->setup().fillzero( yn );
+	disp->draw();
+    }
+}
+
 
 constexpr float cFreqMaxStep = 7;
 constexpr float cPhaseMin = -180.f;

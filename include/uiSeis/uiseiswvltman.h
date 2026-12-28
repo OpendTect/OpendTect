@@ -39,6 +39,7 @@ protected:
     uiToolButton*		taperbut_;
     uiFuncDispBase*		waveletdisplay_;
     uiLabel*			wvnamdisp_;
+    uiToolButton*		fillbut_		= nullptr;
     void			addButtons();
     void			mkFileInfo() override;
     void			ownSelChg() override;
@@ -47,6 +48,7 @@ protected:
     void			closeDlgCB(CallBacker*);
     void			crPushCB(CallBacker*);
     void			dispPropertiesCB(CallBacker*);
+    void			fillChgCB(CallBacker*);
 
     void			impPushCB(CallBacker*);
     void			mrgPushCB(CallBacker*);
