@@ -100,7 +100,7 @@ public:
 	mDefSetupMemb(bool,editable)		//!< Add/remove/change Y1 pts
 	mDefSetupMemb(bool,fillbelow)		//!< Y1 will get fill
 	mDefSetupMemb(bool,fillbelowy2)		//!< Y2 will get fill
-	mDefSetupMemb(bool,fillzero)		//!< Y1 filled up to 0
+	mDefSetupMemb(bool,fillzero)
 	mDefSetupMemb(bool,drawliney)		//!< Y1 will be polylines
 	mDefSetupMemb(bool,drawliney2)		//!< Y2 will be polylines
 	mDefSetupMemb(bool,drawscattery1)		//!< draw Markers
@@ -138,10 +138,8 @@ public:
 
     Setup&			setup()		{ return setup_; }
     OD::Color			fillColor() const;
-			//<! Y1 fill, see-through for the zero fill
     static OD::Color		zeroFillColor(const OD::Color& linecol,
 					      int nrfilled=1);
-			//<! Fainter when more fills overlap
 
     virtual void		setVals(const float* xvals,
 					const float* yvals,int sz);
