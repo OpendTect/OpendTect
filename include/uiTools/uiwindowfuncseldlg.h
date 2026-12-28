@@ -79,9 +79,9 @@ public:
     void		setFunctionRange(Interval<float>);
     void		setAxisRanges(const StepInterval<float>& xrg,
 				      const StepInterval<float>& yrg);
-    void		setHighlighted(int,bool);
-    void		setItemSensitive(int,bool);
-    void		setFillAll(bool);
+    void		setHighlighted(int idx,bool yn);
+    void		setItemSensitive(int idx,bool yn);
+    void		setFillAll(bool yn);
     void		redraw();
 
     void		funcSelChg(CallBacker*);
