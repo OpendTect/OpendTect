@@ -16,6 +16,7 @@ ________________________________________________________________________
 #include "uilabel.h"
 #include "uimsg.h"
 #include "uiseparator.h"
+#include "uispinbox.h"
 #include "uistatsdisplaywin.h"
 
 #include "arrayndimpl.h"
@@ -88,6 +89,14 @@ uiStatsDisplay::uiStatsDisplay( uiParent* p, const uiStatsDisplay::Setup& su )
 	    countfld_->attach( alignedBelow, medrmsfld_ );
 	}
 
+	auto* lblbinsfld = new uiLabeledSpinBox( valgrp, tr("Number of bins") );
+	nrbinsfld_ = lblbinsfld->box();
+	nrbinsfld_->setInterval( 2, 1000 );
+	uiGenInput* abovefld = countfld_ ? countfld_ : medrmsfld_;
+	lblbinsfld->attach( alignedBelow, abovefld );
+	mAttachCB( nrbinsfld_->valueChanged, uiStatsDisplay::nrBinsChgCB );
+	setHistogramDisplay( histgramdisp_ );
+
 	valgrp->setHAlignObj( minmaxfld_ );
 
 	if ( histgramdisp_ )
@@ -119,6 +128,25 @@ void uiStatsDisplay::finalizeCB( CallBacker* )
     avgstdfld_->setNrDecimals( nrdec, 1 );
     medrmsfld_->setNrDecimals( nrdec, 0 );
     medrmsfld_->setNrDecimals( nrdec, 1 );
+}
+
+
+void uiStatsDisplay::setHistogramDisplay( uiHistogramDisplay* disp )
+{
+    bindisp_ = disp;
+    if ( !nrbinsfld_ )
+	return;
+
+    nrbinsfld_->parent()->display( bindisp_ );
+    if ( bindisp_ )
+	nrbinsfld_->setValue( bindisp_->nrClasses() );
+}
+
+
+void uiStatsDisplay::nrBinsChgCB( CallBacker* )
+{
+    if ( bindisp_ )
+	bindisp_->setNrClasses( nrbinsfld_->getIntValue() );
 }
 
 

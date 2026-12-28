@@ -52,12 +52,6 @@ uiHistogramDisplay::~uiHistogramDisplay()
 }
 
 
-static int getNrIntervals( int nrpts )
-{
-    return 100;
-}
-
-
 void uiHistogramDisplay::setEmpty()
 {
     uiFunctionDisplay::setEmpty();
@@ -308,8 +302,13 @@ void uiHistogramDisplay::updateHistogram()
 	return;
     }
 
+    fillHistogram();
+}
+
+
+void uiHistogramDisplay::fillHistogram()
+{
     const od_int64 nrpts = rc_.count();
-    nrclasses_ = getNrIntervals( nrpts );
     TypeSet<float> histdata( nrclasses_, 0 );
     const float min = rc_.min();
     const float max = rc_.max();
@@ -382,6 +381,21 @@ void uiHistogramDisplay::setHistogram( const TypeSet<float>& histdata,
     const float xstep = xrg.width() / (histdata.size()-1);
     setup_.xrg( Interval<float>(xrg.start_-xstep/2, xrg.stop_+xstep/2) );
     setVals( xrg, histdata.arr(), histdata.size() );
+}
+
+
+void uiHistogramDisplay::setNrClasses( int nr )
+{
+    if ( nr < 2 || nr == nrclasses_ )
+	return;
+
+    nrclasses_ = nr;
+    deepErase( baritems_ );
+    if ( rc_.count() < 1 )
+	return;
+
+    fillHistogram();
+    draw();
 }
 
 
