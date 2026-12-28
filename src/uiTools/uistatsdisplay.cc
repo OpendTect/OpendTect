@@ -71,8 +71,15 @@ uiStatsDisplay::uiStatsDisplay( uiParent* p, const uiStatsDisplay::Setup& su )
 		valgrp->attach( alignedBelow, namefld_ );
 	}
 
+	auto* lblbinsfld = new uiLabeledSpinBox( valgrp, tr("Number of bins") );
+	nrbinsfld_ = lblbinsfld->box();
+	nrbinsfld_->setInterval( 2, 1000 );
+	mAttachCB( nrbinsfld_->valueChanged, uiStatsDisplay::nrBinsChgCB );
+	setHistogramDisplay( histgramdisp_ );
+
 	minmaxfld_ = new uiGenInput( valgrp, tr("Value range"),
 				     FloatInpSpec(), FloatInpSpec() );
+	minmaxfld_->attach( alignedBelow, lblbinsfld );
 	minmaxfld_->setReadOnly();
 	avgstdfld_ = new uiGenInput( valgrp, tr("Mean/Std deviation"),
 				     DoubleInpSpec(), DoubleInpSpec() );
@@ -88,14 +95,6 @@ uiStatsDisplay::uiStatsDisplay( uiParent* p, const uiStatsDisplay::Setup& su )
 	    countfld_->setReadOnly();
 	    countfld_->attach( alignedBelow, medrmsfld_ );
 	}
-
-	auto* lblbinsfld = new uiLabeledSpinBox( valgrp, tr("Number of bins") );
-	nrbinsfld_ = lblbinsfld->box();
-	nrbinsfld_->setInterval( 2, 1000 );
-	uiGenInput* abovefld = countfld_ ? countfld_ : medrmsfld_;
-	lblbinsfld->attach( alignedBelow, abovefld );
-	mAttachCB( nrbinsfld_->valueChanged, uiStatsDisplay::nrBinsChgCB );
-	setHistogramDisplay( histgramdisp_ );
 
 	valgrp->setHAlignObj( minmaxfld_ );
 

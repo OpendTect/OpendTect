@@ -100,7 +100,12 @@ void uiMultiMapperRangeEditWin::showStatDlg( CallBacker* )
     {
 	ConstRefMan<DataPack> dp = mapperdata->getDataPack();
 	if ( dp )
-	    statswin->statsDisplay( idx++ )->setDataPack( *dp.ptr() );
+	{
+	    uiMapperRangeEditor* rangeeditor = mapperdata->mapperrgeditor_;
+	    uiStatsDisplay* statsdisp = statswin->statsDisplay( idx++ );
+	    statsdisp->setDataPack( *dp.ptr() );
+	    statsdisp->setHistogramDisplay( &rangeeditor->getDisplay() );
+	}
 
 	datanms.add( dp ? dp->name() : BufferString::empty() );
     }
