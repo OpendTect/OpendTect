@@ -359,7 +359,27 @@ void uiFuncSelDraw::setHighlighted( int idx, bool yn )
 
 void uiFuncSelDraw::setItemSensitive( int idx, bool yn )
 {
-    funclistfld_->setItemSelectable( idx, yn );
+    if ( funclistfld_->isChoosable(idx) == yn )
+	return;
+
+    if ( !yn )
+    {
+	funclistfld_->setChoosable( idx, false );
+	funclistfld_->setItemSelectable( idx, false );
+	return;
+    }
+
+    NotifyStopper nssel( funclistfld_->selectionChanged );
+    NotifyStopper nschosen( funclistfld_->itemChosen );
+    const uiFuncDrawerBase::DrawFunction* func = view_->getFunction( idx );
+    const BufferString itemnm( funclistfld_->textOfItem(idx) );
+    const bool ischosen = funclistfld_->isChosen( idx );
+    const int curitm = funclistfld_->currentItem();
+    funclistfld_->removeItem( idx );
+    funclistfld_->insertItem( toUiString(itemnm), colors_[idx], idx );
+    funclistfld_->setBold( idx, func && func->highlight_ );
+    funclistfld_->setChosen( idx, ischosen );
+    funclistfld_->setCurrentItem( curitm );
 }
 
 
