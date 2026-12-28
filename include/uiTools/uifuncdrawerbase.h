@@ -60,7 +60,6 @@ public:
 	TypeSet<uiPoint>	    pointlist_;
 	OD::Color		    color_;
 	bool			    highlight_		= false;
-				    //<! Always filled from 0, full strength
     };
 
 			uiFuncDrawerBase(const Setup&);
@@ -82,7 +81,6 @@ public:
     void		setFillAll( bool yn )	{ fillall_ = yn; }
     bool		hasFill(const DrawFunction&) const;
     OD::Color		fillColor(const DrawFunction&) const;
-			//<! Fainter when more functions are filled
 
     virtual void	draw(CallBacker*) = 0;
     virtual uiObject*	uiobj() = 0;

@@ -190,8 +190,8 @@ void uiFunctionDrawer::addZeroFill( const DrawFunction& func )
     const float basey = yax_->range().limitValue( 0.f );
     const int basepix = transform_->toUiY( basey );
     TypeSet<uiPoint> polygon( pointlist );
-    polygon += uiPoint( pointlist.last().x_, basepix );
-    polygon += uiPoint( pointlist.first().x_, basepix );
+    polygon.add( uiPoint(pointlist.last().x_,basepix) )
+	   .add( uiPoint(pointlist.first().x_,basepix) );
 
     auto* fillitem = new uiPolygonItem( polygon, true );
     fillitem->setFillColor( fillColor(func), true );
