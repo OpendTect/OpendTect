@@ -1802,12 +1802,11 @@ void uiDataPointSet::compVertVariogram( CallBacker* )
 	return;
     }
 
-    uiVariogramDisplay* uivv = new uiVariogramDisplay( parent(), vvc.getData(),
-						       vvc.getXaxes(),
-						       vvc.getLabels(),
+    uiVariogramDisplay* uivv = new uiVariogramDisplay( parent(), *vvc.getData(),
+						       *vvc.getXaxes(),
+						       *vvc.getLabels(),
 						       varsettings.getMaxRg(),
 						       false );
     variodlgs_ += uivv;
-    uivv->draw();
     uivv->go();
 }
