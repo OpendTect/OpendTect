@@ -64,6 +64,12 @@ protected:
     bool		isrel_				= false;
     const ZDomain::Info* zinfo_				= nullptr;
 
+private:
+
+    bool		pausedivcalc_			= false;
+    bool		isuserintentcall_		= true;
+    float		intentdelta_			= mUdf(float);
+    StepInterval<float> prevrg_;
 };
 
 
@@ -116,8 +122,12 @@ protected:
     void		makeInpFields(StepInterval<int>,bool,bool);
 
 private:
-    bool		checked_			= false;
 
+    bool		checked_			= false;
+    bool		pausedivcalc_			= false;
+    bool		isuserintentcall_		= true;
+    int			intentdelta_			= mUdf(int);
+    StepInterval<int>	prevrg_;
 };
 
 
@@ -136,7 +146,6 @@ protected:
 
     uiSpinBox*		inlfld_		= nullptr;
     uiSpinBox*		crlfld_;
-
 };
 
 

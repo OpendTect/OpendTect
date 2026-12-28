@@ -11,6 +11,7 @@ ________________________________________________________________________
 #include "uiiomod.h"
 
 #include "uigroup.h"
+#include "atomic.h"
 #include "bufstringset.h"
 #include "multiid.h"
 //#include "notify.h"
@@ -22,6 +23,8 @@ class FileSystemWatcher;
 class IOObj;
 class IOObjContext;
 class Translator;
+
+namespace Threads { class Thread; }
 
 class uiButton;
 class uiComboBox;
@@ -70,8 +73,12 @@ public:
     bool		isDef() const		{ return isdef_; }
 
     void		setFromIOObj(const IOObj&);
+    void		setUserName(const char*);
+    void		setModAt(const char*);
 
 protected:
+    static BufferString modAtString(od_int64 timeinms);
+
     MultiID		mid_		= MultiID::udf();
     BufferString	icnnm_		= "empty";
     BufferString	dispnm_		= "NONE";
@@ -79,6 +86,8 @@ protected:
     BufferString	modat_;
     BufferString	usernm_;
     bool		isdef_		= false;
+
+    friend class	uiIOObjSelGrp;
 };
 
 
@@ -255,6 +264,14 @@ protected:
     uiComboBox*			ctxtfiltfld_			= nullptr;
     FileSystemWatcher*		fswatcher_			= nullptr;
     TypeSet<MultiID>		needslocateids_;
+    Threads::Thread*		usernmthread_			= nullptr;
+    TypeSet<MultiID>		usernmids_;
+    BufferStringSet		usernmresolved_;
+    BufferStringSet		fillmodats_;
+    Threads::Atomic<int>	usernmgeneration_;
+    int				usernmworkergen_		= 0;
+    bool			filldates_			= false;
+    bool			resolveusers_			= false;
 
     void		fillListBox();
     void		addEntryToListBox(const MultiID&);
@@ -281,6 +298,9 @@ protected:
     void		ctxtZDomainChgCB(CallBacker*);
     void		ctxtTypeChgCB(CallBacker*);
     void		omfChgCB(CallBacker*);
+    void		resolveUserNamesCB(CallBacker*);
+    void		applyFilledDatesCB(CallBacker*);
+    void		applyResolvedUserNamesCB(CallBacker*);
 
 private:
 
@@ -291,6 +311,16 @@ private:
     void		mkManipulators();
 
     void		newOutputNameCB(CallBacker*);
+    int			columnIndex(EntryDataSet::Column) const;
+    int			interpreterColumn() const;
+    int			dateModifiedColumn() const;
+    bool		interpreterNamesUniform() const;
+    bool		interpreterResolveNeeded() const;
+    bool		backgroundFillNeeded() const;
+    void		startUserNameResolve();
+    void		stopUserNameResolve();
+    void		applyBackgroundFill(bool dates,bool names);
+    void		hideInterpreterIfUniform();
 
     friend class	uiIOObjSelDlg;
     friend class	uiIOObjSelGrpManipSubj;

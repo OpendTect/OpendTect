@@ -42,7 +42,6 @@ ________________________________________________________________________
 #include "emmanager.h"
 #include "emsurfaceauxdata.h"
 #include "emsurfacetr.h"
-#include "emzmap.h"
 #include "file.h"
 #include "filepath.h"
 #include "horizonscanner.h"

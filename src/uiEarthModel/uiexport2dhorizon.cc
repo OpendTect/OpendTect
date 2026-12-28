@@ -58,10 +58,20 @@ static BufferString bufstr( const char* horname, const char* hdrlnm,
      Coord crd, int trcnr, double spnr, const char* zvalstr )
 {
     BufferString ret, crd_xstr, crd_ystr, trcnr_str, spnr_str;
+    const BufferString udfstr( sKey::FloatUdf().str() );
     crd_xstr.set( crd.x_, 12, 'f', 2 );
     crd_ystr.set( crd.y_, 12, 'f', 2 );
-    trcnr_str.set( trcnr, 10, 'd', 0);
-    spnr_str.set( spnr, 10, 'f', 2 );
+
+    if ( mIsUdf(trcnr) )
+	trcnr_str.addSpace( 10-udfstr.size() ).add( udfstr );
+    else
+	trcnr_str.set( trcnr, 10, 'd', 0 );
+
+    if ( mIsUdf(spnr) )
+	spnr_str.addSpace( 10-udfstr.size() ).add( udfstr );
+    else
+	spnr_str.set( spnr, 10, 'f', 2 );
+
     ret.addSpace().add( horname ).add( hdrlnm ).add( crd_xstr ).add( crd_ystr )
        .add( trcnr_str ).add( spnr_str ).addSpace( 3 ).add( zvalstr );
     return ret;
@@ -76,7 +86,6 @@ uiExport2DHorizon::uiExport2DHorizon( uiParent* p, bool isbulk )
 
     uiObject* attachobj = nullptr;
     const char* surftype = EMHorizon2DTranslatorGroup::sGroupName();
-    auto* horselgrp = new uiGroup( this, "Horizon Selection Group" );
     if ( isbulk_ )
     {
 	horzdomypefld_ = new uiGenInput( this, tr("Depth Domain"),
@@ -84,15 +93,20 @@ uiExport2DHorizon::uiExport2DHorizon( uiParent* p, bool isbulk )
 	mAttachCB( horzdomypefld_->valueChanged,
 		   uiExport2DHorizon::zDomainTypeChg );
 
-	horselgrp->attach( alignedBelow, horzdomypefld_ );
+	auto* grp = new uiGroup( this, "multisurface_group" );
 	const ZDomain::Info& depthinfo = SI().depthsInFeet() ?
 				ZDomain::DepthFeet() : ZDomain::DepthMeter();
-	multisurfdepthread_ = new uiMultiSurfaceRead( horselgrp, surftype,
-						      &depthinfo );
+	multisurfdepthread_ =
+		new uiMultiSurfaceRead( grp, surftype, &depthinfo );
 	multisurfdepthread_->display( false );
-	multisurftimeread_ = new uiMultiSurfaceRead( horselgrp, surftype,
-						     &ZDomain::TWT() );
+
+	multisurftimeread_ =
+		new uiMultiSurfaceRead( grp, surftype, &ZDomain::TWT() );
 	multisurftimeread_->display( true );
+
+	grp->attach( alignedBelow, horzdomypefld_ );
+	grp->setHAlignObj( multisurftimeread_ );
+	attachobj = grp->attachObj();
     }
     else
     {
@@ -101,13 +115,13 @@ uiExport2DHorizon::uiExport2DHorizon( uiParent* p, bool isbulk )
 	surfread_ = new uiSurfaceRead( this, su, nullptr );
 	mAttachCB( surfread_->inpChange, uiExport2DHorizon::horChg );
 
-	horselgrp->attach( alignedBelow, surfread_ );
 	const uiListBox::Setup listbxsu( OD::ChooseZeroOrMore,
 	    uiStrings::phrSelect(uiStrings::sLine(mPlural).toLower()) );
-	linenmfld_ = new uiListBox( horselgrp, listbxsu, "linenames" );
+	linenmfld_ = new uiListBox( this, listbxsu, "linenames" );
+	linenmfld_->attach( alignedBelow, surfread_ );
+	attachobj = linenmfld_->attachObj();
     }
 
-    attachobj = horselgrp->attachObj();
     if ( SI().hasProjection() )
     {
 	coordsysselfld_ = new Coords::uiCoordSystemSel( this );
@@ -334,6 +348,9 @@ bool uiExport2DHorizon::doExport()
 			coordsys->convertFrom( crd, *sicoordsys );
                     crd.setXY( crd2d.x_, crd2d.y_ );
 		}
+
+		if ( crd.isUdf() )
+		    continue;
 
 		BufferString line;
 		if ( wrhornms && wrlinenms )

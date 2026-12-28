@@ -17,6 +17,7 @@ namespace Attrib { class Desc; class DescSet; class SelInfo; }
 
 class uiButtonGroup;
 class uiGenInput;
+class uiLabeledComboBox;
 class uiListBox;
 class uiListBoxFilter;
 class uiRadioButton;
@@ -70,11 +71,13 @@ protected:
     uiListBox*		nlaoutfld_	= nullptr;
     uiGenInput*		storsteerfilter_;
     uiListBoxFilter*	attrfilter_		= nullptr;
+    uiLabeledComboBox*	compfld_		= nullptr;
 
     void		doFinalize( CallBacker* );
     void		initFields(const Attrib::DescSet&);
     void		selDone(CallBacker*);
     void		filtChg(CallBacker*);
+    void		datasetSel(CallBacker*);
     bool		acceptOK(CallBacker*) override;
     int			selType() const;
 

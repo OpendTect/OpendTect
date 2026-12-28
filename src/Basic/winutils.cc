@@ -28,6 +28,7 @@ ________________________________________________________________________
 # include <streambuf>
 # include <string>
 # include <unordered_map>
+# include <unordered_set>
 # include <windows.h>
 # include <aclapi.h>
 # include <lm.h>
@@ -36,6 +37,7 @@ ________________________________________________________________________
 # include <process.h>
 # include <regstr.h>
 # include <shlobj_core.h>
+# include <shlwapi.h>
 # include "Knownfolders.h"
 # include <winreg.h>
 # define SECURITY_WIN32
@@ -625,6 +627,63 @@ static void storeDisplayName( const char* account, const char* display )
 }
 
 
+using DisplayNameMissSet = std::unordered_set<std::string>;
+
+static DisplayNameMissSet& winDisplayNameMisses()
+{
+    mDefineStaticLocalObject( PtrMan<DisplayNameMissSet>, misses,
+			      = new DisplayNameMissSet )
+    return *misses.ptr();
+}
+
+static bool cachedDisplayNameMiss( const char* account )
+{
+    if ( StringView(account).isEmpty() )
+	return false;
+
+    Threads::Locker lock( winDisplayNameLock() );
+    return winDisplayNameMisses().find(account) != winDisplayNameMisses().end();
+}
+
+static void storeDisplayNameMiss( const char* account )
+{
+    if ( StringView(account).isEmpty() )
+	return;
+
+    Threads::Locker lock( winDisplayNameLock() );
+    winDisplayNameMisses().insert( account );
+}
+
+
+using DomainDownSet = std::unordered_set<std::string>;
+
+static DomainDownSet& winDownUserInfoDomains()
+{
+    mDefineStaticLocalObject( PtrMan<DomainDownSet>, domains,
+			      = new DomainDownSet )
+    return *domains.ptr();
+}
+
+static bool domainUserInfoDown( const char* domain )
+{
+    if ( StringView(domain).isEmpty() )
+	return false;
+
+    Threads::Locker lock( winDisplayNameLock() );
+    return winDownUserInfoDomains().find(domain) !=
+	   winDownUserInfoDomains().end();
+}
+
+static void markDomainUserInfoDown( const char* domain )
+{
+    if ( StringView(domain).isEmpty() )
+	return;
+
+    Threads::Locker lock( winDisplayNameLock() );
+    winDownUserInfoDomains().insert( domain );
+}
+
+
 bool GetDisplayName( PSID sid, BufferString& name )
 {
 #ifdef UNICODE
@@ -639,17 +698,25 @@ bool GetDisplayName( PSID sid, BufferString& name )
 	return false;
 
     BufferString accountnm;
+    BufferString domainnm;
     WinUtils::copyWString( account, accountnm );
+    WinUtils::copyWString( domain, domainnm );
     if ( cachedDisplayName(accountnm.buf(),name) )
 	return true;
+
+    if ( cachedDisplayNameMiss(accountnm.buf()) )
+	return false;
 
     LPUSER_INFO_10 info = nullptr;
     NET_API_STATUS status = NetUserGetInfo( nullptr, account, 10,
 					    (LPBYTE*)&info );
-    if ( status != NERR_Success && domain[0] != L'\0' )
+    if ( status != NERR_Success && !domainnm.isEmpty() &&
+	 !domainUserInfoDown(domainnm.buf()) )
     {
 	info = nullptr;
 	status = NetUserGetInfo( domain, account, 10, (LPBYTE*)&info );
+	if ( status == RPC_S_SERVER_UNAVAILABLE )
+	    markDomainUserInfoDown( domainnm.buf() );
     }
 
     if ( status == NERR_Success && info )
@@ -665,22 +732,33 @@ bool GetDisplayName( PSID sid, BufferString& name )
 	}
     }
 
-    if ( domain[0] == L'\0' )
+    if ( domainnm.isEmpty() || domainUserInfoDown(domainnm.buf()) )
+    {
+	storeDisplayNameMiss( accountnm.buf() );
 	return false;
+    }
 
     TCHAR sam[1025];
     if ( _tcscpy_s(sam,1025,domain) || _tcscat_s(sam,1025,__TEXT("\\")) ||
 	 _tcscat_s(sam,1025,account) )
+    {
+	storeDisplayNameMiss( accountnm.buf() );
 	return false;
+    }
 
     TCHAR display[512];
     ULONG displaysz = 512;
     if ( !TranslateName(sam,NameSamCompatible,NameDisplay,
 			display,&displaysz) )
+    {
+	storeDisplayNameMiss( accountnm.buf() );
 	return false;
+    }
 
     WinUtils::copyWString( display, name );
-    if ( !name.isEmpty() )
+    if ( name.isEmpty() )
+	storeDisplayNameMiss( accountnm.buf() );
+    else
 	storeDisplayName( accountnm.buf(), name.buf() );
 
     return !name.isEmpty();
@@ -836,6 +914,25 @@ void FileTimeToTimet( const FILETIME& ft, std::timespec& t )
     ull.LowPart = ft.dwLowDateTime;
     ull.HighPart = ft.dwHighDateTime;
     t = Time::getPosixFromNTFS( ull.QuadPart );
+}
+
+
+bool FormatDateTime( od_int64 unixms, BufferString& res )
+{
+    res.setEmpty();
+    if ( mIsUdf(unixms) )
+	return false;
+
+    FILETIME ft;
+    TimespecToFileTime( Time::fromMSecs(unixms), ft );
+
+    TCHAR buf[128];
+    DWORD flags = FDTF_DEFAULT;
+    if ( SHFormatDateTime(&ft,&flags,buf,128) < 1 )
+	return false;
+
+    copyWString( buf, res );
+    return !res.isEmpty();
 }
 
 

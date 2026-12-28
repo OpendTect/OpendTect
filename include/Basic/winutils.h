@@ -11,6 +11,7 @@ ________________________________________________________________________
 #include "basicmod.h"
 
 #include "commondefs.h"
+#include "gendefs.h"
 
 class BufferString;
 
@@ -83,6 +84,11 @@ mGlobal(Basic) int		getServiceStatus(const char* nm);
 mGlobal(Basic) void		TimespecToFileTime(const std::timespec&,
 						   FILETIME&);
 mGlobal(Basic) void		FileTimeToTimet(const FILETIME&,std::timespec&);
+mGlobal(Basic) bool		FormatDateTime(od_int64 unixms,BufferString&);
+				/*!< Short date and short time without seconds,
+				     in the user locale, as File Explorer shows
+				     file dates. unixms is milliseconds from
+				     the POSIX epoch. */
 
 mGlobal(Basic) void		copyWString(LPCTSTR,BufferString&);
 mGlobal(Basic) bool		writeUtf8ToStdConsole(const char* txt,

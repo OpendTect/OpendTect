@@ -12,7 +12,6 @@ ________________________________________________________________________
 #include "angles.h"
 #include "coltabmapper.h"
 #include "coltabsequence.h"
-#include "dataclipper.h"
 #include "mouseevent.h"
 
 #include "uifont.h"
@@ -36,8 +35,7 @@ static uiPoint uiPointFromPolar( const uiPoint& c, float r, float angrad )
 uiDirectionalPlot::uiDirectionalPlot( uiParent* p,
 				      const uiDirectionalPlot::Setup& su )
     : uiGraphicsView(p,"Function display viewer")
-    , sectorPicked(this)
-    , setup_(su)
+    , uiDirectionalPlotBase(this,su)
     , sectorlines_(*scene().addItemGrp(new uiGraphicsItemGroup(true)))
     , markeritems_(*scene().addItemGrp(new uiGraphicsItemGroup(true)))
     , curveitems_(*scene().addItemGrp(new uiGraphicsItemGroup(true)))
@@ -79,6 +77,12 @@ uiDirectionalPlot::~uiDirectionalPlot()
 }
 
 
+const NotifierAccess& uiDirectionalPlot::mouseMovedNotifier()
+{
+    return getMouseEventHandler().movement;
+}
+
+
 void uiDirectionalPlot::reSized( CallBacker* )
 {
     draw();
@@ -105,58 +109,6 @@ void uiDirectionalPlot::setData( const float* vals, int sz )
 }
 
 
-void uiDirectionalPlot::setData( const Stats::DirectionalData& dird )
-{
-    data_ = dird;
-    highlightidxs_.erase();
-
-    cursector_ = selsector_ = -1;
-    gatherInfo();
-    draw();
-}
-
-
-void uiDirectionalPlot::gatherInfo()
-{
-    isempty_ = true;
-    TypeSet<float> vals;
-    for ( int isect=0; isect<data_.size(); isect++ )
-    {
-	const int nrparts = data_.nrParts(isect);
-	if ( nrparts > 0 )
-	{
-	    if ( isempty_ )
-	    {
-		isempty_ = false;
-		const Stats::SectorPartData& spd = data_.getPartData(isect,0);
-                posrg_.start_ = posrg_.stop_ = spd.pos_;
-		maxcount_ = spd.count_;
-	    }
-
-	    const Stats::SectorData& sd = *data_[isect];
-	    int curcount = 0;
-	    for ( int ipart=0; ipart<sd.size(); ipart++ )
-	    {
-		const Stats::SectorPartData& spd = sd[ipart];
-		if ( spd.count_ )
-		{
-		    vals += spd.val_;
-		    posrg_.include( spd.pos_ );
-		    curcount += spd.count_;
-		}
-	    }
-
-	    if ( curcount > maxcount_ )
-		maxcount_ = curcount;
-	}
-    }
-
-    DataClipSampler dcs( vals.size() );
-    dcs.add( vals.arr(), vals.size() );
-    valrg_ = dcs.getRange( setup_.clipratio_ );
-}
-
-
 void uiDirectionalPlot::draw()
 {
     if ( isempty_ )
@@ -173,12 +125,6 @@ void uiDirectionalPlot::draw()
     drawGrid();
     drawAnnot();
     drawSelection();
-}
-
-
-void uiDirectionalPlot::setNrEquicircles( int nrcircles )
-{
-    nrequicircles_ = nrcircles;
 }
 
 
@@ -433,13 +379,6 @@ void uiDirectionalPlot::drawScatter()
 }
 
 
-void uiDirectionalPlot::setHighlighted( const TypeSet<int>& dataidxs )
-{
-    highlightidxs_ = dataidxs;
-    drawData();
-}
-
-
 void uiDirectionalPlot::setHighlighted( int dataidx )
 {
     highlightidxs_.erase();
@@ -573,42 +512,26 @@ void uiDirectionalPlot::drawSelection()
 }
 
 
-void uiDirectionalPlot::getMousePosInfo( int& count, float& ang, float& pos )
+bool uiDirectionalPlot::getMousePolarPos( float& relr, float& azimuth )
 {
-    count = 0;
-    ang = pos = mUdf(float);
-    if ( getMouseEventHandler().isHandled() )
-	return;
+    if ( getMouseEventHandler().isHandled() || radius_ < 1 )
+	return false;
 
     const MouseEvent& ev = getMouseEventHandler().event();
     uiPoint relpos( ev.x(), ev.y() );
     relpos -= center_;
     if ( relpos.x_ == 0 && relpos.y_ == 0 )
-	return;
+	return false;
 
     const double r = relpos.abs();
-    if ( r > radius_ )
-	return;
-
     double azimuthrad = Math::ACos( relpos.x_/r );
     if ( relpos.y_ > 0 )
 	azimuthrad = 2*M_PI - azimuthrad;
-    const double azimuth =
-	Angle::convert( Angle::Rad, azimuthrad, Angle::UsrDeg );
-    const int sector = data_.sector( (float)azimuth );
 
-    const int nrparts = data_.nrParts( sector );
-    int part = int( nrparts * r / radius_ );
-    if ( part<0 )
-	part = 0;
-    if ( part>=nrparts )
-	part = nrparts-1;
-
-    count = data_.getPartData( sector, part ).count_;
-    ang = (float)azimuth;
-    if ( nrparts>1 )
-        pos = data_.setup_.usrposrg_.start_ +
-	      data_.setup_.usrposrg_.width()*(float)r/radius_;
+    relr = sCast(float,r/radius_);
+    azimuth = Angle::convert( Angle::Rad, sCast(float,azimuthrad),
+			      Angle::UsrDeg );
+    return true;
 }
 
 

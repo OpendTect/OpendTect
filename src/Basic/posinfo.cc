@@ -29,7 +29,11 @@ Pos::GeomID::~GeomID()
 
 bool Pos::GeomID::isValid() const
 {
-    return asInt()>=OD::GeomSynth && !isUdf();
+    if ( isUdf() )
+	return false;
+
+    const int id = asInt();
+    return id >= int(OD::GeomSynth) || id <= cFirstExtra3DGeomID;
 }
 
 

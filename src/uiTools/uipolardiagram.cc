@@ -14,14 +14,40 @@ ________________________________________________________________________
 
 //#define mShowEast
 
+uiPolarDiagramBase::uiPolarDiagramBase( CallBacker* cber )
+    : valueChanged(cber)
+{}
+
+
+uiPolarDiagramBase::~uiPolarDiagramBase()
+{}
+
+
+void uiPolarDiagramBase::setValues( float azimuth, float dip )
+{
+    if ( azimuth >= 0.f && azimuth <= 360.f )
+	azimuth_ = azimuth;
+
+    if ( dip >= 0.f && dip <= 90.f )
+	dip_ = dip;
+
+    showValues();
+}
+
+
+void uiPolarDiagramBase::getValues( float* azimuth, float* dip ) const
+{
+    *azimuth = azimuth_;
+    *dip = dip_;
+}
+
+
 uiPolarDiagram::uiPolarDiagram( uiParent* p )
     : uiGraphicsView(p,"Polar diagram")
-    , valueChanged(this)
+    , uiPolarDiagramBase(this)
     , pointeritm_(nullptr)
     , center_(uiPoint(5, 5))
     , radius_(1)
-    , azimuth_(0)
-    , dip_(90)
 {
     setPrefWidth( 250 );
     setPrefHeight( 250 );
@@ -223,26 +249,6 @@ void uiPolarDiagram::reSizedCB( CallBacker* )
 {
     draw();
 }
-
-
-void uiPolarDiagram::setValues(float azimuth, float dip)
-{
-    if ( azimuth >= 0 && azimuth <= 360 )
-	azimuth_ = azimuth;
-
-    if ( dip >= 0 && dip <= 90 )
-	dip_ = dip;
-
-    updatePointer();
-}
-
-
-void uiPolarDiagram::getValues(float* azimuth, float* dip) const
-{
-    *azimuth = azimuth_;
-    *dip = dip_;
-}
-
 
 // Relocate pointer to position specified by azimuth_ and dip_.
 void uiPolarDiagram::updatePointer()

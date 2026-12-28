@@ -26,7 +26,7 @@ Survey::Geometry2D::Geometry2D( const char* lnm )
     , trcdist_(mUdf(float))
     , linelength_(mUdf(float))
 {
-    sampling_.hsamp_.survid_ = OD::Geom2D;
+    sampling_.hsamp_.geomsystem_ = OD::Geom2D;
     mSetSampling;
 }
 
@@ -36,7 +36,7 @@ Survey::Geometry2D::Geometry2D( PosInfo::Line2DData* l2d )
     , trcdist_(mUdf(float))
     , linelength_(mUdf(float))
 {
-    sampling_.hsamp_.survid_ = OD::Geom2D;
+    sampling_.hsamp_.geomsystem_ = OD::Geom2D;
     mSetSampling;
 }
 

@@ -12,10 +12,12 @@ ________________________________________________________________________
 
 #include "networkmod.h"
 #include "bufstring.h"
+#include "callback.h"
 class BufferStringSet;
+namespace OS { class MachineCommand; }
 
 
-mExpClass(Network) SVNAccess
+mExpClass(Network) SVNAccess : public CallBacker
 {
 
 public:
@@ -52,9 +54,17 @@ public:
     bool		commit(const char* fnm,const char* msg=0);
     bool		commit(const BufferStringSet&,const char* msg=0);
 
+			// feedback of the svn commands that changed something
+    const char*		lastMessage() const	{ return lastmsg_; }
+    Notifier<SVNAccess>	messageAvailable;
+			//!< triggered after each svn command (see lastMessage())
 
 protected:
 
+    bool		exec(OS::MachineCommand&);
+			//!< executes, and sets lastmsg_ + triggers notifier
+
+    BufferString	lastmsg_;
     const bool		havesvn_;
     const BufferString	dir_;
     const BufferString	host_;

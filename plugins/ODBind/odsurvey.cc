@@ -34,6 +34,7 @@ ________________________________________________________________________________
 #include "surveyfile.h"
 #include "survinfo.h"
 #include "transl.h"
+#include "unitofmeasure.h"
 
 #include <filesystem>
 
@@ -93,6 +94,9 @@ void odSurvey::getInfo( OD::JSON::Object& jsobj) const
     jsobj.set( "zdomain", strdup(info.zIsTime() ? "twt" : "depth") );
     jsobj.set( "xyunit", info.getXYUnitString(false) );
     jsobj.set( "zunit", info.getZUnitString(false) );
+    const UnitOfMeasure* veluom = UnitOfMeasure::surveyDefVelUnit();
+    jsobj.set( "velocity_unit", veluom->getLabel() );
+    jsobj.set( "velocity_unit_si_factor", veluom->getSIValue(1.0) );
     jsobj.set( "srd", info.seismicReferenceDatum() );
     jsobj.set( "inl_step", info.inlDistance() );
     jsobj.set( "crl_step", info.crlDistance() );

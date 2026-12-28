@@ -63,6 +63,10 @@ namespace Time
 
 
     mGlobal(Basic) od_int64 getMilliSeconds();		//!< From epoch (POSIX)
+    mGlobal(Basic) od_int64 getMilliSeconds(const char* datetimestr,
+					    const char* fmt=nullptr);
+				//!< From a date-time string. fmt=nullptr
+				//!< implies ISO format. mUdf if invalid
     mGlobal(Basic) od_int64 passedSince(od_int64);
     mGlobal(Basic) od_int64 toMSecs(const std::timespec&);
     mGlobal(Basic) std::timespec fromMSecs(od_int64 msecs);

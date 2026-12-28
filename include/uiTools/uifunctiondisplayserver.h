@@ -11,8 +11,10 @@ ________________________________________________________________________
 #include "uitoolsmod.h"
 #include "uifuncdispbase.h"
 #include "uifuncdrawerbase.h"
+#include "uidirectionalplotbase.h"
 
 class uiParent;
+class uiPolarDiagramBase;
 
 mExpClass(uiTools) uiFunctionDisplayServer
 { mODTextTranslationClass(uiFunctionDisplayServer);
@@ -26,6 +28,9 @@ public:
 					const uiFuncDrawerBase::Setup&) = 0;
     virtual uiMultiFuncDispBase* createMultiFunctionDisplay(uiParent*,
 					const uiMultiFuncDispBase::Setup&) = 0;
+    virtual uiPolarDiagramBase*	createPolarDiagram(uiParent*);
+    virtual uiDirectionalPlotBase* createDirectionalPlot(
+		uiParent*,const uiDirectionalPlotBase::Setup&);
 
     virtual bool	isBasic() const { return false; }
 };

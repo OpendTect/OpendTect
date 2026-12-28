@@ -232,7 +232,7 @@ void RandomLine::setZRange( const Interval<float>& zrg )
 
 void RandomLine::limitTo( const TrcKeyZSampling& cs )
 {
-    if ( !is3D(cs.hsamp_.survid_) )
+    if ( !is3D(cs.hsamp_.geomsystem_) )
 	pErrMsg( "Limiting go range in different survey");
 
     if ( nrNodes() != 2 )

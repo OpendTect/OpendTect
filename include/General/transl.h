@@ -56,6 +56,8 @@ mGlobal(General) int defaultSelector(const char*,const char*);
 mExpClass(General) TranslatorGroup : public ReferencedObject
 {
 public:
+				mOD_DisableCopy(TranslatorGroup)
+
     virtual StringView		groupName() const = 0;
     virtual uiString		typeName(int num=1) const = 0;
     virtual Translator*		make(const char*,bool usrnm) const;

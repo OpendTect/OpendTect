@@ -22,7 +22,7 @@ ________________________________________________________________________
 mStartAllowDeprecatedSection
 
 TrcKeySampling::TrcKeySampling()
-    : survid_( OD::GeomSynth )
+    : geomsystem_( OD::GeomSynth )
     , start( start_ )
     , stop( stop_ )
     , step( step_ )
@@ -41,7 +41,7 @@ TrcKeySampling::TrcKeySampling( const TrcKeySampling& tks )
 
 
 TrcKeySampling::TrcKeySampling( const Pos::GeomID& gid )
-    : survid_( OD::GeomSynth )
+    : geomsystem_( OD::GeomSynth )
     , start( start_ )
     , stop( stop_ )
     , step( step_ )
@@ -49,7 +49,7 @@ TrcKeySampling::TrcKeySampling( const Pos::GeomID& gid )
 
 
 TrcKeySampling::TrcKeySampling( bool settosi )
-    : survid_( OD::GeomSynth )
+    : geomsystem_( OD::GeomSynth )
     , start( start_ )
     , stop( stop_ )
     , step( step_ )
@@ -84,7 +84,7 @@ bool TrcKeySampling::isUdf() const
 
 Pos::GeomID TrcKeySampling::getGeomID() const
 {
-    return Pos::GeomID(is2D() || isSynthetic() ? start_.lineNr() : survid_);
+    return Pos::GeomID(is2D() || isSynthetic() ? start_.lineNr() : geomsystem_);
 }
 
 
@@ -97,7 +97,7 @@ void TrcKeySampling::setGeomID( const Pos::GeomID& geomid )
 	step_.lineNr() = 1;
     }
 
-    survid_ = geomid.geomSystem();
+    geomsystem_ = geomid.geomSystem();
     if ( geomid != oldid )
     {
 	if ( geomid.is3D() )
@@ -120,7 +120,7 @@ bool TrcKeySampling::init( const Pos::GeomID& gid )
     if ( !geom )
 	return false;
 
-    survid_ = geom->geomSystem();
+    geomsystem_ = geom->geomSystem();
     (*this) = geom->sampling().hsamp_;
     return true;
 }
@@ -128,7 +128,7 @@ bool TrcKeySampling::init( const Pos::GeomID& gid )
 
 void TrcKeySampling::init( const TrcKey& tk )
 {
-    survid_ = tk.geomSystem();
+    geomsystem_ = tk.geomSystem();
     start_.lineNr() = stop_.lineNr() = tk.lineNr();
     start_.trcNr() = stop_.trcNr() = tk.trcNr();
 }
@@ -142,7 +142,7 @@ void TrcKeySampling::init( bool tosi )
     }
     else
     {
-	survid_ = OD::GeomSynth;
+	geomsystem_ = OD::GeomSynth;
 	start_.lineNr() = start_.trcNr() = stop_.lineNr() =
 		stop_.trcNr() = mUdf(int);
 	step_.lineNr() = step_.trcNr() = 1;
@@ -205,7 +205,7 @@ TrcKey TrcKeySampling::center() const
 {
     const Pos::IdxPair bid( inlRange().snappedCenter(),
 			    crlRange().snappedCenter() );
-    return TrcKey( survid_, bid );
+    return TrcKey( geomsystem_, bid );
 }
 
 
@@ -214,7 +214,7 @@ void TrcKeySampling::set2DDef()
     start_.lineNr() = start_.trcNr() = 0;
     stop_.lineNr() = stop_.trcNr() = mUdf(int);
     step_.lineNr() = step_.trcNr() = 1;
-    survid_ = OD::Geom2D;
+    geomsystem_ = OD::Geom2D;
 }
 
 
@@ -317,8 +317,8 @@ void TrcKeySampling::includeLine( Pos::LineID lid )
 {
     /*
 #ifdef __debug__
-    if ( survid_ == OD::GeomSynth )
-	pErrMsg("survid_ is not set");
+    if ( geomsystem_ == OD::GeomSynth )
+	pErrMsg("geomsystem_ is not set");
 #endif
     */
     if ( mIsUdf(start_.lineNr()) || mIsUdf(stop_.lineNr()) || nrLines()<1 )
@@ -335,8 +335,8 @@ void TrcKeySampling::includeTrc( Pos::TraceID trcid )
 {
     /*
 #ifdef __debug__
-    if ( survid_ == OD::GeomSynth )
-	pErrMsg("survid_ is not set");
+    if ( geomsystem_ == OD::GeomSynth )
+	pErrMsg("geomsystem_ is not set");
 #endif
     */
 
@@ -354,14 +354,14 @@ void TrcKeySampling::include( const TrcKeySampling& tks, bool ignoresteps )
 {
     if ( ignoresteps )
     {
-	include( TrcKey( tks.survid_, (const Pos::IdxPair&)tks.start_) );
-	include( TrcKey( tks.survid_, (const Pos::IdxPair&)tks.stop_ ) );
+	include( TrcKey( tks.geomsystem_, (const Pos::IdxPair&)tks.start_) );
+	include( TrcKey( tks.geomsystem_, (const Pos::IdxPair&)tks.stop_ ) );
 	return;
     }
 
     TrcKeySampling temp( *this );
-    temp.include( TrcKey( tks.survid_, (const Pos::IdxPair&)tks.start_) );
-    temp.include( TrcKey( tks.survid_, (const Pos::IdxPair&)tks.stop_ ) );
+    temp.include( TrcKey( tks.geomsystem_, (const Pos::IdxPair&)tks.start_) );
+    temp.include( TrcKey( tks.geomsystem_, (const Pos::IdxPair&)tks.stop_ ) );
 
 #define mHandleIC( ic ) \
     const int newstart_##ic = temp.start_.ic(); \
@@ -429,7 +429,7 @@ bool TrcKeySampling::isDefined() const
 
 TrcKeySampling& TrcKeySampling::operator=(const TrcKeySampling& hrg)
 {
-    survid_ = hrg.survid_;
+    geomsystem_ = hrg.geomsystem_;
     start_ = hrg.start_;
     stop_ = hrg.stop_;
     step_ = hrg.step_;
@@ -441,7 +441,7 @@ TrcKeySampling& TrcKeySampling::operator=(const TrcKeySampling& hrg)
 bool TrcKeySampling::operator==( const TrcKeySampling& tks ) const
 {
     return tks.start_==start_ && tks.stop_==stop_ &&
-	   tks.step_==step_ && tks.survid_==survid_;
+	   tks.step_==step_ && tks.geomsystem_==geomsystem_;
 }
 
 
@@ -596,8 +596,8 @@ bool TrcKeySampling::usePar( const IOPar& pars )
 	pars.get( sKey::StepCrl(), step_.trcNr() );
     }
 
-    if ( !pars.get(sKey::SurveyID(),survid_) )
-	survid_ = OD::Geom3D;
+    if ( !pars.get(sKey::SurveyID(),geomsystem_) )
+	geomsystem_ = OD::Geom3D;
 
     if ( inlok && crlok )
 	return true;
@@ -620,7 +620,7 @@ bool TrcKeySampling::usePar( const IOPar& pars )
 	subpars->get( sKey::GeomID(), geomid );
 	start_.lineNr() = stop_.lineNr() = geomid.asInt();
 	step_.lineNr() = 1;
-	survid_ = OD::Geom2D;
+	geomsystem_ = OD::Geom2D;
     }
 
     return trcrgok;
@@ -637,7 +637,7 @@ void TrcKeySampling::fillPar( IOPar& pars ) const
 	tmppar.set( sKey::FirstTrc(), start_.trcNr() );
 	tmppar.set( sKey::LastTrc() , stop_.trcNr() );
 	tmppar.set( sKey::StepCrl(), step_.trcNr() );
-	tmppar.set( sKey::SurveyID(), survid_ );
+	tmppar.set( sKey::SurveyID(), geomsystem_ );
 	pars.mergeComp( tmppar, IOPar::compKey( sKey::Line(), 0 ) );
     }
     else
@@ -649,7 +649,7 @@ void TrcKeySampling::fillPar( IOPar& pars ) const
 	pars.set( sKey::StepInl(), step_.lineNr() );
 	pars.set( sKey::StepCrl(), step_.trcNr() );
 	pars.set( sKey::GeomID(), geomid );
-	pars.set( sKey::SurveyID(), survid_ );
+	pars.set( sKey::SurveyID(), geomsystem_ );
     }
 }
 
@@ -685,7 +685,7 @@ void TrcKeySampling::fillJSON( OD::JSON::Object& obj ) const
 	obj.set( sJSONKey::CrlRange().str(), crlrng );
     }
 
-    obj.set( sJSONKey::SurveyID(), survid_ );
+    obj.set( sJSONKey::SurveyID(), geomsystem_ );
 }
 
 
@@ -716,11 +716,11 @@ bool TrcKeySampling::useJSON( const OD::JSON::Object& obj )
 
     const int survid = obj.getIntValue( sJSONKey::SurveyID() );
     if ( mIsUdf(survid) )
-	survid_ = OD::Geom3D; //Legacy
+	geomsystem_ = OD::Geom3D; //Legacy
     else if ( survid >= OD::GeomSynth && survid <= OD::Geom2D )
-	survid_ = OD::GeomSystem(survid);
+	geomsystem_ = OD::GeomSystem(survid);
     else
-	survid_ = OD::Geom3D;
+	geomsystem_ = OD::Geom3D;
 
     return true;
 }
@@ -924,7 +924,7 @@ BinID TrcKeySampling::getNearest( const BinID& bid ) const
 
     BinID ret( 0, 0 );
 
-    if ( is3D(survid_) )
+    if ( is3D(geomsystem_) )
     {
 	if ( step_.first )
 	    getNearestIdx( relbid.first, step_.first );
@@ -953,11 +953,11 @@ BinID TrcKeySampling::getNearest( const BinID& bid ) const
 
 TrcKey TrcKeySampling::getNearest( const TrcKey& trckey ) const
 {
-    if ( trckey.geomSystem() != survid_ )
+    if ( trckey.geomSystem() != geomsystem_ )
 	return TrcKey::udf();
 
     const BinID bid = getNearest(trckey.position());
-    return TrcKey( survid_, (const Pos::IdxPair&)bid );
+    return TrcKey( geomsystem_, (const Pos::IdxPair&)bid );
 }
 
 
@@ -1009,7 +1009,7 @@ void TrcKeySampling::getRandomSet( int nr, TypeSet<TrcKey>& res ) const
 	//TODO Only compatible with 3D data, adapt for the other types
 	const Pos::IdxPair bid( lineRange().start_ + std::rand() % nrLines(),
 				trcRange().start_ + std::rand() % nrTrcs() );
-	const TrcKey trckey( survid_, bid );
+	const TrcKey trckey( geomsystem_, bid );
 	if ( includes(trckey) && res.addIfNew(trckey) )
 	    nr--;
     }
@@ -1019,10 +1019,10 @@ void TrcKeySampling::getRandomSet( int nr, TypeSet<TrcKey>& res ) const
 BinID TrcKeySampling::atIndex( int i0, int i1 ) const
 {
 #ifdef __debug__
-    if ( survid_ == OD::GeomSynth )
-	pErrMsg("survid_ is not set");
+    if ( geomsystem_ == OD::GeomSynth )
+	pErrMsg("geomsystem_ is not set");
 #endif
-    const Pos::LineID linenr = is3D( survid_ )
+    const Pos::LineID linenr = is3D( geomsystem_ )
 			     ? start_.lineNr() + i0*step_.lineNr()
 			     : start_.lineNr();
     const Pos::TraceID trcnr = start_.trcNr() + i1*step_.trcNr();
@@ -1037,7 +1037,7 @@ TrcKey TrcKeySampling::trcKeyAt( int i0, int i1 ) const
     if ( res.isUdf() )
 	return TrcKey::udf();
 
-    return TrcKey( survid_, (const Pos::IdxPair&)res );
+    return TrcKey( geomsystem_, (const Pos::IdxPair&)res );
 }
 
 
@@ -1047,7 +1047,7 @@ TrcKey TrcKeySampling::trcKeyAt( od_int64 globalidx ) const
     if ( res.isUdf() )
 	return TrcKey::udf();
 
-    return TrcKey( survid_, (const Pos::IdxPair&)res );
+    return TrcKey( geomsystem_, (const Pos::IdxPair&)res );
 }
 
 
@@ -1077,10 +1077,10 @@ void TrcKeySampling::neighbors( const TrcKey& tk, TypeSet<TrcKey>& nbs ) const
 
 void TrcKeySampling::include( const TrcKey& trckey )
 {
-    if ( survid_ == OD::GeomSynth )
-	survid_ = trckey.geomSystem();
+    if ( geomsystem_ == OD::GeomSynth )
+	geomsystem_ = trckey.geomSystem();
 #ifdef __debug__
-    else if ( survid_ != trckey.geomSystem() )
+    else if ( geomsystem_ != trckey.geomSystem() )
 	pErrMsg("OD::GeomSystem should be the same");
 #endif
     includeLine( trckey.lineNr() );
@@ -1090,7 +1090,7 @@ void TrcKeySampling::include( const TrcKey& trckey )
 
 od_int64 TrcKeySampling::globalIdx( const TrcKey& trk ) const
 {
-    if ( trk.geomSystem() != survid_ )
+    if ( trk.geomSystem() != geomsystem_ )
 	return -1;
 
     return globalIdx( trk.position() );
@@ -1140,7 +1140,7 @@ bool TrcKeySampling::includes( const TrcKey& tk ) const
 
 bool TrcKeySampling::includes( const TrcKey& tk, bool ignoresteps ) const
 {
-    return survid_==tk.geomSystem() && lineOK(tk.lineNr(),ignoresteps)
+    return geomsystem_==tk.geomSystem() && lineOK(tk.lineNr(),ignoresteps)
 				    && trcOK(tk.trcNr(),ignoresteps);
 }
 

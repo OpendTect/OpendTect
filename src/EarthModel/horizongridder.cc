@@ -391,7 +391,7 @@ uiRetVal HorizonGridder::executeGridding(
 
     TrcKeySampling hs( false );
     hs.set( rowrg, colrg );
-    hs.survid_ = hor3d->getSurveyID();
+    hs.geomsystem_ = hor3d->getSurveyID();
 
     interpolator->setTrcKeySampling( hs );
 
