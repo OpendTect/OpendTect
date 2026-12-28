@@ -60,6 +60,7 @@ public:
 	TypeSet<uiPoint>	    pointlist_;
 	OD::Color		    color_;
 	bool			    highlight_		= false;
+	bool			    sensitive_		= true;
     };
 
 			uiFuncDrawerBase(const Setup&);

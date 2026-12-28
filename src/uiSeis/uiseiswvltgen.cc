@@ -30,6 +30,11 @@ ________________________________________________________________________
 #include "od_helpids.h"
 
 static constexpr float cSampleEps = 1e-3f;
+static constexpr int cMaxNrTimeSteps = 5;
+static constexpr int cMaxNrAmplSteps = 10;
+static constexpr int cNrPtsPerSample = 10;
+static constexpr float cMinAmplWidth = 1e-6f;
+static constexpr float cAmplMarginFraction = 0.05f;
 
 
 uiSeisWvltCreate::uiSeisWvltCreate( uiParent* p, uiDialog::Setup su )
@@ -340,10 +345,14 @@ void uiSeisWvltMerge::fitRanges()
     Interval<float> timerg = Interval<float>::udf();
     for ( const int idx : selitems )
     {
-	if ( idx == stackidx || !wvltset_.validIdx(idx) )
+	if ( idx == stackidx )
 	    continue;
 
-	const StepInterval<float> samppos = wvltset_[idx]->samplePositions();
+	const Wavelet* wvlt = wvltset_.get( idx );
+	if ( !wvlt )
+	    continue;
+
+	const StepInterval<float> samppos = wvlt->samplePositions();
 	if ( timerg.isUdf() )
 	    timerg = samppos;
 	else
@@ -355,26 +364,27 @@ void uiSeisWvltMerge::fitRanges()
 
     StepInterval<float> funcrg( timerg.start_, timerg.stop_,
 				wvltsampling_.step_ );
-    funcrg = funcrg.niceInterval( 5 );
+    funcrg = funcrg.niceInterval( cMaxNrTimeSteps );
     wvltdrawer_->setFunctionRange( funcrg );
 
     Interval<float> amplrg( 0.f, 0.f );
     const StepInterval<float> trg( funcrg.start_, funcrg.stop_,
-				   wvltsampling_.step_/10.f );
+				   wvltsampling_.step_/cNrPtsPerSample );
     for ( const int idx : selitems )
     {
-	if ( !wvltfuncset_.validIdx(idx) )
+	const WvltMathFunction* func = wvltfuncset_.get( idx );
+	if ( !func )
 	    continue;
 
-	const WvltMathFunction& func = *wvltfuncset_[idx];
 	for ( int tidx=0; tidx<=trg.nrSteps(); tidx++ )
-	    amplrg.include( func.getValue(trg.atIndex(tidx)) );
+	    amplrg.include( func->getValue(trg.atIndex(tidx)) );
     }
 
-    const float margin = mMAX( amplrg.width(), 1e-6f ) * 0.05f;
+    const float margin = mMAX( amplrg.width(), cMinAmplWidth )
+			 * cAmplMarginFraction;
     StepInterval<float> yrg( amplrg.start_-margin, amplrg.stop_+margin,
-			     (amplrg.width()+2.f*margin)/8.f );
-    yrg = yrg.niceInterval( 10 );
+			     margin );
+    yrg = yrg.niceInterval( cMaxNrAmplSteps );
     funcrg.scale( sCast(float,SI().zDomain().userFactor()) );
     wvltdrawer_->setAxisRanges( funcrg, yrg );
 }
@@ -396,7 +406,7 @@ void uiSeisWvltMerge::constructDrawer()
     const StepInterval<float> yaxrg( minhght, maxhght, (maxhght-minhght)/8);
 
     uiFunctionDrawer::Setup su; su.name_ = "Wavelet Stacking";
-    xaxrg = xaxrg.niceInterval( 5 );
+    xaxrg = xaxrg.niceInterval( cMaxNrTimeSteps );
     su.funcrg_ = xaxrg;
     xaxrg.scale( float(SI().zDomain().userFactor()) );
     su.xaxrg_ = xaxrg;
@@ -495,10 +505,11 @@ void uiSeisWvltMerge::reloadFunctions()
 	wvltdrawer_->removeItem( idx );
 
     deepErase( wvltfuncset_ );
-    for ( int idx=0; idx<wvltset_.size(); idx++ )
+    for ( const auto* wvlt : wvltset_ )
     {
-	wvltfuncset_ += new WvltMathFunction( wvltset_[idx] );
-	wvltdrawer_->addFunction( namelist_[idx]->buf(), wvltfuncset_[idx] );
+	auto* func = new WvltMathFunction( wvlt );
+	wvltfuncset_.add( func );
+	wvltdrawer_->addFunction( wvlt->name().buf(), func );
     }
 
     wvltdrawer_->setHighlighted( wvltset_.size()-1, true );

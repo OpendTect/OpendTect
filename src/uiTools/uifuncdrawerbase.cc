@@ -49,7 +49,7 @@ void uiFuncDrawerBase::clearFunction( int idx )
 
 uiFuncDrawerBase::DrawFunction* uiFuncDrawerBase::getFunction( int idx )
 {
-    return functions_.validIdx(idx) ? functions_[idx] : nullptr;
+    return functions_.validIdx(idx) ? functions_.get( idx ) : nullptr;
 }
 
 
@@ -67,7 +67,7 @@ OD::Color uiFuncDrawerBase::fillColor( const DrawFunction& func ) const
     int nrfilled = 0;
     for ( const int idx : selitemsidx_ )
     {
-	if ( functions_.validIdx(idx) && !functions_[idx]->highlight_ )
+	if ( functions_.validIdx(idx) && !functions_.get(idx)->highlight_ )
 	    nrfilled++;
     }
 
