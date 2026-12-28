@@ -14,7 +14,7 @@ ________________________________________________________________________
 #include "uigroup.h"
 
 class uiGenInput;
-class uiHistogramDisplay;
+class uiHistogramDisplayBase;
 class uiLabel;
 class uiSpinBox;
 template <class T> class Array2D;
@@ -50,16 +50,16 @@ public:
     void			setData(const Array2D<float>*);
     void			setDataName(const char*);
 
-    uiHistogramDisplay*		funcDisp()	{ return histgramdisp_; }
-    void			setHistogramDisplay(uiHistogramDisplay*);
+    uiHistogramDisplayBase*	funcDisp()	{ return histgramdisp_; }
+    void			setHistogramDisplay(uiHistogramDisplayBase*);
     void			setMarkValue(float,bool forx);
 
     void			putN();
 
 private:
 
-    uiHistogramDisplay*		histgramdisp_	= nullptr;
-    uiHistogramDisplay*		bindisp_	= nullptr;
+    uiHistogramDisplayBase*	histgramdisp_	= nullptr;
+    uiHistogramDisplayBase*	bindisp_	= nullptr;
     uiLabel*			namefld_	= nullptr;
     uiGenInput*			countfld_	= nullptr;
     uiGenInput*			minmaxfld_	= nullptr;

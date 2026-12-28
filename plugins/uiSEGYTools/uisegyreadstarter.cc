@@ -22,6 +22,7 @@ ________________________________________________________________________
 #include "uifiledlg.h"
 #include "uiseparator.h"
 #include "uisurvmap.h"
+#include "uifunctiondisplayserver.h"
 #include "uihistogramdisplay.h"
 #include "uitaskrunner.h"
 #include "uitoolbutton.h"
@@ -256,11 +257,12 @@ uiGroup* uiSEGYReadStarter::createAmplDisp()
     auto* amplgrp = new uiGroup( botgrp_, "Hist grp" );
     const CallBack adupcb( mCB(this,uiSEGYReadStarter,updateAmplDisplay) );
 
-    uiHistogramDisplay::Setup hdsu;
+    uiFuncDispBase::Setup hdsu;
     hdsu.noyaxis( false ).noygridline(true).annoty( false );
     hdsu.canvaswidth(mDefSize).canvasheight( mDefSize );
-    ampldisp_ = new uiHistogramDisplay( amplgrp, hdsu );
-    ampldisp_->setTitle( tr("Amplitudes") );
+    ampldisp_ =
+	GetFunctionDisplayServer().createHistogramDisplay( amplgrp, hdsu );
+    ampldisp_->plot().setTitle( tr("Amplitudes") );
 
     clipfld_ = new uiSpinBox( amplgrp, 1, "Clipping percentage" );
     clipfld_->setInterval( 0.f, 49.9f, 0.1f );
@@ -268,7 +270,7 @@ uiGroup* uiSEGYReadStarter::createAmplDisp()
     clipfld_->setToolTip( tr("Percentage clip for display") );
     clipfld_->setSuffix( toUiString("%") );
     clipfld_->setHSzPol( uiObject::Small );
-    clipfld_->attach( rightOf, ampldisp_ );
+    clipfld_->attach( rightOf, ampldisp_->plot().uiobj() );
     clipfld_->valueChanging.notify( adupcb );
 
     inc0sbox_ = new uiCheckBox( amplgrp, tr("Zeros") );

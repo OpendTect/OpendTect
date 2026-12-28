@@ -11,6 +11,7 @@ ________________________________________________________________________
 
 #include "uidirectionalplot.h"
 #include "uifunctiondisplay.h"
+#include "uihistogramdisplay.h"
 #include "uipolardiagram.h"
 #include "uiwindowfuncseldlg.h"
 #include "uimsg.h"
@@ -48,6 +49,14 @@ uiDirectionalPlotBase* uiFunctionDisplayServer::createDirectionalPlot(
 			uiParent* p, const uiDirectionalPlotBase::Setup& su )
 {
     return new uiDirectionalPlot( p, su );
+}
+
+
+uiHistogramDisplayBase* uiFunctionDisplayServer::createHistogramDisplay(
+			uiParent* p, const uiFuncDispBase::Setup& su,
+			bool withheader )
+{
+    return new uiHistogramDisplay( p, su, withheader );
 }
 
 

@@ -12,8 +12,6 @@ ________________________________________________________________________
 
 #include "uihistogramsel.h"
 
-class uiPixmapItem;
-
 namespace ColTab { class MapperSetup; class Sequence; }
 
 mExpClass(uiTools) uiMapperRangeEditor : public uiHistogramSel
@@ -38,18 +36,7 @@ private:
     ColTab::MapperSetup*	ctmapper_;
     ColTab::Sequence*		ctseq_;
 
-    uiPixmapItem*		leftcoltab_;
-    uiPixmapItem*		centercoltab_;
-    uiPixmapItem*		rightcoltab_;
-
-    uiLineItem*			ctminline_;
-    uiLineItem*			ctmaxline_;
-
-    void			initPixmaps();
-    void			drawLines() override;
-    void			drawPixmaps() override;
+    void			drawColorBar() override;
     void			makeSymmetricalIfNeeded(bool) override;
     void			useClipRange() override;
-
-    void			wheelMoved(CallBacker*);
 };

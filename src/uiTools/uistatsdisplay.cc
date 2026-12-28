@@ -9,8 +9,8 @@ ________________________________________________________________________
 
 #include "uistatsdisplay.h"
 
-#include "uiaxishandler.h"
 #include "uicombobox.h"
+#include "uifunctiondisplayserver.h"
 #include "uigeninput.h"
 #include "uihistogramdisplay.h"
 #include "uilabel.h"
@@ -23,7 +23,6 @@ ________________________________________________________________________
 #include "bufstring.h"
 #include "datapointset.h"
 #include "draw.h"
-#include "mouseevent.h"
 #include "statparallelcalc.h"
 
 #define mPutCountInPlot() (histgramdisp_ && setup_.countinplot_)
@@ -53,9 +52,10 @@ uiStatsDisplay::uiStatsDisplay( uiParent* p, const uiStatsDisplay::Setup& su )
     const bool putcountinplot = mPutCountInPlot();
     if ( setup_.withplot_ )
     {
-	uiHistogramDisplay::Setup fsu;
+	uiFuncDispBase::Setup fsu;
 	fsu.annoty( setup_.vertaxis_ );
-	histgramdisp_ = new uiHistogramDisplay( this, fsu );
+	histgramdisp_ =
+		GetFunctionDisplayServer().createHistogramDisplay( this, fsu );
     }
 
     if ( setup_.withtext_ )
@@ -66,13 +66,20 @@ uiStatsDisplay::uiStatsDisplay( uiParent* p, const uiStatsDisplay::Setup& su )
 	    namefld_ = new uiLabel( this, tr("Data Name") );
 	    namefld_->setStretch( 2, 0 );
 	    if ( setup_.withplot_ )
-		histgramdisp_->attach( alignedBelow, namefld_ );
+		histgramdisp_->plot().uiobj()->attach( alignedBelow, namefld_ );
 	    else
 		valgrp->attach( alignedBelow, namefld_ );
 	}
 
+	auto* lblbinsfld = new uiLabeledSpinBox( valgrp, tr("Number of bins") );
+	nrbinsfld_ = lblbinsfld->box();
+	nrbinsfld_->setInterval( 2, 1000 );
+	mAttachCB( nrbinsfld_->valueChanged, uiStatsDisplay::nrBinsChgCB );
+	setHistogramDisplay( histgramdisp_ );
+
 	minmaxfld_ = new uiGenInput( valgrp, tr("Value range"),
 				     FloatInpSpec(), FloatInpSpec() );
+	minmaxfld_->attach( alignedBelow, lblbinsfld );
 	minmaxfld_->setReadOnly();
 	avgstdfld_ = new uiGenInput( valgrp, tr("Mean/Std deviation"),
 				     DoubleInpSpec(), DoubleInpSpec() );
@@ -89,18 +96,10 @@ uiStatsDisplay::uiStatsDisplay( uiParent* p, const uiStatsDisplay::Setup& su )
 	    countfld_->attach( alignedBelow, medrmsfld_ );
 	}
 
-	auto* lblbinsfld = new uiLabeledSpinBox( valgrp, tr("Number of bins") );
-	nrbinsfld_ = lblbinsfld->box();
-	nrbinsfld_->setInterval( 2, 1000 );
-	uiGenInput* abovefld = countfld_ ? countfld_ : medrmsfld_;
-	lblbinsfld->attach( alignedBelow, abovefld );
-	mAttachCB( nrbinsfld_->valueChanged, uiStatsDisplay::nrBinsChgCB );
-	setHistogramDisplay( histgramdisp_ );
-
 	valgrp->setHAlignObj( minmaxfld_ );
 
 	if ( histgramdisp_ )
-	    valgrp->attach( leftAlignedBelow, histgramdisp_ );
+	    valgrp->attach( leftAlignedBelow, histgramdisp_->plot().uiobj() );
     }
 
     if ( putcountinplot )
@@ -131,7 +130,7 @@ void uiStatsDisplay::finalizeCB( CallBacker* )
 }
 
 
-void uiStatsDisplay::setHistogramDisplay( uiHistogramDisplay* disp )
+void uiStatsDisplay::setHistogramDisplay( uiHistogramDisplayBase* disp )
 {
     bindisp_ = disp;
     if ( !nrbinsfld_ )
@@ -310,7 +309,7 @@ void uiStatsDisplay::setData( const Stats::ParallelCalc<float>& rc )
 void uiStatsDisplay::setMarkValue( float val, bool forx )
 {
     if ( histgramdisp_ )
-	histgramdisp_->setMarkValue( val, forx );
+	histgramdisp_->plot().setMarkValue( val, forx );
 }
 
 
@@ -340,8 +339,8 @@ uiStatsDisplayWin::uiStatsDisplayWin( uiParent* p,
 	    auto* disp = new uiStatsDisplay( this, su );
 	    disp->setName( BufferString("Statistics Group ",idx) );
 	    if ( disp->funcDisp() )
-		disp->funcDisp()->getMouseEventHandler().movement.notify(
-				mCB(this,uiStatsDisplayWin,mouseMoveCB) );
+		mAttachCB( disp->funcDisp()->plot().mouseMoveNotifier(),
+			   uiStatsDisplayWin::mouseMoveCB );
 	    disps_ += disp;
 	    if ( idx==0 )
 		continue;
@@ -384,10 +383,8 @@ uiStatsDisplayWin::uiStatsDisplayWin( uiParent* p,
 	    disp->attach( ensureBelow, lblcb );
 
 	if ( disp->funcDisp() )
-	{
-	    disp->funcDisp()->getMouseEventHandler().movement.notify(
-				   mCB(this,uiStatsDisplayWin,mouseMoveCB) );
-	}
+	    mAttachCB( disp->funcDisp()->plot().mouseMoveNotifier(),
+		       uiStatsDisplayWin::mouseMoveCB );
 
 	disps_ += disp;
 	disp->display( false );
@@ -401,7 +398,9 @@ uiStatsDisplayWin::uiStatsDisplayWin( uiParent* p,
 
 
 uiStatsDisplayWin::~uiStatsDisplayWin()
-{}
+{
+    detachAllNotifiers();
+}
 
 
 void uiStatsDisplayWin::showStat( int idx )
@@ -414,18 +413,15 @@ void uiStatsDisplayWin::showStat( int idx )
 
 void uiStatsDisplayWin::mouseMoveCB( CallBacker* cb )
 {
-    mDynamicCastGet(MouseEventHandler*,meh,cb)
-    if ( !meh ) return;
-
-    Geom::Point2D<float> val;
-    const Geom::Point2D<int>& pos = meh->event().pos();
+    mCBCapsuleUnpackWithCaller(const Geom::PointF&,pos,caller,cb);
+    Geom::PointF val;
     for ( int idx=0; idx<disps_.size(); idx++ )
     {
-	uiHistogramDisplay* disp = disps_[idx]->funcDisp();
-	if ( !disp || meh != &disp->getMouseEventHandler() )
+	uiHistogramDisplayBase* disp = disps_[idx]->funcDisp();
+	if ( !disp || caller != disp->plot().uiobj() )
 	     continue;
 
-        val = disp->getFuncXY( pos.x_, false );
+	val = disp->getValueAndCount( pos );
 	break;
     }
 

@@ -9,18 +9,11 @@ ________________________________________________________________________
 
 #include "uimapperrangeeditor.h"
 
-#include "uiaxishandler.h"
-#include "uigraphicsscene.h"
-#include "uigraphicsitemimpl.h"
+#include "uiaxishandlerbase.h"
 #include "uihistogramdisplay.h"
-#include "uipixmap.h"
-#include "uistrings.h"
 
 #include "coltabmapper.h"
 #include "coltabsequence.h"
-#include "datapackbase.h"
-#include "mousecursor.h"
-#include <math.h>
 
 
 uiMapperRangeEditor::uiMapperRangeEditor( uiParent* p, int id, bool fixdrawrg )
@@ -30,17 +23,12 @@ uiMapperRangeEditor::uiMapperRangeEditor( uiParent* p, int id, bool fixdrawrg )
     , ctseq_(new ColTab::Sequence)
     , sequenceChanged(this)
 {
-    initPixmaps();
 }
 
 
 uiMapperRangeEditor::~uiMapperRangeEditor()
 {
-    delete ctminline_;
-    delete ctmaxline_;
-    delete leftcoltab_;
-    delete centercoltab_;
-    delete rightcoltab_;
+    detachAllNotifiers();
     delete ctseq_;
     delete ctmapper_;
 }
@@ -49,13 +37,14 @@ uiMapperRangeEditor::~uiMapperRangeEditor()
 void uiMapperRangeEditor::setEmpty()
 {
     uiHistogramSel::setEmpty();
-    ctminline_->hide(); ctmaxline_->hide();
+    histogramdisp_->setColorBar( *ctseq_, Interval<float>::udf() );
 }
 
 
 void uiMapperRangeEditor::setColTabMapperSetup( const ColTab::MapperSetup& ms )
 {
-    uiAxisHandler* axhndler = histogramdisp_->xAxis();
+    uiFuncDispBase& plot = histogramdisp_->plot();
+    uiAxisHandlerBase* axhndler = plot.xAxis();
     if ( !axhndler ) return;
 
     StepInterval<float> axrange = axhndler->range();
@@ -64,9 +53,9 @@ void uiMapperRangeEditor::setColTabMapperSetup( const ColTab::MapperSetup& ms )
 	 !ms.range_.includes(axrange.stop_,true) )
     {
 	axrange.include( ms.range_ );
-	histogramdisp_->setup().xrg( axrange );
-	histogramdisp_->gatherInfo();
-	histogramdisp_->draw();
+	plot.setup().xrg( axrange );
+	plot.gatherInfo();
+	plot.draw();
     }
 
     *ctmapper_ = ms;
@@ -86,78 +75,13 @@ void uiMapperRangeEditor::setColTabSeq( const ColTab::Sequence& cseq )
 }
 
 
-static uiLineItem* createLineItem( uiGraphicsScene& scene, int zval )
+void uiMapperRangeEditor::drawColorBar()
 {
-    uiLineItem* line = scene.addItem( new uiLineItem() );
-    line->setPenStyle(
-	OD::LineStyle(OD::LineStyle::Solid,2,OD::Color(0,255,0)) );
-    line->setZValue( zval+2 );
-    return line;
-}
-
-
-void uiMapperRangeEditor::initPixmaps()
-{
-    uiGraphicsScene& scene = histogramdisp_->scene();
-    const int zval = 40;
-
-    leftcoltab_ = scene.addItem( new uiPixmapItem() );
-    leftcoltab_->setZValue( zval );
-    centercoltab_ = scene.addItem( new uiPixmapItem() );
-    centercoltab_->setZValue( zval );
-    rightcoltab_ = scene.addItem( new uiPixmapItem() );
-    rightcoltab_->setZValue( zval );
-
-    ctminline_ = createLineItem( scene, zval );
-    ctmaxline_ = createLineItem( scene, zval );
-}
-
-
-void uiMapperRangeEditor::drawPixmaps()
-{
-    if ( !ctseq_ || mIsUdf(startpix_) || mIsUdf(stoppix_) )
-	return;
-
-    const int disph = histogramdisp_->viewHeight();
-    const int pmh = 20;
-    const int datastartpix = xax_->getPix( datarg_.start_ );
-    const int datastoppix = xax_->getPix( datarg_.stop_ );
-
     ColTab::Sequence ctseq( *ctseq_ );
     if ( ctmapper_->flipseq_ || ctmapper_->range_.width() < 0 )
 	ctseq.flipColor();
 
-    uiPixmap leftpixmap( startpix_-datastartpix, pmh );
-    leftpixmap.fill( ctseq.color(
-			    sCast(float,ctmapper_->range_.width()>0 ? 0:1)) );
-    leftcoltab_->setPixmap( leftpixmap );
-    leftcoltab_->setOffset( datastartpix, disph-pmh-1 );
-
-    uiPixmap centerpixmap( stoppix_-startpix_, pmh );
-    centerpixmap.fill( ctseq, true );
-    centercoltab_->setPixmap( centerpixmap );
-    centercoltab_->setOffset( startpix_, disph-pmh-1 );
-
-    uiPixmap rightpixmap( datastoppix-stoppix_, pmh );
-    rightpixmap.fill( ctseq.color(
-			     sCast(float,ctmapper_->range_.width()>0 ? 1:0)) );
-    rightcoltab_->setPixmap( rightpixmap );
-    rightcoltab_->setOffset( stoppix_, disph-pmh-1 );
-}
-
-
-void uiMapperRangeEditor::drawLines()
-{
-    uiHistogramSel::drawLines();
-
-    const int disph = histogramdisp_->viewHeight();
-    const int pmh = 20;
-    const int y0pix = disph - pmh;
-    const int y1pix = y0pix + pmh-2;
-    ctminline_->setLine( startpix_, y0pix, startpix_, y1pix );
-    ctmaxline_->setLine( stoppix_, y0pix, stoppix_, y1pix );
-    ctminline_->show();
-    ctmaxline_->show();
+    histogramdisp_->setColorBar( ctseq, cliprg_ );
 }
 
 
@@ -180,25 +104,4 @@ void uiMapperRangeEditor::useClipRange()
 	    ctmapper_->range_.isRev() ? cliprg_.stop_ : cliprg_.start_;
     ctmapper_->range_.stop_ =
 	    ctmapper_->range_.isRev() ? cliprg_.start_ : cliprg_.stop_;
-    rangeChanged.trigger();
-}
-
-
-void uiMapperRangeEditor::wheelMoved( CallBacker* )
-{
-    MouseEventHandler& meh = histogramdisp_->getNavigationMouseEventHandler();
-    if ( meh.isHandled() ) return;
-
-    const bool up = meh.event().angle() > 0;
-    BufferStringSet nms;
-    ColTab::SM().getSequenceNames( nms );
-    nms.sort();
-    const int curidx = nms.indexOf( ctseq_->name() );
-    const int newidx = up ? curidx-1 : curidx+1;
-    if ( !nms.validIdx(newidx) )
-	return;
-
-    const ColTab::Sequence newseq( nms.get(newidx) );
-    setColTabSeq( newseq );
-    sequenceChanged.trigger();
 }

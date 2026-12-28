@@ -29,7 +29,7 @@ class uiFileInput;
 class uiPushButton;
 class uiSurveyMap;
 class uiRadioButton;
-class uiHistogramDisplay;
+class uiHistogramDisplayBase;
 class uiSEGYRead;
 class uiSEGYImpType;
 class uiSEGYReadStartInfo;
@@ -86,7 +86,7 @@ protected:
     uiFileInput*	inpfld_;
     uiPushButton*	multilinebut_		= nullptr;
     uiSEGYReadStartInfo* infofld_;
-    uiHistogramDisplay* ampldisp_		= nullptr;
+    uiHistogramDisplayBase* ampldisp_		= nullptr;
     uiSurveyMap*	survmap_		= nullptr;
     uiButton*		examinebut_;
     uiButton*		fullscanbut_;

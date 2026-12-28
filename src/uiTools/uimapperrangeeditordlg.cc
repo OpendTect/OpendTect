@@ -21,7 +21,6 @@ ________________________________________________________________________
 #include "coltabmapper.h"
 #include "coltabsequence.h"
 #include "datapackbase.h"
-#include "mouseevent.h"
 #include "od_helpids.h"
 
 uiMultiMapperRangeEditWin::uiMultiMapperRangeEditWin( uiParent* p, int nr )
@@ -55,7 +54,7 @@ uiMultiMapperRangeEditWin::uiMultiMapperRangeEditWin( uiParent* p, int nr )
 			uiMultiMapperRangeEditWin::rangeChanged );
 	mAttachCB( rangeeditor->sequenceChanged,
 			uiMultiMapperRangeEditWin::sequenceChanged );
-	mAttachCB( rangeeditor->getDisplay().getMouseEventHandler().movement,
+	mAttachCB( rangeeditor->getDisplay().plot().mouseMoveNotifier(),
 			uiMultiMapperRangeEditWin::mouseMoveCB );
 	mapperdata->mapperrgeditor_ = rangeeditor;
 
@@ -71,7 +70,8 @@ uiMultiMapperRangeEditWin::uiMultiMapperRangeEditWin( uiParent* p, int nr )
 	    uiStatsDisplay::Setup sds;
 	    sds.withplot(false).withname(false);
 	    auto* sd = new uiStatsDisplay( rangeeditor, sds );
-	    sd->attach( alignedBelow, &rangeeditor->getDisplay() );
+	    sd->attach( alignedBelow,
+			rangeeditor->getDisplay().plot().uiobj() );
 	    sd->setHistogramDisplay( &rangeeditor->getDisplay() );
 	    mapperdata->statsdisplay_ = sd;
 	}
@@ -100,7 +100,12 @@ void uiMultiMapperRangeEditWin::showStatDlg( CallBacker* )
     {
 	ConstRefMan<DataPack> dp = mapperdata->getDataPack();
 	if ( dp )
-	    statswin->statsDisplay( idx++ )->setDataPack( *dp.ptr() );
+	{
+	    uiMapperRangeEditor* rangeeditor = mapperdata->mapperrgeditor_;
+	    uiStatsDisplay* statsdisp = statswin->statsDisplay( idx++ );
+	    statsdisp->setDataPack( *dp.ptr() );
+	    statsdisp->setHistogramDisplay( &rangeeditor->getDisplay() );
+	}
 
 	datanms.add( dp ? dp->name() : BufferString::empty() );
     }
@@ -168,19 +173,15 @@ void uiMultiMapperRangeEditWin::setActiveAttribID( int id )
 
 void uiMultiMapperRangeEditWin::mouseMoveCB( CallBacker* cb )
 {
-    mDynamicCastGet(MouseEventHandler*,meh,cb)
-    if ( !meh )
-	return;
-
-    Geom::Point2D<float> val;
-    const Geom::Point2D<int>& pos = meh->event().pos();
+    mCBCapsuleUnpackWithCaller(const Geom::PointF&,pos,caller,cb);
+    Geom::PointF val;
     for ( const auto* mapperdata : mapperdatas_ )
     {
-	uiHistogramDisplay& disp =
+	uiHistogramDisplayBase& disp =
 				mapperdata->mapperrgeditor_->getDisplay();
-	if ( &disp.getMouseEventHandler() == meh )
+	if ( disp.plot().uiobj() == caller )
 	{
-            val = disp.getFuncXY( pos.x_, false );
+	    val = disp.getValueAndCount( pos );
 	    break;
 	}
     }

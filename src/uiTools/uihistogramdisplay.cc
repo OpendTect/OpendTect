@@ -13,20 +13,31 @@ ________________________________________________________________________
 #include "uigraphicsitemimpl.h"
 #include "uigraphicsscene.h"
 #include "uimsg.h"
+#include "uipixmap.h"
 #include "uistrings.h"
+#include "uitoolbutton.h"
 
 #include "arrayndimpl.h"
 #include "bufstring.h"
+#include "coltabsequence.h"
 #include "datapointset.h"
+#include "mousecursor.h"
 #include "statparallelcalc.h"
 
-uiHistogramDisplay::uiHistogramDisplay( uiParent* p,
-					uiHistogramDisplay::Setup& su,
-					bool withheader	)
-    : uiFunctionDisplay( p, su.fillbelow(true).yannotinint(true)
-			    .noy2axis(true).noy2gridline(true)
-			    .yrg(Interval<float>(0,mUdf(float)))
-			    .fixdrawrg(true) )
+static const int cOverlayZValue = 40;
+static const int cColorBarHeight = 20;
+static const int cMaxLineDistance = 12;
+
+
+// uiHistogramDisplayBase
+uiHistogramDisplayBase::uiHistogramDisplayBase( CallBacker* cb,
+						uiFuncDispBase& plot,
+						bool withheader )
+    : drawRangeChanged(cb)
+    , doubleClicked(cb)
+    , mousePressed(cb)
+    , mouseReleased(cb)
+    , plot_(plot)
     , rc_(*new Stats::ParallelCalc<float>(Stats::CalcSetup(false)
 					    .require(Stats::Min)
 					    .require(Stats::Max)
@@ -36,31 +47,39 @@ uiHistogramDisplay::uiHistogramDisplay( uiParent* p,
 					    .require(Stats::RMS)) )
     , withheader_(withheader)
     , mydrawrg_(mUdf(float),mUdf(float))
-    , drawRangeChanged(this)
 {
-    xAxis()->setCaption( uiStrings::sValue() );
-    yAxis(false)->setCaption( tr("Count") );
+    plot_.xAxis()->setCaption( uiStrings::sValue() );
+    plot_.yAxis(false)->setCaption( tr("Count") );
 }
 
 
-uiHistogramDisplay::~uiHistogramDisplay()
+uiHistogramDisplayBase::~uiHistogramDisplayBase()
 {
     delete &rc_;
-    delete header_;
-    delete nitm_;
-    deepErase( baritems_ );
 }
 
 
-void uiHistogramDisplay::setEmpty()
+uiFuncDispBase::Setup uiHistogramDisplayBase::getHistogramSetup(
+					const uiFuncDispBase::Setup& su )
 {
-    uiFunctionDisplay::setEmpty();
+    uiFuncDispBase::Setup histsu( su );
+    histsu.fillbelow(true).yannotinint(true)
+	  .noy2axis(true).noy2gridline(true)
+	  .yrg(Interval<float>(0,mUdf(float)))
+	  .fixdrawrg(true);
+    return histsu;
+}
+
+
+void uiHistogramDisplayBase::setEmpty()
+{
+    plot_.setEmpty();
     rc_.setEmpty();
     updateAndDraw();
 }
 
 
-bool uiHistogramDisplay::setDataPackID( const DataPackID& dpid,
+bool uiHistogramDisplayBase::setDataPackID( const DataPackID& dpid,
 				const DataPackMgr::MgrID& dmid, int version )
 {
     ConstRefMan<DataPack> dp = DPM(dmid).getDP( dpid );
@@ -68,7 +87,7 @@ bool uiHistogramDisplay::setDataPackID( const DataPackID& dpid,
 }
 
 
-bool uiHistogramDisplay::setDataPack( const DataPack& dp, int version )
+bool uiHistogramDisplayBase::setDataPack( const DataPack& dp, int version )
 {
     BufferString dpversionnm;
     rc_.setEmpty();
@@ -100,23 +119,13 @@ bool uiHistogramDisplay::setDataPack( const DataPack& dp, int version )
 	return false;
 
     if ( withheader_ )
-    {
-	if ( !header_ )
-	{
-	    const uiPoint pt( viewWidth()/2, 0 );
-	    header_ = scene().addItem(
-			new uiTextItem(pt,toUiString(dpversionnm)) );
-	    header_->setZValue( 2 );
-	}
-	else
-	    header_->setText( toUiString(dpversionnm) );
-    }
+	plot_.setTitle( toUiString(dpversionnm) );
 
     return true;
 }
 
 
-void uiHistogramDisplay::setDataDPS( const DataPointSet& dpset, int dpsidx )
+void uiHistogramDisplayBase::setDataDPS( const DataPointSet& dpset, int dpsidx )
 {
     TypeSet<float> vals;
     for ( int idx=0; idx<dpset.size(); idx++ )
@@ -130,7 +139,7 @@ void uiHistogramDisplay::setDataDPS( const DataPointSet& dpset, int dpsidx )
 }
 
 
-void uiHistogramDisplay::setData( const Array2D<float>* array )
+void uiHistogramDisplayBase::setData( const Array2D<float>* array )
 {
     if ( !array )
     {
@@ -162,7 +171,7 @@ void uiHistogramDisplay::setData( const Array2D<float>* array )
 }
 
 
-void uiHistogramDisplay::setData( const Array3D<float>* array )
+void uiHistogramDisplayBase::setData( const Array3D<float>* array )
 {
     if ( !array )
     {
@@ -198,13 +207,13 @@ void uiHistogramDisplay::setData( const Array3D<float>* array )
 }
 
 
-void uiHistogramDisplay::setData( const LargeValVec<float>& vals )
+void uiHistogramDisplayBase::setData( const LargeValVec<float>& vals )
 {
     setData( vals.arr(), vals.size() );
 }
 
 
-void uiHistogramDisplay::setData( const float* array, od_int64 sz )
+void uiHistogramDisplayBase::setData( const float* array, od_int64 sz )
 {
     if ( !array || sz < 1 )
     {
@@ -250,51 +259,14 @@ void uiHistogramDisplay::setData( const float* array, od_int64 sz )
 }
 
 
-void uiHistogramDisplay::drawData()
-{
-    const int nrpts = xvals_.size();
-    if ( nrpts < 2 )
-	return;
-
-    const uiAxisHandler* xax = xAxis();
-    const uiAxisHandler* yax = yAxis( false );
-
-    const float basepix = yax->getPix( yax->range().start_ );
-    float xwidth = xvals_[1] - xvals_[0];
-    for ( int idx=0; idx<nrpts; idx++ )
-    {
-	uiRectItem* baritem = baritems_.validIdx(idx) ? baritems_[idx] : 0;
-	const float xleft = idx ? (xvals_[idx] + xvals_[idx-1])/2
-				: xvals_[idx] - xwidth/2;
-	const float xright = idx==nrpts-1 ? xvals_[idx] + xwidth/2
-					  : (xvals_[idx] + xvals_[idx+1])/2;
-	const float origxpix = xax->getPix( xleft );
-	const float barwidth = xax->getPix( xright ) - origxpix;
-	const float barheight = yax->getPix( yvals_[idx] ) - basepix;
-	if ( baritem )
-	{
-	    baritem->setRect( origxpix, basepix, barwidth, barheight );
-	    continue;
-	}
-
-	baritem = scene().addRect( origxpix, basepix, barwidth, barheight );
-	baritem->setZValue( 30 );
-	baritem->setFillColor( OD::Color(200,160,140) );
-	baritems_ += baritem;
-    }
-
-    rePaint();
-}
-
-
-void uiHistogramDisplay::updateAndDraw()
+void uiHistogramDisplayBase::updateAndDraw()
 {
     updateHistogram();
-    draw();
+    plot_.draw();
 }
 
 
-void uiHistogramDisplay::updateHistogram()
+void uiHistogramDisplayBase::updateHistogram()
 {
     if ( !rc_.execute() )
     {
@@ -306,7 +278,7 @@ void uiHistogramDisplay::updateHistogram()
 }
 
 
-void uiHistogramDisplay::fillHistogram()
+void uiHistogramDisplayBase::fillHistogram()
 {
     const od_int64 nrpts = rc_.count();
     TypeSet<float> histdata( nrclasses_, 0 );
@@ -344,7 +316,7 @@ void uiHistogramDisplay::fillHistogram()
 }
 
 
-void uiHistogramDisplay::useDrawRange( bool yn )
+void uiHistogramDisplayBase::useDrawRange( bool yn )
 {
    if ( usemydrawrg_==yn )
       return;
@@ -358,7 +330,7 @@ void uiHistogramDisplay::useDrawRange( bool yn )
 }
 
 
-void uiHistogramDisplay::setDrawRange( const Interval<float>& ni )
+void uiHistogramDisplayBase::setDrawRange( const Interval<float>& ni )
 {
     if ( mIsEqual(ni.start_,mydrawrg_.start_,1e-5) &&
 	 mIsEqual(ni.stop_,mydrawrg_.stop_,1e-5) )
@@ -373,37 +345,367 @@ void uiHistogramDisplay::setDrawRange( const Interval<float>& ni )
 }
 
 
-
-void uiHistogramDisplay::setHistogram( const TypeSet<float>& histdata,
-				       Interval<float> xrg, int nrvals )
+void uiHistogramDisplayBase::setHistogram( const TypeSet<float>& histdata,
+					   Interval<float> xrg, int nrvals )
 {
     nrinpvals_ = nrvals;
     const float xstep = xrg.width() / (histdata.size()-1);
-    setup_.xrg( Interval<float>(xrg.start_-xstep/2, xrg.stop_+xstep/2) );
-    setVals( xrg, histdata.arr(), histdata.size() );
+    plot_.setup().xrg( Interval<float>(xrg.start_-xstep/2,
+				       xrg.stop_+xstep/2) );
+    plot_.setVals( xrg, histdata.arr(), histdata.size() );
 }
 
 
-void uiHistogramDisplay::setNrClasses( int nr )
+void uiHistogramDisplayBase::setNrClasses( int nr )
 {
     if ( nr < 2 || nr == nrclasses_ )
 	return;
 
     nrclasses_ = nr;
-    deepErase( baritems_ );
     if ( rc_.count() < 1 )
 	return;
 
     fillHistogram();
-    draw();
+    plot_.draw();
 }
 
 
-void uiHistogramDisplay::putN()
+Geom::PointF uiHistogramDisplayBase::getValueAndCount(
+					const Geom::PointF& pos ) const
 {
-    deleteAndNullPtr( nitm_ );
-    nitm_ = scene().addItem( new uiTextItem(uiPoint(viewWidth()/10,0),
-						tr("N=%1").arg(nrinpvals_)) );
-    nitm_->setPenColor( OD::Color::Black() );
-    nitm_->setZValue( 99999 );
+    const TypeSet<float>& xvals = plot_.xVals();
+    if ( xvals.isEmpty() )
+	return Geom::PointF::udf();
+
+    const float value = plot_.mapToValue( pos ).x_;
+    int nearestidx = 0;
+    for ( int idx=1; idx<xvals.size(); idx++ )
+    {
+	if ( Math::Abs(value-xvals[idx]) <
+	     Math::Abs(value-xvals[nearestidx]) )
+	    nearestidx = idx;
+    }
+
+    return Geom::PointF( xvals[nearestidx], plot_.yVals()[nearestidx] );
+}
+
+
+bool uiHistogramDisplayBase::isNearLine( const Geom::PointF& pos,
+					 float lineval ) const
+{
+    if ( mIsUdf(lineval) )
+	return false;
+
+    const Geom::PointF linepos =
+			plot_.mapToPosition( Geom::PointF(lineval,0.f) );
+    return Math::Abs(linepos.x_-pos.x_) <= cMaxLineDistance;
+}
+
+
+void uiHistogramDisplayBase::putN()
+{
+    setCornerText( tr("N=%1").arg(nrinpvals_) );
+}
+
+
+// uiHistogramDisplay
+uiHistogramDisplay::uiHistogramDisplay( uiParent* p, const Setup& su,
+					bool withheader )
+    : uiFunctionDisplay(p,getHistogramSetup(su))
+    , uiHistogramDisplayBase(this,*this,withheader)
+    , colbarseq_(*new ColTab::Sequence)
+{
+    MouseEventHandler& meh = getMouseEventHandler();
+    mAttachCB( meh.buttonPressed, uiHistogramDisplay::mousePressedCB );
+    mAttachCB( meh.buttonReleased, uiHistogramDisplay::mouseReleasedCB );
+    mAttachCB( meh.doubleClick, uiHistogramDisplay::doubleClickedCB );
+}
+
+
+uiHistogramDisplay::~uiHistogramDisplay()
+{
+    detachAllNotifiers();
+    for ( auto* line : verticallines_ )
+    {
+	delete line->lineitem_;
+	delete line->textitem_;
+    }
+
+    deepErase( verticallines_ );
+    deepErase( colbarlines_ );
+    deepErase( colbaritems_ );
+    deepErase( shadeitems_ );
+    deepErase( baritems_ );
+    delete corneritem_;
+    delete &colbarseq_;
+}
+
+
+void uiHistogramDisplay::draw()
+{
+    uiFunctionDisplay::draw();
+    for ( auto* line : verticallines_ )
+	drawVerticalLine( *line );
+
+    drawShadedRanges();
+    drawColorBar();
+    drawButton();
+}
+
+
+void uiHistogramDisplay::drawData()
+{
+    const int nrpts = xvals_.size();
+    if ( nrpts < 2 )
+	return;
+
+    while ( baritems_.size() > nrpts )
+	delete baritems_.pop();
+
+    const uiAxisHandler* xax = xAxis();
+    const uiAxisHandler* yax = yAxis( false );
+
+    const float basepix = yax->getPix( yax->range().start_ );
+    float xwidth = xvals_[1] - xvals_[0];
+    for ( int idx=0; idx<nrpts; idx++ )
+    {
+	uiRectItem* baritem = baritems_.validIdx(idx) ? baritems_[idx] : 0;
+	const float xleft = idx ? (xvals_[idx] + xvals_[idx-1])/2
+				: xvals_[idx] - xwidth/2;
+	const float xright = idx==nrpts-1 ? xvals_[idx] + xwidth/2
+					  : (xvals_[idx] + xvals_[idx+1])/2;
+	const float origxpix = xax->getPix( xleft );
+	const float barwidth = xax->getPix( xright ) - origxpix;
+	const float barheight = yax->getPix( yvals_[idx] ) - basepix;
+	if ( baritem )
+	{
+	    baritem->setRect( origxpix, basepix, barwidth, barheight );
+	    continue;
+	}
+
+	baritem = scene().addRect( origxpix, basepix, barwidth, barheight );
+	baritem->setZValue( 30 );
+	baritem->setFillColor( OD::Color(200,160,140) );
+	baritems_ += baritem;
+    }
+
+    rePaint();
+}
+
+
+int uiHistogramDisplay::addVerticalLine( const OD::LineStyle& linestyle,
+					 bool draggable )
+{
+    auto* line = new VerticalLine;
+    line->lineitem_ = scene().addItem( new uiLineItem );
+    line->lineitem_->setPenStyle( linestyle );
+    line->lineitem_->setZValue( cOverlayZValue+2 );
+    line->lineitem_->hide();
+    if ( draggable )
+	line->lineitem_->setCursor( MouseCursor(MouseCursor::SizeHor) );
+
+    line->textitem_ = scene().addItem( new uiTextItem );
+    line->textitem_->setZValue( cOverlayZValue+2 );
+    line->textitem_->hide();
+    verticallines_.add( line );
+    return verticallines_.size()-1;
+}
+
+
+void uiHistogramDisplay::setVerticalLine( int lineidx, float value )
+{
+    if ( !verticallines_.validIdx(lineidx) )
+	return;
+
+    verticallines_[lineidx]->value_ = value;
+    drawVerticalLine( *verticallines_[lineidx] );
+}
+
+
+void uiHistogramDisplay::setVerticalLineText( int lineidx,
+					      const uiString& text,
+					      Alignment::HPos side )
+{
+    if ( !verticallines_.validIdx(lineidx) )
+	return;
+
+    VerticalLine& line = *verticallines_[lineidx];
+    line.textside_ = side;
+    line.textitem_->setText( text );
+    line.textitem_->setAlignment( side==Alignment::Left ? Alignment::Right
+							: Alignment::Left );
+    drawVerticalLine( line );
+}
+
+
+void uiHistogramDisplay::drawVerticalLine( VerticalLine& line )
+{
+    const uiAxisHandler* xax = xAxis();
+    const StepInterval<float> xrg = xax->range();
+    const int linepix = mIsUdf(line.value_) ? mUdf(int)
+					    : xax->getPix( line.value_ );
+    const bool isvisible = !mIsUdf(linepix) &&
+			   linepix >= xax->getPix( xrg.start_ ) &&
+			   linepix <= xax->getPix( xrg.stop_ );
+    line.lineitem_->setVisible( isvisible );
+    line.textitem_->setVisible( isvisible );
+    if ( !isvisible )
+	return;
+
+    const Interval<int> ypixrg = yAxis( false )->pixRange();
+    line.lineitem_->setLine( linepix, ypixrg.start_+2,
+			     linepix, ypixrg.stop_+1 );
+    const int textpix = line.textside_==Alignment::Left ? linepix-2 : linepix+2;
+    line.textitem_->setPos( uiPoint(textpix,height()/3) );
+}
+
+
+void uiHistogramDisplay::setShadedRanges( const TypeSet<Interval<float>>& rgs )
+{
+    shadedrgs_ = rgs;
+    drawShadedRanges();
+}
+
+
+void uiHistogramDisplay::drawShadedRanges()
+{
+    while ( shadeitems_.size() > shadedrgs_.size() )
+	delete shadeitems_.pop();
+
+    while ( shadeitems_.size() < shadedrgs_.size() )
+    {
+	auto* shadeitem = scene().addItem( new uiRectItem );
+	shadeitem->setFillColor( OD::Color(200,200,200,100), true );
+	shadeitem->setPenStyle( OD::LineStyle(OD::LineStyle::None) );
+	shadeitem->setZValue( setup_.curvzvaly_+1 );
+	shadeitems_.add( shadeitem );
+    }
+
+    const Interval<int> ypixrg = yAxis( false )->pixRange();
+    for ( int idx=0; idx<shadedrgs_.size(); idx++ )
+    {
+	const int startpix = xAxis()->getPix( shadedrgs_[idx].start_ );
+	const int stoppix = xAxis()->getPix( shadedrgs_[idx].stop_ );
+	shadeitems_[idx]->setRect( startpix, ypixrg.start_,
+				   stoppix-startpix, ypixrg.width() );
+	shadeitems_[idx]->setVisible( stoppix-startpix > 2 );
+    }
+}
+
+
+void uiHistogramDisplay::setColorBar( const ColTab::Sequence& seq,
+				      const Interval<float>& colorrg )
+{
+    colbarseq_ = seq;
+    colbarcolorrg_ = colorrg;
+    if ( colbaritems_.isEmpty() )
+    {
+	for ( int idx=0; idx<3; idx++ )
+	{
+	    colbaritems_.add( scene().addItem(new uiPixmapItem) );
+	    colbaritems_.last()->setZValue( cOverlayZValue );
+	}
+
+	const OD::LineStyle ls( OD::LineStyle::Solid, 2, OD::Color(0,255,0) );
+	for ( int idx=0; idx<2; idx++ )
+	{
+	    colbarlines_.add( scene().addItem(new uiLineItem) );
+	    colbarlines_.last()->setPenStyle( ls );
+	    colbarlines_.last()->setZValue( cOverlayZValue+2 );
+	}
+    }
+
+    drawColorBar();
+}
+
+
+void uiHistogramDisplay::drawColorBar()
+{
+    if ( colbaritems_.isEmpty() )
+	return;
+
+    const bool isvisible = !colbarcolorrg_.isUdf();
+    for ( auto* item : colbaritems_ )
+	item->setVisible( isvisible );
+
+    for ( auto* line : colbarlines_ )
+	line->setVisible( isvisible );
+
+    if ( !isvisible )
+	return;
+
+    const uiAxisHandler* xax = xAxis();
+    const int startpix = xax->getPix( colbarcolorrg_.start_ );
+    const int stoppix = xax->getPix( colbarcolorrg_.stop_ );
+    const int axisstartpix = xax->getPix( xax->range().start_ );
+    const int axisstoppix = xax->getPix( xax->range().stop_ );
+    const int toppix = viewHeight() - cColorBarHeight - 1;
+
+    uiPixmap leftpixmap( startpix-axisstartpix, cColorBarHeight );
+    leftpixmap.fill( colbarseq_.color(0.f) );
+    colbaritems_[0]->setPixmap( leftpixmap );
+    colbaritems_[0]->setOffset( axisstartpix, toppix );
+
+    uiPixmap centerpixmap( stoppix-startpix, cColorBarHeight );
+    centerpixmap.fill( colbarseq_, true );
+    colbaritems_[1]->setPixmap( centerpixmap );
+    colbaritems_[1]->setOffset( startpix, toppix );
+
+    uiPixmap rightpixmap( axisstoppix-stoppix, cColorBarHeight );
+    rightpixmap.fill( colbarseq_.color(1.f) );
+    colbaritems_[2]->setPixmap( rightpixmap );
+    colbaritems_[2]->setOffset( stoppix, toppix );
+
+    const int bottompix = toppix + cColorBarHeight - 1;
+    colbarlines_[0]->setLine( startpix, toppix+1, startpix, bottompix );
+    colbarlines_[1]->setLine( stoppix, toppix+1, stoppix, bottompix );
+}
+
+
+void uiHistogramDisplay::addButton( uiToolButton* button )
+{
+    buttonitem_ = scene().addItem( new uiObjectItem(button) );
+    buttonitem_->setZValue( cOverlayZValue+2 );
+    buttonitem_->setObjectSize( 25, 25 );
+    buttonitem_->setItemIgnoresTransformations( true );
+    drawButton();
+}
+
+
+void uiHistogramDisplay::drawButton()
+{
+    if ( buttonitem_ )
+	buttonitem_->setPos( 2, viewHeight()-27 );
+}
+
+
+void uiHistogramDisplay::setCornerText( const uiString& text )
+{
+    deleteAndNullPtr( corneritem_ );
+    corneritem_ = scene().addItem(
+			new uiTextItem(uiPoint(viewWidth()/10,0),text) );
+    corneritem_->setPenColor( OD::Color::Black() );
+    corneritem_->setZValue( 99999 );
+}
+
+
+void uiHistogramDisplay::mousePressedCB( CallBacker* )
+{
+    const MouseEvent& ev = getMouseEventHandler().event();
+    if ( ev.leftButton() )
+	mousePressed.trigger( Geom::PointF(ev.x(),ev.y()) );
+}
+
+
+void uiHistogramDisplay::mouseReleasedCB( CallBacker* )
+{
+    const MouseEvent& ev = getMouseEventHandler().event();
+    if ( ev.leftButton() )
+	mouseReleased.trigger( Geom::PointF(ev.x(),ev.y()) );
+}
+
+
+void uiHistogramDisplay::doubleClickedCB( CallBacker* )
+{
+    doubleClicked.trigger();
 }
