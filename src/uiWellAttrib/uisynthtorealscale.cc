@@ -67,8 +67,9 @@ uiSynthToRealScaleStatsDisp( uiParent* p, const uiString& nm, bool left )
     uiObject* dispobj = dispfld_->plot().uiobj();
     dispobj->setPrefWidth( 260 );
     dispobj->setPrefHeight( GetGoldenMinor(260) );
-    const OD::LineStyle ls( OD::LineStyle::Solid, 2, OD::Color(0,255,0) );
-    markerlineidx_ = dispfld_->addVerticalLine( ls );
+    const OD::LineStyle linestyle( OD::LineStyle::Solid, 2,
+				   OD::Color(0,255,0) );
+    markerlineidx_ = dispfld_->addVerticalLine( linestyle );
 
     uiSlider::Setup slsu;
     slsu.withedit( true );

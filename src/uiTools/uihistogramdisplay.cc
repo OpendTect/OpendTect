@@ -37,6 +37,7 @@ uiHistogramDisplayBase::uiHistogramDisplayBase( CallBacker* cb,
     , doubleClicked(cb)
     , mousePressed(cb)
     , mouseReleased(cb)
+    , colorbarseq_(*new ColTab::Sequence)
     , plot_(plot)
     , rc_(*new Stats::ParallelCalc<float>(Stats::CalcSetup(false)
 					    .require(Stats::Min)
@@ -55,6 +56,8 @@ uiHistogramDisplayBase::uiHistogramDisplayBase( CallBacker* cb,
 
 uiHistogramDisplayBase::~uiHistogramDisplayBase()
 {
+    deepErase( verticallines_ );
+    delete &colorbarseq_;
     delete &rc_;
 }
 
@@ -408,12 +411,79 @@ void uiHistogramDisplayBase::putN()
 }
 
 
+int uiHistogramDisplayBase::addVerticalLine( const OD::LineStyle& linestyle,
+					     bool draggable )
+{
+    auto* line = new VerticalLine;
+    line->draggable_ = draggable;
+    verticallines_.add( line );
+    verticalLineAdded( linestyle );
+    return verticallines_.size()-1;
+}
+
+
+void uiHistogramDisplayBase::setVerticalLine( int lineidx, float value )
+{
+    if ( !verticallines_.validIdx(lineidx) )
+	return;
+
+    verticallines_[lineidx]->value_ = value;
+    drawVerticalLine( lineidx );
+}
+
+
+void uiHistogramDisplayBase::setVerticalLineText( int lineidx,
+						  const uiString& text,
+						  Alignment::HPos side )
+{
+    if ( !verticallines_.validIdx(lineidx) )
+	return;
+
+    verticallines_[lineidx]->text_ = text;
+    verticallines_[lineidx]->textside_ = side;
+    drawVerticalLine( lineidx );
+}
+
+
+bool uiHistogramDisplayBase::isLineVisible( const VerticalLine& line ) const
+{
+    return !mIsUdf(line.value_) &&
+	   plot_.xAxis()->range().includes( line.value_, true );
+}
+
+
+void uiHistogramDisplayBase::setShadedRanges(
+				const TypeSet<Interval<float>>& ranges )
+{
+    shadedrgs_ = ranges;
+    drawShadedRanges();
+}
+
+
+void uiHistogramDisplayBase::setColorBar( const ColTab::Sequence& sequence,
+					  const Interval<float>& colorrg )
+{
+    colorbarseq_ = sequence;
+    colorbarrg_ = colorrg;
+    drawColorBar();
+}
+
+
+void uiHistogramDisplayBase::drawOverlays()
+{
+    for ( int idx=0; idx<verticallines_.size(); idx++ )
+	drawVerticalLine( idx );
+
+    drawShadedRanges();
+    drawColorBar();
+}
+
+
 // uiHistogramDisplay
 uiHistogramDisplay::uiHistogramDisplay( uiParent* p, const Setup& su,
 					bool withheader )
     : uiFunctionDisplay(p,getHistogramSetup(su))
     , uiHistogramDisplayBase(this,*this,withheader)
-    , colbarseq_(*new ColTab::Sequence)
 {
     MouseEventHandler& meh = getMouseEventHandler();
     mAttachCB( meh.buttonPressed, uiHistogramDisplay::mousePressedCB );
@@ -425,30 +495,25 @@ uiHistogramDisplay::uiHistogramDisplay( uiParent* p, const Setup& su,
 uiHistogramDisplay::~uiHistogramDisplay()
 {
     detachAllNotifiers();
-    for ( auto* line : verticallines_ )
+    for ( auto* items : verticallineitems_ )
     {
-	delete line->lineitem_;
-	delete line->textitem_;
+	delete items->line_;
+	delete items->text_;
     }
 
-    deepErase( verticallines_ );
-    deepErase( colbarlines_ );
-    deepErase( colbaritems_ );
+    deepErase( verticallineitems_ );
+    deepErase( colorbarlines_ );
+    deepErase( colorbaritems_ );
     deepErase( shadeitems_ );
     deepErase( baritems_ );
     delete corneritem_;
-    delete &colbarseq_;
 }
 
 
 void uiHistogramDisplay::draw()
 {
     uiFunctionDisplay::draw();
-    for ( auto* line : verticallines_ )
-	drawVerticalLine( *line );
-
-    drawShadedRanges();
-    drawColorBar();
+    drawOverlays();
     drawButton();
 }
 
@@ -469,7 +534,8 @@ void uiHistogramDisplay::drawData()
     float xwidth = xvals_[1] - xvals_[0];
     for ( int idx=0; idx<nrpts; idx++ )
     {
-	uiRectItem* baritem = baritems_.validIdx(idx) ? baritems_[idx] : 0;
+	uiRectItem* baritem = baritems_.validIdx(idx) ? baritems_[idx]
+						      : nullptr;
 	const float xleft = idx ? (xvals_[idx] + xvals_[idx-1])/2
 				: xvals_[idx] - xwidth/2;
 	const float xright = idx==nrpts-1 ? xvals_[idx] + xwidth/2
@@ -486,84 +552,48 @@ void uiHistogramDisplay::drawData()
 	baritem = scene().addRect( origxpix, basepix, barwidth, barheight );
 	baritem->setZValue( 30 );
 	baritem->setFillColor( OD::Color(200,160,140) );
-	baritems_ += baritem;
+	baritems_.add( baritem );
     }
 
     rePaint();
 }
 
 
-int uiHistogramDisplay::addVerticalLine( const OD::LineStyle& linestyle,
-					 bool draggable )
+void uiHistogramDisplay::verticalLineAdded( const OD::LineStyle& linestyle )
 {
-    auto* line = new VerticalLine;
-    line->lineitem_ = scene().addItem( new uiLineItem );
-    line->lineitem_->setPenStyle( linestyle );
-    line->lineitem_->setZValue( cOverlayZValue+2 );
-    line->lineitem_->hide();
-    if ( draggable )
-	line->lineitem_->setCursor( MouseCursor(MouseCursor::SizeHor) );
+    auto* items = new VerticalLineItems;
+    items->line_ = scene().addItem( new uiLineItem );
+    items->line_->setPenStyle( linestyle );
+    items->line_->setZValue( cOverlayZValue+2 );
+    items->line_->hide();
+    if ( verticallines_.last()->draggable_ )
+	items->line_->setCursor( MouseCursor(MouseCursor::SizeHor) );
 
-    line->textitem_ = scene().addItem( new uiTextItem );
-    line->textitem_->setZValue( cOverlayZValue+2 );
-    line->textitem_->hide();
-    verticallines_.add( line );
-    return verticallines_.size()-1;
+    items->text_ = scene().addItem( new uiTextItem );
+    items->text_->setZValue( cOverlayZValue+2 );
+    items->text_->hide();
+    verticallineitems_.add( items );
 }
 
 
-void uiHistogramDisplay::setVerticalLine( int lineidx, float value )
+void uiHistogramDisplay::drawVerticalLine( int lineidx )
 {
-    if ( !verticallines_.validIdx(lineidx) )
-	return;
-
-    verticallines_[lineidx]->value_ = value;
-    drawVerticalLine( *verticallines_[lineidx] );
-}
-
-
-void uiHistogramDisplay::setVerticalLineText( int lineidx,
-					      const uiString& text,
-					      Alignment::HPos side )
-{
-    if ( !verticallines_.validIdx(lineidx) )
-	return;
-
-    VerticalLine& line = *verticallines_[lineidx];
-    line.textside_ = side;
-    line.textitem_->setText( text );
-    line.textitem_->setAlignment( side==Alignment::Left ? Alignment::Right
-							: Alignment::Left );
-    drawVerticalLine( line );
-}
-
-
-void uiHistogramDisplay::drawVerticalLine( VerticalLine& line )
-{
-    const uiAxisHandler* xax = xAxis();
-    const StepInterval<float> xrg = xax->range();
-    const int linepix = mIsUdf(line.value_) ? mUdf(int)
-					    : xax->getPix( line.value_ );
-    const bool isvisible = !mIsUdf(linepix) &&
-			   linepix >= xax->getPix( xrg.start_ ) &&
-			   linepix <= xax->getPix( xrg.stop_ );
-    line.lineitem_->setVisible( isvisible );
-    line.textitem_->setVisible( isvisible );
+    const VerticalLine& line = *verticallines_[lineidx];
+    VerticalLineItems& items = *verticallineitems_[lineidx];
+    const bool isvisible = isLineVisible( line );
+    items.line_->setVisible( isvisible );
+    items.text_->setVisible( isvisible );
     if ( !isvisible )
 	return;
 
+    const int linepix = xAxis()->getPix( line.value_ );
     const Interval<int> ypixrg = yAxis( false )->pixRange();
-    line.lineitem_->setLine( linepix, ypixrg.start_+2,
-			     linepix, ypixrg.stop_+1 );
-    const int textpix = line.textside_==Alignment::Left ? linepix-2 : linepix+2;
-    line.textitem_->setPos( uiPoint(textpix,height()/3) );
-}
+    items.line_->setLine( linepix, ypixrg.start_+2, linepix, ypixrg.stop_+1 );
 
-
-void uiHistogramDisplay::setShadedRanges( const TypeSet<Interval<float>>& rgs )
-{
-    shadedrgs_ = rgs;
-    drawShadedRanges();
+    const bool isleft = line.textside_ == Alignment::Left;
+    items.text_->setText( line.text_ );
+    items.text_->setAlignment( isleft ? Alignment::Right : Alignment::Left );
+    items.text_->setPos( uiPoint(isleft ? linepix-2 : linepix+2,height()/3) );
 }
 
 
@@ -593,72 +623,65 @@ void uiHistogramDisplay::drawShadedRanges()
 }
 
 
-void uiHistogramDisplay::setColorBar( const ColTab::Sequence& seq,
-				      const Interval<float>& colorrg )
+void uiHistogramDisplay::addColorBarItems()
 {
-    colbarseq_ = seq;
-    colbarcolorrg_ = colorrg;
-    if ( colbaritems_.isEmpty() )
+    for ( int idx=0; idx<3; idx++ )
     {
-	for ( int idx=0; idx<3; idx++ )
-	{
-	    colbaritems_.add( scene().addItem(new uiPixmapItem) );
-	    colbaritems_.last()->setZValue( cOverlayZValue );
-	}
-
-	const OD::LineStyle ls( OD::LineStyle::Solid, 2, OD::Color(0,255,0) );
-	for ( int idx=0; idx<2; idx++ )
-	{
-	    colbarlines_.add( scene().addItem(new uiLineItem) );
-	    colbarlines_.last()->setPenStyle( ls );
-	    colbarlines_.last()->setZValue( cOverlayZValue+2 );
-	}
+	colorbaritems_.add( scene().addItem(new uiPixmapItem) );
+	colorbaritems_.last()->setZValue( cOverlayZValue );
     }
 
-    drawColorBar();
+    const OD::LineStyle linestyle( OD::LineStyle::Solid, 2,
+				   OD::Color(0,255,0) );
+    for ( int idx=0; idx<2; idx++ )
+    {
+	colorbarlines_.add( scene().addItem(new uiLineItem) );
+	colorbarlines_.last()->setPenStyle( linestyle );
+	colorbarlines_.last()->setZValue( cOverlayZValue+2 );
+    }
 }
 
 
 void uiHistogramDisplay::drawColorBar()
 {
-    if ( colbaritems_.isEmpty() )
-	return;
+    const bool isvisible = !colorbarrg_.isUdf();
+    if ( isvisible && colorbaritems_.isEmpty() )
+	addColorBarItems();
 
-    const bool isvisible = !colbarcolorrg_.isUdf();
-    for ( auto* item : colbaritems_ )
+    for ( auto* item : colorbaritems_ )
 	item->setVisible( isvisible );
 
-    for ( auto* line : colbarlines_ )
+    for ( auto* line : colorbarlines_ )
 	line->setVisible( isvisible );
 
     if ( !isvisible )
 	return;
 
     const uiAxisHandler* xax = xAxis();
-    const int startpix = xax->getPix( colbarcolorrg_.start_ );
-    const int stoppix = xax->getPix( colbarcolorrg_.stop_ );
+    const int startpix = xax->getPix( colorbarrg_.start_ );
+    const int stoppix = xax->getPix( colorbarrg_.stop_ );
     const int axisstartpix = xax->getPix( xax->range().start_ );
     const int axisstoppix = xax->getPix( xax->range().stop_ );
     const int toppix = viewHeight() - cColorBarHeight - 1;
 
     uiPixmap leftpixmap( startpix-axisstartpix, cColorBarHeight );
-    leftpixmap.fill( colbarseq_.color(0.f) );
-    colbaritems_[0]->setPixmap( leftpixmap );
-    colbaritems_[0]->setOffset( axisstartpix, toppix );
+    leftpixmap.fill( colorbarseq_.color(0.f) );
+    colorbaritems_[0]->setPixmap( leftpixmap );
+    colorbaritems_[0]->setOffset( axisstartpix, toppix );
 
     uiPixmap centerpixmap( stoppix-startpix, cColorBarHeight );
-    centerpixmap.fill( colbarseq_, true );
-    colbaritems_[1]->setPixmap( centerpixmap );
-    colbaritems_[1]->setOffset( startpix, toppix );
+    centerpixmap.fill( colorbarseq_, true );
+    colorbaritems_[1]->setPixmap( centerpixmap );
+    colorbaritems_[1]->setOffset( startpix, toppix );
 
     uiPixmap rightpixmap( axisstoppix-stoppix, cColorBarHeight );
-    rightpixmap.fill( colbarseq_.color(1.f) );
-    colbaritems_[2]->setPixmap( rightpixmap );
-    colbaritems_[2]->setOffset( stoppix, toppix );
+    rightpixmap.fill( colorbarseq_.color(1.f) );
+    colorbaritems_[2]->setPixmap( rightpixmap );
+    colorbaritems_[2]->setOffset( stoppix, toppix );
 
     const int bottompix = toppix + cColorBarHeight - 1;
-    colbarlines_[0]->setLine( startpix, toppix+1, startpix, bottompix );
-    colbarlines_[1]->setLine( stoppix, toppix+1, stoppix, bottompix );
+    colorbarlines_[0]->setLine( startpix, toppix+1, startpix, bottompix );
+    colorbarlines_[1]->setLine( stoppix, toppix+1, stoppix, bottompix );
 }
 
 

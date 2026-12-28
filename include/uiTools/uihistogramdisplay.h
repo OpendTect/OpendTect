@@ -62,17 +62,17 @@ public:
 					   float lineval) const;
     void			putN();
 
-    virtual int			addVerticalLine(const OD::LineStyle&,
-						bool draggable=false) = 0;
-    virtual void		setVerticalLine(int lineidx,float value) = 0;
-    virtual void		setVerticalLineText(int lineidx,
+    int				addVerticalLine(const OD::LineStyle& linestyle,
+						bool draggable=false);
+    void			setVerticalLine(int lineidx,float value);
+    void			setVerticalLineText(int lineidx,
 						    const uiString& text,
-						    Alignment::HPos) = 0;
-    virtual void		setShadedRanges(
-				    const TypeSet<Interval<float>>&) = 0;
-    virtual void		setColorBar(const ColTab::Sequence&,
-					    const Interval<float>& colorrg) = 0;
-    virtual void		addButton(uiToolButton*) = 0;
+						    Alignment::HPos side);
+    void			setShadedRanges(
+				    const TypeSet<Interval<float>>& ranges);
+    void			setColorBar(const ColTab::Sequence& sequence,
+					    const Interval<float>& colorrg);
+    virtual void		addButton(uiToolButton* button) = 0;
 
     Notifier<CallBacker>	drawRangeChanged;
     Notifier<CallBacker>	doubleClicked;
@@ -87,7 +87,28 @@ protected:
     static uiFuncDispBase::Setup getHistogramSetup(
 					const uiFuncDispBase::Setup&);
 
-    virtual void		setCornerText(const uiString&) = 0;
+    struct VerticalLine
+    {
+	float			value_ = mUdf(float);
+	uiString		text_;
+	Alignment::HPos		textside_ = Alignment::Left;
+	bool			draggable_ = false;
+    };
+
+    virtual void		verticalLineAdded(
+					const OD::LineStyle& linestyle) = 0;
+    virtual void		drawVerticalLine(int lineidx) = 0;
+    virtual void		drawShadedRanges() = 0;
+    virtual void		drawColorBar() = 0;
+    virtual void		setCornerText(const uiString& text) = 0;
+
+    void			drawOverlays();
+    bool			isLineVisible(const VerticalLine& line) const;
+
+    ObjectSet<VerticalLine>	verticallines_;
+    TypeSet<Interval<float>>	shadedrgs_;
+    ColTab::Sequence&		colorbarseq_;
+    Interval<float>		colorbarrg_ = Interval<float>::udf();
 
     uiFuncDispBase&		plot_;
     Stats::ParallelCalc<float>&	rc_;
@@ -115,48 +136,35 @@ public:
 						   bool withheader=false);
 				~uiHistogramDisplay();
 
-    int				addVerticalLine(const OD::LineStyle&,
-						bool draggable=false) override;
-    void			setVerticalLine(int lineidx,
-						float value) override;
-    void			setVerticalLineText(int lineidx,
-						    const uiString& text,
-						    Alignment::HPos) override;
-    void			setShadedRanges(
-				    const TypeSet<Interval<float>>&) override;
-    void			setColorBar(const ColTab::Sequence&,
-				    const Interval<float>& colorrg) override;
-    void			addButton(uiToolButton*) override;
+    void			addButton(uiToolButton* button) override;
 
     void			draw() override;
 
 protected:
 
-    struct VerticalLine
+    struct VerticalLineItems
     {
-	uiLineItem*		lineitem_ = nullptr;
-	uiTextItem*		textitem_ = nullptr;
-	Alignment::HPos		textside_ = Alignment::Left;
-	float			value_ = mUdf(float);
+	uiLineItem*		line_ = nullptr;
+	uiTextItem*		text_ = nullptr;
     };
 
     ObjectSet<uiRectItem>	baritems_;
     ObjectSet<uiRectItem>	shadeitems_;
-    ObjectSet<uiPixmapItem>	colbaritems_;
-    ObjectSet<uiLineItem>	colbarlines_;
-    ObjectSet<VerticalLine>	verticallines_;
+    ObjectSet<uiPixmapItem>	colorbaritems_;
+    ObjectSet<uiLineItem>	colorbarlines_;
+    ObjectSet<VerticalLineItems> verticallineitems_;
     uiTextItem*			corneritem_ = nullptr;
     uiObjectItem*		buttonitem_ = nullptr;
 
-    TypeSet<Interval<float>>	shadedrgs_;
-    ColTab::Sequence&		colbarseq_;
-    Interval<float>		colbarcolorrg_ = Interval<float>::udf();
-
-    void			setCornerText(const uiString&) override;
+    void			verticalLineAdded(
+					const OD::LineStyle& linestyle)
+				    override;
+    void			drawVerticalLine(int lineidx) override;
+    void			drawShadedRanges() override;
+    void			drawColorBar() override;
+    void			setCornerText(const uiString& text) override;
     void			drawData() override;
-    void			drawVerticalLine(VerticalLine&);
-    void			drawShadedRanges();
-    void			drawColorBar();
+    void			addColorBarItems();
     void			drawButton();
 
     void			mousePressedCB(CallBacker*);

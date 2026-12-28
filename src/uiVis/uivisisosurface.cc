@@ -63,14 +63,14 @@ uiVisIsoSurfaceThresholdDlg::uiVisIsoSurfaceThresholdDlg( uiParent* p,
     statsdisplay_->funcDisp()->setHistogram( histogram, rg );
     statsdisplay_->attach( leftAlignedBelow, aboveisovaluefld_ );
 
-    OD::LineStyle ls;
-    ls.width_ = 2;
-    ls.color_ = OD::Color( 255, 0, 0 );
-    isovallineidx_ = funcDisp().addVerticalLine( ls );
-    ls.color_ = OD::Color( 0, 150, 0 );
-    initiallineidx_ = funcDisp().addVerticalLine( ls );
-    ls.color_ = OD::Color( 0, 255, 0 );
-    thresholdlineidx_ = funcDisp().addVerticalLine( ls );
+    OD::LineStyle linestyle;
+    linestyle.width_ = 2;
+    linestyle.color_ = OD::Color( 255, 0, 0 );
+    isovallineidx_ = funcDisp().addVerticalLine( linestyle );
+    linestyle.color_ = OD::Color( 0, 150, 0 );
+    initiallineidx_ = funcDisp().addVerticalLine( linestyle );
+    linestyle.color_ = OD::Color( 0, 255, 0 );
+    thresholdlineidx_ = funcDisp().addVerticalLine( linestyle );
     mAttachCB( funcDisp().mousePressed,
 	       uiVisIsoSurfaceThresholdDlg::mousePressed );
     mAttachCB( funcDisp().doubleClicked,
