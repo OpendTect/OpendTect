@@ -27,6 +27,8 @@ ________________________________________________________________________
 static const int cOverlayZValue = 40;
 static const int cColorBarHeight = 20;
 static const int cMaxLineDistance = 12;
+static const int cButtonSize = 25;
+static const int cButtonMargin = 2;
 
 
 // uiHistogramDisplayBase
@@ -427,7 +429,7 @@ void uiHistogramDisplayBase::setVerticalLine( int lineidx, float value )
     if ( !verticallines_.validIdx(lineidx) )
 	return;
 
-    verticallines_[lineidx]->value_ = value;
+    verticallines_.get( lineidx )->value_ = value;
     drawVerticalLine( lineidx );
 }
 
@@ -439,8 +441,9 @@ void uiHistogramDisplayBase::setVerticalLineText( int lineidx,
     if ( !verticallines_.validIdx(lineidx) )
 	return;
 
-    verticallines_[lineidx]->text_ = text;
-    verticallines_[lineidx]->textside_ = side;
+    VerticalLine* line = verticallines_.get( lineidx );
+    line->text_ = text;
+    line->textside_ = side;
     drawVerticalLine( lineidx );
 }
 
@@ -534,7 +537,7 @@ void uiHistogramDisplay::drawData()
     float xwidth = xvals_[1] - xvals_[0];
     for ( int idx=0; idx<nrpts; idx++ )
     {
-	uiRectItem* baritem = baritems_.validIdx(idx) ? baritems_[idx]
+	uiRectItem* baritem = baritems_.validIdx(idx) ? baritems_.get( idx )
 						      : nullptr;
 	const float xleft = idx ? (xvals_[idx] + xvals_[idx-1])/2
 				: xvals_[idx] - xwidth/2;
@@ -578,22 +581,25 @@ void uiHistogramDisplay::verticalLineAdded( const OD::LineStyle& linestyle )
 
 void uiHistogramDisplay::drawVerticalLine( int lineidx )
 {
-    const VerticalLine& line = *verticallines_[lineidx];
-    VerticalLineItems& items = *verticallineitems_[lineidx];
-    const bool isvisible = isLineVisible( line );
-    items.line_->setVisible( isvisible );
-    items.text_->setVisible( isvisible );
+    const VerticalLine* line = verticallines_.get( lineidx );
+    const VerticalLineItems* items = verticallineitems_.get( lineidx );
+    if ( !line || !items )
+	return;
+
+    const bool isvisible = isLineVisible( *line );
+    items->line_->setVisible( isvisible );
+    items->text_->setVisible( isvisible );
     if ( !isvisible )
 	return;
 
-    const int linepix = xAxis()->getPix( line.value_ );
+    const int linepix = xAxis()->getPix( line->value_ );
     const Interval<int> ypixrg = yAxis( false )->pixRange();
-    items.line_->setLine( linepix, ypixrg.start_+2, linepix, ypixrg.stop_+1 );
+    items->line_->setLine( linepix, ypixrg.start_+2, linepix, ypixrg.stop_+1 );
 
-    const bool isleft = line.textside_ == Alignment::Left;
-    items.text_->setText( line.text_ );
-    items.text_->setAlignment( isleft ? Alignment::Right : Alignment::Left );
-    items.text_->setPos( uiPoint(isleft ? linepix-2 : linepix+2,height()/3) );
+    const bool isleft = line->textside_ == Alignment::Left;
+    items->text_->setText( line->text_ );
+    items->text_->setAlignment( isleft ? Alignment::Right : Alignment::Left );
+    items->text_->setPos( uiPoint(isleft ? linepix-2 : linepix+2,height()/3) );
 }
 
 
@@ -616,9 +622,10 @@ void uiHistogramDisplay::drawShadedRanges()
     {
 	const int startpix = xAxis()->getPix( shadedrgs_[idx].start_ );
 	const int stoppix = xAxis()->getPix( shadedrgs_[idx].stop_ );
-	shadeitems_[idx]->setRect( startpix, ypixrg.start_,
-				   stoppix-startpix, ypixrg.width() );
-	shadeitems_[idx]->setVisible( stoppix-startpix > 2 );
+	uiRectItem* shadeitem = shadeitems_.get( idx );
+	shadeitem->setRect( startpix, ypixrg.start_,
+			    stoppix-startpix, ypixrg.width() );
+	shadeitem->setVisible( stoppix-startpix > 2 );
     }
 }
 
@@ -666,22 +673,22 @@ void uiHistogramDisplay::drawColorBar()
 
     uiPixmap leftpixmap( startpix-axisstartpix, cColorBarHeight );
     leftpixmap.fill( colorbarseq_.color(0.f) );
-    colorbaritems_[0]->setPixmap( leftpixmap );
-    colorbaritems_[0]->setOffset( axisstartpix, toppix );
+    colorbaritems_.get( 0 )->setPixmap( leftpixmap );
+    colorbaritems_.get( 0 )->setOffset( axisstartpix, toppix );
 
     uiPixmap centerpixmap( stoppix-startpix, cColorBarHeight );
     centerpixmap.fill( colorbarseq_, true );
-    colorbaritems_[1]->setPixmap( centerpixmap );
-    colorbaritems_[1]->setOffset( startpix, toppix );
+    colorbaritems_.get( 1 )->setPixmap( centerpixmap );
+    colorbaritems_.get( 1 )->setOffset( startpix, toppix );
 
     uiPixmap rightpixmap( axisstoppix-stoppix, cColorBarHeight );
     rightpixmap.fill( colorbarseq_.color(1.f) );
-    colorbaritems_[2]->setPixmap( rightpixmap );
-    colorbaritems_[2]->setOffset( stoppix, toppix );
+    colorbaritems_.get( 2 )->setPixmap( rightpixmap );
+    colorbaritems_.get( 2 )->setOffset( stoppix, toppix );
 
     const int bottompix = toppix + cColorBarHeight - 1;
-    colorbarlines_[0]->setLine( startpix, toppix+1, startpix, bottompix );
-    colorbarlines_[1]->setLine( stoppix, toppix+1, stoppix, bottompix );
+    colorbarlines_.get( 0 )->setLine( startpix, toppix+1, startpix, bottompix );
+    colorbarlines_.get( 1 )->setLine( stoppix, toppix+1, stoppix, bottompix );
 }
 
 
@@ -689,7 +696,7 @@ void uiHistogramDisplay::addButton( uiToolButton* button )
 {
     buttonitem_ = scene().addItem( new uiObjectItem(button) );
     buttonitem_->setZValue( cOverlayZValue+2 );
-    buttonitem_->setObjectSize( 25, 25 );
+    buttonitem_->setObjectSize( cButtonSize, cButtonSize );
     buttonitem_->setItemIgnoresTransformations( true );
     drawButton();
 }
@@ -698,7 +705,8 @@ void uiHistogramDisplay::addButton( uiToolButton* button )
 void uiHistogramDisplay::drawButton()
 {
     if ( buttonitem_ )
-	buttonitem_->setPos( 2, viewHeight()-27 );
+	buttonitem_->setPos( cButtonMargin,
+			     viewHeight()-cButtonSize-cButtonMargin );
 }
 
 

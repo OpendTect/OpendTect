@@ -417,7 +417,7 @@ void uiStatsDisplayWin::mouseMoveCB( CallBacker* cb )
     Geom::PointF val;
     for ( int idx=0; idx<disps_.size(); idx++ )
     {
-	uiHistogramDisplayBase* disp = disps_[idx]->funcDisp();
+	uiHistogramDisplayBase* disp = disps_.get( idx )->funcDisp();
 	if ( !disp || caller != disp->plot().uiobj() )
 	     continue;
 
