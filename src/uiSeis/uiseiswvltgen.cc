@@ -275,8 +275,7 @@ void uiSeisWvltMerge::funcSelChg( CallBacker* )
 {
     NotifyStopper nsf( wvltdrawer_->funclistselChged );
     TypeSet<int> selitems;
-    if ( wvltdrawer_->getNrSel() > 0 )
-	wvltdrawer_->getSelectedItems( selitems );
+    wvltdrawer_->getSelectedItems( selitems );
 
     const int stackidx = wvltdrawer_->getListSize()-1;
     const bool stacksel = selitems.isPresent( stackidx );
@@ -286,6 +285,8 @@ void uiSeisWvltMerge::funcSelChg( CallBacker* )
     {
 	selitems -= stackidx;
 	wvltdrawer_->setSelectedItems( selitems );
+	if ( selitems.isEmpty() )
+	    wvltdrawer_->setAsCurrent( namelist_.first()->buf() );
     }
 
     wvltdrawer_->setItemSensitive( stackidx, canstack );
