@@ -400,8 +400,11 @@ void uiSEGYReadStarter::execNewScan( LoadDefChgType ct,
     scaninfos_->finish();
 
     // The range of trace start times does not depend on the other settings:
-    // keep the result of a full scan when quick re-scanning the same file
-    if ( full )
+    // keep the result of a full scan when quick re-scanning the same file.
+    // An extent scan only inspects some traces: not good enough.
+    const bool allhdrsread = !scaninfos_->isEmpty() && scaninfos_->isFull()
+							&& !scaninfos_->isExtent();
+    if ( allhdrsread )
     {
 	fullzstarts_ = scaninfos_->ranges().zstarts_;
 	fullzstartsfnm_ = userfilename_;
@@ -622,7 +625,9 @@ void uiSEGYReadStarter::inpChg( CallBacker* )
 
 void uiSEGYReadStarter::extentScanReq( CallBacker* )
 {
-    forceRescan( KeepAll, SEGY::ExtentScan );
+    // The extent of 2D data is only known by reading all trace headers
+    forceRescan( KeepAll, impType().is2D() ? SEGY::FullScan
+					   : SEGY::ExtentScan );
 }
 
 
@@ -1281,10 +1286,19 @@ bool uiSEGYReadStarter::acceptOK( CallBacker* )
     if ( !commit(false) )
 	return false;
 
-    const bool zstartsfromfull = lastscanwasfull_ ||
+    const bool lastscanreadallhdrs = scaninfos_ && !scaninfos_->isEmpty()
+		&& scaninfos_->isFull() && !scaninfos_->isExtent();
+    const bool zstartsfromfull = lastscanreadallhdrs ||
 		( fullzstartsfnm_ == userfilename_ && !fullzstartsfnm_.isEmpty()
 		  && !mIsUdf(fullzstarts_.start_) );
-    if ( loaddef_.usevarzstart_ && !zstartsfromfull )
+    if ( loaddef_.usevarzstart_ && !zstartsfromfull && impType().is2D() )
+    {
+	// 2D: no need to ask, just do the full scan
+	execNewScan( KeepAll, SEGY::FullScan );
+	if ( !scaninfos_ || scaninfos_->isEmpty() || !commit(false) )
+	    return false;
+    }
+    else if ( loaddef_.usevarzstart_ && !zstartsfromfull )
     {
 	const uiString msg( tr("The Z range source is 'Per trace', but the "
 	    "range of trace start times has not been established by a full "
@@ -1298,7 +1312,7 @@ bool uiSEGYReadStarter::acceptOK( CallBacker* )
 
 	if ( res == 1 ) // Run full scan
 	{
-	    execNewScan( KeepAll, true );
+	    execNewScan( KeepAll, SEGY::FullScan );
 	    if ( !scaninfos_ || scaninfos_->isEmpty() || !commit(false) )
 		return false;
 	}

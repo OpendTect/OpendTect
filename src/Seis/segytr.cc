@@ -148,14 +148,14 @@ bool SEGYSeisTrcTranslator::getFullTrcAsBuf( unsigned char* buf )
 
 od_int64 SEGYSeisTrcTranslator::maxReadBufBytes() const
 {
-    const od_int64 trcsz = cTraceHeaderBytes + dataBytes() * innrsamples_;
+    const od_int64 trcsz = cTraceHeaderBytes + dataBytes() * fileNrSamples();
     return mMAX( trcsz, maxnrtrcsinbuffer_ * trcsz );
 }
 
 
 void SEGYSeisTrcTranslator::resetReadChunk()
 {
-    const od_int64 trcsz = cTraceHeaderBytes + dataBytes() * innrsamples_;
+    const od_int64 trcsz = cTraceHeaderBytes + dataBytes() * fileNrSamples();
     readchunk_ = mMIN( maxReadBufBytes(), 32 * trcsz );
 }
 
@@ -1120,7 +1120,7 @@ bool SEGYSeisTrcTranslator::skip( int ntrcs )
 
     res = ignoreBytes( fileNrSamples() * mBPS(inpcd_) ) && res;
     if ( ntrcs > 1 )
-	res = ignoreBytes( ((od_int64)ntrcs-1)
+	res = ignoreBytes( sCast(od_int64,ntrcs-1)
 		* (mSEGYTraceHeaderBytes + fileNrSamples() * mBPS(inpcd_)) )
 	      && res;
 
@@ -1234,6 +1234,7 @@ bool SEGYSeisTrcTranslator::readVarStartData( TraceData& tdata )
     od_istream& strm = sConn().iStream();
     const int bps = mBPS(inpcd_);
     const int filens = fileNrSamples();
+    bool res = true;
     const float step = insd_.step_;
     const int shift = mIsUdf(curtrcstart_) || step <= 0.f ? 0
 		    : mNINT32( (curtrcstart_ - insd_.start_) / step );
@@ -1247,20 +1248,21 @@ bool SEGYSeisTrcTranslator::readVarStartData( TraceData& tdata )
 		 "Trace start time outside the scanned range of start times.\n"
 		 "Such traces are clipped.\nPlease do a full scan first." );
 
-    char* dest = (char*)tdata.getComponent()->data();
-    OD::memZero( dest, ((od_int64)(winstop-winstart+1)) * bps );
+    unsigned char* dest = tdata.getComponent()->data();
+    OD::memZero( dest, sCast(od_int64,winstop-winstart+1) * bps );
+    // Use the (buffered) read functions: never read from the stream directly
     if ( lo > hi )
-	strm.ignore( ((od_int64)filens) * bps );
+	res = ignoreBytes( sCast(od_int64,filens) * bps );
     else
     {
 	if ( lo > shift )
-	    strm.ignore( ((od_int64)(lo-shift)) * bps );
+	    res = ignoreBytes( sCast(od_int64,lo-shift) * bps );
 
-	const int rdsz = (hi-lo+1) * bps;
-	if ( !strm.getBin(dest + ((od_int64)(lo-winstart))*bps,rdsz) )
+	const od_int64 rdsz = sCast(od_int64,hi-lo+1) * bps;
+	if ( !readBytes(dest + sCast(od_int64,lo-winstart)*bps,rdsz) )
 	{
-	    if ( strm.lastNrBytesRead() != rdsz )
-		addWarn( cSEGYWarnDataReadIncomplete, strm.lastNrBytesRead()
+	    if ( lastnrbytesread_ != rdsz )
+		addWarn( cSEGYWarnDataReadIncomplete, lastnrbytesread_
 			? "Last trace is incomplete" : "No data in last trace" );
 
 	    return noErrMsg();
@@ -1268,10 +1270,10 @@ bool SEGYSeisTrcTranslator::readVarStartData( TraceData& tdata )
 
 	const int nrend = shift + filens - 1 - hi;
 	if ( nrend > 0 )
-	    strm.ignore( ((od_int64)nrend) * bps );
+	    res = ignoreBytes( sCast(od_int64,nrend) * bps ) && res;
     }
 
-    if ( !strm.isBad() )
+    if ( res && !strm.isBad() )
 	datareaddone_ = true;
 
     headerdonenew_ = false;
