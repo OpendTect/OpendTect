@@ -89,12 +89,12 @@ uiStatsDisplay::uiStatsDisplay( uiParent* p, const uiStatsDisplay::Setup& su )
 	    countfld_->attach( alignedBelow, medrmsfld_ );
 	}
 
-	nrbinsfld_ = new uiLabeledSpinBox( valgrp, tr("Number of bins") );
-	nrbinsfld_->box()->setInterval( 2, 1000 );
+	auto* lblbinsfld = new uiLabeledSpinBox( valgrp, tr("Number of bins") );
+	nrbinsfld_ = lblbinsfld->box();
+	nrbinsfld_->setInterval( 2, 1000 );
 	uiGenInput* abovefld = countfld_ ? countfld_ : medrmsfld_;
-	nrbinsfld_->attach( alignedBelow, abovefld );
-	mAttachCB( nrbinsfld_->box()->valueChanged,
-		   uiStatsDisplay::nrBinsChgCB );
+	lblbinsfld->attach( alignedBelow, abovefld );
+	mAttachCB( nrbinsfld_->valueChanged, uiStatsDisplay::nrBinsChgCB );
 	setHistogramDisplay( histgramdisp_ );
 
 	valgrp->setHAlignObj( minmaxfld_ );
@@ -137,16 +137,16 @@ void uiStatsDisplay::setHistogramDisplay( uiHistogramDisplay* disp )
     if ( !nrbinsfld_ )
 	return;
 
-    nrbinsfld_->display( bindisp_ );
+    nrbinsfld_->parent()->display( bindisp_ );
     if ( bindisp_ )
-	nrbinsfld_->box()->setValue( bindisp_->nrClasses() );
+	nrbinsfld_->setValue( bindisp_->nrClasses() );
 }
 
 
 void uiStatsDisplay::nrBinsChgCB( CallBacker* )
 {
     if ( bindisp_ )
-	bindisp_->setNrClasses( nrbinsfld_->box()->getIntValue() );
+	bindisp_->setNrClasses( nrbinsfld_->getIntValue() );
 }
 
 

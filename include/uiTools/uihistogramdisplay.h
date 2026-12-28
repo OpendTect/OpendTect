@@ -51,7 +51,6 @@ public:
     od_int64			nrInpVals() const	{ return nrinpvals_; }
     int				nrClasses() const	{ return nrclasses_; }
     void			setNrClasses(int);
-				//<! Number of bins, default 100
     void			putN();
 
 protected:
