@@ -27,6 +27,8 @@ public:
 			ZMapImporter(const char* fnm);
 			~ZMapImporter();
 
+    void		setUseForSIP(bool);
+
     od_int64		nrDone() const override		{ return nrdone_; }
     od_int64		totalNr() const override	{ return totalnr_; }
     uiString		uiMessage() const override	{ return msg_; }
@@ -34,6 +36,7 @@ public:
 
     void		setCoordSystem(const Coords::CoordSystem*);
     void		setUOM(const UnitOfMeasure*);
+    void		setToUOM(const UnitOfMeasure*);
 
     const Array2D<float>* data() const			{ return data_; }
     Array2D<float>*	data()				{ return data_; }

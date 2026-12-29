@@ -10,6 +10,7 @@ ________________________________________________________________________
 #include "emzmap.h"
 
 #include "arrayndimpl.h"
+#include "hiddenparam.h"
 #include "od_istream.h"
 #include "posinfodetector.h"
 #include "separstr.h"
@@ -19,14 +20,18 @@ ________________________________________________________________________
 namespace EM
 {
 
-ZMapImporter::ZMapImporter( const char* fnm )
+static HiddenParam<ZMapImporter, char> useforsip_( 0 );
+static HiddenParam<ZMapImporter, const UnitOfMeasure*> touom_( nullptr );
+
+ZMapImporter::ZMapImporter( const char* fnm)
     : Executor("Reading ZMap data")
     , fnm_(fnm)
     , posdetector_(new PosInfo::Detector(false))
 {
     nrdonetxt_ = tr("Positions done");
     istrm_ = new od_istream( fnm_ );
-
+    useforsip_.setParam( this, 0 );
+    touom_.setParam( this, nullptr );
     initHeader();
     applyCRS();
 }
@@ -38,6 +43,14 @@ ZMapImporter::~ZMapImporter()
     delete data_;
     delete uom_;
     delete posdetector_;
+    useforsip_.removeParam( this );
+    touom_.removeParam( this );
+}
+
+
+void ZMapImporter::setUseForSIP( bool yn )
+{
+    useforsip_.setParam( this, yn ? 1 : 0 );
 }
 
 
@@ -50,9 +63,18 @@ void ZMapImporter::setCoordSystem( const Coords::CoordSystem* crs )
 
 void ZMapImporter::setUOM( const UnitOfMeasure* uom )
 {
+    if ( useforsip_.getParam(this) == 1 )
+	return;
+
     deleteAndNullPtr( uom_ );
     if ( uom )
 	uom_ = new UnitOfMeasure( *uom );
+}
+
+
+void ZMapImporter::setToUOM( const UnitOfMeasure* uom )
+{
+    touom_.setParam( this, uom );
 }
 
 
@@ -115,7 +137,7 @@ void ZMapImporter::applyCRS()
 
     ConstRefMan<Coords::CoordSystem> fromcrs = coordsystem_;
     ConstRefMan<Coords::CoordSystem> tocrs = SI().getCoordSystem();
-    if ( fromcrs && tocrs )
+    if ( fromcrs && tocrs && useforsip_.getParam(this) == 0 )
     {
 	mincrd_ = Coords::CoordSystem::convert( mincrd_, *fromcrs, *tocrs );
 	maxcrd_ = Coords::CoordSystem::convert( maxcrd_, *fromcrs, *tocrs );
@@ -147,14 +169,15 @@ int ZMapImporter::nextStep()
     BufferString buf;
     istrm_->getWord( buf );
     float zval = toFloat( buf );
-    if ( mIsUdf(zval) || mIsEqual(zval,undefval_,mDefEps) )
+    if ( useforsip_.getParam(this) == 0 &&
+	 (mIsUdf(zval) || mIsEqual(zval,undefval_,mDefEps)) )
     {
 	nrdone_++;
 	return MoreToDo();
     }
 
     if ( uom_ )
-	zval = uom_->internalValue( zval );
+	convValue( zval, uom_, touom_.getParam(this) );
 
     // From ZMap format description:
     // grid nodes are stored in column major order. The first column of
@@ -166,7 +189,9 @@ int ZMapImporter::nextStep()
     Coord curcrd;
     curcrd.x_ = mincrd_.x_ + dx_*col;
     curcrd.y_ = mincrd_.y_ + dy_*row;
-    const BinID curbid = SI().transform( curcrd );
+    const BinID curbid = useforsip_.getParam( this ) == 1 ?
+			 BinID( col+1, row+1) :
+			 SI().transform( curcrd );
     posdetector_->add( curcrd, curbid );
 
     nrdone_++;
@@ -187,6 +212,13 @@ Coord ZMapImporter::step() const
 TrcKeySampling ZMapImporter::sampling() const
 {
     TrcKeySampling tks( false );
+
+    if ( useforsip_.getParam(this) == 1 )
+    {
+	tks.start_ = tks.stop_ = tks.step_ = BinID::udf();
+	return tks;
+    }
+
     tks.include( TrcKey(SI().transform(mincrd_)) );
     tks.include( TrcKey(SI().transform(maxcrd_)) );
     tks.include( TrcKey(SI().transform(Coord(mincrd_.x_,maxcrd_.y_))) );
