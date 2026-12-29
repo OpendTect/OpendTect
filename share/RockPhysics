@@ -759,7 +759,7 @@ Variable.1.Unit: Seconds/meter
 !
 Young Modulus: YME
 Description: Compute the Young Modulus from Density, P-wave velocity and S-wave velocity
-Formula: ((4*Vp^2-3*Vs^2)/(Vp^2-Vs^2))*den*Vs^2
+Formula: ((3*Vp^2-4*Vs^2)/(Vp^2-Vs^2))*den*Vs^2
 Unit: Pa
 Variable.0.Type: PVEL
 Variable.0.Name: Vp
