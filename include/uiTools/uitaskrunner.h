@@ -52,6 +52,10 @@ protected:
     uiRetVal		errdetails_;
     bool		dispmsgonerr_;
     bool		showeta_			= true;
+    int			lastetanrdone_			= 0;
+    double		etarate_			= 0.;
+    od_int64		lastetasec_			= -1;
+    bool		etapaused_			= false;
 
     Threads::Lock	statelock_;
     int			state_; //-1 finished in error
@@ -64,6 +68,8 @@ protected:
 
     uiString		finalizeTask();
     void		updateFields();
+    void		resetETA(int nrdone,od_int64 timestamp);
+    void		updateETA(int nrdone,int totalnr,od_int64 timestamp);
     void		onFinalize(CallBacker*);
     void		timerTick(CallBacker*);
     bool		acceptOK(CallBacker*) override;

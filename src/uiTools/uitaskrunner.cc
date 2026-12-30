@@ -91,7 +91,8 @@ bool uiTaskRunner::execute( Task& t )
     state_ = 1;
     prevtotalnr_ = prevnrdone_ = prevpercentage_ = -1;
     prevmessage_ = uiString::empty();
-    prevtime_ = Time::getMilliSeconds();
+    resetETA( 0, Time::getMilliSeconds() );
+    etapaused_ = false;
     if ( statusBar() )
 	statusBar()->message( prevmessage_, 0 );
     prevnrdonetext_ = prevmessage_;
@@ -168,7 +169,6 @@ void uiTaskRunner::updateFields()
 	prevnrdonetext_ = nrdonetext;
     }
 
-    const int curnrdone = nrdone - prevnrdone_;
     const bool nrdonechg = prevnrdone_ != nrdone;
     if ( nrdonechg )
     {
@@ -202,17 +202,66 @@ void uiTaskRunner::updateFields()
 	    prevpercentage_ = percentage;
 	}
 
-	if ( showeta_ && curnrdone>0 )
-	{
-	    const od_int64 tdiff = newtime - prevtime_;
-	    const float curtodo = sCast(float,totalnr-nrdone);
-	    const od_int64 etasec = mNINT64(tdiff * (curtodo/curnrdone)/1000.f);
-	    const BufferString eta = Time::getTimeDiffString( etasec, 2 );
-	    sb.message( toUiString(eta), 3 );
-	}
+	if ( showeta_ )
+	    updateETA( nrdone, totalnr, newtime );
+    }
+}
+
+
+void uiTaskRunner::resetETA( int nrdone, od_int64 timestamp )
+{
+    lastetanrdone_ = nrdone>0 ? nrdone : 0;
+    etarate_ = 0.;
+    lastetasec_ = -1;
+    prevtime_ = timestamp;
+    if ( statusBar() )
+	statusBar()->message( uiString::empty(), 3 );
+}
+
+
+void uiTaskRunner::updateETA( int nrdone, int totalnr, od_int64 timestamp )
+{
+    const Task::Control taskstate = task_->getState();
+    if ( taskstate==Task::Pause )
+    {
+	etapaused_ = true;
+	return;
     }
 
-    prevtime_ = newtime;
+    if ( etapaused_ )
+    {
+	lastetanrdone_ = nrdone>0 ? nrdone : 0;
+	prevtime_ = timestamp;
+	etapaused_ = false;
+    }
+
+    if ( nrdone<lastetanrdone_ )
+	resetETA( nrdone, timestamp );
+
+    if ( nrdone<=lastetanrdone_ || nrdone<=0 || totalnr<=0 )
+	return;
+
+    const od_int64 tdiff = timestamp - prevtime_;
+    if ( tdiff<1000 )
+	return;
+
+    const double inst = sCast(double,nrdone-lastetanrdone_) /
+			sCast(double,tdiff);
+    etarate_ = etarate_>0. ? 0.3*inst + 0.7*etarate_ : inst;
+    lastetanrdone_ = nrdone;
+    prevtime_ = timestamp;
+
+    if ( etarate_<=0. )
+	return;
+
+    const int todo = totalnr>nrdone ? totalnr-nrdone : 0;
+    const od_int64 etasec = mNINT64( sCast(double,todo) / etarate_ / 1000. );
+    if ( etasec==lastetasec_ )
+	return;
+
+    const BufferString eta = Time::getTimeDiffString( etasec, 2 );
+    statusBar()->message( toUiString(eta), 3 );
+    lastetasec_ = etasec;
 }
 
 
