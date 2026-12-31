@@ -1469,7 +1469,9 @@ mExternC(Basic) void CloseBindings()
 {
     is_exiting_ = true;
     NotifyExitProgram( (PtrAllVoidFn)(-1) );
-    PIM().unLoadAll();
+    if ( OD::InDebugMode() )
+	PIM().unLoadAll();
+
     const_cast<OD::ModDepMgr&>( OD::ModDeps() ).closeAll();
 }
 
