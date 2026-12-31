@@ -19,7 +19,7 @@ class FlatDataPack;
 class SeisTrc;
 class SeisTrcBuf;
 class SeisTrcBufDataPack;
-class uiFunctionDisplay;
+class uiFuncDispBase;
 class uiGroup;
 class uiLabel;
 class uiLineItem;
@@ -128,7 +128,7 @@ public:
 protected:
 
     uiLabel*		lbl_;
-    uiFunctionDisplay*	disp_;
+    uiFuncDispBase*	disp_;
     TypeSet<float>	vals_;
     float		lag_;
     float		coeff_;

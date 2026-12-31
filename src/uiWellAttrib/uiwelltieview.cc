@@ -10,10 +10,12 @@ ________________________________________________________________________
 #include "uiwelltieview.h"
 #include "uiwelltiecontrolview.h"
 
+#include "uiaxishandlerbase.h"
 #include "uigraphicsscene.h"
 #include "uigraphicsitemimpl.h"
 #include "uiflatviewer.h"
-#include "uifunctiondisplay.h"
+#include "uifuncdispbase.h"
+#include "uifunctiondisplayserver.h"
 #include "uilabel.h"
 #include "uiwelllogdisplay.h"
 #include "uiwelldisplaycontrol.h"
@@ -512,11 +514,13 @@ WellTie::uiCrossCorrView::uiCrossCorrView( uiParent* p, const Data& d )
     : uiGroup(p)
     , data_(d)
 {
-    disp_ = new uiFunctionDisplay( this, uiFunctionDisplay::Setup() );
+    uiFuncDispBase::Setup fdsu;
+    fdsu.noy2axis( true ).noy2gridline( true );
+    disp_ = GetFunctionDisplayServer().createFunctionDisplay( this, fdsu );
     disp_->xAxis()->setCaption( tr("Lags (ms)") );
     disp_->yAxis(false)->setCaption( tr("Coefficient") );
     lbl_ = new uiLabel( this,uiStrings::sEmptyString() );
-    lbl_->attach( centeredAbove, disp_ );
+    lbl_->attach( centeredAbove, disp_->uiobj() );
 }
 
 
