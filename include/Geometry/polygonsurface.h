@@ -81,6 +81,11 @@ protected:
 					const Coord3& p1) const;
     bool			includesEdge(const TypeSet<int> edges,
 					     int v0,int v1) const;
+    bool			getPolygonIdx(int polygonnr,int extra,
+					      int& polygonidx) const;
+    bool			getKnotIdx(int knotnr,int polygonidx,
+					   int extra,int& knotidx) const;
+
     int				firstpolygon_;
     TypeSet<int>		firstknots_;
     ObjectSet<TypeSet<Coord3> > polygons_;

@@ -18,23 +18,9 @@ namespace Geometry
 {
 
 
-#define mGetValidPolygonIdx( polygonidx, polygonnr, extra, errorres ) \
-\
-    int polygonidx = polygonnr - firstpolygon_; \
-    if ( polygonidx<-extra || polygonidx>polygons_.size()+extra ) \
-	return errorres;
-
-#define mGetValidKnotIdx( knotidx, knotnr, polygonidx, extra, errorres ) \
-\
-    if ( !firstknots_.size() ) return errorres; \
-    int knotidx = knotnr - firstknots_[polygonidx]; \
-    if ( knotidx<0 && knotidx>polygons_[polygonidx]->size()+extra ) \
-	return errorres;
-
-    
 PolygonSurface::PolygonSurface()
     : firstpolygon_( 0 )
-    , beziernrpts_( 10 )  
+    , beziernrpts_( 10 )
 {}
 
 
@@ -63,22 +49,41 @@ char PolygonSurface::bodyDimension() const
     const int plygsz = polygons_.size();
     if ( !plygsz )
 	return 0;
-    
+
     if ( plygsz==1 )
-	return sCast( char, polygons_[0]->size() >= 3 ? 
+	return sCast( char, polygons_[0]->size() >= 3 ?
 					 2 : polygons_[0]->size()-1 );
-    
+
     int totalpts = 0;
     for ( int idx=0; idx<plygsz; idx++ )
 	totalpts += polygons_[idx]->size();
-    
+
     if ( !totalpts ) return 0;
-    
+
     return sCast( char, totalpts>3 ? 3 : totalpts-1 );
 }
 
 
-bool PolygonSurface::insertPolygon( const Coord3& firstpos, 
+bool PolygonSurface::getPolygonIdx( int polygonnr, int extra,
+				    int& polygonidx ) const
+{
+    polygonidx = polygonnr - firstpolygon_;
+    return polygonidx>=-extra && polygonidx<polygons_.size()+extra;
+}
+
+
+bool PolygonSurface::getKnotIdx( int knotnr, int polygonidx, int extra,
+				 int& knotidx ) const
+{
+    if ( !polygons_.validIdx(polygonidx) || !firstknots_.validIdx(polygonidx) )
+	return false;
+
+    knotidx = knotnr - firstknots_[polygonidx];
+    return knotidx>=-extra && knotidx<polygons_[polygonidx]->size()+extra;
+}
+
+
+bool PolygonSurface::insertPolygon( const Coord3& firstpos,
 	const Coord3& normal, int polygonnr, int firstknot )
 {
     if ( !firstpos.isDefined() || !normal.isDefined() )
@@ -87,7 +92,10 @@ bool PolygonSurface::insertPolygon( const Coord3& firstpos,
     if ( polygons_.isEmpty() )
 	firstpolygon_ = polygonnr;
 
-    mGetValidPolygonIdx( polygonidx, polygonnr, 1, false );
+    int polygonidx;
+    if ( !getPolygonIdx(polygonnr,1,polygonidx) )
+	return false;
+
     if ( polygonidx==-1 )
     {
 	firstpolygon_--;
@@ -121,7 +129,9 @@ bool PolygonSurface::insertPolygon( const Coord3& firstpos,
 
 bool PolygonSurface::removePolygon( int polygonnr )
 {
-    mGetValidPolygonIdx( polygonidx, polygonnr, 0, false );
+    int polygonidx;
+    if ( !getPolygonIdx(polygonnr,0,polygonidx) )
+	return false;
 
     polygons_.removeSingle( polygonidx );
     polygonnormals_.removeSingle( polygonidx );
@@ -131,7 +141,7 @@ bool PolygonSurface::removePolygon( int polygonnr )
     triggerNrPosCh( RowCol(polygonidx,PolygonRemove).toInt64() );
     if ( blocksCallBacks() )
 	blockCallBacks( true, true );
-    
+
     return true;
 }
 
@@ -141,8 +151,14 @@ bool PolygonSurface::insertKnot( const RowCol& rc, const Coord3& pos )
     if ( !pos.isDefined() )
 	return false;
 
-    mGetValidPolygonIdx( polygonidx, rc.row(), 0, false );
-    mGetValidKnotIdx( knotidx, rc.col(), polygonidx, 1, false );
+    int polygonidx;
+    if ( !getPolygonIdx(rc.row(),0,polygonidx) )
+	return false;
+
+    int knotidx;
+    if ( !getKnotIdx(rc.col(),polygonidx,1,knotidx) )
+	return false;
+
     if ( knotidx==-1 )
     {
 	firstknots_[polygonidx]--;
@@ -170,15 +186,20 @@ bool PolygonSurface::insertKnot( const RowCol& rc, const Coord3& pos )
 
 bool PolygonSurface::removeKnot( const RowCol& rc )
 {
-    mGetValidPolygonIdx( polygonidx, rc.row(), 0, false );
-    mGetValidKnotIdx( knotidx, rc.col(), polygonidx, 0, false );
+    int polygonidx;
+    if ( !getPolygonIdx(rc.row(),0,polygonidx) )
+	return false;
+
+    int knotidx;
+    if ( !getKnotIdx(rc.col(),polygonidx,0,knotidx) )
+	return false;
 
     if ( polygons_[polygonidx]->size() <= 1 )
 	return removePolygon( rc.row() );
 
     polygons_[polygonidx]->removeSingle( knotidx );
     triggerNrPosCh( RowCol(polygonidx,PolygonChange).toInt64() );
-    
+
     return true;
 }
 
@@ -189,14 +210,16 @@ StepInterval<int> PolygonSurface::rowRange() const
 {
     if ( polygons_.isEmpty() )
 	return mEmptyInterval();
-    
-    return StepInterval<int>(firstpolygon_,firstpolygon_+polygons_.size()-1,1); 
+
+    return StepInterval<int>(firstpolygon_,firstpolygon_+polygons_.size()-1,1);
 }
 
 
 StepInterval<int> PolygonSurface::colRange( int polygonnr ) const
 {
-    mGetValidPolygonIdx( polygonidx, polygonnr, 0, mEmptyInterval() );
+    int polygonidx;
+    if ( !getPolygonIdx(polygonnr,0,polygonidx) )
+	return mEmptyInterval();
 
     const int firstknot = firstknots_[polygonidx];
     return StepInterval<int>( firstknot,
@@ -210,13 +233,13 @@ void PolygonSurface::setBezierCurveSmoothness( int nrpoints_on_segment )
 }
 
 
-void PolygonSurface::getCubicBezierCurve( int plg, TypeSet<Coord3>& pts, 
+void PolygonSurface::getCubicBezierCurve( int plg, TypeSet<Coord3>& pts,
 					  const float zscale ) const
 {
     if ( beziernrpts_<0 )
 	return;
 
-    const int polygonidx = plg - firstpolygon_; 
+    const int polygonidx = plg - firstpolygon_;
     if ( !polygons_.validIdx(polygonidx) )
 	return;
 
@@ -239,8 +262,8 @@ void PolygonSurface::getCubicBezierCurve( int plg, TypeSet<Coord3>& pts,
     CubicBezierCurve curve( knots[0], knots[1], 0, 1 );
     for( int knot=2; knot<knots.size(); knot++ )
 	curve.insertPosition(knot, knots[knot]);
-  
-    curve.setCircular( true ); 
+
+    curve.setCircular( true );
     for ( int knot=0; knot<nrknots; knot++ )
     {
 	const Coord3 prvpos = knots[knot==0 ? nrknots-1 : knot-1];
@@ -251,7 +274,7 @@ void PolygonSurface::getCubicBezierCurve( int plg, TypeSet<Coord3>& pts,
 	{
 	    Coord3 pt = curve.computePosition(
 		    knot+nr*1.0f/(float)(beziernrpts_+1) );
-	    
+
             pt.z_ /= zscale;
 	    pts += pt;
 	}
@@ -274,8 +297,14 @@ bool PolygonSurface::setKnot( const RowCol& rc, const Coord3& pos )
     if ( !pos.isDefined() )
 	return removeKnot( rc );
 
-    mGetValidPolygonIdx( polygonidx, rc.row(), 0, false );
-    mGetValidKnotIdx( knotidx, rc.col(), polygonidx, 0, false );
+    int polygonidx;
+    if ( !getPolygonIdx(rc.row(),0,polygonidx) )
+	return false;
+
+    int knotidx;
+    if ( !getKnotIdx(rc.col(),polygonidx,0,knotidx) )
+	return false;
+
     (*polygons_[polygonidx])[knotidx] = pos;
     triggerMovement( RowCol(polygonidx,PolygonChange).toInt64() );
     return true;
@@ -284,17 +313,27 @@ bool PolygonSurface::setKnot( const RowCol& rc, const Coord3& pos )
 
 Coord3 PolygonSurface::getKnot( const RowCol& rc ) const
 {
-    mGetValidPolygonIdx( polygonidx, rc.row(), 0, Coord3::udf() );
-    mGetValidKnotIdx( knotidx, rc.col(), polygonidx, 0, Coord3::udf() );
-    
+    int polygonidx;
+    if ( !getPolygonIdx(rc.row(),0,polygonidx) )
+	return Coord3::udf();
+
+    int knotidx;
+    if ( !getKnotIdx(rc.col(),polygonidx,0,knotidx) )
+	return Coord3::udf();
+
     return (*polygons_[polygonidx])[knotidx];
 }
 
 
 bool PolygonSurface::isKnotDefined( const RowCol& rc ) const
 {
-    mGetValidPolygonIdx( polygonidx, rc.row(), 0, false );
-    mGetValidKnotIdx( knotidx, rc.col(), polygonidx, 0, false );
+    int polygonidx;
+    if ( !getPolygonIdx(rc.row(),0,polygonidx) )
+	return false;
+
+    int knotidx;
+    if ( !getKnotIdx(rc.col(),polygonidx,0,knotidx) )
+	return false;
 
     return true;
 }
@@ -302,7 +341,10 @@ bool PolygonSurface::isKnotDefined( const RowCol& rc ) const
 
 const Coord3& PolygonSurface::getPolygonNormal( int polygon ) const
 {
-    mGetValidPolygonIdx( polygonidx, polygon, 0, Coord3::udf() );
+    int polygonidx;
+    if ( !getPolygonIdx(polygon,0,polygonidx) )
+	return Coord3::udf();
+
     if ( polygonidx < polygonnormals_.size() )
 	return  polygonnormals_[polygonidx];
 
@@ -312,7 +354,10 @@ const Coord3& PolygonSurface::getPolygonNormal( int polygon ) const
 
 const Coord3& PolygonSurface::getPolygonConcaveDir( int polygon ) const
 {
-    mGetValidPolygonIdx( polygonidx, polygon, 0, Coord3::udf() );
+    int polygonidx;
+    if ( !getPolygonIdx(polygon,0,polygonidx) )
+	return Coord3::udf();
+
     if ( polygonidx < concavedirs_.size() )
 	return  concavedirs_[polygonidx];
 
@@ -320,7 +365,7 @@ const Coord3& PolygonSurface::getPolygonConcaveDir( int polygon ) const
 }
 
 
-void PolygonSurface::getPolygonConcaveTriangles( int polygon, 
+void PolygonSurface::getPolygonConcaveTriangles( int polygon,
 						 TypeSet<int>& triangles ) const
 {
     const StepInterval<int> colrg = colRange( polygon );
@@ -329,17 +374,17 @@ void PolygonSurface::getPolygonConcaveTriangles( int polygon,
 
     const Coord3 dir = getPolygonConcaveDir( polygon );
 
-    for ( int idx=colrg.start_; idx<=colrg.stop_; idx += colrg.step_ )
+    for ( int idx=colrg.start_; idx<=colrg.stop_; idx+=colrg.step_ )
     {
-        for ( int idy=idx+colrg.step_; idy<=colrg.stop_; idy += colrg.step_ )
+	for ( int idy=idx+colrg.step_; idy<=colrg.stop_; idy+=colrg.step_ )
     	{
-            for ( int idz=idy+colrg.step_; idz<=colrg.stop_; idz += colrg.step_ )
+	    for ( int idz=idy+colrg.step_; idz<=colrg.stop_; idz+=colrg.step_ )
 	    {
 		const Coord3 v0 = getKnot( RowCol(polygon,idx) );
 		const Coord3 v1 = getKnot( RowCol(polygon,idy) );
 		const Coord3 v2 = getKnot( RowCol(polygon,idz) );
 		const Coord3 tridir = ( (v1-v0).cross(v2-v1) ).normalize();
-		if ( dir.dot(tridir)<0 )  
+		if ( dir.dot(tridir)<0 )
 		{
 		    triangles += idx;
 		    triangles += idy;
@@ -351,7 +396,7 @@ void PolygonSurface::getPolygonConcaveTriangles( int polygon,
 }
 
 
-bool PolygonSurface::includesEdge( const TypeSet<int> edges, 
+bool PolygonSurface::includesEdge( const TypeSet<int> edges,
 				   int v0, int v1 ) const
 {
     for ( int idx=0; idx<edges.size()/2; idx++ )
@@ -369,7 +414,7 @@ void PolygonSurface::getExceptionEdges( int plg, TypeSet<int>& edges ) const
 {
     TypeSet<int> triangles;
     getPolygonConcaveTriangles( plg, triangles );
-   
+
     const int nrknots = colRange(plg).nrSteps()+1;
     for ( int ti=0; ti<triangles.size()/3; ti++ )
     {
@@ -377,7 +422,7 @@ void PolygonSurface::getExceptionEdges( int plg, TypeSet<int>& edges ) const
 	{
 	    if ( !includesEdge( edges, triangles[3*ti], triangles[3*ti+1] ) )
 	    {
-    		edges += triangles[3*ti];   
+		edges += triangles[3*ti];
     		edges += triangles[3*ti+1];
 	    }
 	}
@@ -392,18 +437,18 @@ void PolygonSurface::getExceptionEdges( int plg, TypeSet<int>& edges ) const
     }
 
     const StepInterval<int> colrg = colRange( plg );
-    for ( int idx=colrg.start_; idx<colrg.stop_-colrg.step_; idx += colrg.step_ )
+    for ( int idx=colrg.start_; idx<colrg.stop_-colrg.step_; idx+=colrg.step_ )
     {
 	const Coord3 v0 = getKnot( RowCol(plg,idx) );
-        for ( int idy=idx+2*colrg.step_; idy<=colrg.stop_; idy += colrg.step_ )
+	for ( int idy=idx+2*colrg.step_; idy<=colrg.stop_; idy+=colrg.step_ )
 	{
 	    if ( includesEdge(edges,idx,idy) )
 	       	continue;
 
-	    const Coord3 v1 = getKnot( RowCol(plg,idy) );	    
+	    const Coord3 v1 = getKnot( RowCol(plg,idy) );
 	    bool intersecting = false;
 
-            for ( int idz=colrg.start_; idz<colrg.stop_; idz += colrg.step_ )
+	    for ( int idz=colrg.start_; idz<colrg.stop_; idz+=colrg.step_ )
 	    {
 		const Coord3 p0 = getKnot( RowCol(plg,idz) );
                 const Coord3 p1 = getKnot( RowCol(plg,idz+colrg.step_) );
@@ -414,10 +459,10 @@ void PolygonSurface::getExceptionEdges( int plg, TypeSet<int>& edges ) const
 		}
 	    }
 
-	    if ( !intersecting ) 
+	    if ( !intersecting )
 		intersecting = linesegmentsIntersecting( v0, v1,
-                                                         getKnot( RowCol(plg,colrg.start_) ),
-                                                         getKnot( RowCol(plg,colrg.stop_) ) );
+					 getKnot(RowCol(plg,colrg.start_)),
+					 getKnot(RowCol(plg,colrg.stop_)) );
 
 	    if ( intersecting )
 	    {
@@ -429,7 +474,7 @@ void PolygonSurface::getExceptionEdges( int plg, TypeSet<int>& edges ) const
 }
 
 
-bool PolygonSurface::linesegmentsIntersecting( const Coord3& v0,  
+bool PolygonSurface::linesegmentsIntersecting( const Coord3& v0,
 	const Coord3& v1,  const Coord3& p0,  const Coord3& p1 ) const
 {
     Coord3 norm0 = (v1-v0).cross(p0-v0);
@@ -462,7 +507,7 @@ void PolygonSurface::addUdfPolygon( int polygonnr, int firstknotnr, int nrknots)
     if ( isEmpty() )
 	firstpolygon_ = polygonnr;
 
-    firstknots_ += firstknotnr;    
+    firstknots_ += firstknotnr;
     polygons_ += new TypeSet<Coord3>( nrknots, Coord3::udf() );
 }
 
