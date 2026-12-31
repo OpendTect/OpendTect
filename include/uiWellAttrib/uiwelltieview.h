@@ -19,12 +19,13 @@ class FlatDataPack;
 class SeisTrc;
 class SeisTrcBuf;
 class SeisTrcBufDataPack;
-class uiFunctionDisplay;
+class uiFuncDispBase;
 class uiGroup;
 class uiLabel;
 class uiLineItem;
 class uiPolyLineItem;
 class uiTextItem;
+class uiToolButton;
 class uiWellDisplayControl;
 class uiWellLogDisplay;
 
@@ -128,11 +129,14 @@ public:
 protected:
 
     uiLabel*		lbl_;
-    uiFunctionDisplay*	disp_;
+    uiFuncDispBase*	disp_;
+    uiToolButton*	fillbut_;
     TypeSet<float>	vals_;
     float		lag_;
     float		coeff_;
     const Data&		data_;
+
+    void		fillChgCB(CallBacker*);
 };
 
 } // namespace WellTie
