@@ -686,7 +686,7 @@ uiTableView* uiIOObjSelGrp::getTableField()
 }
 
 
-void uiIOObjSelGrp::mkTopFlds( const uiString& )
+void uiIOObjSelGrp::mkTopFlds( const uiString& seltxt )
 {
     topgrp_ = new uiGroup( this, "Top group" );
     const bool hideuniform = true;
@@ -712,6 +712,12 @@ void uiIOObjSelGrp::mkTopFlds( const uiString& )
 	tablegrp_->offerReadWriteSelection(
 			    mCB(this, uiIOObjSelGrp, readChoiceDone),
 			    mCB(this, uiIOObjSelGrp, writeChoiceReq) );
+
+    if ( !seltxt.isEmpty() )
+    {
+	auto* sellbl = new uiLabel( &tablegrp_->filterGroup(), seltxt );
+	sellbl->attach( leftOf, &tablegrp_->view() );
+    }
 
     uiLabeledComboBox* lastuilcb = nullptr;
     const FileMultiString withctxtfilters( setup_.withctxtfilter_ );

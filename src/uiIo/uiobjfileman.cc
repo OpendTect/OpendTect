@@ -30,6 +30,7 @@ ________________________________________________________________________
 #include "iox.h"
 #include "keystrs.h"
 #include "od_iostream.h"
+#include "ptrman.h"
 #include "systeminfo.h"
 
 static const int cPrefHeight = 10;
@@ -61,7 +62,7 @@ void uiObjFileMan::createDefaultUI( bool withreloc, bool withrm, bool multisel )
     listgrp_ = new uiGroup( this, "List Group" );
     IOM().to( ctxt_.getSelKey(), true );
     const OD::HiddenPolicy hidpol = ctxt_.hiddenPolicy();
-    uiIOObjSelGrp::Setup sgsu( multisel ? OD::ChooseAtLeastOne
+    uiIOObjSelGrp::Setup sgsu( multisel ? OD::ChooseZeroOrMore
 					: OD::ChooseOnlyOne );
     sgsu.allowreloc( withreloc ).allowremove( withrm )
 	.allowsetdefault( true ).allowxobj( false ).hiddenpolicy( hidpol );
@@ -251,8 +252,11 @@ void uiObjFileMan::readNotes()
 void uiObjFileMan::selChg( CallBacker* )
 {
     saveNotes( nullptr );
-    delete curioobj_;
-    curioobj_ = selgrp_->nrChosen() > 0 ? IOM().get(selgrp_->currentID()) : 0;
+    const MultiID curid = selgrp_->currentID();
+    deleteAndNullPtr( curioobj_ );
+    if ( !curid.isUdf() )
+	curioobj_ = IOM().get( curid );
+
     curimplexists_ = curioobj_ && curioobj_->implExists(true);
 
     ownSelChg();
