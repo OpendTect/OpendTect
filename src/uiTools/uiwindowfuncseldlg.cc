@@ -360,10 +360,9 @@ void uiFuncSelDraw::setHighlighted( int idx, bool yn )
 void uiFuncSelDraw::setItemSensitive( int idx, bool yn )
 {
     uiFuncDrawerBase::DrawFunction* func = view_->getFunction( idx );
-    if ( !func || func->sensitive_ == yn )
+    if ( !func )
 	return;
 
-    func->sensitive_ = yn;
     if ( !yn )
     {
 	funclistfld_->setItemSelectable( idx, false );

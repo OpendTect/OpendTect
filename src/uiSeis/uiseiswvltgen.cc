@@ -294,7 +294,8 @@ void uiSeisWvltMerge::funcSelChg( CallBacker* )
 	    wvltdrawer_->setAsCurrent( namelist_.first()->buf() );
     }
 
-    wvltdrawer_->setItemSensitive( stackidx, canstack );
+    if ( !canstack || !wvltfld_->sensitive() )
+	wvltdrawer_->setItemSensitive( stackidx, canstack );
 
     clearStackedWvlt( nullptr );
     wvltfld_->setSensitive( canstack );
