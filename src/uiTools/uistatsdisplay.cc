@@ -187,6 +187,9 @@ bool uiStatsDisplay::setDataPack( const DataPack& dp, int version )
 	TypeSet<float> valarr;
 	if ( voldp )
 	{
+	    if ( voldp->isEmpty() )
+		return false;
+
 	    const Array3D<float>& arr3d = voldp->data( version );
 	    if ( !arr3d.isOK() )
 		return false;
