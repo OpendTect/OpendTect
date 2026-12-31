@@ -10,18 +10,22 @@ ________________________________________________________________________
 #include "uidirectionalplotbase.h"
 
 #include "angles.h"
+#include "coltabsequence.h"
 #include "dataclipper.h"
 
 
 uiDirectionalPlotBase::uiDirectionalPlotBase( CallBacker* cber,
 					      const Setup& su )
     : sectorPicked(cber)
+    , colseq_(*new ColTab::Sequence(*ColTab::SM().getAny("Directional Plot")))
     , setup_(su)
 {}
 
 
 uiDirectionalPlotBase::~uiDirectionalPlotBase()
-{}
+{
+    delete &colseq_;
+}
 
 
 void uiDirectionalPlotBase::setData( const Stats::DirectionalData& dird )
@@ -45,6 +49,26 @@ void uiDirectionalPlotBase::setHighlighted( const TypeSet<int>& dataidxs )
 {
     highlightidxs_ = dataidxs;
     highlightChanged();
+}
+
+
+void uiDirectionalPlotBase::setColTab( const ColTab::Sequence& colseq,
+				       const Interval<float>& valrg )
+{
+    colseq_ = colseq;
+    valrg_ = valrg;
+    dataChanged();
+}
+
+
+OD::Color uiDirectionalPlotBase::valColor( float val ) const
+{
+    const float width = valrg_.width( false );
+    if ( mIsZero(width,mDefEpsF) )
+	return colseq_.color( 0.f );
+
+    const float relpos = (val-valrg_.start_) / width;
+    return colseq_.color( mMAX(mMIN(relpos,1.f),0.f) );
 }
 
 

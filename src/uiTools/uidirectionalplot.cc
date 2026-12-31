@@ -279,9 +279,7 @@ void uiDirectionalPlot::drawColTab()
     ctms.type( ColTab::MapperSetup::Fixed );
     ctms.range( valrg_ );
     coltabitm_->setColTabMapperSetup( ctms );
-
-    if ( colseq_ )
-	coltabitm_->setColTabSequence( *colseq_ );
+    coltabitm_->setColTabSequence( colseq_ );
 
     const uiRect br( coltabitm_->boundingRect() );
     coltabitm_->setPos( sceneborder_, viewHeight() - br.height() );
@@ -296,6 +294,8 @@ void uiDirectionalPlot::drawAnnot()
     drawScale();
     if ( setup_.type_ == Setup::Vals )
 	drawColTab();
+    else
+	deleteAndNullPtr( coltabitm_ );
 }
 
 
@@ -392,9 +392,6 @@ void uiDirectionalPlot::setHighlighted( int dataidx )
 
 void uiDirectionalPlot::drawVals()
 {
-    if ( !colseq_ )
-	colseq_ = ColTab::SM().getAny( "Directional Plot" );
-
     drawSectorParts( true );
 }
 
@@ -480,16 +477,7 @@ void uiDirectionalPlot::drawSectorParts( bool isvals )
 		col = OD::Color::stdDrawColor(
 					ipart%OD::Color::nrStdDrawColors() );
 	    else
-	    {
-                float relpos = (spd.val_-valrg_.start_)
-                               / (valrg_.stop_-valrg_.start_);
-		if ( relpos < 0 )
-		    relpos = 0;
-		if ( relpos > 1 )
-		    relpos = 1;
-
-		col = colseq_->color( relpos );
-	    }
+		col = valColor( spd.val_ );
 
 	    uiCurvedItem* ci = drawSectorPart( isect, rrg, col );
 	    curveitems_.add( ci );
@@ -585,13 +573,7 @@ uiPoint uiDirectionalPlot::usrUIPos( float r, float ang ) const
 
 void uiDirectionalPlot::setColTab( const char* nm )
 {
-    delete colseq_;
-    colseq_ = ColTab::SM().getAny( nm );
-
-    if ( coltabitm_ )
-	coltabitm_->setColTab( nm );
-
-    draw();
+    setColTab( *ColTab::SM().getAny(nm), valrg_ );
 }
 
 

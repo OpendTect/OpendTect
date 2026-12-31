@@ -16,6 +16,7 @@ ________________________________________________________________________
 #include "uigeom.h"
 
 class uiObject;
+namespace ColTab { class Sequence; }
 
 /*!\brief Base class for directional plots: Rose diagrams and more.
 
@@ -77,6 +78,10 @@ public:
     void			setData(const Stats::DirectionalData&);
     void			setNrEquicircles(int);
     void			setHighlighted(const TypeSet<int>&);
+    void			setColTab(const ColTab::Sequence& colseq,
+					  const Interval<float>& valrg);
+    const ColTab::Sequence&	colTabSequence() const	{ return colseq_; }
+    const Interval<float>&	colTabRange() const	{ return valrg_; }
     void			getMousePosInfo(int& count,float& angle,
 						float& pos);
 
@@ -103,7 +108,9 @@ protected:
 						 float& azimuth) = 0;
 
     void			gatherInfo();
+    OD::Color			valColor(float val) const;
 
+    ColTab::Sequence&		colseq_;
     Setup			setup_;
     Stats::DirectionalData	data_;
     TypeSet<int>		highlightidxs_;
