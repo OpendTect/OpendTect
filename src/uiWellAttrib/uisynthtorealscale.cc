@@ -34,10 +34,9 @@ ________________________________________________________________________
 #include "uistratseisevent.h"
 #include "uiseissel.h"
 #include "uiseparator.h"
-#include "uigraphicsscene.h"
-#include "uigraphicsitemimpl.h"
+#include "uifunctiondisplayserver.h"
 #include "uihistogramdisplay.h"
-#include "uiaxishandler.h"
+#include "uiaxishandlerbase.h"
 #include "uigeninput.h"
 #include "uibutton.h"
 #include "uilabel.h"
@@ -59,33 +58,35 @@ public:
 uiSynthToRealScaleStatsDisp( uiParent* p, const uiString& nm, bool left )
     : uiGroup(p,nm.getString())
     , usrval_(mUdf(float))
-    , markerlineitem_(0)
     , usrValChanged(this)
 {
-    uiFunctionDisplay::Setup su;
+    uiFuncDispBase::Setup su;
     su.annoty( false ).noyaxis( true ).noy2axis( true ).drawgridlines( false );
-    dispfld_ = new uiHistogramDisplay( this, su );
-    dispfld_->xAxis()->setCaption( uiString::emptyString() );
-    dispfld_->setPrefWidth( 260 );
-    dispfld_->setPrefHeight( GetGoldenMinor(260) );
+    dispfld_ = GetFunctionDisplayServer().createHistogramDisplay( this, su );
+    dispfld_->plot().xAxis()->setCaption( uiString::emptyString() );
+    uiObject* dispobj = dispfld_->plot().uiobj();
+    dispobj->setPrefWidth( 260 );
+    dispobj->setPrefHeight( GetGoldenMinor(260) );
+    const OD::LineStyle linestyle( OD::LineStyle::Solid, 2,
+				   OD::Color(0,255,0) );
+    markerlineidx_ = dispfld_->addVerticalLine( linestyle );
 
     uiSlider::Setup slsu;
     slsu.withedit( true );
     valueslider_ = new uiSlider( this, slsu, "Value" );
     valueslider_->valueChanged.notify(
 	    mCB(this,uiSynthToRealScaleStatsDisp,sliderChgCB) );
-    valueslider_->attach( alignedBelow, dispfld_ );
+    valueslider_->attach( alignedBelow, dispobj );
     valueslider_->setStretch( 2, 1 );
 
     uiLabel* lbl = new uiLabel( this, nm );
-    dispfld_->attach( centeredBelow, lbl );
-    setHAlignObj( dispfld_ );
+    dispobj->attach( centeredBelow, lbl );
+    setHAlignObj( dispobj );
 }
 
 void updateSlider( float val )
 {
-    const uiAxisHandler* xaxis = dispfld_->xAxis();
-    const StepInterval<float> xrg = xaxis->range();
+    const StepInterval<float> xrg = dispfld_->plot().xAxis()->range();
     valueslider_->setScale( xrg.step_/1000, 0 );
     valueslider_->setInterval( xrg );
     valueslider_->setValue( val );
@@ -101,33 +102,18 @@ void sliderChgCB( CallBacker* )
 
 void drawMarkerLine( float val )
 {
-    const uiAxisHandler* xaxis = dispfld_->xAxis();
-    const int valx = xaxis->getPix( val );
-    if ( valx < xaxis->getPix( xaxis->range().start_) ||
-	 valx > xaxis->getPix( xaxis->range().stop_) )
+    if ( !dispfld_->plot().xAxis()->range().includes(val,true) )
 	return;
 
-    const uiAxisHandler* yaxis = dispfld_->yAxis(false);
-    const int valytop = yaxis->getPix( yaxis->range().start_ );
-    const int valybottom = yaxis->getPix( yaxis->range().stop_ );
-
-    if ( !markerlineitem_ )
-    {
-	OD::LineStyle ls( OD::LineStyle::Solid, 2, OD::Color(0,255,0) );
-	markerlineitem_ = dispfld_->scene().addItem( new uiLineItem() );
-	markerlineitem_->setPenStyle( ls );
-	markerlineitem_->setZValue( 50 );
-    }
-
-    markerlineitem_->setLine( valx, valytop, valx, valybottom );
+    dispfld_->setVerticalLine( markerlineidx_, val );
     usrval_ = val;
 }
 
     float		usrval_;
 
-    uiHistogramDisplay*	dispfld_;
+    uiHistogramDisplayBase*	dispfld_;
     uiSlider*		valueslider_;
-    uiLineItem*		markerlineitem_;
+    int			markerlineidx_;
     Notifier<uiSynthToRealScaleStatsDisp>	usrValChanged;
 
 };
@@ -377,7 +363,7 @@ void uiSynthToRealScale::updSynthStats()
 	}
     }
 
-    uiHistogramDisplay& histfld = *synthstatsfld_->dispfld_;
+    uiHistogramDisplayBase& histfld = *synthstatsfld_->dispfld_;
     histfld.setData( vals.arr(), vals.size() );
     histfld.putN();
     synthstatsfld_->updateSlider( (float)histfld.getStatCalc().average() );
@@ -551,7 +537,7 @@ void uiSynthToRealScale::updRealStats()
     if ( !TaskRunner::execute( &taskrunner, coll ) )
 	return;
 
-    uiHistogramDisplay& histfld = *realstatsfld_->dispfld_;
+    uiHistogramDisplayBase& histfld = *realstatsfld_->dispfld_;
     histfld.setData( coll.vals_.arr(), coll.vals_.size() );
     histfld.putN();
     realstatsfld_->updateSlider( (float)histfld.getStatCalc().average() );

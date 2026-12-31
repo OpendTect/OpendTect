@@ -11,14 +11,10 @@ ________________________________________________________________________
 
 #include "coltabmapper.h"
 #include "marchingcubes.h"
-#include "mouseevent.h"
 #include "picksettr.h"
 
-#include "uiaxishandler.h"
 #include "uibutton.h"
 #include "uigeninput.h"
-#include "uigraphicsitemimpl.h"
-#include "uigraphicsscene.h"
 #include "uihistogramdisplay.h"
 #include "uiioobjsel.h"
 #include "uimsg.h"
@@ -32,9 +28,6 @@ uiVisIsoSurfaceThresholdDlg::uiVisIsoSurfaceThresholdDlg( uiParent* p,
 	visBase::MarchingCubesSurface* isosurface,
 	visSurvey::VolumeDisplay* vd, int attrib )
     : uiDlgGroup( p, tr("Iso surface threshold") )
-    , initiallineitem_( 0 )
-    , thresholdlineitem_( 0 )
-    , isovallineitem_( 0 )
     , isosurfacedisplay_( isosurface )
     , vd_( vd )
     , initialvalue_( vd->isoValue( isosurface ) )
@@ -70,13 +63,18 @@ uiVisIsoSurfaceThresholdDlg::uiVisIsoSurfaceThresholdDlg( uiParent* p,
     statsdisplay_->funcDisp()->setHistogram( histogram, rg );
     statsdisplay_->attach( leftAlignedBelow, aboveisovaluefld_ );
 
-    funcDisp().setDragMode( uiGraphicsView::NoDrag );
-    funcDisp().scene().getMouseEventHandler().buttonPressed.notify(
-	    mCB(this,uiVisIsoSurfaceThresholdDlg,mousePressed) );
-    funcDisp().scene().getMouseEventHandler().doubleClick.notify(
-	    mCB(this,uiVisIsoSurfaceThresholdDlg,doubleClick) );
-    funcDisp().reSize.notify(
-	    mCB( this,uiVisIsoSurfaceThresholdDlg,reDrawCB) );
+    OD::LineStyle linestyle;
+    linestyle.width_ = 2;
+    linestyle.color_ = OD::Color( 255, 0, 0 );
+    isovallineidx_ = funcDisp().addVerticalLine( linestyle );
+    linestyle.color_ = OD::Color( 0, 150, 0 );
+    initiallineidx_ = funcDisp().addVerticalLine( linestyle );
+    linestyle.color_ = OD::Color( 0, 255, 0 );
+    thresholdlineidx_ = funcDisp().addVerticalLine( linestyle );
+    mAttachCB( funcDisp().mousePressed,
+	       uiVisIsoSurfaceThresholdDlg::mousePressed );
+    mAttachCB( funcDisp().doubleClicked,
+	       uiVisIsoSurfaceThresholdDlg::doubleClick );
 
     thresholdfld_ = new uiGenInput( this, tr("Iso value"),
 	    			    FloatInpSpec(initialvalue_) );
@@ -86,16 +84,14 @@ uiVisIsoSurfaceThresholdDlg::uiVisIsoSurfaceThresholdDlg( uiParent* p,
 	    mCB(this,uiVisIsoSurfaceThresholdDlg,updatePressed), true );
     updatebutton_->attach( rightOf, thresholdfld_ );
     updatebutton_->display( false );
+    drawHistogram();
 }
 
 
 uiVisIsoSurfaceThresholdDlg::~uiVisIsoSurfaceThresholdDlg()
 {
+    detachAllNotifiers();
 }
-
-
-void uiVisIsoSurfaceThresholdDlg::reDrawCB( CallBacker* )
-{ drawHistogram(); }
 
 
 bool uiVisIsoSurfaceThresholdDlg::acceptOK()
@@ -197,7 +193,9 @@ void uiVisIsoSurfaceThresholdDlg::updatePressed(CallBacker*)
 
 void uiVisIsoSurfaceThresholdDlg::mousePressed( CallBacker* cb )
 {
-    handleClick( cb, false );
+    mCBCapsuleUnpack(const Geom::PointF&,mousepos,cb);
+    thresholdfld_->setValue( funcDisp().plot().mapToValue(mousepos).x_ );
+    drawHistogram();
 }
 
 
@@ -209,44 +207,15 @@ void uiVisIsoSurfaceThresholdDlg::modeChangeCB( CallBacker* )
 }
 
 
-void uiVisIsoSurfaceThresholdDlg::doubleClick( CallBacker* cb )
+void uiVisIsoSurfaceThresholdDlg::doubleClick( CallBacker* )
 {
-    handleClick( cb, true );
+    updateIsoDisplay( thresholdfld_->getFValue() );
 }
 
 
-uiHistogramDisplay& uiVisIsoSurfaceThresholdDlg::funcDisp()
+uiHistogramDisplayBase& uiVisIsoSurfaceThresholdDlg::funcDisp()
 {
     return *statsdisplay_->funcDisp();
-}
-
-
-uiAxisHandler& uiVisIsoSurfaceThresholdDlg::xAxis()
-{
-    return *statsdisplay_->funcDisp()->xAxis();
-}
-
-
-void uiVisIsoSurfaceThresholdDlg::handleClick( CallBacker* cb, bool isdouble )
-{
-    MouseEventHandler& eventhandler = funcDisp().scene().getMouseEventHandler();
-    if ( eventhandler.isHandled() )
-	return;
-
-    const MouseEvent& event = eventhandler.event();
-    if ( !event.leftButton() || event.rightButton() || event.middleButton() ||
-	 event.ctrlStatus() || event.altStatus() || event.shiftStatus() )
-	return;
-
-    const uiPoint& pt = event.pos();
-
-    eventhandler.setHandled( true );
-    const float val = xAxis().getVal( pt.x_ );
-    thresholdfld_->setValue( val );
-    if ( isdouble )
-	updateIsoDisplay( val );
-    else
-	drawHistogram();
 }
 
 
@@ -260,62 +229,8 @@ void uiVisIsoSurfaceThresholdDlg::updateIsoDisplay( float nv )
 
 void uiVisIsoSurfaceThresholdDlg::drawHistogram()
 {
-    OD::LineStyle ls;
-    ls.width_ = 2;
-    const uiAxisHandler* yaxis = funcDisp().yAxis(false);
-    const int valytop = yaxis->getPix( yaxis->range().start_ );
-    const int valybottom = yaxis->getPix( yaxis->range().stop_ );
-    if ( !mIsUdf(initialvalue_) )
-    {
-	ls.color_ = OD::Color(0,150,0);
-	const int valx = xAxis().getPix(initialvalue_);
-	if ( valx < xAxis().getPix(xAxis().range().start_) ||
-	     valx > xAxis().getPix(xAxis().range().stop_) )
-	    return;
-
-	if ( !initiallineitem_ )
-	{
-	    initiallineitem_ = funcDisp().scene().addItem( new uiLineItem() );
-	    initiallineitem_->setPenStyle( ls );
-	    initiallineitem_->setZValue( 3 );
-	}
-
-	initiallineitem_->setLine( valx, valytop, valx, valybottom );
-    }
-
-    if ( !mIsUdf(thresholdfld_->getFValue()) )
-    {
-	ls.color_ = OD::Color(0,255,0,0);
-	const int valx = xAxis().getPix(thresholdfld_->getFValue());
-	if ( valx < xAxis().getPix(xAxis().range().start_) ||
-	     valx > xAxis().getPix(xAxis().range().stop_) )
-	    return;
-
-	if ( !thresholdlineitem_ )
-	{
-	    thresholdlineitem_ = funcDisp().scene().addItem( new uiLineItem() );
-	    thresholdlineitem_->setPenStyle( ls );
-	    thresholdlineitem_->setZValue( 3 );
-	}
-
-	thresholdlineitem_->setLine( valx, valytop, valx, valybottom );
-    }
-
-    if ( !mIsUdf(vd_->isoValue(isosurfacedisplay_) ) )
-    {
-	ls.color_ = OD::Color(255,0,0,0);
-	const int valx = xAxis().getPix( vd_->isoValue( isosurfacedisplay_) );
-	if ( valx < xAxis().getPix(xAxis().range().start_) ||
-	     valx > xAxis().getPix(xAxis().range().stop_) )
-	    return;
-
-	if ( !isovallineitem_ )
-	{
-	    isovallineitem_ = funcDisp().scene().addItem( new uiLineItem() );
-	    isovallineitem_->setPenStyle( ls );
-	    isovallineitem_->setZValue( 2 );
-	}
-
-	isovallineitem_->setLine( valx, valytop, valx, valybottom );
-    }
+    funcDisp().setVerticalLine( initiallineidx_, initialvalue_ );
+    funcDisp().setVerticalLine( thresholdlineidx_, thresholdfld_->getFValue() );
+    funcDisp().setVerticalLine( isovallineidx_,
+				vd_->isoValue(isosurfacedisplay_) );
 }

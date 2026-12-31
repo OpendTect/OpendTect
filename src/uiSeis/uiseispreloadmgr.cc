@@ -32,7 +32,7 @@ ________________________________________________________________________
 #include "statrand.h"
 #include "survinfo.h"
 
-#include "uiaxishandler.h"
+#include "uiaxishandlerbase.h"
 #include "uitableview.h"
 #include "uibuttongroup.h"
 #include "uicombobox.h"
@@ -709,7 +709,8 @@ void uiSeisPreLoadSel::fillHist( CallBacker* )
     histfld_->setData( &array );
 
     ColTab::Sequence seq( "" );
-    ColTab::MapperSetup ms; ms.range_ = histfld_->getDisplay().xAxis()->range();
+    ColTab::MapperSetup ms;
+    ms.range_ = histfld_->getDisplay().plot().xAxis()->range();
     IOPar pars;
     if ( info.getDisplayPars(pars) )
     {

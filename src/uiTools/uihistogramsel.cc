@@ -9,17 +9,17 @@ ________________________________________________________________________
 
 #include "uihistogramsel.h"
 
-#include "uiaxishandler.h"
-#include "uigraphicsscene.h"
-#include "uigraphicsitemimpl.h"
+#include "uiaxishandlerbase.h"
+#include "uifunctiondisplayserver.h"
 #include "uihistogramdisplay.h"
 #include "uistrings.h"
 #include "uitoolbutton.h"
 
 #include "datapackbase.h"
-#include "mousecursor.h"
 #include "keystrs.h"
-#include <math.h>
+#include "timer.h"
+
+static const int cRangeDelay = 100;
 
 
 uiHistogramSel::uiHistogramSel( uiParent* p,
@@ -27,18 +27,16 @@ uiHistogramSel::uiHistogramSel( uiParent* p,
     : uiGroup( p, "Histogram with slider" )
     , id_(id)
     , rangeChanged(this)
+    , rangetimer_(*new Timer("Range changed"))
 {
-    uiHistogramDisplay::Setup hsu( su );
-    histogramdisp_ = new uiHistogramDisplay( this, hsu, true );
-    mAttachCB( histogramdisp_->getMouseEventHandler().buttonPressed,
-	       uiHistogramSel::mousePressed );
-    mAttachCB( histogramdisp_->getMouseEventHandler().buttonReleased,
-	       uiHistogramSel::mouseReleased );
-    mAttachCB( histogramdisp_->getMouseEventHandler().movement,
+    histogramdisp_ =
+	GetFunctionDisplayServer().createHistogramDisplay( this, su, true );
+    mAttachCB( histogramdisp_->mousePressed, uiHistogramSel::mousePressed );
+    mAttachCB( histogramdisp_->mouseReleased, uiHistogramSel::mouseReleased );
+    mAttachCB( histogramdisp_->plot().mouseMoveNotifier(),
 	       uiHistogramSel::mouseMoved );
-    mAttachCB( histogramdisp_->reSize, uiHistogramSel::histogramResized );
     mAttachCB( histogramdisp_->drawRangeChanged, uiHistogramSel::histDRChanged);
-    xax_ = histogramdisp_->xAxis();
+    mAttachCB( rangetimer_.tick, uiHistogramSel::sendRangeCB );
 
     init();
     mAttachCB( postFinalize(), uiHistogramSel::finalizedCB );
@@ -48,20 +46,15 @@ uiHistogramSel::uiHistogramSel( uiParent* p,
 uiHistogramSel::~uiHistogramSel()
 {
     detachAllNotifiers();
-    delete minhandle_;
-    delete maxhandle_;
-    delete minvaltext_;
-    delete maxvaltext_;
+    delete &rangetimer_;
 }
 
 
 void uiHistogramSel::setEmpty()
 {
     histogramdisp_->setEmpty();
-    minhandle_->hide();
-    maxhandle_->hide();
-    minvaltext_->hide();
-    maxvaltext_->hide();
+    histogramdisp_->setVerticalLine( minlineidx_, mUdf(float) );
+    histogramdisp_->setVerticalLine( maxlineidx_, mUdf(float) );
 }
 
 
@@ -76,9 +69,9 @@ bool uiHistogramSel::setDataPackID( const DataPackID& dpid,
 bool uiHistogramSel::setDataPack( const DataPack& dp, int version )
 {
     const bool retval = histogramdisp_->setDataPack( dp, version );
-    const bool nodata = histogramdisp_->xVals().isEmpty();
+    const bool nodata = histogramdisp_->plot().xVals().isEmpty();
     datarg_ = nodata ? Interval<float>(0,1)
-			       : histogramdisp_->setup().xrg_;
+			       : histogramdisp_->plot().setup().xrg_;
     if ( nodata )
 	cliprg_ = datarg_;
 
@@ -92,9 +85,9 @@ bool uiHistogramSel::setDataPack( const DataPack& dp, int version )
 void uiHistogramSel::setData( const Array2D<float>* data )
 {
     histogramdisp_->setData( data );
-    const bool nodata = histogramdisp_->xVals().isEmpty();
+    const bool nodata = histogramdisp_->plot().xVals().isEmpty();
     cliprg_ = datarg_ = nodata ? Interval<float>(0,1)
-			       : histogramdisp_->setup().xrg_;
+			       : histogramdisp_->plot().setup().xrg_;
     drawAgain();
 }
 
@@ -102,9 +95,9 @@ void uiHistogramSel::setData( const Array2D<float>* data )
 void uiHistogramSel::setData( const float* array, int sz )
 {
     histogramdisp_->setData( array, sz );
-    const bool nodata = histogramdisp_->xVals().isEmpty();
+    const bool nodata = histogramdisp_->plot().xVals().isEmpty();
     cliprg_ = datarg_ = nodata ? Interval<float>(0,1)
-			       : histogramdisp_->setup().xrg_;
+			       : histogramdisp_->plot().setup().xrg_;
     drawAgain();
 }
 
@@ -112,39 +105,19 @@ void uiHistogramSel::setData( const float* array, int sz )
 void uiHistogramSel::setMarkValue( float val, bool forx )
 {
     if ( histogramdisp_ )
-	histogramdisp_->setMarkValue( val, forx );
+	histogramdisp_->plot().setMarkValue( val, forx );
 }
 
 
 void uiHistogramSel::init()
 {
-    uiGraphicsScene& scene = histogramdisp_->scene();
-    const int zval = 40;
-
-    minvaltext_ = scene.addItem(
-	new uiTextItem(uiStrings::sEmptyString(),Alignment::Right) );
-    minvaltext_->setZValue( zval+2 );
-    maxvaltext_ = scene.addItem( new uiTextItem() );
-    maxvaltext_->setZValue( zval+2 );
-
-    MouseCursor cursor( MouseCursor::SizeHor );
     OD::LineStyle ls( OD::LineStyle::Solid, 2, OD::Color(0,255,0) );
-    minhandle_ = scene.addItem( new uiLineItem() );
-    minhandle_->setPenStyle( ls );
-    minhandle_->setCursor( cursor );
-    minhandle_->setZValue( zval+2 );
-
-    maxhandle_ = scene.addItem( new uiLineItem() );
-    maxhandle_->setPenStyle( ls );
-    maxhandle_->setCursor( cursor );
-    maxhandle_->setZValue( zval+2 );
+    minlineidx_ = histogramdisp_->addVerticalLine( ls, true );
+    maxlineidx_ = histogramdisp_->addVerticalLine( ls, true );
 
     auto* button = new uiToolButton( nullptr, "refresh", tr("Reset selection"),
 				     mCB(this,uiHistogramSel,resetPressed) );
-    resetbutton_ = scene.addItem( new uiObjectItem(button) );
-    resetbutton_->setZValue( zval+2 );
-    resetbutton_->setObjectSize( 25, 25 ); // looks best
-    resetbutton_->setItemIgnoresTransformations( true );
+    histogramdisp_->addButton( button );
 }
 
 
@@ -163,63 +136,40 @@ static int reqNrDec( float val )
 
 void uiHistogramSel::drawText()
 {
-    if ( mIsUdf(startpix_) || mIsUdf(stoppix_) )
-	return;
-
     const bool showtext = slidertextpol_ == Always ||
 			( slidertextpol_ == OnMove && mousedown_ );
-    const int posy = histogramdisp_->height() / 3;
-    minvaltext_->setText( toUiString(cliprg_.start_,reqNrDec(cliprg_.start_)) );
-    minvaltext_->setPos( uiPoint(startpix_-2,posy) );
-    minvaltext_->setVisible( showtext );
+    uiString mintext, maxtext;
+    if ( showtext )
+    {
+	mintext = toUiString( cliprg_.start_, reqNrDec(cliprg_.start_) );
+	maxtext = toUiString( cliprg_.stop_, reqNrDec(cliprg_.stop_) );
+    }
 
-    maxvaltext_->setText( toUiString(cliprg_.stop_,reqNrDec(cliprg_.stop_)) );
-    maxvaltext_->setPos( uiPoint(stoppix_+2,posy) );
-    maxvaltext_->setVisible( showtext );
+    histogramdisp_->setVerticalLineText( minlineidx_, mintext,
+					 Alignment::Left );
+    histogramdisp_->setVerticalLineText( maxlineidx_, maxtext,
+					 Alignment::Right );
 }
 
 
 void uiHistogramSel::drawLines()
 {
-    if ( mIsUdf(startpix_) || mIsUdf(stoppix_) )
-	return;
-
-    uiAxisHandler* yax = histogramdisp_->yAxis(false);
-    const int disph = histogramdisp_->viewHeight();
-    int y0pix = yax ? yax->pixRange().start_+2 : 0;
-    int y1pix = yax ? yax->pixRange().stop_+1 : disph;
-    minhandle_->setLine( startpix_, y0pix, startpix_, y1pix );
-    minhandle_->setCursor( MouseCursor::SizeHor );
-    minhandle_->show();
-
-    maxhandle_->setLine( stoppix_, y0pix, stoppix_, y1pix );
-    maxhandle_->setCursor( MouseCursor::SizeHor );
-    maxhandle_->show();
+    histogramdisp_->setVerticalLine( minlineidx_, cliprg_.start_ );
+    histogramdisp_->setVerticalLine( maxlineidx_, cliprg_.stop_ );
 }
 
 
 void uiHistogramSel::drawAgain()
 {
-    startpix_ = xax_->getPix( cliprg_.start_ );
-    stoppix_ = xax_->getPix( cliprg_.stop_ );
-
     drawText();
     drawLines();
-    drawPixmaps();
-
-    resetbutton_->setPos( 2, histogramdisp_->viewHeight() - 27 );
+    drawColorBar();
 }
 
 
 void uiHistogramSel::finalizedCB( CallBacker* cb )
 {
     setDefaultSelRange( cliprg_ );
-}
-
-
-void uiHistogramSel::histogramResized( CallBacker* cb )
-{
-    drawAgain();
 }
 
 
@@ -256,33 +206,23 @@ uiHistogramSel::SliderTextPolicy uiHistogramSel::sliderTextPolicy() const
 }
 
 
-bool uiHistogramSel::changeLinePos( bool firstclick )
+bool uiHistogramSel::changeLinePos( const Geom::PointF& mousepos,
+				    bool firstclick )
 {
-    MouseEventHandler& meh = histogramdisp_->getMouseEventHandler();
-    if ( meh.isHandled() )
+    uiFuncDispBase& plot = histogramdisp_->plot();
+    const float startpix =
+		plot.mapToPosition( Geom::PointF(cliprg_.start_,0.f) ).x_;
+    const float stoppix =
+		plot.mapToPosition( Geom::PointF(cliprg_.stop_,0.f) ).x_;
+    if ( !firstclick && Math::Abs(stoppix-startpix) <= 1.f )
 	return false;
 
-    const MouseEvent& ev = meh.event();
-    if ( !(ev.buttonState() & OD::LeftButton ) ||
-	  (ev.buttonState() & OD::MidButton ) ||
-	  (ev.buttonState() & OD::RightButton ) )
-	return false;
-
-    const int diff = stoppix_ - startpix_;
-    if ( !firstclick && fabs(float(diff)) <= 1 )
-	return false;
-
-    const int mousepix = ev.pos().x_;
-    const float mouseposval = xax_->getVal( ev.pos().x_ );
-
-    const Interval<float> histxrg = histogramdisp_->xAxis()->range();
+    const float mouseposval = plot.mapToValue( mousepos ).x_;
+    const Interval<float> histxrg = plot.xAxis()->range();
     const bool insiderg = histxrg.includes(mouseposval,true);
-#define clickrg 5
     if ( mouseposval < (cliprg_.start_+cliprg_.stop_)/2 )
     {
-	const bool faraway = (mousepix > startpix_+clickrg) ||
-			     (mousepix < startpix_-clickrg);
-	if ( firstclick && faraway )
+	if ( firstclick && !histogramdisp_->isNearLine(mousepos,cliprg_.start_))
 	    return false;
 
 	cliprg_.start_ = insiderg ? mouseposval : histxrg.start_;
@@ -290,61 +230,53 @@ bool uiHistogramSel::changeLinePos( bool firstclick )
     }
     else
     {
-	const bool faraway = (mousepix > stoppix_+clickrg) ||
-			     (mousepix < stoppix_-clickrg);
-	if ( firstclick && faraway )
+	if ( firstclick && !histogramdisp_->isNearLine(mousepos,cliprg_.stop_) )
 	    return false;
 
 	cliprg_.stop_ = insiderg ? mouseposval : histxrg.stop_;
 	makeSymmetricalIfNeeded( false );
     }
 
-    rangeChanged.trigger();
+    rangetimer_.start( cRangeDelay, true );
     return true;
 }
 
 
 void uiHistogramSel::mousePressed( CallBacker* cb )
 {
-    MouseEventHandler& meh = histogramdisp_->getMouseEventHandler();
-    if ( meh.isHandled() || mousedown_ ) return;
+    if ( mousedown_ )
+	return;
 
+    mCBCapsuleUnpack(const Geom::PointF&,mousepos,cb);
     mousedown_ = true;
-    if ( changeLinePos(true) )
-    {
+    if ( changeLinePos(mousepos,true) )
 	drawAgain();
-	meh.setHandled( true );
-    }
     else
 	mousedown_ = false;
 }
 
 
-void uiHistogramSel::mouseMoved( CallBacker* )
+void uiHistogramSel::mouseMoved( CallBacker* cb )
 {
-    MouseEventHandler& meh = histogramdisp_->getMouseEventHandler();
-    if ( meh.isHandled() || !mousedown_ ) return;
+    if ( !mousedown_ )
+	return;
 
-    if ( changeLinePos() )
-    {
+    mCBCapsuleUnpack(const Geom::PointF&,mousepos,cb);
+    if ( changeLinePos(mousepos) )
 	drawAgain();
-	useClipRange();
-    }
-
-    meh.setHandled( true );
 }
 
 
-void uiHistogramSel::mouseReleased( CallBacker* )
+void uiHistogramSel::mouseReleased( CallBacker* cb )
 {
-    MouseEventHandler& meh = histogramdisp_->getMouseEventHandler();
-    if ( meh.isHandled() || !mousedown_ )
+    if ( !mousedown_ )
 	return;
 
+    mCBCapsuleUnpack(const Geom::PointF&,mousepos,cb);
+    changeLinePos( mousepos );
     mousedown_ = false;
-    useClipRange();
     drawAgain();
-    meh.setHandled( true );
+    sendRangeCB( nullptr );
 }
 
 
@@ -356,18 +288,21 @@ void uiHistogramSel::histDRChanged( CallBacker* cb )
     if ( cliprg_.stop_>drg.stop_ )
 	cliprg_.stop_ = drg.stop_;
 
-    startpix_ = xax_->getPix( cliprg_.start_ );
-    stoppix_ = xax_->getPix( cliprg_.stop_ );
-
-    const int height = histogramdisp_->height();
-    minhandle_->setLine( startpix_, 0, startpix_, height );
-    maxhandle_->setLine( stoppix_, 0, stoppix_, height );
-    useClipRange();
+    drawAgain();
+    sendRangeCB( nullptr );
 }
 
 
 void uiHistogramSel::resetPressed( CallBacker* )
 {
     setSelRange( initialcliprg_ );
+    sendRangeCB( nullptr );
+}
+
+
+void uiHistogramSel::sendRangeCB( CallBacker* )
+{
+    rangetimer_.stop();
+    useClipRange();
     rangeChanged.trigger();
 }

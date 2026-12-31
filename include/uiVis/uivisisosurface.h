@@ -11,11 +11,9 @@ ________________________________________________________________________
 #include "uivismod.h"
 #include "uidlggroup.h"
 
-class uiAxisHandler;
-class uiHistogramDisplay;
+class uiHistogramDisplayBase;
 class uiGenInput;
 class uiIOObjSel;
-class uiLineItem;
 class uiPushButton;
 class uiStatsDisplay;
 
@@ -39,12 +37,10 @@ public:
 
 protected:
 
-    void		reDrawCB(CallBacker*);
     void		updatePressed(CallBacker*);
     void		mousePressed(CallBacker*);
     void		modeChangeCB(CallBacker*);
     void		doubleClick(CallBacker*);
-    void		handleClick(CallBacker*,bool isdouble);
     void		updateIsoDisplay(float nv);
     void		drawHistogram();
 
@@ -55,14 +51,13 @@ protected:
     uiIOObjSel*		seedselfld_;
     uiPushButton*	updatebutton_;
 
-    uiLineItem*		initiallineitem_;
-    uiLineItem*		thresholdlineitem_;
-    uiLineItem*		isovallineitem_;
+    int			initiallineidx_;
+    int			thresholdlineidx_;
+    int			isovallineidx_;
 
     visBase::MarchingCubesSurface*	isosurfacedisplay_;
     visSurvey::VolumeDisplay*		vd_;
     float				initialvalue_;
 
-    uiAxisHandler&	xAxis();
-    uiHistogramDisplay&	funcDisp();
+    uiHistogramDisplayBase&	funcDisp();
 };

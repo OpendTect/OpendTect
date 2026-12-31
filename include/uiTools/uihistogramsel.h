@@ -14,7 +14,7 @@ ________________________________________________________________________
 #include "uigroup.h"
 #include "uihistogramdisplay.h"
 
-class uiObjectItem;
+class Timer;
 
 mExpClass(uiTools) uiHistogramSel : public uiGroup
 { mODTextTranslationClass(uiHistogramSel);
@@ -49,7 +49,9 @@ public:
     void			setSelRange(const Interval<float>&);
     void			setDefaultSelRange(const Interval<float>&);
 
-    uiHistogramDisplay&		getDisplay()	{ return *histogramdisp_; }
+    bool			isDragging() const	{ return mousedown_; }
+
+    uiHistogramDisplayBase&	getDisplay()	{ return *histogramdisp_; }
 
     Notifier<uiHistogramSel>	rangeChanged;
 
@@ -57,32 +59,27 @@ protected:
 
     int				id_;
     SliderTextPolicy		slidertextpol_	= uiHistogramSel::Always;
-    uiHistogramDisplay*		histogramdisp_;
-    uiAxisHandler*		xax_;
-
-    uiLineItem*			minhandle_;
-    uiLineItem*			maxhandle_;
-    uiTextItem*			minvaltext_;
-    uiTextItem*			maxvaltext_;
-    uiObjectItem*		resetbutton_;
+    uiHistogramDisplayBase*	histogramdisp_;
+    int				minlineidx_;
+    int				maxlineidx_;
 
     Interval<float>		datarg_;
     Interval<float>		cliprg_;
     Interval<float>		initialcliprg_	= Interval<float>::udf();
-    int				startpix_	= mUdf(int);
-    int				stoppix_	= mUdf(int);
 
     bool			mousedown_	= false;
+    Timer&			rangetimer_;
 
     virtual void		drawAgain();
     virtual void		drawLines();
     virtual void		drawText();
-    virtual void		drawPixmaps()	{}
+    virtual void		drawColorBar()	{}
     virtual void		useClipRange()	{}
     virtual void		makeSymmetricalIfNeeded(bool)	{}
 
     void			init();
-    bool			changeLinePos(bool pressedonly=false);
+    bool			changeLinePos(const Geom::PointF& mousepos,
+					      bool pressedonly=false);
 
     void			finalizedCB(CallBacker*);
     void			mousePressed(CallBacker*);
@@ -90,6 +87,6 @@ protected:
     void			mouseReleased(CallBacker*);
     void			resetPressed(CallBacker*);
 
-    void			histogramResized(CallBacker*);
     void			histDRChanged(CallBacker*);
+    void			sendRangeCB(CallBacker*);
 };

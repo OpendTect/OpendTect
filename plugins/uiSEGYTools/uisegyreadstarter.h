@@ -29,7 +29,7 @@ class uiFileInput;
 class uiPushButton;
 class uiSurveyMap;
 class uiRadioButton;
-class uiHistogramDisplay;
+class uiHistogramDisplayBase;
 class uiSEGYRead;
 class uiSEGYImpType;
 class uiSEGYReadStartInfo;
@@ -86,7 +86,7 @@ protected:
     uiFileInput*	inpfld_;
     uiPushButton*	multilinebut_		= nullptr;
     uiSEGYReadStartInfo* infofld_;
-    uiHistogramDisplay* ampldisp_		= nullptr;
+    uiHistogramDisplayBase* ampldisp_		= nullptr;
     uiSurveyMap*	survmap_		= nullptr;
     uiButton*		examinebut_;
     uiButton*		extentscanbut_;
@@ -96,6 +96,7 @@ protected:
     uiRadioButton*	usexybut_		= nullptr;
     uiLineEdit*		coordscalefld_		= nullptr;
     uiSpinBox*		examinenrtrcsfld_;
+    uiSpinBox*		nrbinsfld_;
     uiSpinBox*		clipfld_;
     uiCheckBox*		inc0sbox_;
     uiLabel*		nrfileslbl_;
@@ -168,6 +169,7 @@ protected:
     void		writeParsCB(CallBacker*);
     void		icxyCB(CallBacker*);
     void		coordscaleChg(CallBacker*);
+    void		nrBinsChgCB(CallBacker*);
     void		updateAmplDisplay(CallBacker*);
     void		initClassic(CallBacker*);
     bool		acceptOK(CallBacker*) override;

@@ -13,6 +13,7 @@ ________________________________________________________________________
 #include "uifuncdrawerbase.h"
 #include "uidirectionalplotbase.h"
 
+class uiHistogramDisplayBase;
 class uiParent;
 class uiPolarDiagramBase;
 
@@ -31,6 +32,9 @@ public:
     virtual uiPolarDiagramBase*	createPolarDiagram(uiParent*);
     virtual uiDirectionalPlotBase* createDirectionalPlot(
 		uiParent*,const uiDirectionalPlotBase::Setup&);
+    virtual uiHistogramDisplayBase* createHistogramDisplay(uiParent*,
+					const uiFuncDispBase::Setup&,
+					bool withheader=false);
 
     virtual bool	isBasic() const { return false; }
 };
