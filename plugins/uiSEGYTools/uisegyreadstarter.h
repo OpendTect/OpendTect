@@ -96,6 +96,7 @@ protected:
     uiRadioButton*	usexybut_		= nullptr;
     uiLineEdit*		coordscalefld_		= nullptr;
     uiSpinBox*		examinenrtrcsfld_;
+    uiSpinBox*		nrbinsfld_;
     uiSpinBox*		clipfld_;
     uiCheckBox*		inc0sbox_;
     uiLabel*		nrfileslbl_;
@@ -168,6 +169,7 @@ protected:
     void		writeParsCB(CallBacker*);
     void		icxyCB(CallBacker*);
     void		coordscaleChg(CallBacker*);
+    void		nrBinsChgCB(CallBacker*);
     void		updateAmplDisplay(CallBacker*);
     void		initClassic(CallBacker*);
     bool		acceptOK(CallBacker*) override;

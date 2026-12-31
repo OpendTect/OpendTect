@@ -95,14 +95,22 @@ void uiMultiMapperRangeEditWin::showStatDlg( CallBacker* )
 			uiStatsDisplay::Setup().withplot(false).withname(false),
 			mapperdatas_.size(), false );
     statswin->setDeleteOnClose( false );
-    BufferStringSet datanms; int idx=0;
+    BufferStringSet datanms;
     for ( const auto* mapperdata : mapperdatas_ )
     {
 	ConstRefMan<DataPack> dp = mapperdata->getDataPack();
-	if ( dp )
-	    statswin->statsDisplay( idx++ )->setDataPack( *dp.ptr() );
+	mDynamicCastGet(const VolumeDataPack*,voldp,dp.ptr())
+	if ( !dp || (voldp && voldp->isEmpty()) )
+	{
+	    datanms.add( BufferString::empty() );
+	    continue;
+	}
 
-	datanms.add( dp ? dp->name() : BufferString::empty() );
+	uiMapperRangeEditor* rangeeditor = mapperdata->mapperrgeditor_;
+	uiStatsDisplay* statsdisp = statswin->statsDisplay( datanms.size() );
+	statsdisp->setDataPack( *dp.ptr() );
+	statsdisp->setHistogramDisplay( &rangeeditor->getDisplay() );
+	datanms.add( dp->name() );
     }
 
     statswin->addDataNames( datanms );
