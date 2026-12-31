@@ -11,6 +11,7 @@ ________________________________________________________________________
 
 #include "fftfilter.h"
 #include "od_helpids.h"
+#include "sincinterpolator.h"
 #include "survinfo.h"
 
 #include "uiaxishandlerbase.h"
@@ -24,6 +25,7 @@ ________________________________________________________________________
 #include "waveletattrib.h"
 
 constexpr int cSliderSize = 250;
+constexpr int cNrSmoothSteps = 10;
 
 uiSeisWvltSliderDlg::uiSeisWvltSliderDlg( uiParent* p, Wavelet& wvlt )
     : uiDialog(p,Setup(uiString::emptyString(),
@@ -361,6 +363,18 @@ void uiWaveletDispProp::setFill( bool yn )
 }
 
 
+void uiWaveletDispProp::getSmoothVals( const Wavelet& wvlt,
+				       TypeSet<float>& vals )
+{
+    SincInterpolator1D<float,float> interpol( wvlt.samples(), wvlt.size() );
+    interpol.setExtrapolation( SincInterpolator::CONSTANT );
+    const int nrvals = (wvlt.size()-1) * cNrSmoothSteps + 1;
+    vals.setEmpty();
+    for ( int idx=0; idx<nrvals; idx++ )
+	vals.add( interpol.getValue(sCast(float,idx) / cNrSmoothSteps) );
+}
+
+
 constexpr float cFreqMaxStep = 7;
 constexpr float cPhaseMin = -180.f;
 constexpr float cPhaseMax = 180.f;
@@ -369,8 +383,11 @@ constexpr float cMaxNyquistFreq = 1e6f;
 
 void uiWaveletDispProp::setAttrCurves( const Wavelet& wvlt )
 {
-    OD::memCopy( attrarrays_[0]->getData(), wvlt.samples(),
-		 wvltsz_*sizeof(float) );
+    TypeSet<float> vals;
+    getSmoothVals( wvlt, vals );
+    attrarrays_[0]->setSize( vals.size() );
+    OD::memCopy( attrarrays_[0]->getData(), vals.arr(),
+		 vals.size()*sizeof(float) );
 
     wvltattr_->getFrequency( *attrarrays_[1], cPaddFac );
     wvltattr_->getPhase( *attrarrays_[2], true );

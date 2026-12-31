@@ -443,9 +443,10 @@ void uiSeisWvltMan::dispWavelet( const Wavelet* wvlt )
 	return;
     }
 
-    const int wvltsz = wvlt->size();
+    TypeSet<float> vals;
+    uiWaveletDispProp::getSmoothVals( *wvlt, vals );
     StepInterval<float> intxval = wvlt->samplePositions();
     const float zfac = sCast(float,SI().zDomain().userFactor());
     intxval.scale( zfac );
-    waveletdisplay_->setVals( intxval, wvlt->samples(), wvltsz );
+    waveletdisplay_->setVals( intxval, vals.arr(), vals.size() );
 }
