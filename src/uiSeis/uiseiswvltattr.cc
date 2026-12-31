@@ -25,6 +25,7 @@ ________________________________________________________________________
 #include "waveletattrib.h"
 
 constexpr int cSliderSize = 250;
+constexpr int cNrSmoothSteps = 10;
 
 uiSeisWvltSliderDlg::uiSeisWvltSliderDlg( uiParent* p, Wavelet& wvlt )
     : uiDialog(p,Setup(uiString::emptyString(),
@@ -362,8 +363,6 @@ void uiWaveletDispProp::setFill( bool yn )
 }
 
 
-constexpr int cNrSmoothSteps = 10;
-
 void uiWaveletDispProp::getSmoothVals( const Wavelet& wvlt,
 				       TypeSet<float>& vals )
 {
@@ -372,7 +371,7 @@ void uiWaveletDispProp::getSmoothVals( const Wavelet& wvlt,
     const int nrvals = (wvlt.size()-1) * cNrSmoothSteps + 1;
     vals.setEmpty();
     for ( int idx=0; idx<nrvals; idx++ )
-	vals += interpol.getValue( sCast(float,idx) / cNrSmoothSteps );
+	vals.add( interpol.getValue(sCast(float,idx) / cNrSmoothSteps) );
 }
 
 

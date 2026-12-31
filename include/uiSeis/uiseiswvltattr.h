@@ -102,7 +102,7 @@ public:
     Interval<float>             getFreqRange() const { return freqrange_; }
     Interval<float>             getTimeRange() const { return timerange_; }
 
-    static void			getSmoothVals(const Wavelet&,
+    static void			getSmoothVals(const Wavelet& wvlt,
 					      TypeSet<float>& vals);
 
 private:
