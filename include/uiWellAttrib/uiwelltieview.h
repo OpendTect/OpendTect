@@ -25,7 +25,6 @@ class uiLabel;
 class uiLineItem;
 class uiPolyLineItem;
 class uiTextItem;
-class uiToolButton;
 class uiWellDisplayControl;
 class uiWellLogDisplay;
 
@@ -130,13 +129,10 @@ protected:
 
     uiLabel*		lbl_;
     uiFuncDispBase*	disp_;
-    uiToolButton*	fillbut_;
     TypeSet<float>	vals_;
     float		lag_;
     float		coeff_;
     const Data&		data_;
-
-    void		fillChgCB(CallBacker*);
 };
 
 } // namespace WellTie

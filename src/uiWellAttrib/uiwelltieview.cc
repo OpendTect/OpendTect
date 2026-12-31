@@ -17,7 +17,6 @@ ________________________________________________________________________
 #include "uifuncdispbase.h"
 #include "uifunctiondisplayserver.h"
 #include "uilabel.h"
-#include "uitoolbutton.h"
 #include "uiwelllogdisplay.h"
 #include "uiwelldisplaycontrol.h"
 
@@ -516,30 +515,17 @@ WellTie::uiCrossCorrView::uiCrossCorrView( uiParent* p, const Data& d )
     , data_(d)
 {
     uiFuncDispBase::Setup fdsu;
-    fdsu.noy2axis( true ).noy2gridline( true ).fillzero( true );
+    fdsu.noy2axis( true ).noy2gridline( true );
     disp_ = GetFunctionDisplayServer().createFunctionDisplay( this, fdsu );
     disp_->xAxis()->setCaption( tr("Lags (ms)") );
     disp_->yAxis(false)->setCaption( tr("Coefficient") );
     lbl_ = new uiLabel( this,uiStrings::sEmptyString() );
     lbl_->attach( centeredAbove, disp_->uiobj() );
-    fillbut_ = new uiToolButton( this, "wavelet_fill", tr("Fill color") );
-    fillbut_->setToggleButton( true );
-    fillbut_->setOn( true );
-    fillbut_->attach( rightAlignedAbove, disp_->uiobj() );
-    mAttachCB( fillbut_->activated, uiCrossCorrView::fillChgCB );
 }
 
 
 WellTie::uiCrossCorrView::~uiCrossCorrView()
 {
-    detachAllNotifiers();
-}
-
-
-void WellTie::uiCrossCorrView::fillChgCB( CallBacker* )
-{
-    disp_->setup().fillzero( fillbut_->isOn() );
-    disp_->draw();
 }
 
 
