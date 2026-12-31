@@ -1261,7 +1261,6 @@ static VolumeReadResult
 {
     VolumeReadResult result;
     if ( is2d || !tkzs.zsamp_.isCompatible(zsamp) ||
-	 components.size()!=1 || components[0]!=0 ||
 	 !canReadVolumesAtOnce(tkzs,components.size()) )
 	return result;
 
