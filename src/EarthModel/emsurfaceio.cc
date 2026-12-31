@@ -1581,10 +1581,13 @@ void dgbSurfaceWriter::finishWriting()
 
     par_->set( dgbSurfaceReader::sKeyZRange(), zrange_ );
 
+    const auto* gsurf = dCast( const Geometry::RowColSurface*,
+			       surface_.geometryElement() );
     for (int idx=firstrow_; idx<firstrow_+rowrgstep*nrrows_; idx+=rowrgstep)
     {
-        const int idxcolstep = geometry_->colRange(idx).step_;
-        if ( idxcolstep && idxcolstep!=colrange_.step_ )
+	const int idxcolstep = gsurf ? gsurf->colRange(idx).step_
+				     : geometry_->colRange(idx).step_;
+	if ( idxcolstep && idxcolstep!=colrange_.step_ )
 	    par_->set( dgbSurfaceReader::sColStepKey(idx).buf(),idxcolstep);
     }
 
@@ -2023,7 +2026,10 @@ bool dgbSurfaceWriter::writeRow( od_ostream& strm )
     const int row = firstrow_ + rowindex_ *
                     (writerowrange_ ? writerowrange_->step_ : rowrange_.step_);
 
-    const StepInterval<int> colrange = geometry_->colRange( row );
+    const auto* gsurf = dCast( const Geometry::RowColSurface*,
+			       surface_.geometryElement() );
+    const StepInterval<int> colrange = gsurf ? gsurf->colRange( row )
+					     : geometry_->colRange( row );
 
     TypeSet<Coord3> colcoords;
 
