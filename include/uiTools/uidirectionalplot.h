@@ -20,7 +20,6 @@ class uiCurvedItem;
 class uiMarkerItem;
 class uiGraphicsItem;
 class uiGraphicsItemGroup;
-namespace ColTab { class Sequence; }
 
 /*!\brief creates a directional plot: Rose diagrams and more.
   See uiDirectionalPlotBase for the plot types. */
@@ -37,6 +36,7 @@ public:
     void			setData(const float*,int);	//!< Rose dgrm
     int				size() const	{ return nrSectors(); }
 
+    using			uiDirectionalPlotBase::setColTab;
     void			setColTab(const char* nm);
     void			showColTabItem(bool) override;
     void			showScaleItem(bool) override;
@@ -54,7 +54,6 @@ protected:
 
     uiPoint			center_;
     int				radius_				= 0;
-    const ColTab::Sequence*	colseq_				= nullptr;
 
     uiGraphicsItemGroup&	sectorlines_;
     uiCircleItem*		outercircleitm_			= nullptr;
