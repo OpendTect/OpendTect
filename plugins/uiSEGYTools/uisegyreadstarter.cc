@@ -265,13 +265,21 @@ uiGroup* uiSEGYReadStarter::createAmplDisp()
 	GetFunctionDisplayServer().createHistogramDisplay( amplgrp, hdsu );
     ampldisp_->plot().setTitle( tr("Amplitudes") );
 
+    auto* lblbinsfld = new uiLabeledSpinBox( amplgrp, tr("Bins") );
+    lblbinsfld->attach( rightOf, ampldisp_->plot().uiobj() );
+    nrbinsfld_ = lblbinsfld->box();
+    nrbinsfld_->setInterval( 2, 1000 );
+    nrbinsfld_->setValue( ampldisp_->nrClasses() );
+    nrbinsfld_->setToolTip( tr("Number of bins") );
+    mAttachCB( nrbinsfld_->valueChanging, uiSEGYReadStarter::nrBinsChgCB );
+
     clipfld_ = new uiSpinBox( amplgrp, 1, "Clipping percentage" );
     clipfld_->setInterval( 0.f, 49.9f, 0.1f );
     clipfld_->setValue( 0.1f );
     clipfld_->setToolTip( tr("Percentage clip for display") );
     clipfld_->setSuffix( toUiString("%") );
     clipfld_->setHSzPol( uiObject::Small );
-    clipfld_->attach( rightOf, ampldisp_->plot().uiobj() );
+    clipfld_->attach( alignedBelow, lblbinsfld );
     clipfld_->valueChanging.notify( adupcb );
 
     inc0sbox_ = new uiCheckBox( amplgrp, tr("Zeros") );
@@ -941,6 +949,12 @@ void uiSEGYReadStarter::updateICvsXYButtons()
     useicbut_->setChecked( useic );
     NotifyStopper nsxy( usexybut_->activated );
     usexybut_->setChecked( !useic );
+}
+
+
+void uiSEGYReadStarter::nrBinsChgCB( CallBacker* )
+{
+    ampldisp_->setNrClasses( nrbinsfld_->getIntValue() );
 }
 
 
