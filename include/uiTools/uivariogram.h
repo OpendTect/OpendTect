@@ -14,8 +14,8 @@ ________________________________________________________________________
 
 template <class T> class Array2D;
 class BufferStringSet;
+class uiFuncDispBase;
 class uiGenInput;
-class uiFunctionDisplay;
 class uiSlider;
 class uiSpinBox;
 
@@ -42,27 +42,28 @@ protected:
 mExpClass(uiTools) uiVariogramDisplay : public uiDialog
 { mODTextTranslationClass(uiVariogramDisplay);
 public:
-				uiVariogramDisplay(uiParent*,Array2D<float>*,
-						   Array2D<float>*,
-						   BufferStringSet*,
-						   int maxrg,
-						   bool ishor);
+				uiVariogramDisplay(
+					uiParent*,
+					const Array2D<float>& data,
+					const Array2D<float>& axes,
+					const BufferStringSet& labels,
+					int maxrg,bool ishor);
 				~uiVariogramDisplay();
 
-    void			draw();
-
 protected:
-        Array2D<float>*		data_;
-	Array2D<float>*		axes_;
-	BufferStringSet*	labels_;
-        uiFunctionDisplay*	disp_;
-	int			maxrg_;
 
-	uiGenInput*		labelfld_;
-	uiGenInput*		typefld_;
-	uiSlider*		sillfld_;
-	uiSlider*		rangefld_;
+    const Array2D<float>&	data_;
+    const Array2D<float>&	axes_;
+    const float			maxrg_;
 
-	void			labelChangedCB(CallBacker*);
-	void			fieldChangedCB(CallBacker*);
+    uiFuncDispBase*		disp_;
+    uiGenInput*			labelfld_;
+    uiGenInput*			typefld_;
+    uiSlider*			rangefld_;
+    uiSlider*			sillfld_;
+
+    float			getMaxValue(int icomp) const;
+
+    void			labelChangedCB(CallBacker*);
+    void			modelChangedCB(CallBacker*);
 };

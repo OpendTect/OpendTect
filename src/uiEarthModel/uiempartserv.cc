@@ -1346,13 +1346,10 @@ bool uiEMPartServer::computeVariogramAuxData( const EM::ObjectID& oid,
 	return false;
     }
 
-    uiVariogramDisplay* uivv = new uiVariogramDisplay( parent(), hvc.getData(),
-						       hvc.getXaxes(),
-						       hvc.getLabels(),
-						       varsettings.getMaxRg(),
-						       true );
+    auto* uivv = new uiVariogramDisplay( parent(), *hvc.getData(),
+					 *hvc.getXaxes(), *hvc.getLabels(),
+					 varsettings.getMaxRg(), true );
     variodlgs_ += uivv;
-    uivv->draw();
     uivv->go();
     return true;
 }
