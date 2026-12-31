@@ -184,14 +184,15 @@ void uiSEGYReadStarter::createTools()
 				      mCB(this,uiSEGYReadStarter,writeParsCB) );
     savebut->attach( rightOf, openbut );
 
-    fullscanbut_ = new uiToolButton( toolgrp, "fullscan",
-				     tr("Scan the entire input"),
-				     mCB(this,uiSEGYReadStarter,fullScanReq) );
-    fullscanbut_->attach( alignedBelow, openbut );
+    extentscanbut_ = new uiToolButton( toolgrp, "prescan",
+		    tr("Scan the inline/crossline extent (does not read all "
+		       "traces)"),
+		    mCB(this,uiSEGYReadStarter,extentScanReq) );
+    extentscanbut_->attach( alignedBelow, openbut );
     hdrentrysettsbut_ = new uiToolButton( toolgrp, "settings",
 			    tr("Settings for byte location scanning"),
 			    mCB(this,uiSEGYReadStarter,editHdrEntrySettings) );
-    hdrentrysettsbut_->attach( rightOf, fullscanbut_ );
+    hdrentrysettsbut_->attach( rightOf, extentscanbut_ );
 
     auto* examinegrp = new uiGroup( toolgrp, "Examine group" );
     examinebut_ = new uiToolButton( examinegrp, "examine",
@@ -206,7 +207,7 @@ void uiSEGYReadStarter::createTools()
     Settings::common().get( sKeySettNrTrcExamine, nrex );
     examinenrtrcsfld_->setInterval( 10, 1000000, 10 );
     examinenrtrcsfld_->setValue( nrex );
-    examinegrp->attach( alignedBelow, fullscanbut_ );
+    examinegrp->attach( alignedBelow, extentscanbut_ );
     examinegrp->setFrame( true );
 
     if ( imptypeFixed() && fixedimptype_.isVSP() )
@@ -352,10 +353,12 @@ bool uiSEGYReadStarter::reviewAndEditLineNames()
 }
 
 
-void uiSEGYReadStarter::execNewScan( LoadDefChgType ct, bool full )
+void uiSEGYReadStarter::execNewScan( LoadDefChgType ct,
+				     SEGY::ScanType scantype )
 {
     deleteAndNullPtr( scaninfos_ );
-    clipsampler_.reset();
+    if ( scantype == SEGY::QuickScan )
+	clipsampler_.reset(); // Longer scans keep the quick scan histogram
     clearDisplay();
     if ( !getFileSpec() )
 	return;
@@ -368,37 +371,52 @@ void uiSEGYReadStarter::execNewScan( LoadDefChgType ct, bool full )
     scaninfos_->setName( userfilename_ );
 
     PtrMan<TaskRunner> trunner;
-    if ( full )
+    if ( scantype != SEGY::QuickScan )
 	trunner = new uiTaskRunner( this );
 
     MouseCursorChanger chgr( MouseCursor::Wait );
     const BufferString fnm0 = filespec_.fileName( 0 );
-    if ( !scanFile(fnm0,ct,trunner.ptr()) )
+    if ( !scanFile(fnm0,ct,trunner.ptr(),scantype) )
 	return;
 
-    if ( !full && detectrev0flds_ )
+    if ( scantype == SEGY::QuickScan && detectrev0flds_ )
     {
 	detectrev0flds_ = false;
 	scaninfos_->scanInfo(0).keyData().setBest( *loaddef_.hdrdef_ );
 	scaninfos_->setEmpty();
-	if ( !scanFile(fnm0,ct,trunner.ptr()) )
+	if ( !scanFile(fnm0,ct,trunner.ptr(),scantype) )
 	    return;
     }
 
-    if ( full || forsurvsetup_ )
+    if ( scantype != SEGY::QuickScan || forsurvsetup_ )
     {
 	const int nrfiles = filespec_.nrFiles();
 	for ( int idx=1; idx<nrfiles; idx++ )
 	{
-	    if ( !scanFile(filespec_.fileName(idx),KeepAll,trunner.ptr()) )
+	    if ( !scanFile(filespec_.fileName(idx),KeepAll,trunner.ptr(),
+			   scantype) )
 		break;
 	}
     }
 
     scaninfos_->finish();
 
+    // The range of trace start times does not depend on the other settings:
+    // keep the result of a full scan when quick re-scanning the same file.
+    // An extent scan only inspects some traces: not good enough.
+    const bool allhdrsread = !scaninfos_->isEmpty() && scaninfos_->isFull()
+							&& !scaninfos_->isExtent();
+    if ( allhdrsread )
+    {
+	fullzstarts_ = scaninfos_->ranges().zstarts_;
+	fullzstartsfnm_ = userfilename_;
+    }
+    else if ( fullzstartsfnm_ == userfilename_ &&
+	      !mIsUdf(fullzstarts_.start_) )
+	scaninfos_->setZStarts( fullzstarts_ );
+
     displayScanResults();
-    lastscanwasfull_ = full;
+    lastscanwasfull_ = scantype != SEGY::QuickScan;
 
     if ( ct == uiSEGYReadStarter::KeepNone )
     {
@@ -445,7 +463,7 @@ void uiSEGYReadStarter::setToolStates()
     const bool haveany = nrfiles > 0;
     const bool ismulti = nrfiles > 1;
     examinebut_->setSensitive( haveany );
-    fullscanbut_->setSensitive( haveany );
+    extentscanbut_->setSensitive( haveany );
     examinebut_->setToolTip( ismulti ? tr("Examine first input file")
 				     : tr("Examine input file") );
     const SEGY::ImpType imptyp = impType();
@@ -553,7 +571,16 @@ void uiSEGYReadStarter::zDomChg( CallBacker* )
 
     const auto& zdominfo = selectedZDomain();
     const SEGY::BasicFileInfo& fi = scaninfos_->basicInfo();
-    infofld_->updateZRange( fi.sampling_, fi.ns_, zdominfo );
+    SamplingData<float> sd = fi.sampling_;
+    int ns = fi.ns_;
+    const SEGY::ScanRangeInfo& rgs = scaninfos_->ranges();
+    if ( rgs.hasVariableZStart() && !mIsUdf(sd.step_) && sd.step_ > 0.f )
+    {
+	sd.start_ = rgs.zstarts_.start_;
+	ns += mNINT32( rgs.zstarts_.width() / sd.step_ );
+    }
+
+    infofld_->updateZRange( sd, ns, zdominfo );
     updateSurvMap();
 }
 
@@ -583,7 +610,7 @@ void uiSEGYReadStarter::coordSysChangedCB( CallBacker* )
 	 userfilename_.isEmpty() )
 	return;
 
-    execNewScan( KeepNone, false );
+    execNewScan( KeepNone, SEGY::QuickScan );
     setToolStates();
 }
 
@@ -598,9 +625,11 @@ void uiSEGYReadStarter::inpChg( CallBacker* )
 }
 
 
-void uiSEGYReadStarter::fullScanReq( CallBacker* )
+void uiSEGYReadStarter::extentScanReq( CallBacker* )
 {
-    forceRescan( KeepAll, true );
+    // The extent of 2D data is only known by reading all trace headers
+    forceRescan( KeepAll, impType().is2D() ? SEGY::FullScan
+					   : SEGY::ExtentScan );
 }
 
 
@@ -653,14 +682,16 @@ void uiSEGYReadStarter::editFile( CallBacker* )
 }
 
 
-void uiSEGYReadStarter::forceRescan( LoadDefChgType ct, bool fullscan )
+void uiSEGYReadStarter::forceRescan( LoadDefChgType ct,
+				     SEGY::ScanType scantype )
 {
     userfilename_.setEmpty();
-    handleNewInputSpec( ct, fullscan );
+    handleNewInputSpec( ct, scantype );
 }
 
 
-void uiSEGYReadStarter::handleNewInputSpec( LoadDefChgType ct, bool fullscan )
+void uiSEGYReadStarter::handleNewInputSpec( LoadDefChgType ct,
+					    SEGY::ScanType scantype )
 {
     const BufferString newusrfnm( inpfld_->fileName() );
     if ( newusrfnm.isEmpty() )
@@ -669,10 +700,10 @@ void uiSEGYReadStarter::handleNewInputSpec( LoadDefChgType ct, bool fullscan )
 	return;
     }
 
-    if ( fullscan || newusrfnm != userfilename_ )
+    if ( scantype != SEGY::QuickScan || newusrfnm != userfilename_ )
     {
 	userfilename_ = newusrfnm;
-	execNewScan( ct, fullscan );
+	execNewScan( ct, scantype );
 	if ( !nrsampmsgshown_ && loaddef_.usenrsampsinfile_ &&
 		loaddef_.ns_ != loaddef_.thdrns_ && loaddef_.thdrns_ > 0 )
 	{
@@ -732,7 +763,7 @@ void uiSEGYReadStarter::usePar( const IOPar& iop )
 
     applyZDomainToLoadDef();
     loaddef_.usePar( iop );
-    forceRescan( KeepAll, false );
+    forceRescan( KeepAll, SEGY::QuickScan );
     infofld_->useLoadDef();
     updateICvsXYButtons();
 }
@@ -1126,7 +1157,8 @@ bool uiSEGYReadStarter::getExistingFileName( BufferString& fnm, bool emiterr )
 
 
 bool uiSEGYReadStarter::scanFile( const char* fnm, LoadDefChgType ct,
-				  TaskRunner* trunner )
+				  TaskRunner* trunner,
+				  SEGY::ScanType scantype )
 {
     od_istream strm( fnm );
     if ( !strm.isOK() )
@@ -1171,7 +1203,7 @@ bool uiSEGYReadStarter::scanFile( const char* fnm, LoadDefChgType ct,
 	}
     }
 
-    si.getFromSEGYBody( strm, loaddef_, clipsampler_, trunner );
+    si.getFromSEGYBody( strm, loaddef_, clipsampler_, trunner, scantype );
     return true;
 }
 
@@ -1256,6 +1288,38 @@ bool uiSEGYReadStarter::acceptOK( CallBacker* )
     if ( !commit(false) )
 	return false;
 
+    const bool lastscanreadallhdrs = scaninfos_ && !scaninfos_->isEmpty()
+		&& scaninfos_->isFull() && !scaninfos_->isExtent();
+    const bool zstartsfromfull = lastscanreadallhdrs ||
+		( fullzstartsfnm_ == userfilename_ && !fullzstartsfnm_.isEmpty()
+		  && !mIsUdf(fullzstarts_.start_) );
+    if ( loaddef_.usevarzstart_ && !zstartsfromfull && impType().is2D() )
+    {
+	// 2D: no need to ask, just do the full scan
+	execNewScan( KeepAll, SEGY::FullScan );
+	if ( !scaninfos_ || scaninfos_->isEmpty() || !commit(false) )
+	    return false;
+    }
+    else if ( loaddef_.usevarzstart_ && !zstartsfromfull )
+    {
+	const uiString msg( tr("The Z range source is 'Per trace', but the "
+	    "range of trace start times has not been established by a full "
+	    "scan.\nA quick scan only reads some of the traces. Traces with "
+	    "start times outside the quick scan range will be clipped and "
+	    "data will be lost.\n\nWe strongly recommend running a full scan.") );
+	const int res = uiMSG().askGoOnAfter( msg, uiStrings::sCancel(),
+			tr("Run full scan"), tr("Continue anyway") );
+	if ( res < 0 ) // Cancel
+	    return false;
+
+	if ( res == 1 ) // Run full scan
+	{
+	    execNewScan( KeepAll, SEGY::FullScan );
+	    if ( !scaninfos_ || scaninfos_->isEmpty() || !commit(false) )
+		return false;
+	}
+    }
+
     if ( forsurvsetup_ )
     {
 	if ( !survinfook_ )
@@ -1263,17 +1327,17 @@ bool uiSEGYReadStarter::acceptOK( CallBacker* )
 
 	if ( !lastscanwasfull_ )
 	{
-	    const uiString msg( tr("We recommend doing a full file scan to "
+	    const uiString msg( tr("We recommend doing an extent scan to "
 		"establish the true ranges and steps of the input file."
 		"\nIf you are sure the quick scan has got everything right, "
-		"you may want to skip the full scan.") );
+		"you may want to skip the extent scan.") );
 	    const int res = uiMSG().askGoOnAfter( msg, uiStrings::sCancel(),
-				tr("Run full scan"), tr("Skip full scan") );
+				tr("Run extent scan"), tr("Skip extent scan") );
 	    if ( res < 0 ) // Cancel
 		return false;
 
-	    if ( res == 1 ) // Run full scan
-		execNewScan( KeepAll, true );
+	    if ( res == 1 ) // Run extent scan
+		execNewScan( KeepAll, SEGY::ExtentScan );
 	}
 
 	ConstRefMan<Coords::CoordSystem> crssystem = getCoordSystem();

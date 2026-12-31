@@ -101,6 +101,11 @@ void SEGYSeisTrcTranslator::cleanUp()
     deleteAndNullArrPtr( writebuffer_ );
     writebuffersize_ = 0;
     nrtrcsinbuffer_ = 0;
+
+    deleteAndNullArrPtr( readbuffer_ );
+    readbuffersize_ = 0;
+    readbufnrbytes_ = readbufpos_ = readbufstart_ = readchunk_ = 0;
+    usereadbuf_ = false;
 }
 
 
@@ -131,13 +136,186 @@ int SEGYSeisTrcTranslator::dataBytes() const
 
 int SEGYSeisTrcTranslator::traceSizeOnDisk() const
 {
-    return cTraceHeaderBytes + mBPS(inpcd_) * innrsamples_;
+    return cTraceHeaderBytes + mBPS(inpcd_) * fileNrSamples();
 }
 
 
 bool SEGYSeisTrcTranslator::getFullTrcAsBuf( unsigned char* buf )
 {
-    return sConn().iStream().getBin( buf, traceSizeOnDisk() );
+    return readBytes( buf, traceSizeOnDisk() );
+}
+
+
+od_int64 SEGYSeisTrcTranslator::maxReadBufBytes() const
+{
+    const od_int64 trcsz = cTraceHeaderBytes + dataBytes() * fileNrSamples();
+    return mMAX( trcsz, maxnrtrcsinbuffer_ * trcsz );
+}
+
+
+void SEGYSeisTrcTranslator::resetReadChunk()
+{
+    const od_int64 trcsz = cTraceHeaderBytes + dataBytes() * fileNrSamples();
+    readchunk_ = mMIN( maxReadBufBytes(), 32 * trcsz );
+}
+
+
+void SEGYSeisTrcTranslator::startReadBuffer( od_int64 filepos )
+{
+    readbufstart_ = filepos;
+    readbufnrbytes_ = readbufpos_ = 0;
+    resetReadChunk();
+    usereadbuf_ = true;
+}
+
+
+bool SEGYSeisTrcTranslator::fillReadBuffer()
+{
+    // Only call when the buffer is fully consumed
+    od_istream& strm = sConn().iStream();
+    readbufstart_ += readbufnrbytes_;
+    readbufnrbytes_ = readbufpos_ = 0;
+    if ( readchunk_ <= 0 )
+	resetReadChunk();
+
+    if ( readbuffersize_ < readchunk_ )
+    {
+	deleteAndNullArrPtr( readbuffer_ );
+	readbuffersize_ = 0;
+	mTryAlloc( readbuffer_, unsigned char[readchunk_] );
+	if ( !readbuffer_ )
+	{
+	    usereadbuf_ = false; // Out of memory: fall back to direct reading
+	    return false;
+	}
+
+	readbuffersize_ = readchunk_;
+    }
+
+    const bool res = strm.getBin( readbuffer_, readchunk_ );
+    readbufnrbytes_ = res ? readchunk_ : strm.lastNrBytesRead();
+    readchunk_ = mMIN( readchunk_ * 2, maxReadBufBytes() );
+    return readbufnrbytes_ > 0;
+}
+
+
+bool SEGYSeisTrcTranslator::readBytes( void* dest, od_int64 nrbytes )
+{
+    od_istream& strm = sConn().iStream();
+    lastnrbytesread_ = 0;
+    if ( nrbytes <= 0 )
+	return true;
+
+    unsigned char* ptr = sCast(unsigned char*,dest);
+    od_int64 remaining = nrbytes;
+    while ( remaining > 0 )
+    {
+	if ( !usereadbuf_ )
+	{
+	    const bool res = strm.getBin( ptr, remaining );
+	    lastnrbytesread_ += res ? remaining : strm.lastNrBytesRead();
+	    return res && lastnrbytesread_ == nrbytes;
+	}
+
+	const od_int64 avail = readbufnrbytes_ - readbufpos_;
+	if ( avail > 0 )
+	{
+	    const od_int64 nr = mMIN( avail, remaining );
+	    OD::memCopy( ptr, readbuffer_+readbufpos_, nr );
+	    readbufpos_ += nr;
+	    ptr += nr;
+	    remaining -= nr;
+	    lastnrbytesread_ += nr;
+	    continue;
+	}
+
+	if ( remaining >= readchunk_ )
+	{ // Large request: read directly, no need to go via the buffer
+	    readbufstart_ += readbufnrbytes_;
+	    readbufnrbytes_ = readbufpos_ = 0;
+	    const bool res = strm.getBin( ptr, remaining );
+	    const od_int64 got = res ? remaining : strm.lastNrBytesRead();
+	    readbufstart_ += got;
+	    lastnrbytesread_ += got;
+	    return res && lastnrbytesread_ == nrbytes;
+	}
+
+	if ( !fillReadBuffer() && usereadbuf_ )
+	    break;
+    }
+
+    return remaining == 0;
+}
+
+
+bool SEGYSeisTrcTranslator::ignoreBytes( od_int64 nrbytes )
+{
+    od_istream& strm = sConn().iStream();
+    if ( nrbytes <= 0 )
+	return true;
+
+    if ( !usereadbuf_ )
+    {
+	strm.ignore( nrbytes );
+	return !strm.isBad();
+    }
+
+    const od_int64 avail = readbufnrbytes_ - readbufpos_;
+    if ( nrbytes <= avail )
+    {
+	readbufpos_ += nrbytes;
+	return true;
+    }
+
+    nrbytes -= avail;
+    readbufpos_ = readbufnrbytes_;
+    if ( nrbytes > readchunk_ )
+    { // Far away: reposition instead of reading through
+	const od_int64 newpos = readbufstart_ + readbufnrbytes_ + nrbytes;
+	strm.setReadPosition( newpos );
+	startReadBuffer( newpos );
+	return !strm.isBad();
+    }
+
+    while ( nrbytes > 0 && usereadbuf_ )
+    {
+	if ( !fillReadBuffer() )
+	    break;
+
+	const od_int64 nr = mMIN( readbufnrbytes_, nrbytes );
+	readbufpos_ = nr;
+	nrbytes -= nr;
+    }
+
+    if ( nrbytes > 0 && !usereadbuf_ )
+	strm.ignore( nrbytes );
+
+    return !strm.isBad();
+}
+
+
+bool SEGYSeisTrcTranslator::seekTo( od_int64 filepos )
+{
+    od_istream& strm = sConn().iStream();
+    if ( !usereadbuf_ )
+    {
+	strm.setReadPosition( filepos );
+	return strm.isOK();
+    }
+
+    const od_int64 curpos = readbufstart_ + readbufpos_;
+    if ( filepos >= readbufstart_ && filepos <= readbufstart_+readbufnrbytes_ )
+    {
+	readbufpos_ = filepos - readbufstart_;
+	return true;
+    }
+
+    if ( filepos > curpos )
+	return ignoreBytes( filepos - curpos );
+
+    strm.setReadPosition( filepos );
+    startReadBuffer( filepos );
+    return strm.isOK();
 }
 
 
@@ -312,7 +490,7 @@ void SEGYSeisTrcTranslator::updateCDFromBuf()
 	    insd_.step_ = SI().zRange(false).step_;
     }
 
-    if ( !mIsUdf(fileopts_.timeshift_) )
+    if ( !mIsUdf(fileopts_.timeshift_) && !fileopts_.varstart_ )
 	insd_.start_ = fileopts_.timeshift_;
 
     if ( !mIsUdf(fileopts_.sampleintv_) )
@@ -328,6 +506,31 @@ void SEGYSeisTrcTranslator::updateCDFromBuf()
 	    if ( innrsamples_ <= 0 || innrsamples_ > cMaxNrSamples )
 		innrsamples_ = SI().zRange(false).nrSteps() + 1;
 	}
+    }
+
+    filens_ = innrsamples_;
+    usevarstart_ = false;
+    if ( fileopts_.varstart_ && !mIsUdf(fileopts_.varstartrg_.start_) &&
+	 !mIsUdf(fileopts_.varstartrg_.stop_) && insd_.step_ > 0.f )
+    {
+	// Align all traces on one grid spanning all possible start times
+	const float zfac = othdomain_ ? (SI().zIsTime() ? 1000.f : 0.001f)
+				      : 1.f;
+	float minstart = fileopts_.varstartrg_.start_ * zfac;
+	float maxstart = fileopts_.varstartrg_.stop_ * zfac;
+	if ( minstart > maxstart )
+	    std::swap( minstart, maxstart );
+
+	const float firststart = info.sampling_.start_;
+	if ( firststart < minstart )
+	    minstart = firststart;
+	if ( firststart > maxstart )
+	    maxstart = firststart;
+
+	insd_.start_ = minstart;
+	innrsamples_ = filens_ + mNINT32( (maxstart-minstart) / insd_.step_ );
+	curtrcstart_ = firststart;
+	usevarstart_ = true;
     }
 
     addComp( getDataChar(filepars_.fmt_)  );
@@ -373,7 +576,7 @@ void SEGYSeisTrcTranslator::interpretBuf( SeisTrcInfo& ti )
 	curtrcscalebase_ = trcscalebase_;
     }
 
-    if ( !mIsUdf(fileopts_.timeshift_) )
+    if ( !mIsUdf(fileopts_.timeshift_) && !fileopts_.varstart_ )
 	ti.sampling_.start_ = fileopts_.timeshift_;
     if ( !mIsUdf(fileopts_.sampleintv_) )
 	ti.sampling_.step_ = fileopts_.sampleintv_;
@@ -606,7 +809,7 @@ bool SEGYSeisTrcTranslator::commitSelections_()
 
     inpcd_ = inpcds_[0];
     outcd_ = outcds_[0];
-    if ( mIsEqual(outsd_.start_,insd_.start_,mDefEps) &&
+    if ( !usevarstart_ && mIsEqual(outsd_.start_,insd_.start_,mDefEps) &&
 	 mIsEqual(outsd_.step_,insd_.step_,mDefEps) )
 	useinpsd_ = true;
 
@@ -645,6 +848,7 @@ bool SEGYSeisTrcTranslator::initRead_()
 
     offsetcalc_.set( fileopts_ );
     sConn().iStream().setReadPosition( cEndTapeHeader );
+    startReadBuffer( cEndTapeHeader ); // From here on, read via the buffer
     return true;
 }
 
@@ -671,15 +875,14 @@ bool SEGYSeisTrcTranslator::initWrite_( const SeisTrc& trc )
 bool SEGYSeisTrcTranslator::goToTrace( int nr )
 {
     od_stream::Pos so = nr;
-    so *= (cTraceHeaderBytes + dataBytes() * innrsamples_);
+    so *= (cTraceHeaderBytes + dataBytes() * fileNrSamples());
     so += cEndTapeHeader;
-    od_istream& strm = sConn().iStream();
-    strm.setReadPosition( so );
+    const bool res = seekTo( so );
     headerdonenew_ = false;
-    if ( !strm.isOK() )
+    if ( !res )
 	objstatus_ = IOObj::Status::FileDataCorrupt;
 
-    return strm.isOK();
+    return res;
 }
 
 
@@ -733,6 +936,9 @@ bool SEGYSeisTrcTranslator::tryInterpretBuf( SeisTrcInfo& ti )
 {
     errmsg_.setEmpty();
     interpretBuf( ti );
+    if ( usevarstart_ )
+	curtrcstart_ = ti.sampling_.start_;
+
     return errmsg_.isEmpty();
 }
 
@@ -752,7 +958,7 @@ bool SEGYSeisTrcTranslator::skipThisTrace( SeisTrcInfo& ti, int& nrbadtrcs )
     if ( !inpcd_ )
 	return false;
 
-    sConn().iStream().ignore( innrsamples_*mBPS(inpcd_) );
+    ignoreBytes( fileNrSamples()*mBPS(inpcd_) );
     if ( !readTraceHeadBuffer() )
 	return false;
     if ( !tryInterpretBuf(ti) )
@@ -908,17 +1114,19 @@ bool SEGYSeisTrcTranslator::skip( int ntrcs )
 	commitSelections();
 
     od_istream& strm = sConn().iStream();
+    bool res = true;
     if ( !headerdonenew_ )
-	strm.ignore( mSEGYTraceHeaderBytes );
+	res = ignoreBytes( mSEGYTraceHeaderBytes );
 
-    strm.ignore( innrsamples_ * mBPS(inpcd_) );
+    res = ignoreBytes( fileNrSamples() * mBPS(inpcd_) ) && res;
     if ( ntrcs > 1 )
-	strm.setReadPosition( (ntrcs-1)
-		* (mSEGYTraceHeaderBytes + innrsamples_ * mBPS(inpcd_)) );
+	res = ignoreBytes( sCast(od_int64,ntrcs-1)
+		* (mSEGYTraceHeaderBytes + fileNrSamples() * mBPS(inpcd_)) )
+	      && res;
 
     headerdonenew_ = false;
 
-    if ( strm.isBad() )
+    if ( !res || strm.isBad() )
 	mPosErrRet(tr("Read error during trace skipping"))
 
     return true;
@@ -969,8 +1177,7 @@ bool SEGYSeisTrcTranslator::readTraceHeadBuffer()
     if ( !conn_ || conn_->isBad() || !conn_->isStream() )
 	return noErrMsg();
 
-    od_istream& strm = sConn().iStream();
-    if ( !strm.getBin(headerbuf_,mSEGYTraceHeaderBytes) )
+    if ( !readBytes(headerbuf_,mSEGYTraceHeaderBytes) )
 	return noErrMsg();
 
     return true;
@@ -991,28 +1198,85 @@ bool SEGYSeisTrcTranslator::readData( TraceData* extbuf )
 	return false;
 
     TraceData& tdata = extbuf ? *extbuf : *storbuf_;
+    if ( usevarstart_ )
+	return readVarStartData( tdata );
+
     od_istream& strm = sConn().iStream();
     if ( samprg_.start_ > 0 )
-	strm.ignore( samprg_.start_ * mBPS(inpcd_) );
+	ignoreBytes( samprg_.start_ * mBPS(inpcd_) );
 
     int rdsz = (samprg_.width()+1) * mBPS(inpcd_);
-    if ( !sConn().iStream().getBin(tdata.getComponent()->data(),rdsz) )
+    if ( !readBytes(tdata.getComponent()->data(),rdsz) )
     {
-	if ( strm.lastNrBytesRead() != rdsz )
-	    addWarn( cSEGYWarnDataReadIncomplete, strm.lastNrBytesRead()
+	if ( lastnrbytesread_ != rdsz )
+	    addWarn( cSEGYWarnDataReadIncomplete, lastnrbytesread_
 		    ? "Last trace is incomplete" : "No data in last trace" );
 
 	return noErrMsg();
     }
 
     if ( samprg_.stop_ < innrsamples_-1 )
-	strm.ignore( (innrsamples_-samprg_.stop_-1) * mBPS(inpcd_) );
+	ignoreBytes( (innrsamples_-samprg_.stop_-1) * mBPS(inpcd_) );
 
     if ( !strm.isBad() )
 	datareaddone_ = true;
 
     headerdonenew_ = false;
 
+    return datareaddone_;
+}
+
+
+bool SEGYSeisTrcTranslator::readVarStartData( TraceData& tdata )
+{
+    // The samples in the file start at curtrcstart_, which differs per trace.
+    // Place them at the right position in the common grid, pad with zeros.
+    od_istream& strm = sConn().iStream();
+    const int bps = mBPS(inpcd_);
+    const int filens = fileNrSamples();
+    bool res = true;
+    const float step = insd_.step_;
+    const int shift = mIsUdf(curtrcstart_) || step <= 0.f ? 0
+		    : mNINT32( (curtrcstart_ - insd_.start_) / step );
+    const int winstart = samprg_.start_;
+    const int winstop = samprg_.stop_;
+    const int lo = mMAX( winstart, shift );
+    const int hi = mMIN( winstop, shift + filens - 1 );
+
+    if ( shift < 0 || shift + filens > innrsamples_ )
+	addWarn( cSEGYWarnDataReadIncomplete,
+		 "Trace start time outside the scanned range of start times.\n"
+		 "Such traces are clipped.\nPlease do a full scan first." );
+
+    unsigned char* dest = tdata.getComponent()->data();
+    OD::memZero( dest, sCast(od_int64,winstop-winstart+1) * bps );
+    // Use the (buffered) read functions: never read from the stream directly
+    if ( lo > hi )
+	res = ignoreBytes( sCast(od_int64,filens) * bps );
+    else
+    {
+	if ( lo > shift )
+	    res = ignoreBytes( sCast(od_int64,lo-shift) * bps );
+
+	const od_int64 rdsz = sCast(od_int64,hi-lo+1) * bps;
+	if ( !readBytes(dest + sCast(od_int64,lo-winstart)*bps,rdsz) )
+	{
+	    if ( lastnrbytesread_ != rdsz )
+		addWarn( cSEGYWarnDataReadIncomplete, lastnrbytesread_
+			? "Last trace is incomplete" : "No data in last trace" );
+
+	    return noErrMsg();
+	}
+
+	const int nrend = shift + filens - 1 - hi;
+	if ( nrend > 0 )
+	    res = ignoreBytes( sCast(od_int64,nrend) * bps ) && res;
+    }
+
+    if ( res && !strm.isBad() )
+	datareaddone_ = true;
+
+    headerdonenew_ = false;
     return datareaddone_;
 }
 

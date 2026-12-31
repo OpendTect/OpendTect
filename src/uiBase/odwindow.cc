@@ -28,8 +28,11 @@ ________________________________________________________________________
 #include <QApplication>
 #include <QCloseEvent>
 #include <QMainWindow>
+#include <QMenuBar>
 #include <QScreen>
 #include <QSettings>
+#include <QStatusBar>
+#include <QToolBar>
 #include <QWindow>
 
 mUseQtnamespace
@@ -69,11 +72,13 @@ uiMainWinBody::uiMainWinBody( uiMainWin& uimw, uiParent* p,
 	, handle_(uimw)
 	, modal_(p && modal)
 	, poptimer_("Popup timer")
+	, displaytimer_("Display change timer")
 {
     if ( nm && *nm )
 	setObjectName( nm );
 
     mAttachCB( poptimer_.tick, uiMainWinBody::popTimTick );
+    mAttachCB( displaytimer_.tick, uiMainWinBody::displayChangeCB );
 
     iconsz_ = uiObject::iconSize();
     setIconSize( QSize(iconsz_,iconsz_) );
@@ -93,6 +98,7 @@ uiMainWinBody::uiMainWinBody( uiMainWin& uimw, uiParent* p,
 
 uiMainWinBody::~uiMainWinBody()
 {
+    displaytimer_.stop();
     uiMainWinTracker::instance().removeWindow( &handle_ );
 
     deleteAllChildren(); //delete them now to make sure all ui objects
@@ -806,6 +812,37 @@ void uiMainWinBody::resizeEvent( QResizeEvent* ev )
 }
 
 
+void uiMainWinBody::displayChangeCB( CallBacker* )
+{
+    for ( int idx=0; idx<toolbars_.size(); idx++ )
+    {
+	QToolBar* tb = toolbars_[idx] ? toolbars_[idx]->qwidget() : nullptr;
+	if ( !tb || tb->isHidden() )
+	    continue;
+
+	tb->hide();
+	tb->show();
+	tb->repaint();
+    }
+
+    if ( !isMaximized() && !isFullScreen() )
+    {
+	const QSize sz = size();
+	resize( sz.width(), sz.height()+1 );
+	resize( sz );
+    }
+
+    if ( menuBar() )
+	menuBar()->repaint();
+
+    if ( statusBar() )
+	statusBar()->repaint();
+
+    repaint();
+    handle_.displayChanged.trigger( handle_ );
+}
+
+
 bool uiMainWinBody::event( QEvent* ev )
 {
     const QEvent::Type qtyp = ev->type();
@@ -828,6 +865,10 @@ bool uiMainWinBody::event( QEvent* ev )
 	    handle_.windowShown.trigger( handle_ );
 	else if ( qtyp == QEvent::Hide )
 	    handle_.windowHidden.trigger( handle_ );
+	else if ( qtyp == QEvent::DevicePixelRatioChange ||
+		  qtyp == QEvent::ScreenChangeInternal )
+	    displaytimer_.start( 0, true );
+
 	return res;
     }
 

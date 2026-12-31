@@ -40,9 +40,9 @@ namespace CmdDrive
 {
 
 uiCmdInteractDlg::uiCmdInteractDlg( uiParent* p, const InteractSpec& ispec )
-	: uiDialog( p, Setup(tr("Command interaction"), ispec.dlgtitle_,
-                             mNoHelpKey).modal(false) )
-	, unhide_( !ispec.wait_ )
+    : uiDialog(p,Setup(tr("Command interaction"),ispec.dlgtitle_,
+		       mNoHelpKey).modal(false))
+    , unhide_(!ispec.wait_)
 {
     showAlwaysOnTop();
     setOkText( ispec.okbuttext_ );
@@ -73,7 +73,7 @@ uiCmdInteractDlg::uiCmdInteractDlg( uiParent* p, const InteractSpec& ispec )
 	resumelbl_->attach( centeredBelow, infofld_ );
     }
 
-    mDynamicCastGet( const uiMainWin*, parentwin, p );
+    mDynamicCastGet(const uiMainWin*,parentwin,p);
     if ( ispec.launchpad_ )
 	parentwin = ispec.launchpad_;
 
@@ -86,27 +86,25 @@ uiCmdInteractDlg::uiCmdInteractDlg( uiParent* p, const InteractSpec& ispec )
 
 
 bool uiCmdInteractDlg::rejectOK( CallBacker* )
-{ return button( CANCEL ); }
+{
+    return button( CANCEL );
+}
 
 
 //=========================================================================
 
 
-const char* optstrs[] = { "Run", "Record", 0 };
+const char* optstrs[] = { "Run", "Record", nullptr };
 
 uiCmdDriverDlg::uiCmdDriverDlg( uiParent* p, CmdDriver& d, CmdRecorder& r,
 			    const char* defscriptsdir, const char* deflogdir )
-	: uiDialog( p, Setup( mToUiStringTodo(controllerTitle()),
-			      tr("Specify your command script"),
-			      mODHelpKey(mmcmddriverimpsHelpID) ).modal(false))
-    , inpfldsurveycheck_(false)
-    , outfldsurveycheck_(false)
-    , logfldsurveycheck_(false)
+    : uiDialog(p,Setup( mToUiStringTodo(controllerTitle()),
+			tr("Specify your command script"),
+			mODHelpKey(mmcmddriverimpsHelpID) ).modal(false))
     , drv_(d)
     , rec_(r)
     , defaultscriptsdir_(defscriptsdir)
     , defaultlogdir_(deflogdir)
-    , interactdlg_(0)
 {
     setCtrlStyle( CloseOnly );
     setCancelText( uiStrings::sHide() );
@@ -120,64 +118,58 @@ uiCmdDriverDlg::uiCmdDriverDlg( uiParent* p, CmdDriver& d, CmdRecorder& r,
 				  mCB(this,uiCmdDriverDlg,toolTipChangeCB) );
     tooltipfld_->attach( rightOf, cmdoptionfld_ );
     tooltipfld_->setChecked( GetEnvVarYN("DTECT_USE_TOOLTIP_NAMEGUIDE") );
-    toolTipChangeCB(0);
+    toolTipChangeCB( nullptr );
 
     const uiString commandfile = tr( "command file" );
 
-    inpfld_ = new uiFileInput( this,
-			uiStrings::phrInput(commandfile),
-			uiFileInput::Setup(uiFileDialog::Gen)
-			.filter("Script files (*.odcmd)")
-			.forread(true)
-			.withexamine(true)
-			.exameditable(true)
-			.displaylocalpath(true) );
+    inpfld_ = new uiFileInput( this, uiStrings::phrInput(commandfile),
+			       uiFileInput::Setup(uiFileDialog::Gen)
+				.filter("Script files (*.odcmd)")
+				.forread(true)
+				.withexamine(true)
+				.exameditable(true)
+				.displaylocalpath(true) );
     inpfld_->attach( alignedBelow, cmdoptionfld_ );
     mAttachCB( inpfld_->valueChanged, uiCmdDriverDlg::inpSelCB );
 
-    logfld_ = new uiFileInput( this,
-			uiStrings::phrOutput(uiStrings::sLogFile()),
-			uiFileInput::Setup()
-			.filter("Log files (*.log)")
-			.forread(false)
-			.withexamine(true)
-			.examstyle(File::ViewStyle::Log)
-			.displaylocalpath(true) );
+    logfld_ = new uiFileInput( this,uiStrings::phrOutput(uiStrings::sLogFile()),
+			       uiFileInput::Setup()
+				    .filter("Log files (*.log)")
+				    .forread(false)
+				    .withexamine(true)
+				    .examstyle(File::ViewStyle::Log)
+				    .displaylocalpath(true) );
     logfld_->attach( alignedBelow, inpfld_ );
 
-    outfld_ = new uiFileInput( this,
-			uiStrings::phrOutput(commandfile),
-			uiFileInput::Setup(uiFileDialog::Gen)
-			.filter("Script files (*.odcmd)")
-			.forread(false)
-			.confirmoverwrite(false)
-			.withexamine(true)
-			.examstyle(File::ViewStyle::Log)
-			.displaylocalpath(true) );
+    outfld_ = new uiFileInput( this, uiStrings::phrOutput(commandfile),
+			       uiFileInput::Setup(uiFileDialog::Gen)
+				    .filter("Script files (*.odcmd)")
+				    .forread(false)
+				    .confirmoverwrite(false)
+				    .withexamine(true)
+				    .examstyle(File::ViewStyle::Log)
+				    .displaylocalpath(true) );
     outfld_->attach( alignedBelow, cmdoptionfld_ );
 
-    gobut_ = new uiPushButton( this, uiStrings::sGo(),
-			mCB(this,uiCmdDriverDlg,selectGoCB), true );
+    gobut_ = new uiPushButton( this, uiStrings::sGo(), "resume",
+			       mCB(this,uiCmdDriverDlg,selectGoCB), true );
     gobut_->attach( alignedBelow, logfld_ );
 
-    pausebut_ = new uiPushButton( this, uiStrings::sPause(),
-			mCB(this,uiCmdDriverDlg,selectPauseCB), true );
+    pausebut_ = new uiPushButton( this, uiStrings::sPause(), "pause",
+				 mCB(this,uiCmdDriverDlg,selectPauseCB), true );
     pausebut_->attach( alignedBelow, logfld_ );
 
-    abortbut_ = new uiPushButton( this, uiStrings::sAbort(),
-			mCB(this,uiCmdDriverDlg,selectAbortCB), true );
+    abortbut_ = new uiPushButton( this, uiStrings::sAbort(), "stop",
+				 mCB(this,uiCmdDriverDlg,selectAbortCB), true );
     abortbut_->attach( rightOf, pausebut_ );
 
-    startbut_ = new uiPushButton( this, uiStrings::sStart(),
+    startbut_ = new uiPushButton( this, uiStrings::sStart(), "resume",
 			mCB(this,uiCmdDriverDlg,selectStartRecordCB), true );
     startbut_->attach( alignedBelow, logfld_ );
 
-    stopbut_ = new uiPushButton( this, uiStrings::sStop(),
+    stopbut_ = new uiPushButton( this, uiStrings::sStop(), "stop",
 			mCB(this,uiCmdDriverDlg,selectStopRecordCB), true );
     stopbut_->attach( alignedBelow, logfld_ );
-
-    uiLabel* cmddriverhackdummy mUnusedVar = new uiLabel( this,
-					     uiString::emptyString() );
 
     mAttachCB( drv_.interactRequest, uiCmdDriverDlg::interactCB );
 
@@ -198,8 +190,7 @@ uiCmdDriverDlg::uiCmdDriverDlg( uiParent* p, CmdDriver& d, CmdRecorder& r,
 #define mDeleteInteractDlg() \
     if ( interactdlg_ ) \
     { \
-	delete interactdlg_; \
-	interactdlg_ = 0; \
+	deleteAndNullPtr( interactdlg_ ); \
 	button(CANCEL)->setSensitive( true ); \
     }
 
@@ -237,6 +228,7 @@ void uiCmdDriverDlg::refreshDisplay( bool runmode, bool idle )
     stopbut_->display( !runmode && !idle );
 
     pausebut_->setText( uiStrings::sPause() );
+    pausebut_->setIcon( "pause" );
     pausebut_->setSensitive( true );
     pausebut_->display( runmode && !idle );
 
@@ -294,7 +286,7 @@ void uiCmdDriverDlg::inpSelCB( CallBacker* )
 
 static bool isRefToDataDir( uiFileInput& fld, bool base=false )
 {
-    FilePath fp( fld.fileName() );
+    const FilePath fp( fld.fileName() );
     BufferString dir = base ? GetBaseDataDir() : GetDataDir();
     dir += FilePath::dirSep(FilePath::Local);
     return dir.isStartOf( fp.fullPath() );
@@ -309,7 +301,7 @@ static bool passSurveyCheck( uiFileInput& fld, bool& surveycheck )
     int res = 1;
     if ( isRefToDataDir(fld,true) && !isRefToDataDir(fld,false) )
     {
-	uiString msg =
+	const uiString msg =
 	    od_static_tr( "passSurveyCheck" ,
 			  "%1 - path is referring to previous survey!" )
 			.arg( fld.titleText().getFullString() );
@@ -320,6 +312,7 @@ static bool passSurveyCheck( uiFileInput& fld, bool& surveycheck )
 	if ( !res )
 	    fld.setFileName( "" );
     }
+
     return res>0;
 }
 
@@ -337,14 +330,14 @@ void uiCmdDriverDlg::selectGoCB( CallBacker* )
 	setDefaultLogFile();
     }
 
-    BufferString fnm = inpfld_->fileName();
+    const BufferString fnm = inpfld_->fileName();
     if ( File::isDirectory(fnm) || File::isEmpty(fnm) )
     {
 	uiMSG().error( tr("Invalid command file selected") );
 	return;
     }
 
-    FilePath fp( logfld_->fileName() );
+    const FilePath fp( logfld_->fileName() );
     if ( !File::isWritable(fp.pathOnly()) ||
 	 (File::exists(fp.fullPath()) && !File::isWritable(fp.fullPath())) )
     {
@@ -372,10 +365,11 @@ void uiCmdDriverDlg::selectGoCB( CallBacker* )
 
 void uiCmdDriverDlg::selectPauseCB( CallBacker* )
 {
-    BufferString buttext = pausebut_->text().getFullString();
+    const BufferString buttext = pausebut_->text().getFullString();
     if ( buttext == uiStrings::sResume().getFullString()  )
     {
 	pausebut_->setText( uiStrings::sPause() );
+	pausebut_->setIcon( "pause" );
 	drv_.pause( false );
     }
     else
@@ -388,19 +382,19 @@ void uiCmdDriverDlg::selectPauseCB( CallBacker* )
 
 void uiCmdDriverDlg::interactCB( CallBacker* cb )
 {
-    mCBCapsuleUnpack(const InteractSpec*, ispec, cb );
-
+    mCBCapsuleUnpack(const InteractSpec*,ispec,cb);
     if ( !ispec )
     {
-	interactClosedCB( 0 );
+	interactClosedCB( nullptr );
 	mDeleteInteractDlg();
 	return;
     }
 
-    BufferString buttext = pausebut_->text().getFullString();
+    const BufferString buttext = pausebut_->text().getFullString();
     if ( buttext==sInterrupting().getFullString() && ispec->dlgtitle_.isEmpty())
     {
 	pausebut_->setText( uiStrings::sResume() );
+	pausebut_->setIcon( "resume" );
 	return;
     }
 
@@ -412,6 +406,7 @@ void uiCmdDriverDlg::interactCB( CallBacker* cb )
     if ( ispec->wait_ )
     {
 	pausebut_->setText( uiStrings::sPause() );
+	pausebut_->setIcon( "pause" );
 	pausebut_->setSensitive( false );
 	mAttachCB( interactdlg_->windowClosed,
 		   uiCmdDriverDlg::interactClosedCB );
@@ -428,6 +423,7 @@ void uiCmdDriverDlg::selectAbortCB( CallBacker* )
     abortbut_->setText( sInterrupting() );
 
     pausebut_->setText( uiStrings::sPause() );
+    pausebut_->setIcon( "pause" );
     pausebut_->setSensitive( false );
 }
 
@@ -451,7 +447,7 @@ void uiCmdDriverDlg::executeFinished()
 
 void uiCmdDriverDlg::selectStartRecordCB( CallBacker* )
 {
-    if ( !passSurveyCheck(*outfld_, outfldsurveycheck_) )
+    if ( !passSurveyCheck(*outfld_,outfldsurveycheck_) )
 	return;
 
     FilePath fp( outfld_->fileName() );
@@ -493,12 +489,34 @@ void uiCmdDriverDlg::beforeSurveyChg()
 }
 
 
+static void resetSurveyRef( uiFileInput& fld, bool& surveycheck )
+{
+    if ( !surveycheck || isRefToDataDir(fld) )
+	return;
+
+    fld.setFileName( "" );
+    surveycheck = false;
+}
+
+
 void uiCmdDriverDlg::afterSurveyChg()
 {
+    const BufferString prevscriptsdir( inpfld_->defaultSelectionDir() );
+    const BufferString prevlogdir( logfld_->defaultSelectionDir() );
     setDefaultSelDirs();
 
-    const bool untouchedlog = logproposal_==logfld_->fileName();
-    if ( logfldsurveycheck_ && !drv_.nowExecuting() && untouchedlog )
+    if ( drv_.nowExecuting() )
+	return;
+
+    if ( prevscriptsdir != inpfld_->defaultSelectionDir() )
+    {
+	resetSurveyRef( *inpfld_, inpfldsurveycheck_ );
+	if ( !rec_.isRecording() )
+	    resetSurveyRef( *outfld_, outfldsurveycheck_ );
+    }
+
+    if ( logfldsurveycheck_ && prevlogdir != logfld_->defaultSelectionDir() &&
+	 !isRefToDataDir(*logfld_) )
 	setDefaultLogFile();
 }
 
@@ -506,12 +524,12 @@ void uiCmdDriverDlg::afterSurveyChg()
 void uiCmdDriverDlg::setDefaultSelDirs()
 {
     const char* dir = defaultscriptsdir_.isEmpty() ? GetScriptsDir()
-				: defaultscriptsdir_.buf();
+						   : defaultscriptsdir_.buf();
     inpfld_->setDefaultSelectionDir( dir );
     outfld_->setDefaultSelectionDir( dir );
 
-    dir = defaultlogdir_.isEmpty() ? GetProcFileName(0)
-		      : defaultlogdir_.buf();
+    dir = defaultlogdir_.isEmpty() ? GetProcFileName( nullptr )
+				   : defaultlogdir_.buf();
     logfld_->setDefaultSelectionDir( dir );
 }
 
@@ -565,29 +583,23 @@ public:
 uiScriptRunnerSettings( uiParent* p )
     : uiDialog(p,Setup(tr("Command Driver Settings"),mNoHelpKey))
 {
-    scriptsdirfld_ = new uiFileInput( this,
-			tr("Scripts folder"),
-			uiFileInput::Setup()
-			    .directories(true)
-			    .forread(false)
-			    .defseldir(GetScriptsDir()) );
+    scriptsdirfld_ = new uiFileInput( this, tr("Scripts folder"),
+				      uiFileInput::Setup().directories(true)
+							  .forread(false)
+						.defseldir(GetScriptsDir()) );
     scriptsdirfld_->setText( GetScriptsDir() );
 
-    logdirfld_ = new uiFileInput( this,
-			tr("Logs folder"),
-			uiFileInput::Setup()
-			    .directories(true)
-			    .forread(false)
-			    .defseldir(GetScriptsLogDir()) );
+    logdirfld_ = new uiFileInput( this, tr("Logs folder"),
+				  uiFileInput::Setup().directories(true)
+						      .forread(false)
+					    .defseldir(GetScriptsLogDir()) );
     logdirfld_->setText( GetScriptsLogDir() );
     logdirfld_->attach( alignedBelow, scriptsdirfld_ );
 
-    picturesdirfld_ = new uiFileInput( this,
-			tr("Pictures folder"),
-			uiFileInput::Setup()
-			    .directories(true)
-			    .forread(false)
-			    .defseldir(GetScriptsPicturesDir()) );
+    picturesdirfld_ = new uiFileInput( this, tr("Pictures folder"),
+				       uiFileInput::Setup().directories(true)
+							   .forread(false)
+					.defseldir(GetScriptsPicturesDir()) );
     picturesdirfld_->setText( GetScriptsPicturesDir() );
     picturesdirfld_->attach( alignedBelow, logdirfld_ );
 }
@@ -601,21 +613,21 @@ bool acceptOK( CallBacker* ) override
     FilePath fp = scriptsdirfld_->fileName();
     if ( !fp.exists() )
     {
-	uiMSG().error( tr("Scritps folder does not exist.") );
+	uiMSG().error( tr("'Scripts' folder does not exist.") );
 	return false;
     }
 
     fp = logdirfld_->fileName();
     if ( !fp.exists() )
     {
-	uiMSG().error( tr("Scritps folder does not exist.") );
+	uiMSG().error( tr("'Logs' folder does not exist.") );
 	return false;
     }
 
     fp = picturesdirfld_->fileName();
     if ( !fp.exists() )
     {
-	uiMSG().error( tr("Scritps folder does not exist.") );
+	uiMSG().error( tr("'Pictures' folder does not exist.") );
 	return false;
     }
 
@@ -625,7 +637,6 @@ bool acceptOK( CallBacker* ) override
 
     return true;
 }
-
 
     uiFileInput*	scriptsdirfld_;
     uiFileInput*	logdirfld_;
@@ -706,7 +717,7 @@ void executeFinishedCB( CallBacker* )
     setSelected( false );
     mDetachCB( driver_.executeFinished, ScriptItem::executeFinishedCB );
 
-    writeToStatusFile( haserror ? 0 : 1 );
+    writeToStatusFile( haserror );
 }
 
 
@@ -772,25 +783,24 @@ uiScriptRunnerDlg::uiScriptRunnerDlg( uiParent* p, CmdDriver& driver )
     mAttachCB( drv_.executeFinished, uiScriptRunnerDlg::executeFinishedCB );
 
     scriptfld_ = new uiFileInput( this,
-			uiStrings::phrInput(tr("Command Driver Script")),
-			uiFileInput::Setup(uiFileDialog::Gen)
-			    .filter("Script files (*.odcmd)")
-			    .forread(true)
-			    .withexamine(false)
-			    .defseldir(GetScriptsDir())
-			    .displaylocalpath(true) );
+			    uiStrings::phrInput(tr("Command Driver Script")),
+			    uiFileInput::Setup(uiFileDialog::Gen)
+				.filter("Script files (*.odcmd)")
+				.forread(true)
+				.withexamine(false)
+				.defseldir(GetScriptsDir())
+				.displaylocalpath(true) );
     mAttachCB( scriptfld_->valueChanged, uiScriptRunnerDlg::inpSelCB );
 
     auto* settingsbut = new uiToolButton( this, "settings",
-					uiStrings::sSettings(),
+					  uiStrings::sSettings(),
 					mCB(this,uiScriptRunnerDlg,settingsCB));
     settingsbut->attach( rightOf, scriptfld_ );
 
     scriptlistfld_ = new uiTreeView( this, "Script Tree" );
     scriptlistfld_->attach( ensureBelow, scriptfld_ );
-    uiStringSet lbls;
-    lbls.add( tr("Script") ).add( uiStrings::sStatus() );
     scriptlistfld_->setSelectionMode( uiTreeView::Single );
+    const uiStringSet lbls( tr("Script"), uiStrings::sStatus() );
     scriptlistfld_->addColumns( lbls );
     scriptlistfld_->setColumnWidthMode( 0, uiTreeView::Stretch );
     scriptlistfld_->setColumnWidth( 0, 350 );
@@ -814,7 +824,7 @@ uiScriptRunnerDlg::uiScriptRunnerDlg( uiParent* p, CmdDriver& driver )
 				mCB(this,uiScriptRunnerDlg,cleanCB) );
     itemgrp->attach( centeredRightOf, scriptlistfld_ );
 
-    auto* grp = new uiButtonGroup( this, "", OD::Horizontal );
+    auto* grp = new uiButtonGroup( this, "Go/Stop ButtonGrp", OD::Horizontal );
     grp->attach( centeredBelow, scriptlistfld_ );
     gobut_ = new uiPushButton( grp, uiStrings::sGo(), "resume",
 			       mCB(this,uiScriptRunnerDlg,goCB), true );
@@ -969,8 +979,7 @@ void uiScriptRunnerDlg::rightClickCB( CallBacker* )
     const int res = menu.exec();
     if ( res < 0 )
 	return;
-
-    if ( res==0 )
+    else if ( res==0 )
 	uiDesktopServices::openUrl( scriptitem->fnm_ );
     else if ( res==1 )
     {

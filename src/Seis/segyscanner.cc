@@ -263,10 +263,17 @@ bool SEGY::Scanner::doPrepare( od_ostream* )
 
 int SEGY::Scanner::nextStep()
 {
-    if ( nrtrcs_ > 0 && nrdone_ >= nrtrcs_ )
-	return Finished();
+    static const int cBatchSize = 1000;
+    int res = MoreToDo();
+    for ( int idx=0; idx<cBatchSize && res==MoreToDo(); idx++ )
+    {
+	if ( nrtrcs_ > 0 && nrdone_ >= nrtrcs_ )
+	    return Finished();
 
-    return tr_ ? readNext() : openNext();
+	res = tr_ ? readNext() : openNext();
+    }
+
+    return res;
 }
 
 
@@ -275,7 +282,10 @@ int SEGY::Scanner::readNext()
     if ( curfidx_ < 0 || curfidx_ >= fds_.nrFiles() )
 	return Finished();
 
-    if ( !tr_->read(trc_) )
+    // Only the headers are needed unless clipping data is requested
+    const bool ok = richinfo_ ? tr_->read( trc_ )
+			      : tr_->readInfo( trc_.info() ) && tr_->skip( 1 );
+    if ( !ok )
     {
 	const uiString emsg = tr_->errMsg();
 	if ( emsg.isSet() )
@@ -289,8 +299,9 @@ int SEGY::Scanner::readNext()
 
     const SeisTrcInfo& ti = trc_.info();
     dtctor_.add( ti.coord_, ti.binID(), ti.trcNr(), ti.offset_ );
-    clipsmplr_.add( (const float*)trc_.data().getComponent(0)->data(),
-		    trc_.size() );
+    if ( richinfo_ )
+	clipsmplr_.add( (const float*)trc_.data().getComponent(0)->data(),
+			trc_.size() );
     nrdone_++;
 
     if ( notrcinfo_ )

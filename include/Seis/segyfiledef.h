@@ -123,6 +123,12 @@ public:
     float		coordscale_;
     float		timeshift_;
     float		sampleintv_;
+    bool		varstart_ = false;
+			/*!< Trace start times (bytes 109-110) vary per trace.
+			     The traces are aligned on a common Z grid
+			     spanning varstartrg_ */
+    Interval<float>	varstartrg_;
+			//!< Range of the trace start times (storage unit)
     ICvsXYType		icdef_;
 
     bool		havetrcnrs_;
@@ -143,6 +149,8 @@ public:
     static const char*	sKeyCoordScale();
     static const char*	sKeyTimeShift();
     static const char*	sKeySampleIntv();
+    static const char*	sKeyVarStart();
+    static const char*	sKeyVarStartRg();
     static const char*	sKeyICOpt();
     static const char*	sKeyHaveTrcNrs();
     static const char*	sKeyTrcNrDef();

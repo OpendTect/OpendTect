@@ -434,6 +434,20 @@ void Seis2DDisplay::updateChannels( int attrib, TaskRunner* taskr )
     if ( !regsdp )
 	return;
 
+    const int cappedres = cappedResolution( resolution_ );
+    if ( cappedres != resolution_ )
+    {
+	// New data is too large for the current resolution
+	resolution_ = cappedres;
+	updatePanelStripPath();
+	updatePanelStripZRange();
+	for ( int idx=0; idx<nrAttribs(); idx++ )
+	{
+	    if ( idx != attrib )
+		updateChannels( idx, taskr );
+	}
+    }
+
     updateTexOriginAndScale( attrib, regsdp->sampling() );
 
     const int nrversions = regsdp->nrComponents();
@@ -772,12 +786,51 @@ bool Seis2DDisplay::isLineNameShown() const
 { return linename_->isOn(); }
 
 
+static const int cMaxNrResolutions = 3;
+
 int Seis2DDisplay::nrResolutions() const
-{ return 3; }
+{
+    // Do not offer resolutions that would make the textures too large
+    return cappedResolution( cMaxNrResolutions-1 ) + 1;
+}
+
+
+// Max nr of values in one texture at a resolution above the base one.
+// The texture is resampled into an extra float array (4 bytes per value),
+// plus the mapped bytes, so keep this to a sane size.
+static const od_int64 cMaxResampledTextureSize = 1 << 27; // 134M, ~0.5 GB
+
+
+int Seis2DDisplay::cappedResolution( int res ) const
+{
+    for ( ; res>0; res-- )
+    {
+	const od_int64 fac = res + 1;
+	bool toolarge = false;
+	for ( int idx=0; idx<nrAttribs() && !toolarge; idx++ )
+	{
+	    ConstRefMan<VolumeDataPack> voldp = getDisplayedVolumeDataPack(idx);
+	    mDynamicCastGet(const RegularSeisDataPack*,regsdp,voldp.ptr());
+	    if ( !regsdp || regsdp->isEmpty() )
+		continue;
+
+	    const Array3DInfo& info = regsdp->data(0).info();
+	    const od_int64 sz0 = 1 + (od_int64(info.getSize(1))-1) * fac;
+	    const od_int64 sz1 = 1 + (od_int64(info.getSize(2))-1) * fac;
+	    toolarge = sz0 * sz1 > cMaxResampledTextureSize;
+	}
+
+	if ( !toolarge )
+	    break;
+    }
+
+    return res;
+}
 
 
 void Seis2DDisplay::setResolution( int res, TaskRunner* taskr )
 {
+    res = cappedResolution( res );
     if ( res==resolution_ )
 	return;
 

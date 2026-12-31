@@ -30,6 +30,8 @@ const char* FileReadOpts::sKeyCoordScale() { return "Coordinate scaling "
 						    "overrule"; }
 const char* FileReadOpts::sKeyTimeShift()  { return "Start time overrule"; }
 const char* FileReadOpts::sKeySampleIntv() { return "Sample rate overrule"; }
+const char* FileReadOpts::sKeyVarStart()   { return "Variable start time"; }
+const char* FileReadOpts::sKeyVarStartRg() { return "Start time range"; }
 const char* FileReadOpts::sKeyICOpt()	   { return "IC -> XY"; }
 const char* FileReadOpts::sKeyHaveTrcNrs() { return "Have trace numbers"; }
 const char* FileReadOpts::sKeyTrcNrDef()   { return "Generate trace numbers"; }
@@ -272,6 +274,7 @@ SEGY::FileReadOpts::FileReadOpts( Seis::GeomType gt )
     , coordscale_(mUdf(float))
     , timeshift_(mUdf(float))
     , sampleintv_(mUdf(float))
+    , varstartrg_(mUdf(float),mUdf(float))
     , icdef_(Both)
     , havetrcnrs_(true)
     , trcnrdef_(1000,1)
@@ -340,6 +343,18 @@ void SEGY::FileReadOpts::fillPar( IOPar& iop ) const
     mFillIf(!mIsUdf(coordscale_),sKeyCoordScale(),coordscale_);
     mFillIf(!mIsUdf(timeshift_),sKeyTimeShift(),timeshift_);
     mFillIf(!mIsUdf(sampleintv_),sKeySampleIntv(),sampleintv_);
+    const bool havevarstart = varstart_ && !mIsUdf(varstartrg_.start_)
+					&& !mIsUdf(varstartrg_.stop_);
+    if ( havevarstart )
+    {
+	iop.setYN( sKeyVarStart(), true );
+	iop.set( sKeyVarStartRg(), varstartrg_.start_, varstartrg_.stop_ );
+    }
+    else
+    {
+	iop.removeWithKey( sKeyVarStart() );
+	iop.removeWithKey( sKeyVarStartRg() );
+    }
 
     const bool isps = Seis::isPS( geom_ );
 
@@ -370,6 +385,16 @@ bool SEGY::FileReadOpts::usePar( const IOPar& iop )
     iop.get( sKeyTimeShift(), timeshift_ );
     iop.get( sKeySampleIntv(), sampleintv_ );
 
+    varstart_ = false;
+    varstartrg_ = Interval<float>( mUdf(float), mUdf(float) );
+    if ( iop.isTrue(sKeyVarStart()) &&
+	 iop.get(sKeyVarStartRg(),varstartrg_.start_,varstartrg_.stop_) &&
+	 !mIsUdf(varstartrg_.start_) && !mIsUdf(varstartrg_.stop_) )
+    {
+	varstartrg_.sort();
+	varstart_ = true;
+    }
+
     iop.getYN( sKeyHaveTrcNrs(), havetrcnrs_ );
     iop.get( sKeyTrcNrDef(), trcnrdef_ );
 
@@ -399,6 +424,8 @@ void SEGY::FileReadOpts::shallowClear( IOPar& iop )
     iop.removeWithKey( sKeyCoordScale() );
     iop.removeWithKey( sKeyTimeShift() );
     iop.removeWithKey( sKeySampleIntv() );
+    iop.removeWithKey( sKeyVarStart() );
+    iop.removeWithKey( sKeyVarStartRg() );
 }
 
 

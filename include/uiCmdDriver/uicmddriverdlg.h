@@ -52,8 +52,8 @@ mODTextTranslationClass(uiCmdDriverDlg)
 public:
 				uiCmdDriverDlg(uiParent*,
 					       CmdDriver&,CmdRecorder&,
-					       const char* defaultscriptsdir=0,
-					       const char* defaultlogdir=0);
+					       const char* defaultscriptsdir,
+					       const char* defaultlogdir);
 				~uiCmdDriverDlg();
 
     void			popUp();
@@ -84,9 +84,9 @@ protected:
     uiFileInput*		outfld_;
     uiFileInput*		logfld_;
 
-    bool			inpfldsurveycheck_;
-    bool			outfldsurveycheck_;
-    bool			logfldsurveycheck_;
+    bool			inpfldsurveycheck_		= false;
+    bool			outfldsurveycheck_		= false;
+    bool			logfldsurveycheck_		= false;
     BufferString		logproposal_;
 
     uiLabeledComboBox*		cmdoptionfld_;
@@ -102,7 +102,7 @@ protected:
     BufferString		defaultscriptsdir_;
     BufferString		defaultlogdir_;
 
-    uiCmdInteractDlg*		interactdlg_;
+    uiCmdInteractDlg*		interactdlg_		= nullptr;
 
 private:
 

@@ -21,6 +21,7 @@ class uiLabeledComboBox;
 class uiGenInput;
 class uiIOObjSel;
 class uiFuncSelDraw;
+class uiToolButton;
 
 
 mExpClass(uiSeis) uiSeisWvltCreate : public uiDialog
@@ -93,24 +94,27 @@ private:
     BufferStringSet	namelist_;
     Wavelet*		stackedwvlt_;
     ObjectSet<WvltMathFunction> wvltfuncset_;
-    ObjectSet<uiFuncSelDraw> wvltdrawer_;
+    uiFuncSelDraw*	wvltdrawer_ = nullptr;
     ObjectSet<Wavelet>  wvltset_;
 
     uiCheckBox*		normalizefld_;
     uiCheckBox*		centerfld_;
     uiLabeledComboBox*	centerchoicefld_;
+    uiToolButton*	fillbut_;
 
-    void		constructDrawer(bool);
+    void		constructDrawer();
     void		clearStackedWvlt(uiFuncSelDraw*);
-    uiFuncSelDraw*	getCurrentDrawer();
     void		centerToMaxEnergyPos(Wavelet&);
     void		centerToMaxAmplPos(Wavelet&);
     void		makeStackedWvlt();
+    void		fitRanges();
     void		reloadWvlts();
     void		reloadFunctions();
+    void		restoreSelection(const BufferStringSet&);
 
     bool		acceptOK(CallBacker*) override;
     void		centerChged(CallBacker*);
+    void		fillChged(CallBacker*);
     void		funcSelChg(CallBacker*);
     void		reloadAll(CallBacker*);
 };

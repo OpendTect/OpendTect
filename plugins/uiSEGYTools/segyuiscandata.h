@@ -110,10 +110,17 @@ public:
     FileReadOpts::PSDefType psoffssrc_;
     SamplingData<float>	psoffsdef_;
     bool		usezsamplinginfile_;
+    bool		usevarzstart_		= false;
+			//!< Trace start times vary and must be aligned
+    Interval<float>	zstartrg_;
+			//!< Range of trace start times (user Z unit)
     bool		forsurveysetup_;
     int			zuserfac_		= 1;
 
     TrcHeaderDef*	hdrdef_ = nullptr;
+
+    StepInterval<float> getZRange() const;
+			//!< includes the range of start times when variable
 
     LoadDef		getPrepared(od_istream&) const;
     bool		getData(od_istream&,char*,float* vals=0) const;
@@ -158,11 +165,27 @@ public:
     Interval<float>	refnrs_;
     Interval<float>	offs_;
     Interval<float>	azims_;
+    Interval<float>	zstarts_;	//!< range of trace start times (user Z)
 
+    bool		hasVariableZStart() const;
     void		reInit();
     void		use(const PosInfo::Detector&);
     void		merge(const ScanRangeInfo&);
 };
+
+
+/*!\brief how much of a SEG-Y file is scanned
+
+  QuickScan:	a few hundred traces, at a few places in the file. Also
+		provides the data for the amplitude histogram.
+  ExtentScan:	the inline/crossline extent only: of each inline (or crossline
+		if the file is sorted that way) the first and last traces are
+		inspected, the other traces are not. Falls back to FullScan
+		when the file is not sorted properly.
+  FullScan:	all trace headers.
+*/
+
+enum ScanType	{ QuickScan, ExtentScan, FullScan };
 
 
 /*!\brief info collected by scanning a SEG-Y file */
@@ -177,8 +200,9 @@ public:
     BasicFileInfo&	basicInfo()		{ return basicinfo_; }
 
     void		getFromSEGYBody(od_istream&,const LoadDef&,
-				    DataClipSampler&,TaskRunner* t=0);
-			//!< will do full scan if TaskRunner passed
+				    DataClipSampler&,TaskRunner* t=nullptr,
+				    ScanType st=QuickScan);
+			//!< The clip sampler is only filled by a QuickScan
 
     void		merge(const ScanInfo&);
 
@@ -187,6 +211,7 @@ public:
     bool		isEmpty() const		{ return nrtrcs_ < 1; }
     int			nrTraces() const	{ return nrtrcs_; }
     bool		isFull() const		{ return full_; }
+    bool		isExtent() const	{ return extent_; }
 
     const HdrEntryKeyData&	keyData() const		{ return keydata_; }
     const ScanRangeInfo&	ranges() const		{ return rgs_; }
@@ -203,6 +228,7 @@ protected:
     int			nrtrcs_;
     int			idxfirstlive_;
     bool		full_;
+    bool		extent_		= false;
 
     od_stream_Pos	startpos_;
 
@@ -227,6 +253,7 @@ private:
     void		finishGet(od_istream&);
 
     friend class	FullUIScanner;
+    friend class	ExtentUIScanner;
 
 };
 
@@ -251,10 +278,13 @@ public:
     int			nrTraces() const	{ return nrtrcs_; }
     bool		inFeet() const		{ return infeet_; }
     bool		isFull() const;
+    bool		isExtent() const;
     const BasicFileInfo& basicInfo() const;
     const PosInfo::Detector& piDetector() const	{ return detector_; }
     const HdrEntryKeyData& keyData() const	{ return keydata_; }
     const ScanRangeInfo& ranges() const		{ return rgs_; }
+    void		setZStarts( const Interval<float>& rg )
+			{ rgs_.zstarts_ = rg; }
 
     int			size() const		{ return sis_.size(); }
     const ScanInfo&	scanInfo( int i ) const	{ return *sis_[i]; }

@@ -153,7 +153,7 @@ bool PosInfo::Detector::finish()
 	LineData& ld = *lds_[iln];
 	for ( int iseg=0; iseg<ld.segments_.size(); iseg++ )
 	{
-            int& curstep = ld.segments_[iseg].step_;
+	    int& curstep = ld.segments_[iseg].step_;
 	    if ( curstep < 1 ) curstep = nrstep;
 	}
     }
@@ -169,12 +169,12 @@ void PosInfo::Detector::mergeResults( const PosInfo::Detector& oth )
     for ( int idx=oth.lds_.size()-1; idx>=0; idx-- )
     {
 	const LineData& othld = *(oth.lds_[idx]);
-        if ( othld.linenr_ < inlrg.start_ )
+	if ( othld.linenr_ < inlrg.start_ )
 	{
 	    lds_.insertAt( new LineData(othld), 0 );
 	    nrnewpos += othld.size(); continue;
 	}
-        else if ( othld.linenr_ > inlrg.stop_ )
+	else if ( othld.linenr_ > inlrg.stop_ )
 	{
 	    lds_.add( new LineData(othld) );
 	    nrnewpos += othld.size(); continue;
@@ -321,8 +321,8 @@ void PosInfo::Detector::getCubeData( PosInfo::CubeData& cd ) const
 	    if ( !revnr )
 		newld->segments_ += seg;
 	    else
-                newld->segments_ += LineData::Segment( -seg.stop_, -seg.start_,
-                                                       -seg.step_ );
+		newld->segments_ +=
+		    LineData::Segment( -seg.stop_, -seg.start_, -seg.step_ );
 	}
 	cd += newld;
     }
@@ -342,21 +342,21 @@ uiString PosInfo::Detector::getSurvInfoWithMsg( TrcKeySampling& hs,
 
 	const Coord cmin = minCoord();
 	Coord cmax = maxCoord();
-        const Coord delta( cmax.x_ - cmin.x_, cmax.y_ - cmin.y_ );
-        const bool xisinl = delta.x_ > delta.y_;
-        const Coord icdelta( xisinl ? delta.x_ : delta.y_,
-                             xisinl ? delta.y_ : delta.x_ );
-        int nrinl = (int)(icdelta.x_ / grdsp + 1.5);
+	const Coord delta( cmax.x_ - cmin.x_, cmax.y_ - cmin.y_ );
+	const bool xisinl = delta.x_ > delta.y_;
+	const Coord icdelta( xisinl ? delta.x_ : delta.y_,
+			     xisinl ? delta.y_ : delta.x_ );
+	int nrinl = (int)(icdelta.x_ / grdsp + 1.5);
 	if ( nrinl < 3 ) nrinl = 3;
-        int nrcrl = (int)(icdelta.y_ / grdsp + 1.5);
+	int nrcrl = (int)(icdelta.y_ / grdsp + 1.5);
 	if ( nrcrl < 3 ) nrcrl = 3;
-        cmax = Coord( cmin.x_ + grdsp * ( (xisinl?nrinl:nrcrl) - 1 ),
-                      cmin.y_ + grdsp * ( (xisinl?nrcrl:nrinl) - 1 ) );
+	cmax = Coord( cmin.x_ + grdsp * ( (xisinl?nrinl:nrcrl) - 1 ),
+		      cmin.y_ + grdsp * ( (xisinl?nrcrl:nrinl) - 1 ) );
 
 	crd[0] = cmin;
 	crd[1] = cmax;
-        crd[2].x_ = xisinl ? cmin.x_ : cmax.x_;
-        crd[2].y_ = xisinl ? cmax.y_ : cmin.y_;
+	crd[2].x_ = xisinl ? cmin.x_ : cmax.x_;
+	crd[2].y_ = xisinl ? cmax.y_ : cmin.y_;
 	hs.start_.inl() = hs.start_.crl() = 10000;
 	hs.step_.inl() = hs.step_.crl() = 1;
 	hs.stop_.inl() = 10000 + nrinl - 1;
@@ -370,31 +370,63 @@ uiString PosInfo::Detector::getSurvInfoWithMsg( TrcKeySampling& hs,
 	hs.start_ = start_; hs.stop_ = stop_; hs.step_ = step_;
 
 	if ( hs.start_.inl() == hs.stop_.inl() )
-	    return tr("The input data contains only one in-line: %1").arg(
-                      hs.start_.inl());
+	    return tr("The input data contains only one in-line: %1")
+		   .arg(hs.start_.inl());
 	else if ( hs.start_.crl() == hs.stop_.crl() )
-	    return tr("The input data contains only one cross-line: %1").arg(
-                    hs.start_.crl());
+	    return tr("The input data contains only one cross-line: %1")
+		   .arg(hs.start_.crl());
 
 	const CrdBidOffs llnstart( userCBO(llnstart_) );
 	const CrdBidOffs llnstop( userCBO(llnstop_) );
 	const CrdBidOffs firstcbo( userCBO(firstcbo_) );
 	const CrdBidOffs lastcbo( userCBO(lastcbo_) );
 
-	const CrdBidOffs& usecbo(
-		  abs(firstcbo.binid_.inl()-llnstart.binid_.inl())
-		< abs(lastcbo.binid_.inl()-llnstart.binid_.inl())
-		? lastcbo : firstcbo );
-	Coord c[3]; BinID b[2];
-	c[0] = llnstart.coord_;	b[0] = llnstart.binid_;
-	c[2] = llnstop.coord_;
-	c[1] = usecbo.coord_;	b[1] = usecbo.binid_;
+	const uiString noinfomsg = tr("The input data does not contain the "
+		"required information\nto establish a relation between the "
+		"inline/crossline system and the coordinates.");
 
 	Pos::IdxPair2Coord b2c;
-	if ( !b2c.set3Pts( c[0], c[1], c[2], b[0], b[1], llnstop.binid_.crl()) )
-	    return tr("The input data does not contain the required information"
-                "\nto establish a relation between the inline/crossline system "
-                "and the coordinates.");
+	if ( inlSorted() )
+	{
+	    const CrdBidOffs& usecbo(
+		      abs(firstcbo.binid_.inl()-llnstart.binid_.inl())
+		    < abs(lastcbo.binid_.inl()-llnstart.binid_.inl())
+		    ? lastcbo : firstcbo );
+	    Coord c[3]; BinID b[2];
+	    c[0] = llnstart.coord_;	b[0] = llnstart.binid_;
+	    c[2] = llnstop.coord_;
+	    c[1] = usecbo.coord_;	b[1] = usecbo.binid_;
+
+	    if ( !b2c.set3Pts(c[0],c[1],c[2],b[0],b[1],llnstop.binid_.crl()) )
+		return noinfomsg;
+	}
+	else
+	{
+	    const CrdBidOffs& usecbo(
+		      abs(firstcbo.binid_.crl()-llnstart.binid_.crl())
+		    < abs(lastcbo.binid_.crl()-llnstart.binid_.crl())
+		    ? lastcbo : firstcbo );
+	    const BinID& b0 = llnstart.binid_;
+	    const BinID& b1 = llnstop.binid_;
+	    const BinID& b2 = usecbo.binid_;
+	    const double rowd = b1.inl() - b0.inl();
+	    const double cold = b2.crl() - b0.crl();
+	    if ( mIsZero(rowd,0.1) || mIsZero(cold,0.1) )
+		return noinfomsg;
+
+	    const Coord& c0 = llnstart.coord_;
+	    const Coord& c1 = llnstop.coord_;
+	    const Coord& c2 = usecbo.coord_;
+	    const Coord rowvec( (c1.x_-c0.x_)/rowd, (c1.y_-c0.y_)/rowd );
+	    const double rowdiff = b2.inl() - b0.inl();
+	    const Coord colvec(
+		    ((c2.x_-c0.x_) - rowvec.x_*rowdiff) / cold,
+		    ((c2.y_-c0.y_) - rowvec.y_*rowdiff) / cold );
+	    const Coord c2onrow0( c0.x_ + colvec.x_*cold,
+				  c0.y_ + colvec.y_*cold );
+	    if ( !b2c.set3Pts(c0,c1,c2onrow0,b0,b1,b2.crl()) )
+		return noinfomsg;
+	}
 
 	// what coords would have been on the corners
 	crd[0] = b2c.transform( hs.start_ );
@@ -463,8 +495,8 @@ void PosInfo::Detector::addFirst( const PosInfo::CrdBidOffs& cbo )
     mincoord_.y_ = maxcoord_.y_ = curcbo_.coord_.y_;
     if ( setup_.isps_ )
     {
-        offsrg_.start_ = offsrg_.stop_ = cbo.offset_;
-        azimuthrg_.start_ = azimuthrg_.stop_ = cbo.azimuth_;
+	offsrg_.start_ = offsrg_.stop_ = cbo.offset_;
+	azimuthrg_.start_ = azimuthrg_.stop_ = cbo.azimuth_;
     }
 
     nrpos_ = nruniquepos_ = nroffsthispos_ = 1;
@@ -567,7 +599,8 @@ void PosInfo::Detector::addPos()
 		firstaltnroffs_ = curcbo_;
 	    nroffsthispos_ = 1;
 	}
-        if ( curseg.step_ && stp != curseg.step_ )
+
+	if ( curseg.step_ && stp != curseg.step_ )
 	{
 	    curline.segments_ += PosInfo::LineData::Segment(
 				curcbo_.binid_.crl(), curcbo_.binid_.crl(), 0 );
@@ -575,15 +608,16 @@ void PosInfo::Detector::addPos()
 	}
 	else
 	{
-            curseg.stop_ = curcbo_.binid_.crl();
-            if ( curseg.step_ == 0 )
-                curseg.step_ = curseg.stop_ - curseg.start_;
+	    curseg.stop_ = curcbo_.binid_.crl();
+	    if ( curseg.step_ == 0 )
+		curseg.step_ = curseg.stop_ - curseg.start_;
 	}
+
 	if ( setup_.is2d_ )
 	{
 	    const float dist = (float)curcbo_.coord_.distTo( prevcbo_.coord_ );
-            if ( mIsUdf(distrg_.start_) )
-                distrg_.start_ = distrg_.stop_ = dist;
+	    if ( mIsUdf(distrg_.start_) )
+		distrg_.start_ = distrg_.stop_ = dist;
 	    else
 		distrg_.include( dist );
 	    avgdist_ += dist;
@@ -611,16 +645,16 @@ void PosInfo::Detector::getBinIDRanges()
 	const LineData& ld = *lds_[iln];
 	inlrg.include( ld.linenr_ );
 	if ( iln == 0 )
-            trcstep = ld.segments_[0].step_;
+	    trcstep = ld.segments_[0].step_;
 
 	const int nrseg = ld.segments_.size();
 	if ( nrseg > 1 ) crlirreg_ = true;
 	for ( int iseg=0; iseg<nrseg; iseg++ )
 	{
 	    const LineData::Segment& seg = ld.segments_[iseg];
-            crlrg.include( seg.start_ );
-            crlrg.include( seg.stop_ );
-            if ( seg.step_ != trcstep )
+	    crlrg.include( seg.start_ );
+	    crlrg.include( seg.stop_ );
+	    if ( seg.step_ != trcstep )
 		crlirreg_ = true;
 	}
 
@@ -637,13 +671,13 @@ void PosInfo::Detector::getBinIDRanges()
     }
     if ( !sorting_.inlUpward() )
     {
-        inlrg.start_ = -inlrg.start_; inlrg.stop_ = -inlrg.stop_;
-        Swap( inlrg.start_, inlrg.stop_ );
+	inlrg.start_ = -inlrg.start_; inlrg.stop_ = -inlrg.stop_;
+	Swap( inlrg.start_, inlrg.stop_ );
     }
     if ( !sorting_.crlUpward() )
     {
-        crlrg.start_ = -crlrg.start_; crlrg.stop_ = -crlrg.stop_;
-        Swap( crlrg.start_, crlrg.stop_ );
+	crlrg.start_ = -crlrg.start_; crlrg.stop_ = -crlrg.stop_;
+	Swap( crlrg.start_, crlrg.stop_ );
     }
 
     start_.inl() = inlrg.start_; start_.crl() = crlrg.start_;
@@ -669,7 +703,7 @@ int PosInfo::Detector::getRawStep( bool inldir, bool retpositive ) const
 	{
 	    for ( int iseg=0; iseg<ld.segments_.size(); iseg++ )
 	    {
-                const int curstep = ld.segments_[iseg].step_;
+		const int curstep = ld.segments_[iseg].step_;
 		if ( curstep && curstep < stp )
 		    stp = mIsUdf(stp) ? curstep : Math::HCFOf(stp,curstep);
 	    }
@@ -792,9 +826,9 @@ void PosInfo::Detector::report( StringPairSet& report ) const
 	BufferString sortdesc( errmsg_.getFullString() );
 
 	if ( sortdesc.isEmpty() )
-	     sortdesc = sorting_.description();
+	    sortdesc = sorting_.description();
 
-	 report.add( "Sorting", sortdesc );
+	report.add( "Sorting", sortdesc );
     }
 
     report.add( "Total number of positions", nrpos_ );
@@ -866,7 +900,7 @@ void PosInfo::Detector::report( IOPar& iop ) const
 	BufferString sortdesc( errmsg_.getFullString() );
 
 	if ( sortdesc.isEmpty() )
-	     sortdesc = sorting_.description();
+	    sortdesc = sorting_.description();
 
 
 	 iop.add( "Sorting", sortdesc );
@@ -899,8 +933,8 @@ void PosInfo::Detector::report( IOPar& iop ) const
     }
     if ( setup_.isps_ )
     {
-        iop.set( "Offsets", getRangeStr(offsrg_.start_,offsrg_.stop_,2) );
-        iop.set( "Azimuths", getRangeStr(azimuthrg_.start_,azimuthrg_.stop_,2) );
+	iop.set( "Offsets", getRangeStr(offsrg_.start_,offsrg_.stop_,2) );
+	iop.set( "Azimuths", getRangeStr(azimuthrg_.start_,azimuthrg_.stop_,2));
 	if ( mIsUdf(firstaltnroffs_.binid_.inl()) )
 	    iop.set( "Number of traces per gather", nroffsperpos_ );
 	else

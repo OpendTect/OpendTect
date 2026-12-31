@@ -59,15 +59,25 @@ uiSEGYByteNr( uiParent* p, const char* nm )
     , hdef_(SEGY::TrcHeader::hdrDef())
     , nonefound_(false)
 {
-    bytenrfld_ = new uiComboBox( this, "Byte number" );
-    bytenrfld_->setStretch( 2, 2 );
     szfld_ = new uiComboBox( this, "Size" );
     szfld_->setHSzPol( uiObject::Small );
     szfld_->addItem( toUiString("2 bytes") );
     szfld_->addItem( toUiString("4 bytes") );
     szfld_->setCurrentItem( 1 );
-    szfld_->attach( rightTo, bytenrfld_, 0 );
+    szfld_->setStretch( 0, 0 );
 
+    bytenrfld_ = new uiComboBox( this, "Byte number" );
+    bytenrfld_->setStretch( 2, 0 );
+    bytenrfld_->attach( ensureLeftOf, szfld_ );
+    bytenrfld_->attach( leftBorder );
+
+    manualfld_ = new uiLabeledSpinBox( this, tr("Starts from byte") );
+    manualfld_->box()->setInterval( 1, 239 );
+    manualfld_->box()->setStretch( 2, 0 );
+    manualfld_->attach( ensureLeftOf, szfld_ );
+    manualfld_->attach( leftBorder );
+
+    mAttachCB( manualfld_->box()->valueChanging, uiSEGYByteNr::changeCB );
     mAttachCB( bytenrfld_->selectionChanged, uiSEGYByteNr::changeCB );
     mAttachCB( szfld_->selectionChanged, uiSEGYByteNr::changeCB );
 }
@@ -92,8 +102,35 @@ void changeCB( CallBacker* cb )
     changed.trigger();
 }
 
+void setManual( bool yn )
+{
+    NotifyStopper ns( changed );
+    if ( yn )
+    {
+	const SEGY::HdrEntry cur = hdrEntry();
+	if ( !cur.isUdf() )
+	    manualfld_->box()->setValue( (int)cur.bytepos_ );
+    }
+    else
+    {
+	SEGY::HdrEntry entry = hdrEntry();
+	manual_ = false;
+	setHdrEntry( entry );
+    }
+
+    manual_ = yn;
+    bytenrfld_->display( !manual_ );
+    manualfld_->display( manual_ );
+}
+
 SEGY::HdrEntry hdrEntry() const
 {
+    if ( manual_ )
+	return SEGY::HdrEntry( nullptr, nullptr,
+			       (SEGY::HdrEntry::BytePos)
+					manualfld_->box()->getIntValue(),
+			       szfld_->currentItem()==0 );
+
     const int selidx = nonefound_ ? -1 : bytenrfld_->currentItem();
     SEGY::HdrEntry ret(nullptr,nullptr);
     if ( selidx >= 0 )
@@ -107,6 +144,13 @@ SEGY::HdrEntry hdrEntry() const
 
 bool hasEntry( const SEGY::HdrEntry& entry ) const
 {
+    if ( manual_ )
+    {
+	const bool issmall = szfld_->currentItem()==0;
+	return manualfld_->box()->getIntValue()-1 == entry.bytepos_ &&
+	       issmall == entry.issmall_;
+    }
+
     const int selidx = nonefound_ ? -1 : bytenrfld_->currentItem();
     if ( selidx < 0 )
 	return false;
@@ -118,6 +162,23 @@ bool hasEntry( const SEGY::HdrEntry& entry ) const
 
 void setHdrEntry( const SEGY::HdrEntry& entry )
 {
+    if ( manual_ )
+    {
+	NotifyStopper nsm( changed );
+	if ( !entry.isUdf() )
+	{
+	    // Even means 'internal' (0-based), odd means 'user' (1-based)
+	    int bnr = entry.bytepos_;
+	    if ( entry.isInternal() )
+		bnr++;
+
+	    bnr = mMAX( 1, mMIN( 240, bnr ) );
+	    manualfld_->box()->setValue( bnr );
+	}
+	szfld_->setCurrentItem( entry.issmall_ ? 0 : 1 );
+	return;
+    }
+
     if ( bytenrfld_->isEmpty() || nonefound_ )
 	return;
 
@@ -171,6 +232,8 @@ void setEntries( const SEGY::HdrEntryDataSet& ds )
     Notifier<uiSEGYByteNr> changed;
     uiComboBox*		bytenrfld_;
     uiComboBox*		szfld_;
+    uiLabeledSpinBox*	manualfld_;
+    bool		manual_ = false;
 
     const SEGY::HdrDef&	hdef_;
     TypeSet<int>	heidxs_;
@@ -233,13 +296,15 @@ uiSEGYReadStartInfo::~uiSEGYReadStartInfo()
 }
 
 
+static const int cManualRevItem = 3;
+
 void uiSEGYReadStartInfo::mkBasicInfoFlds()
 {
     const CallBack revchgcb( mCB(this,uiSEGYReadStartInfo,revChg) );
     const CallBack parchgcb( mCB(this,uiSEGYReadStartInfo,parChg) );
 
-    const char* revstrs[] =
-		{ "User defined", "Revision 1", "Revision 2", nullptr };
+    const char* revstrs[] = { "User defined", "Revision 1", "Revision 2",
+			      "Set byte locations manually", nullptr };
     revfld_ = new uiComboBox( nullptr, revstrs, "Revision" );
     revfld_->selectionChanged.notify( revchgcb );
     tbl_->setCellObject( RowCol(mRevRow,mUseCol), revfld_ );
@@ -265,6 +330,11 @@ void uiSEGYReadStartInfo::mkBasicInfoFlds()
     zsampsrcfld_ = new uiComboBox( nullptr, "Z sampling source" );
     zsampsrcfld_->addItem( fromhdrstr );
     zsampsrcfld_->addItem( usrdefstr );
+    zsampsrcfld_->addItem( tr("Per trace (variable start)") );
+    zsampsrcfld_->setToolTip( tr("Per trace: the start time of each trace "
+		"is read from its header (bytes 109-110) and the traces are "
+		"aligned on a common Z range covering all start times. "
+		"Use a full scan to find the exact range of start times.") );
     zsampsrcfld_->selectionChanged.notify( parchgcb );
     tbl_->setCellObject( RowCol(mZRangeRow,mUseTxtCol), zsampsrcfld_ );
 
@@ -664,7 +734,8 @@ void uiSEGYReadStartInfo::parChg( CallBacker* cb )
     }
     else if ( cb == zsampsrcfld_ )
     {
-	const bool fromheader = zsampsrcfld_->currentItem() == 0;
+	const int zsrc = zsampsrcfld_->currentItem();
+	const bool fromheader = zsrc != 1;
 	if ( fromheader )
 	{
 	    zstartfld_->setValue( loaddefcache_.sampling_.start_ );
@@ -673,7 +744,7 @@ void uiSEGYReadStartInfo::parChg( CallBacker* cb )
 	showZSamplingSetting( !fromheader );
     }
 
-    if ( revfld_->currentItem() > 0 )
+    if ( isRevItem(revfld_->currentItem()) )
     {
 	mDynamicCastGet(uiSEGYByteNr*,bytenrfld,cb)
 	if ( bytenrfld && !hasRev1Value(bytenrfld) )
@@ -681,6 +752,12 @@ void uiSEGYReadStartInfo::parChg( CallBacker* cb )
     }
 
     parChanged( false );
+}
+
+
+bool uiSEGYReadStartInfo::isRevItem( int item ) const
+{
+    return item > 0 && item != cManualRevItem;
 }
 
 
@@ -747,12 +824,29 @@ void uiSEGYReadStartInfo::setRev1Values()
 }
 
 
+void uiSEGYReadStartInfo::updateByteFldModes()
+{
+    const bool manual = revfld_->currentItem() == cManualRevItem;
+    uiSEGYByteNr* flds[] = { xcoordbytefld_, ycoordbytefld_, inlbytefld_,
+			     crlbytefld_, trcnrbytefld_, refnrbytefld_,
+			     offsetbytefld_, azimuthbytefld_ };
+    for ( auto* fld : flds )
+    {
+	if ( fld )
+	    fld->setManual( manual );
+    }
+}
+
+
 void uiSEGYReadStartInfo::parChanged( bool revchg )
 {
     if ( parsbeingset_ )
 	return;
 
-    if ( revchg && revfld_->currentItem()>0 )
+    if ( revchg )
+	updateByteFldModes();
+
+    if ( revchg && isRevItem(revfld_->currentItem()) )
 	setRev1Values();
 
     fillLoadDef();
@@ -800,7 +894,8 @@ void uiSEGYReadStartInfo::setScanInfo( const SEGY::ScanInfoSet& sis,
 {
     const int nrscans = sis.size();
     const bool only1st = nrscans == 1 && nrfiles > 1;
-    uiString scanlabel = sis.isFull() ? tr("Full scan result")
+    uiString scanlabel = sis.isExtent() ? tr("Extent scan result")
+			: sis.isFull() ? tr("Full scan result")
 			: ( only1st ? tr("Quick scan result (from 1st file)")
 				    : tr("Quick scan result") );
     tbl_->setColumnLabel( mQSResCol, scanlabel );
@@ -820,6 +915,7 @@ void uiSEGYReadStartInfo::setScanInfo( const SEGY::ScanInfoSet& sis,
 
     manNonBasicRows();
     setByteFldContents( sis.keyData() );
+    loaddef_.zstartrg_ = sis.ranges().zstarts_;
     useLoadDef();
     setScanInfoTexts( sis );
     updateCellTexts();
@@ -865,6 +961,18 @@ void uiSEGYReadStartInfo::setScanInfoTexts( const SEGY::ScanInfoSet& sis )
 	txt.arg( bi.sampling_.start_ ).arg( endz )
 		.arg( bi.sampling_.step_ );
     }
+
+    const SEGY::ScanRangeInfo& zrgs = sis.ranges();
+    if ( zrgs.hasVariableZStart() )
+    {
+	// Trace start times vary: report the range found by the scan
+	const float zstep = bi.sampling_.step_;
+	const float endz = zrgs.zstarts_.stop_ + (bi.ns_-1) * zstep;
+	txt.set( "%1 - %2 - %3 (%4)" );
+	txt.arg( zrgs.zstarts_.start_ ).arg( endz ).arg( zstep )
+	   .arg( tr("variable start") );
+    }
+
     setCellTxt( mQSResCol, mZRangeRow, txt );
 
     const SEGY::ScanRangeInfo& rgs = sis.ranges();
@@ -901,7 +1009,10 @@ void uiSEGYReadStartInfo::useLoadDef()
 {
     parsbeingset_ = true;
 
-    revfld_->setCurrentItem( loaddef_.revision_ );
+    if ( revfld_->currentItem() != cManualRevItem || loaddef_.revision_ > 0 )
+	revfld_->setCurrentItem( loaddef_.revision_ );
+
+    updateByteFldModes();
 
     if ( loaddef_.useformatinfile_ || loaddef_.format_ == 0 )
 	fmtfld_->setCurrentItem( 0 );
@@ -936,8 +1047,10 @@ void uiSEGYReadStartInfo::useLoadDef()
     nrsampsrcfld_->setCurrentItem( loaddef_.usenrsampsinfile_ ? 0 : 1 );
     showNrSamplesSetting( !loaddef_.usenrsampsinfile_ );
 
-    zsampsrcfld_->setCurrentItem( loaddef_.usezsamplinginfile_ ? 0 : 1 );
-    showZSamplingSetting( !loaddef_.usezsamplinginfile_ );
+    zsampsrcfld_->setCurrentItem( loaddef_.usevarzstart_ ? 2
+			: (loaddef_.usezsamplinginfile_ ? 0 : 1) );
+    showZSamplingSetting( !loaddef_.usezsamplinginfile_
+			&& !loaddef_.usevarzstart_ );
 
     NotifyStopper ns( nsfld_->valueChanging );
     nsfld_->setValue( loaddef_.ns_ );
@@ -1010,14 +1123,17 @@ void uiSEGYReadStartInfo::useLoadDef()
 
 void uiSEGYReadStartInfo::fillLoadDef()
 {
-    loaddef_.revision_ = revfld_->currentItem();
+    const int revitem = revfld_->currentItem();
+    loaddef_.revision_ = revitem == cManualRevItem ? 0 : revitem;
 
     const int fmtidx = fmtfld_->currentItem();
     loaddef_.dataswapped_ = fmtidx > nrunswappedfmts_;
     loaddef_.useformatinfile_ = fmtidx == 0;
     loaddef_.format_ = fmtidx==0 ? 0 : short(*fmtfld_->text() - '0');
     loaddef_.usenrsampsinfile_ = nrsampsrcfld_->currentItem() == 0;
-    loaddef_.usezsamplinginfile_ = zsampsrcfld_->currentItem() == 0;
+    const int zsrc = zsampsrcfld_->currentItem();
+    loaddef_.usezsamplinginfile_ = zsrc != 1;
+    loaddef_.usevarzstart_ = zsrc == 2;
 
     const int newns = nsfld_->getIntValue();
     if ( newns > SEGY::cMaxReasonableNrSamples() )

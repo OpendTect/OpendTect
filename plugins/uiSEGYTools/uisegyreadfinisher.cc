@@ -477,6 +477,10 @@ bool uiSEGYReadFinisher::do3D( const IOObj& inioobj, const IOObj& outioobj,
 	imp = new SeisImporter(
 			   getImpReader(inioobj,*wrr,Survey::default3DGeomID()),
 			   *wrr, gt );
+	imp->setCrossLineSortedHint(
+	    tr("Did you swap the in-line and cross-line byte locations?\n\n"
+	       "If not, then use the 'SEGYDirect (scan&link)' import "
+	       "option.") );
 	exec = imp.ptr();
     }
     else
@@ -493,10 +497,10 @@ bool uiSEGYReadFinisher::do3D( const IOObj& inioobj, const IOObj& outioobj,
 	exec = indexer.ptr();
     }
 
-    uiTaskRunner dlg( this );
+    uiTaskRunner dlg( this, false );
     if ( !dlg.execute(*exec) )
     {
-	uiMSG().errorWithDetails( dlg.errorWithDetails() );
+	importerr_ = dlg.errorWithDetails();
 	return false;
     }
 
@@ -927,6 +931,7 @@ bool uiSEGYReadFinisher::acceptOK( CallBacker* )
     PtrMan<IOObj> inioobj = fs_.spec_.getIOObj( true );
     updateInIOObjPars( *inioobj, *outioobj );
 
+    importerr_.setEmpty();
     const bool success = is2d ? do2D( *inioobj, *outioobj, docopy, lnm )
 			      : do3D( *inioobj, *outioobj, docopy );
 
@@ -935,13 +940,30 @@ bool uiSEGYReadFinisher::acceptOK( CallBacker* )
     const FilePath fpnm( inioobj->name() );
 
     const uiString importmore = tr( success ? "Import More" : "Try Again" );
-    const uiString msg = tr("%1 import%2 data from %3 '%4' to '%5'. %6?")
-			     .arg( success ? "Successfully" : "Failed to" )
-			     .arg( success ? "ed" : "" )
+    uiString msg;
+    if ( success )
+    {
+	msg = tr("Successfully imported data from %1 '%2' to '%3'. %4?")
 			     .arg( is2d ? "Line" : "SEG-Y" )
 			     .arg( is2d ? lnm.buf() : fpnm.baseName().buf() )
 			     .arg( outioobj->getName().buf() )
 			     .arg( importmore );
+    }
+    else if ( importerr_.isEmpty() )
+    {
+	msg = tr("Failed to import data from %1 '%2'. %3?")
+			     .arg( is2d ? "Line" : "SEG-Y" )
+			     .arg( is2d ? lnm.buf() : fpnm.baseName().buf() )
+			     .arg( importmore );
+    }
+    else
+    {
+	msg = tr("Failed to import data from %1 '%2'.\n\n%3\n\n%4?")
+			     .arg( is2d ? "Line" : "SEG-Y" )
+			     .arg( is2d ? lnm.buf() : fpnm.baseName().buf() )
+			     .arg( importerr_ )
+			     .arg( importmore );
+    }
 
     const bool ret = uiMSG().askGoOn( msg, importmore,
 				      uiStrings::sNoCloseWindow() );

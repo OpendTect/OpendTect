@@ -147,6 +147,7 @@ uiODSceneMgr::uiODSceneMgr( uiODMain* a )
 
     mAttachCB( appl_.windowShown, uiODSceneMgr::showIfMinimized );
     mAttachCB( appl_.windowShown, uiODSceneMgr::mdiAreaChanged );
+    mAttachCB( appl_.displayChanged, uiODSceneMgr::displayChangedCB );
     if ( !OD::useQOpenGL() )
 	OD::setOSGTimerCallbacks( scenesShown, scenesHidden );
 }
@@ -1870,6 +1871,14 @@ void uiODSceneMgr::showIfMinimized( CallBacker* )
 {
     if ( appl_.isMinimized() )
 	appl_.show();
+}
+
+
+void uiODSceneMgr::displayChangedCB( CallBacker* )
+{
+    layoutScenes();
+    if ( mdiarea_ )
+	mdiarea_->reDraw( true );
 }
 
 // uiODSceneMgr::SceneBundle

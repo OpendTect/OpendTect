@@ -175,6 +175,7 @@ protected:
     void			updateTexOriginAndScale(int attrib,
 							const TrcKeyZSampling&);
     void			updateChannels(int attrib,TaskRunner*);
+    int				cappedResolution(int res) const;
     void			createTransformedDataPack(int attrib,
 							  TaskRunner* =nullptr);
 

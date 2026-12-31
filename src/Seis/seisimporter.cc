@@ -351,12 +351,11 @@ bool SeisImporter::sortingOk( const SeisTrc& trc )
 	    if ( !is2d && !sorting_->inlSorted() )
 	    {
 		errmsg_ =
-		tr("The input data is cross-line sorted.\n"
-		   "This is not supported.\n\n"
-		   "Did you switch the inline and crossline bytes?\n\n"
-		   "If not, then for SEG-Y use the 'SEGY-scanned' import "
-                   "method.\nFor Simple File consider re-sorting "
-                   "with a text tool.\n");
+		tr("The input data is sorted by cross-line, which is not "
+		   "supported when copying data into the survey.");
+		if ( !crlsortedhint_.isEmpty() )
+		    errmsg_ = tr("%1\n\n%2").arg( errmsg_ )
+					    .arg( crlsortedhint_ );
 		rv = false;
 	    }
 	}
